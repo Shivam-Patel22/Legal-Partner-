@@ -29,14 +29,6 @@ export default function HomePage() {
           >
             Access Workspace
           </Link>
-          <a
-            href="http://localhost:5000/api/v1/health"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-6 py-3 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-300 font-semibold transition"
-          >
-            API Health Check
-          </a>
         </div>
       </div>
 

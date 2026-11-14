@@ -8,24 +8,47 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        legal: {
-          50: '#f8fafc',
-          100: '#f1f5f9',
-          200: '#e2e8f0',
-          300: '#cbd5e1',
-          400: '#94a3b8',
-          500: '#64748b',
-          600: '#475569',
-          700: '#334155',
-          800: '#1e293b',
-          900: '#0f172a',
-          950: '#020617',
-        },
         navy: {
-          primary: '#0B192C',
+          DEFAULT: '#14213D',
+          dark: '#0B132B',
+          deep: '#14213D',
+          surface: '#1A294A',
+          border: '#233862',
+          primary: '#14213D',
           secondary: '#1E3E62',
-          accent: '#D4AF37', // Refined gold / brass
+          accent: '#F4A261',
         },
+        cream: {
+          DEFAULT: '#F4EDE0',
+          light: '#FAF6F0',
+          canvas: '#FBF9F5',
+          dark: '#EADBCA',
+          border: '#E5DACB',
+        },
+        coral: {
+          DEFAULT: '#FF6B5B',
+          hover: '#FA5846',
+          subtle: 'rgba(255, 107, 91, 0.12)',
+        },
+        amber: {
+          restrained: '#F4A261',
+          subtle: 'rgba(244, 162, 97, 0.15)',
+        },
+        slate: {
+          soft: '#E9EDF2',
+          muted: '#64748B',
+          line: '#CBD5E1',
+        },
+      },
+      fontFamily: {
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        serif: ['Newsreader', 'EB Garamond', 'Charter', 'Georgia', 'serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+      },
+      boxShadow: {
+        subtle: '0 1px 3px 0 rgba(20, 33, 61, 0.05), 0 1px 2px -1px rgba(20, 33, 61, 0.05)',
+        card: '0 4px 6px -1px rgba(20, 33, 61, 0.05), 0 2px 4px -2px rgba(20, 33, 61, 0.05)',
+        elevated: '0 10px 15px -3px rgba(20, 33, 61, 0.08), 0 4px 6px -4px rgba(20, 33, 61, 0.04)',
       },
     },
   },

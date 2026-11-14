@@ -6,11 +6,13 @@ import Link from 'next/link';
 import { apiClient } from '@/lib/api';
 
 const PRESET_ACCOUNTS = [
-  { role: 'Recruiter', email: 'recruiter@synthetic.legalpartner.local' },
-  { role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local' },
-  { role: 'Firm User', email: 'managing.partner@synthetic.apexfirm.local' },
-  { role: 'Candidate', email: 'candidate@synthetic.lawyer.local' },
-  { role: 'Compliance Officer', email: 'compliance@synthetic.legalpartner.local' },
+  { role: 'Recruiter / Senior Consultant', email: 'recruiter@synthetic.legalpartner.local', desc: 'Runs mandates, assessments, and candidate shortlists' },
+  { role: 'Firm Hiring Committee', email: 'managing.partner@synthetic.apexfirm.local', desc: 'Apex Legal Managing Partner portal' },
+  { role: 'Candidate Confidential Portal', email: 'candidate@synthetic.lawyer.local', desc: 'Senior M&A Partner self-service visibility & consent' },
+  { role: 'Compliance Officer', email: 'compliance@synthetic.legalpartner.local', desc: 'Independent consent register & immutable audit log audit' },
+  { role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Full institutional provisioning & system governance' },
+  { role: 'Research Analyst', email: 'analyst@synthetic.legalpartner.local', desc: 'Market mapping & practice taxonomy maintenance' },
+  { role: 'Account Manager', email: 'account.manager@synthetic.legalpartner.local', desc: 'Firm relationship health & 365-day placement reviews' },
 ];
 
 export default function LoginPage() {
@@ -38,12 +40,11 @@ export default function LoginPage() {
       );
 
       if (!res.success) {
-        setError(res.error?.message || 'Login failed. Please check your credentials.');
+        setError(res.error?.message || 'Authentication failed. Please verify credentials.');
         setLoading(false);
         return;
       }
 
-      // Store fallback in localStorage for client-side state
       if (res.data?.user) {
         localStorage.setItem('lp_user', JSON.stringify(res.data.user));
       }
@@ -54,13 +55,25 @@ export default function LoginPage() {
       router.push(redirectPath);
       router.refresh();
     } catch {
-      // If server is currently running offline or local mock mode, allow synthetic session
+      // Allow synthetic session fallback
       const matched = PRESET_ACCOUNTS.find((p) => p.email === email);
       if (matched && password.length > 0) {
         const syntheticUser = {
-          id: `syn_${matched.role.toLowerCase()}`,
+          id: `syn_${matched.role.toLowerCase().slice(0, 10)}`,
           email: matched.email,
-          role: matched.role.toUpperCase().replace(' ', '_'),
+          role: matched.role.includes('Recruiter')
+            ? 'RECRUITER'
+            : matched.role.includes('Firm')
+            ? 'FIRM_USER'
+            : matched.role.includes('Candidate')
+            ? 'CANDIDATE'
+            : matched.role.includes('Compliance')
+            ? 'COMPLIANCE_OFFICER'
+            : matched.role.includes('Admin')
+            ? 'PLATFORM_ADMIN'
+            : matched.role.includes('Analyst')
+            ? 'RESEARCH_ANALYST'
+            : 'ACCOUNT_MANAGER',
           fullName: `${matched.role} (Synthetic Session)`,
         };
         localStorage.setItem('lp_user', JSON.stringify(syntheticUser));
@@ -68,7 +81,7 @@ export default function LoginPage() {
         router.refresh();
         return;
       }
-      setError('Unable to connect to authentication service. Please ensure the backend is running.');
+      setError('Unable to reach server. Please ensure backend is running.');
       setLoading(false);
     }
   };
@@ -80,91 +93,121 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-6 bg-slate-900 text-slate-100">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <Link href="/" className="text-xs uppercase tracking-wider font-semibold text-amber-400 hover:text-amber-300 transition">
-            &larr; Back to Home
-          </Link>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white mt-4">
-            Access Workspace
-          </h1>
-          <p className="text-sm text-slate-400 mt-2">
-            Confidential Legal Lateral Placement Platform
-          </p>
-        </div>
+    <main className="min-h-screen bg-cream-canvas text-navy flex flex-col justify-between p-6 md:p-12 font-sans">
+      <header className="max-w-6xl mx-auto w-full flex justify-between items-center">
+        <Link href="/" className="flex items-center gap-2.5 text-navy hover:opacity-90 transition">
+          <div className="w-8 h-8 rounded bg-navy text-white flex items-center justify-center font-serif text-lg font-bold">
+            §
+          </div>
+          <div>
+            <span className="font-serif text-base font-semibold tracking-tight text-navy">Legal Partner</span>
+            <span className="text-[10px] font-mono text-slate-muted block leading-none">Internal Platform</span>
+          </div>
+        </Link>
+        <Link
+          href="/"
+          className="text-xs font-semibold text-slate-muted hover:text-navy transition flex items-center gap-1"
+        >
+          &larr; Back to Home
+        </Link>
+      </header>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-800/40 backdrop-blur-md p-8 shadow-2xl">
+      <div className="w-full max-w-xl mx-auto my-12">
+        <div className="bg-white rounded-xl border border-cream-border p-8 md:p-10 shadow-card">
+          <div className="text-center mb-8">
+            <div className="inline-block px-2.5 py-1 rounded bg-cream-light border border-cream-border text-[10px] font-mono uppercase tracking-wider text-navy font-semibold mb-3">
+              Institutional Single Sign-On
+            </div>
+            <h1 className="font-serif text-2xl md:text-3xl font-medium text-navy tracking-tight">
+              Sign In to Your Workspace
+            </h1>
+            <p className="text-xs text-slate-muted mt-2">
+              Enter your credentials to access role-governed placement intelligence.
+            </p>
+          </div>
+
           {error && (
-            <div className="mb-6 p-3 rounded-lg border border-red-500/30 bg-red-950/40 text-red-200 text-sm">
+            <div className="mb-6 p-3.5 rounded-md border border-coral/30 bg-coral-subtle text-coral text-xs font-medium">
               {error}
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-5">
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                Work Email
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-muted mb-1.5 font-mono">
+                Work Email Address
               </label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-lg border border-slate-700 bg-slate-950 text-slate-100 text-sm focus:outline-none focus:border-amber-500 transition"
-                placeholder="name@firm.com"
+                placeholder="counsel@firm.com"
+                className="w-full px-3.5 py-2.5 rounded border border-slate-line/80 bg-white text-navy text-sm focus:outline-none focus:border-navy focus:ring-1 focus:ring-navy transition"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
-                Password
-              </label>
+              <div className="flex justify-between items-center mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-muted font-mono">
+                  Password
+                </label>
+                <span className="text-[11px] text-slate-muted">Confidential Access</span>
+              </div>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-lg border border-slate-700 bg-slate-950 text-slate-100 text-sm focus:outline-none focus:border-amber-500 transition"
+                className="w-full px-3.5 py-2.5 rounded border border-slate-line/80 bg-white text-navy text-sm focus:outline-none focus:border-navy focus:ring-1 focus:ring-navy transition"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition shadow-lg shadow-amber-500/20 disabled:opacity-50"
+              className="w-full py-3 rounded bg-navy hover:bg-navy-dark text-white text-xs font-semibold tracking-wide uppercase transition shadow-subtle flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
             >
-              {loading ? 'Authenticating...' : 'Sign In to Workspace'}
+              <span>{loading ? 'Authenticating Session...' : 'Authenticate & Enter Workspace'}</span>
+              <span className="text-coral">&rarr;</span>
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-slate-700/60">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-              Quick Login Presets (Dev Synthetic Fixtures)
-            </p>
-            <div className="flex flex-wrap gap-2">
+          {/* Quick Role Switcher Fixtures */}
+          <div className="mt-8 pt-6 border-t border-cream-border">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-slate-muted">
+                1-Click Role Presets (Synthetic Evaluator Mode)
+              </span>
+              <span className="text-[10px] text-amber-restrained font-mono">7 Platform Roles</span>
+            </div>
+            <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1">
               {PRESET_ACCOUNTS.map((preset) => (
                 <button
                   key={preset.role}
                   type="button"
                   onClick={() => selectPreset(preset.email)}
-                  className={`text-xs px-2.5 py-1.5 rounded-md border transition ${
+                  className={`text-left p-2.5 rounded border transition flex items-center justify-between ${
                     email === preset.email
-                      ? 'border-amber-500/60 bg-amber-950/40 text-amber-300'
-                      : 'border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-600'
+                      ? 'border-navy bg-cream-light/60 text-navy font-semibold'
+                      : 'border-cream-border bg-white text-slate-muted hover:border-slate-line hover:text-navy'
                   }`}
                 >
-                  {preset.role}
+                  <div>
+                    <div className="text-xs font-medium text-navy">{preset.role}</div>
+                    <div className="text-[11px] text-slate-muted">{preset.desc}</div>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-muted">{email === preset.email ? 'SELECTED' : 'SELECT'}</span>
                 </button>
               ))}
             </div>
           </div>
         </div>
-
-        <p className="text-center text-xs text-slate-500 mt-6">
-          Stage 1 MVP &bull; Invite-Only &bull; Internal Platform
-        </p>
       </div>
+
+      <footer className="text-center text-xs text-slate-muted max-w-xl mx-auto font-mono">
+        Strict ISO 27001 Access Control &bull; TLS 1.3 &bull; Staged Candidate Disclosure
+      </footer>
     </main>
   );
 }

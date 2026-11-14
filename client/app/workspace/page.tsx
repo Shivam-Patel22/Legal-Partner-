@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'motion/react';
 import { apiClient } from '@/lib/api';
 
 /* -------------------------------------------------------------------------- */
@@ -970,26 +971,34 @@ export default function WorkspacePage() {
                 </span>
               </button>
 
-              {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E2E8F0] rounded-lg shadow-elevated p-4 z-50 text-xs">
-                  <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0] font-semibold text-[#14213D]">
-                    <span>Notifications &amp; Alerts</span>
-                    <span className="text-[10px] text-[#FF6B5B] font-mono">3 Unread</span>
-                  </div>
-                  <div className="py-2 space-y-2">
-                    <div className="p-2 rounded bg-[#F8FAFC] hover:bg-[#F1F5F9] cursor-pointer transition">
-                      <div className="font-semibold text-[#14213D]">Stage 2 Consent Requested</div>
-                      <div className="text-[#64748B] text-[11px]">Clifford Chance submitted formal disclosure request for REF-7718.</div>
-                      <div className="text-[10px] text-[#94A3B8] mt-1 font-mono">12 minutes ago</div>
+              <AnimatePresence>
+                {notificationsOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                    transition={{ duration: 0.15, ease: 'easeOut' }}
+                    className="absolute right-0 mt-2 w-80 bg-white border border-[#E2E8F0] rounded-lg shadow-elevated p-4 z-50 text-xs"
+                  >
+                    <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0] font-semibold text-[#14213D]">
+                      <span>Notifications &amp; Alerts</span>
+                      <span className="text-[10px] text-[#FF6B5B] font-mono">3 Unread</span>
                     </div>
-                    <div className="p-2 rounded bg-[#F8FAFC] hover:bg-[#F1F5F9] cursor-pointer transition">
-                      <div className="font-semibold text-[#14213D]">SRA Adversary Conflict Intercept</div>
-                      <div className="text-[#64748B] text-[11px]">Automated adversary flag on MND-8104 White Collar litigation.</div>
-                      <div className="text-[10px] text-[#94A3B8] mt-1 font-mono">1 hour ago</div>
+                    <div className="py-2 space-y-2">
+                      <div className="p-2 rounded bg-[#F8FAFC] hover:bg-[#F1F5F9] cursor-pointer transition">
+                        <div className="font-semibold text-[#14213D]">Stage 2 Consent Requested</div>
+                        <div className="text-[#64748B] text-[11px]">Clifford Chance submitted formal disclosure request for REF-7718.</div>
+                        <div className="text-[10px] text-[#94A3B8] mt-1 font-mono">12 minutes ago</div>
+                      </div>
+                      <div className="p-2 rounded bg-[#F8FAFC] hover:bg-[#F1F5F9] cursor-pointer transition">
+                        <div className="font-semibold text-[#14213D]">SRA Adversary Conflict Intercept</div>
+                        <div className="text-[#64748B] text-[11px]">Automated adversary flag on MND-8104 White Collar litigation.</div>
+                        <div className="text-[10px] text-[#94A3B8] mt-1 font-mono">1 hour ago</div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             <div className="h-6 w-px bg-[#E2E8F0]" />
@@ -1013,49 +1022,70 @@ export default function WorkspacePage() {
 
         {/* WORKSPACE CANVAS */}
         <main className="flex-1 overflow-y-auto bg-[#F8FAFC]">
-          {/* VIEW: OVERVIEW (Full Google Stitch 12-Column Split Layout) */}
-          {activeView === 'overview' && (
-            <div className="flex flex-col w-full">
-              {/* Top Command & Action Bar */}
-              <div className="w-full bg-white px-6 md:px-8 py-3.5 border-b border-[#E2E8F0] shadow-sm">
-                <div className="max-w-[1600px] mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-                  <div className="flex flex-col">
-                    <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
-                      <span className="text-[11px] uppercase tracking-wider font-semibold">Institutional Governance</span>
-                      <span className="text-[#CBD5E1] font-mono">/</span>
-                      <span className="text-[11px] uppercase tracking-wider font-mono text-[#14213D] font-bold">
-                        ID: EX-DASH-9042
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3 mt-0.5">
-                      <h1 className="font-serif text-2xl font-bold text-[#14213D] tracking-tight">
-                        Executive Placement Dashboard
-                      </h1>
-                      <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] text-xs font-medium">
-                        <span>Q3 2024 (Active)</span>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeView}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="w-full"
+            >
+              {/* VIEW: OVERVIEW (Full Google Stitch 12-Column Split Layout) */}
+              {activeView === 'overview' && (
+                <div className="flex flex-col w-full">
+                  {/* Top Command & Action Bar */}
+                  <div className="w-full bg-white px-6 md:px-8 py-3.5 border-b border-[#E2E8F0] shadow-sm">
+                    <div className="max-w-[1600px] mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                      <div className="flex flex-col">
+                        <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
+                          <span className="text-[11px] uppercase tracking-wider font-semibold">Institutional Governance</span>
+                          <span className="text-[#CBD5E1] font-mono">/</span>
+                          <span className="text-[11px] uppercase tracking-wider font-mono text-[#14213D] font-bold">
+                            ID: EX-DASH-9042
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 mt-0.5">
+                          <h1 className="font-serif text-2xl font-bold text-[#14213D] tracking-tight">
+                            Executive Placement Dashboard
+                          </h1>
+                          <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] text-xs font-medium">
+                            <span>Q3 2024 (Active)</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Quick Action Controls */}
+                      <div className="flex items-center flex-wrap gap-2">
+                        <motion.button
+                          whileHover={{ scale: 1.015 }}
+                          whileTap={{ scale: 0.985 }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-sm"
+                        >
+                          <span className="text-emerald-700">&check;</span>
+                          <span>Export SRA Audit Pack</span>
+                        </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.015 }}
+                          whileTap={{ scale: 0.985 }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-sm"
+                        >
+                          <svg className="w-3.5 h-3.5 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+                          </svg>
+                          <span>Log Lateral Conflict Check</span>
+                        </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.015 }}
+                          whileTap={{ scale: 0.985 }}
+                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition shadow-sm"
+                        >
+                          <span className="text-[#FF6B5B] font-bold">+</span>
+                          <span>New Confidential Mandate</span>
+                        </motion.button>
                       </div>
                     </div>
                   </div>
-
-                  {/* Quick Action Controls */}
-                  <div className="flex items-center flex-wrap gap-2">
-                    <button className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-sm">
-                      <span className="text-emerald-700">&check;</span>
-                      <span>Export SRA Audit Pack</span>
-                    </button>
-                    <button className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-sm">
-                      <svg className="w-3.5 h-3.5 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
-                      </svg>
-                      <span>Log Lateral Conflict Check</span>
-                    </button>
-                    <button className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition shadow-sm">
-                      <span className="text-[#FF6B5B] font-bold">+</span>
-                      <span>New Confidential Mandate</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
 
               {/* Primary Workspace Canvas */}
               <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 flex flex-col gap-6">
@@ -2233,67 +2263,83 @@ export default function WorkspacePage() {
               </div>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 
       {/* -------------------------------------------------------------------- */}
       {/* 3. GLOBAL SEARCH MODAL (CMD + K)                                     */}
       {/* -------------------------------------------------------------------- */}
-      {searchModalOpen && (
-        <div className="fixed inset-0 bg-[#14213D]/60 backdrop-blur-xs z-50 flex items-start justify-center pt-20 p-4">
-          <div className="bg-white w-full max-w-xl rounded-lg shadow-elevated border border-[#E2E8F0] overflow-hidden">
-            <div className="p-4 border-b border-[#E2E8F0] flex items-center gap-3">
-              <svg className="w-4 h-4 text-[#94A3B8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <input
-                type="text"
-                autoFocus
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search candidates, mandates, firms, conflict checks..."
-                className="flex-1 text-sm text-[#14213D] placeholder-[#94A3B8] focus:outline-none"
-              />
-              <button
-                onClick={() => setSearchModalOpen(false)}
-                className="text-xs font-mono text-[#64748B] hover:text-[#14213D] px-1.5 py-0.5 rounded border border-[#E2E8F0]"
-              >
-                ESC
-              </button>
-            </div>
-            <div className="p-4 max-h-80 overflow-y-auto space-y-2 text-xs">
-              <div className="text-[10px] font-bold uppercase text-[#94A3B8] font-mono">Suggested Results</div>
-              <div
-                onClick={() => {
-                  setSelectedCandidateRef('REF-7718');
-                  setActiveView('candidate-profile');
-                  setSearchModalOpen(false);
-                }}
-                className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-semibold text-[#14213D]">Candidate REF-7718</div>
-                  <div className="text-[#64748B] text-[11px]">Equity Partner &bull; Private Equity / M&amp;A (London)</div>
-                </div>
-                <span className="text-[10px] font-mono text-[#14213D] font-bold">£4.5M – £6.0M Book</span>
+      <AnimatePresence>
+        {searchModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 bg-[#14213D]/60 backdrop-blur-xs z-50 flex items-start justify-center pt-20 p-4"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: -10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: -10 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="bg-white w-full max-w-xl rounded-lg shadow-elevated border border-[#E2E8F0] overflow-hidden"
+            >
+              <div className="p-4 border-b border-[#E2E8F0] flex items-center gap-3">
+                <svg className="w-4 h-4 text-[#94A3B8]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search candidates, mandates, firms, conflict checks..."
+                  className="flex-1 text-sm text-[#14213D] placeholder-[#94A3B8] focus:outline-none"
+                />
+                <button
+                  onClick={() => setSearchModalOpen(false)}
+                  className="text-xs font-mono text-[#64748B] hover:text-[#14213D] px-1.5 py-0.5 rounded border border-[#E2E8F0]"
+                >
+                  ESC
+                </button>
               </div>
-              <div
-                onClick={() => {
-                  setActiveView('mandates');
-                  setSearchModalOpen(false);
-                }}
-                className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-semibold text-[#14213D]">Mandate MND-8492</div>
-                  <div className="text-[#64748B] text-[11px]">Clifford Chance &bull; Private Equity Lead</div>
+              <div className="p-4 max-h-80 overflow-y-auto space-y-2 text-xs">
+                <div className="text-[10px] font-bold uppercase text-[#94A3B8] font-mono">Suggested Results</div>
+                <div
+                  onClick={() => {
+                    setSelectedCandidateRef('REF-7718');
+                    setActiveView('candidate-profile');
+                    setSearchModalOpen(false);
+                  }}
+                  className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
+                >
+                  <div>
+                    <div className="font-semibold text-[#14213D]">Candidate REF-7718</div>
+                    <div className="text-[#64748B] text-[11px]">Equity Partner &bull; Private Equity / M&amp;A (London)</div>
+                  </div>
+                  <span className="text-[10px] font-mono text-[#14213D] font-bold">£4.5M – £6.0M Book</span>
                 </div>
-                <span className="text-[10px] font-mono text-emerald-700 font-bold">Portability Audit</span>
+                <div
+                  onClick={() => {
+                    setActiveView('mandates');
+                    setSearchModalOpen(false);
+                  }}
+                  className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
+                >
+                  <div>
+                    <div className="font-semibold text-[#14213D]">Mandate MND-8492</div>
+                    <div className="text-[#64748B] text-[11px]">Clifford Chance &bull; Private Equity Lead</div>
+                  </div>
+                  <span className="text-[10px] font-mono text-emerald-700 font-bold">Portability Audit</span>
+                </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

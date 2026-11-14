@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { motion } from 'motion/react';
 import { apiClient } from '@/lib/api';
 
 const PRESET_ACCOUNTS = [
@@ -113,7 +114,12 @@ export default function LoginPage() {
       </header>
 
       <div className="w-full max-w-xl mx-auto my-12">
-        <div className="bg-white rounded-lg border border-[#E2E8F0] p-8 md:p-10 shadow-card">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: 'easeOut' }}
+          className="bg-white rounded-lg border border-[#E2E8F0] p-8 md:p-10 shadow-card"
+        >
           <div className="text-center mb-8">
             <div className="inline-block px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[10px] font-mono uppercase tracking-wider text-[#14213D] font-semibold mb-3">
               Institutional Single Sign-On
@@ -163,14 +169,16 @@ export default function LoginPage() {
               />
             </div>
 
-            <button
+            <motion.button
               type="submit"
               disabled={loading}
+              whileHover={{ scale: 1.01 }}
+              whileTap={{ scale: 0.985 }}
               className="w-full py-3 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold tracking-wide uppercase transition shadow-sm flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
             >
               <span>{loading ? 'Authenticating Session...' : 'Authenticate & Enter Workspace'}</span>
               <span className="text-[#FF6B5B]">&rarr;</span>
-            </button>
+            </motion.button>
           </form>
 
           {/* Quick Role Switcher Fixtures */}
@@ -202,7 +210,7 @@ export default function LoginPage() {
               ))}
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       <footer className="text-center text-xs text-[#64748B] max-w-xl mx-auto font-mono">

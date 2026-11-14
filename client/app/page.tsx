@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { motion } from 'motion/react';
 
 export default function HomePage() {
   const router = useRouter();
@@ -62,30 +63,53 @@ export default function HomePage() {
       </header>
 
       {/* -------------------------------------------------------------------- */}
-      {/* 2. HERO SECTION (Full Width Canvas with Centered Content)            */}
+      {/* 2. HERO SECTION (With Refined Motion Entrance)                       */}
       {/* -------------------------------------------------------------------- */}
       <section className="w-full bg-white py-16 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-12 border-b border-[#E2E8F0] relative overflow-hidden">
         <div className="absolute right-0 top-0 w-96 h-96 bg-[#F1F5F9] rounded-full blur-3xl pointer-events-none -mr-20 -mt-20 opacity-60" />
         <div className="max-w-4xl mx-auto flex flex-col items-center text-center relative z-10">
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 bg-[#F1F5F9] border border-[#E2E8F0] rounded-full text-[#334155] text-xs mb-6 shadow-sm">
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="inline-flex items-center space-x-2 px-3.5 py-1.5 bg-[#F1F5F9] border border-[#E2E8F0] rounded-full text-[#334155] text-xs mb-6 shadow-sm"
+          >
             <svg className="w-3.5 h-3.5 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
             </svg>
             <span className="font-medium">Triple-Blind Executive Lateral Advisory</span>
             <span className="text-[#CBD5E1]">&bull;</span>
             <span className="text-[#14213D] font-semibold">Q3/Q4 Cleared Mandates Active</span>
-          </div>
+          </motion.div>
 
-          <h1 className="font-serif text-[34px] sm:text-[42px] md:text-[50px] leading-tight text-[#14213D] font-medium tracking-tight mb-5">
+          <motion.h1
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.08, ease: 'easeOut' }}
+            className="font-serif text-[34px] sm:text-[42px] md:text-[50px] leading-tight text-[#14213D] font-medium tracking-tight mb-5"
+          >
             Confidential Legal Talent. <span className="italic font-normal">Intelligent Placement.</span>
-          </h1>
+          </motion.h1>
 
-          <p className="text-[#334155] max-w-2xl mb-8 leading-relaxed text-[15px] sm:text-[17px]">
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.14, ease: 'easeOut' }}
+            className="text-[#334155] max-w-2xl mb-8 leading-relaxed text-[15px] sm:text-[17px]"
+          >
             An intelligence-led platform helping law firms identify, evaluate and recruit exceptional legal partners through confidential discovery, structured assessment and informed decision-making.
-          </p>
+          </motion.p>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-            <button
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.2, ease: 'easeOut' }}
+            className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto"
+          >
+            <motion.button
+              whileHover={{ scale: 1.015 }}
+              whileTap={{ scale: 0.985 }}
+              transition={{ duration: 0.15 }}
               onClick={handleAccessWorkspace}
               className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#14213D] focus:ring-offset-2"
             >
@@ -96,9 +120,12 @@ export default function HomePage() {
               <span className="ml-2.5 px-2 py-0.5 bg-[#FF6B5B] rounded text-[10px] uppercase font-bold tracking-wider text-white">
                 Restricted
               </span>
-            </button>
+            </motion.button>
 
-            <a
+            <motion.a
+              whileHover={{ scale: 1.015 }}
+              whileTap={{ scale: 0.985 }}
+              transition={{ duration: 0.15 }}
               href="#pillars"
               className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#E2E8F0] text-xs font-semibold rounded shadow-sm transition-colors"
             >
@@ -106,27 +133,36 @@ export default function HomePage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
               <span>Explore Placement Capabilities</span>
-            </a>
-          </div>
+            </motion.a>
+          </motion.div>
 
           {/* Active Ticker Strip */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-2 md:space-x-3 px-4 py-2.5 bg-[#F1F5F9] border border-[#E2E8F0] rounded font-mono text-xs text-[#475569] shadow-sm max-w-2xl">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.28 }}
+            className="mt-8 flex flex-wrap items-center justify-center gap-2 md:space-x-3 px-4 py-2.5 bg-[#F1F5F9] border border-[#E2E8F0] rounded font-mono text-xs text-[#475569] shadow-sm max-w-2xl"
+          >
             <span className="w-2 h-2 rounded-full bg-[#FF6B5B] animate-pulse" />
             <span className="uppercase text-[#14213D] font-semibold">Active Teaser #UK-MNC-8409</span>
             <span className="text-[#CBD5E1]">|</span>
             <span>Magic Circle Corporate Infrastructure Partner</span>
             <span className="text-[#CBD5E1]">|</span>
             <span className="font-semibold text-[#14213D]">£7.2M Audited Portable Book</span>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* -------------------------------------------------------------------- */}
-      {/* 3. TRUST METRICS BAR (Full Width Section)                            */}
+      {/* 3. TRUST METRICS BAR (Full Width Section with Subtle Elevation)      */}
       {/* -------------------------------------------------------------------- */}
       <section className="w-full bg-[#F8FAFC] py-8 sm:py-10 px-4 sm:px-6 lg:px-12 border-b border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-sm flex flex-col justify-between">
+          <motion.div
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-sm flex flex-col justify-between"
+          >
             <div className="flex items-center justify-between text-[#64748B] mb-2">
               <span className="text-[11px] uppercase tracking-wider font-semibold">Discretion Record</span>
               <svg className="w-4 h-4 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -137,9 +173,13 @@ export default function HomePage() {
               <div className="font-mono text-[28px] sm:text-[32px] leading-8 font-bold text-[#14213D]">99.4%</div>
               <div className="text-[13px] text-[#64748B] mt-1">NDA Compliance Adherence</div>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-sm flex flex-col justify-between">
+          <motion.div
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-sm flex flex-col justify-between"
+          >
             <div className="flex items-center justify-between text-[#64748B] mb-2">
               <span className="text-[11px] uppercase tracking-wider font-semibold">Book Capital Transferred</span>
               <svg className="w-4 h-4 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -150,9 +190,13 @@ export default function HomePage() {
               <div className="font-mono text-[28px] sm:text-[32px] leading-8 font-bold text-[#14213D]">£420M+</div>
               <div className="text-[13px] text-[#64748B] mt-1">Aggregate Portable Billings Ported</div>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-sm flex flex-col justify-between">
+          <motion.div
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-sm flex flex-col justify-between"
+          >
             <div className="flex items-center justify-between text-[#64748B] mb-2">
               <span className="text-[11px] uppercase tracking-wider font-semibold">Network Distribution</span>
               <svg className="w-4 h-4 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -163,9 +207,13 @@ export default function HomePage() {
               <div className="font-mono text-[28px] sm:text-[32px] leading-8 font-bold text-[#14213D]">42</div>
               <div className="text-[13px] text-[#64748B] mt-1">AmLaw 50 &amp; Magic Circle Enrolled</div>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-sm flex flex-col justify-between">
+          <motion.div
+            whileHover={{ y: -3 }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
+            className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-sm flex flex-col justify-between"
+          >
             <div className="flex items-center justify-between text-[#64748B] mb-2">
               <span className="text-[11px] uppercase tracking-wider font-semibold">Zero Spillage Guarantee</span>
               <svg className="w-4 h-4 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -176,7 +224,7 @@ export default function HomePage() {
               <div className="font-mono text-[28px] sm:text-[32px] leading-8 font-bold text-[#14213D]">0</div>
               <div className="text-[13px] text-[#64748B] mt-1">Identity or Conflict Spills in 7 Yrs</div>
             </div>
-          </div>
+          </motion.div>
         </div>
       </section>
 
@@ -201,7 +249,11 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
             {/* Pillar 1 */}
-            <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between">
+            <motion.div
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between"
+            >
               <div className="flex items-start justify-between">
                 <div className="w-10 h-10 rounded bg-white border border-[#E2E8F0] flex items-center justify-center text-[#14213D]">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -225,10 +277,14 @@ export default function HomePage() {
                   <span className="text-[11px] uppercase tracking-wider font-bold text-[#14213D]">Tier-1 Cleared</span>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Pillar 2 */}
-            <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between">
+            <motion.div
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between"
+            >
               <div className="flex items-start justify-between">
                 <div className="w-10 h-10 rounded bg-white border border-[#E2E8F0] flex items-center justify-center text-[#14213D]">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -252,10 +308,14 @@ export default function HomePage() {
                   <span className="text-[11px] uppercase tracking-wider font-bold text-[#14213D]">Historical 3-Yr Audit</span>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Pillar 3 */}
-            <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between">
+            <motion.div
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between"
+            >
               <div className="flex items-start justify-between">
                 <div className="w-10 h-10 rounded bg-white border border-[#E2E8F0] flex items-center justify-center text-[#14213D]">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -279,10 +339,14 @@ export default function HomePage() {
                   <span className="text-[11px] uppercase tracking-wider font-bold text-[#14213D]">Algorithm v4.2</span>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Pillar 4 */}
-            <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between">
+            <motion.div
+              whileHover={{ y: -3 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between"
+            >
               <div className="flex items-start justify-between">
                 <div className="w-10 h-10 rounded bg-white border border-[#E2E8F0] flex items-center justify-center text-[#14213D]">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -306,7 +370,7 @@ export default function HomePage() {
                   <span className="text-[11px] uppercase tracking-wider font-bold text-[#14213D]">96.8% Retention</span>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
@@ -315,7 +379,13 @@ export default function HomePage() {
       {/* 5. WARM EDITORIAL CANDIDATE SPOTLIGHT BRIEF (Full Width Section)     */}
       {/* -------------------------------------------------------------------- */}
       <section className="w-full bg-[#F1F5F9] py-12 sm:py-16 px-4 sm:px-6 lg:px-12 border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto bg-white border border-[#E2E8F0] p-6 sm:p-8 md:p-10 rounded-lg shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-50px' }}
+          transition={{ duration: 0.4, ease: 'easeOut' }}
+          className="max-w-7xl mx-auto bg-white border border-[#E2E8F0] p-6 sm:p-8 md:p-10 rounded-lg shadow-sm flex flex-col md:flex-row items-center justify-between gap-6"
+        >
           <div className="max-w-2xl">
             <div className="flex items-center space-x-2 mb-2">
               <span className="px-2.5 py-0.5 bg-[#F8FAFC] border border-[#E2E8F0] text-[#14213D] text-[11px] uppercase rounded font-bold font-mono">
@@ -342,7 +412,7 @@ export default function HomePage() {
               <span>&check;</span> Verified Audit Cleared
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* -------------------------------------------------------------------- */}
@@ -503,7 +573,13 @@ export default function HomePage() {
       {/* 8. GATEWAY ACCESS CALLOUT (Full Width Section)                       */}
       {/* -------------------------------------------------------------------- */}
       <section className="w-full bg-[#F8FAFC] py-14 sm:py-18 px-4 sm:px-6 lg:px-12 border-b border-[#E2E8F0]">
-        <div className="max-w-7xl mx-auto bg-[#14213D] text-white p-8 sm:p-12 md:p-14 rounded-lg shadow-md relative overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-50px' }}
+          transition={{ duration: 0.4, ease: 'easeOut' }}
+          className="max-w-7xl mx-auto bg-[#14213D] text-white p-8 sm:p-12 md:p-14 rounded-lg shadow-md relative overflow-hidden"
+        >
           <div className="max-w-2xl relative z-10">
             <div className="inline-flex items-center space-x-2 px-2.5 py-0.5 bg-[#000A24] rounded font-mono text-xs uppercase text-[#E2E8F0] mb-4 border border-white/10">
               <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B5B]" />
@@ -516,7 +592,10 @@ export default function HomePage() {
               Access to the lateral clearinghouse is strictly reserved for Managing Partners, Senior Partners, Practice Group Leaders, and verified AmLaw/Magic Circle Lateral Hiring Directors.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <button
+              <motion.button
+                whileHover={{ scale: 1.015 }}
+                whileTap={{ scale: 0.985 }}
+                transition={{ duration: 0.15 }}
                 onClick={handleAccessWorkspace}
                 className="inline-flex items-center justify-center px-6 py-3 bg-white text-[#14213D] text-xs rounded shadow-sm hover:bg-[#F1F5F9] transition-colors font-semibold"
               >
@@ -524,7 +603,7 @@ export default function HomePage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                 </svg>
                 <span>Request Clearance / Submit Mandate</span>
-              </button>
+              </motion.button>
 
               <Link
                 href="/auth/login"
@@ -537,7 +616,7 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* -------------------------------------------------------------------- */}

@@ -93,48 +93,48 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-cream-canvas text-navy flex flex-col justify-between p-6 md:p-12 font-sans">
-      <header className="max-w-6xl mx-auto w-full flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-2.5 text-navy hover:opacity-90 transition">
-          <div className="w-8 h-8 rounded bg-navy text-white flex items-center justify-center font-serif text-lg font-bold">
-            §
+    <main className="min-h-screen bg-[#F8FAFC] text-[#334155] flex flex-col justify-between p-6 md:p-12 font-sans antialiased">
+      <header className="max-w-5xl mx-auto w-full flex justify-between items-center">
+        <Link href="/" className="flex items-center gap-2.5 text-[#14213D] hover:opacity-90 transition">
+          <div className="w-8 h-8 rounded bg-[#14213D] text-white flex items-center justify-center font-serif text-lg font-bold">
+            LP
           </div>
           <div>
-            <span className="font-serif text-base font-semibold tracking-tight text-navy">Legal Partner</span>
-            <span className="text-[10px] font-mono text-slate-muted block leading-none">Internal Platform</span>
+            <span className="font-serif text-base font-semibold tracking-tight text-[#14213D]">Legal Partner</span>
+            <span className="text-[10px] font-mono text-[#64748B] block leading-none">Internal Platform</span>
           </div>
         </Link>
         <Link
           href="/"
-          className="text-xs font-semibold text-slate-muted hover:text-navy transition flex items-center gap-1"
+          className="text-xs font-semibold text-[#64748B] hover:text-[#14213D] transition flex items-center gap-1"
         >
           &larr; Back to Home
         </Link>
       </header>
 
       <div className="w-full max-w-xl mx-auto my-12">
-        <div className="bg-white rounded-xl border border-cream-border p-8 md:p-10 shadow-card">
+        <div className="bg-white rounded-lg border border-[#E2E8F0] p-8 md:p-10 shadow-card">
           <div className="text-center mb-8">
-            <div className="inline-block px-2.5 py-1 rounded bg-cream-light border border-cream-border text-[10px] font-mono uppercase tracking-wider text-navy font-semibold mb-3">
+            <div className="inline-block px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[10px] font-mono uppercase tracking-wider text-[#14213D] font-semibold mb-3">
               Institutional Single Sign-On
             </div>
-            <h1 className="font-serif text-2xl md:text-3xl font-medium text-navy tracking-tight">
+            <h1 className="font-serif text-2xl md:text-3xl font-medium text-[#14213D] tracking-tight">
               Sign In to Your Workspace
             </h1>
-            <p className="text-xs text-slate-muted mt-2">
+            <p className="text-xs text-[#64748B] mt-2">
               Enter your credentials to access role-governed placement intelligence.
             </p>
           </div>
 
           {error && (
-            <div className="mb-6 p-3.5 rounded-md border border-coral/30 bg-coral-subtle text-coral text-xs font-medium">
+            <div className="mb-6 p-3.5 rounded border border-[#FF6B5B]/30 bg-[#FF6B5B]/10 text-[#FF6B5B] text-xs font-medium">
               {error}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-muted mb-1.5 font-mono">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 font-mono">
                 Work Email Address
               </label>
               <input
@@ -143,43 +143,43 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="counsel@firm.com"
-                className="w-full px-3.5 py-2.5 rounded border border-slate-line/80 bg-white text-navy text-sm focus:outline-none focus:border-navy focus:ring-1 focus:ring-navy transition"
+                className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-xs focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
               />
             </div>
 
             <div>
               <div className="flex justify-between items-center mb-1.5">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-muted font-mono">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] font-mono">
                   Password
                 </label>
-                <span className="text-[11px] text-slate-muted">Confidential Access</span>
+                <span className="text-[11px] text-[#64748B]">Confidential Access</span>
               </div>
               <input
                 type="password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded border border-slate-line/80 bg-white text-navy text-sm focus:outline-none focus:border-navy focus:ring-1 focus:ring-navy transition"
+                className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-xs focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded bg-navy hover:bg-navy-dark text-white text-xs font-semibold tracking-wide uppercase transition shadow-subtle flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
+              className="w-full py-3 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold tracking-wide uppercase transition shadow-sm flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
             >
               <span>{loading ? 'Authenticating Session...' : 'Authenticate & Enter Workspace'}</span>
-              <span className="text-coral">&rarr;</span>
+              <span className="text-[#FF6B5B]">&rarr;</span>
             </button>
           </form>
 
           {/* Quick Role Switcher Fixtures */}
-          <div className="mt-8 pt-6 border-t border-cream-border">
+          <div className="mt-8 pt-6 border-t border-[#E2E8F0]">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-slate-muted">
+              <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-[#64748B]">
                 1-Click Role Presets (Synthetic Evaluator Mode)
               </span>
-              <span className="text-[10px] text-amber-restrained font-mono">7 Platform Roles</span>
+              <span className="text-[10px] text-[#F4A261] font-mono font-bold">7 Platform Roles</span>
             </div>
             <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1">
               {PRESET_ACCOUNTS.map((preset) => (
@@ -189,15 +189,15 @@ export default function LoginPage() {
                   onClick={() => selectPreset(preset.email)}
                   className={`text-left p-2.5 rounded border transition flex items-center justify-between ${
                     email === preset.email
-                      ? 'border-navy bg-cream-light/60 text-navy font-semibold'
-                      : 'border-cream-border bg-white text-slate-muted hover:border-slate-line hover:text-navy'
+                      ? 'border-[#14213D] bg-[#F1F5F9] text-[#14213D] font-semibold'
+                      : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#14213D]'
                   }`}
                 >
                   <div>
-                    <div className="text-xs font-medium text-navy">{preset.role}</div>
-                    <div className="text-[11px] text-slate-muted">{preset.desc}</div>
+                    <div className="text-xs font-medium text-[#14213D]">{preset.role}</div>
+                    <div className="text-[11px] text-[#64748B]">{preset.desc}</div>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-muted">{email === preset.email ? 'SELECTED' : 'SELECT'}</span>
+                  <span className="text-[10px] font-mono text-[#64748B]">{email === preset.email ? 'SELECTED' : 'SELECT'}</span>
                 </button>
               ))}
             </div>
@@ -205,7 +205,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <footer className="text-center text-xs text-slate-muted max-w-xl mx-auto font-mono">
+      <footer className="text-center text-xs text-[#64748B] max-w-xl mx-auto font-mono">
         Strict ISO 27001 Access Control &bull; TLS 1.3 &bull; Staged Candidate Disclosure
       </footer>
     </main>

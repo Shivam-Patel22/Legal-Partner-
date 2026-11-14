@@ -3,6 +3,16 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --pure-white: #ffffff;
+    --cool-grey: #f1f5f9;
+    --border-grey: #e2e8f0;
+    --deep-navy: #14213d;
+    --slate-body: #334155;
+    --slate-muted: #64748b;
+    --coral-accent: #ff6b5b;
+  }
+
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
@@ -10,9 +20,9 @@
   }
 
   body {
-    background-color: #FBF9F5;
-    color: #14213D;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    background-color: #F8FAFC;
+    color: #334155;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'tnum';
   }
 
   ::selection {
@@ -21,7 +31,7 @@
   }
 }
 
-/* Custom scrollbar for data tables and sidebars */
+/* Custom crisp scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

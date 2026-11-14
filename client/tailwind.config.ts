@@ -8,22 +8,23 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        canvas: {
+          DEFAULT: '#F8FAFC',
+          cool: '#F1F5F9',
+        },
         navy: {
           DEFAULT: '#14213D',
-          dark: '#0B132B',
+          dark: '#000A24',
           deep: '#14213D',
-          surface: '#1A294A',
+          surface: '#1E2D4A',
           border: '#233862',
           primary: '#14213D',
-          secondary: '#1E3E62',
-          accent: '#F4A261',
         },
         cream: {
           DEFAULT: '#F4EDE0',
           light: '#FAF6F0',
-          canvas: '#FBF9F5',
-          dark: '#EADBCA',
-          border: '#E5DACB',
+          canvas: '#F4EDE0',
+          border: '#E2D9CB',
         },
         coral: {
           DEFAULT: '#FF6B5B',
@@ -35,8 +36,10 @@ const config: Config = {
           subtle: 'rgba(244, 162, 97, 0.15)',
         },
         slate: {
-          soft: '#E9EDF2',
+          soft: '#F1F5F9',
+          body: '#334155',
           muted: '#64748B',
+          border: '#E2E8F0',
           line: '#CBD5E1',
         },
       },
@@ -46,9 +49,9 @@ const config: Config = {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       boxShadow: {
-        subtle: '0 1px 3px 0 rgba(20, 33, 61, 0.05), 0 1px 2px -1px rgba(20, 33, 61, 0.05)',
-        card: '0 4px 6px -1px rgba(20, 33, 61, 0.05), 0 2px 4px -2px rgba(20, 33, 61, 0.05)',
-        elevated: '0 10px 15px -3px rgba(20, 33, 61, 0.08), 0 4px 6px -4px rgba(20, 33, 61, 0.04)',
+        subtle: '0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.05)',
+        card: '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+        elevated: '0 10px 25px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04)',
       },
     },
   },

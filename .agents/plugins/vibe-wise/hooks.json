@@ -1,0 +1,11 @@
+{
+  "vibe-wise-restoration": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "C:\\Users\\SHIVAM\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe D:\\PROJECTS\\Legal_Partner\\.agents\\plugins\\vibe-wise\\adapters\\antigravity\\pre_invocation.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

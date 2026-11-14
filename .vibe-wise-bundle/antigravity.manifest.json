@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "host": "antigravity",
+  "manual": false,
+  "files": {
+    ".agents/plugins/vibe-wise/LICENSE": "6fae08a1bb36022e2f23234ab5adc1bb1705711a1917019364fdba62d5b991df",
+    ".agents/plugins/vibe-wise/skills/learn/SKILL.md": "5e4b06d0ec07814d42c544f9517eefb9cfc48fd8b23aa26c480bdb8aa9815ec3",
+    ".agents/plugins/vibe-wise/skills/learn/behavior.md": "5c2522bb2815980ebe2468149fec8ef733c3bef66227aa728694876d568e50fc",
+    ".agents/plugins/vibe-wise/skills/learn/onboarding.md": "7d1a5d328dffe0e5194b2c222042a22e70e1d3b2a63681dfce5e280536e45dec",
+    ".agents/plugins/vibe-wise/skills/learn/state-templates.md": "c6d10c65c52db587ed10cdf2716e9d2d8bf78ee66995202181b62766c8a6a972",
+    ".agents/plugins/vibe-wise/skills/reset/SKILL.md": "063f0a6cc36a85957e39f6ede7da41f691398111d2a72a96f6307ab2615f08bb",
+    ".agents/plugins/vibe-wise/skills/reset/reset.py": "e373bfd549ce5146d7957b8d9d7c3b052b2bf369898098d9c94b36af938b5fd0",
+    ".agents/plugins/vibe-wise/skills/learn/agents/openai.yaml": "aeeffdb6945f4dedb088a1a48cb66f0403cd0a28e863a7db4b9560d4b32cc897",
+    ".agents/plugins/vibe-wise/skills/reset/agents/openai.yaml": "05da1946d3e2bb8850f8d753fe249303a9e86246e92f0740a84b5f7d8cd98283",
+    ".agents/plugins/vibe-wise/vibe_wise/__init__.py": "9d1607a8834d3b3f7f053d96cf46bcfc07128577966a71c3f653d496e45bb1a4",
+    ".agents/plugins/vibe-wise/vibe_wise/state.py": "79a8b79d3619b101cd4bc76a2ae1f05ac49621648b3aef4623380db21c39ecd3",
+    ".agents/plugins/vibe-wise/vibe_wise/restore.py": "d9684f6ac2a583ec174b73d8bde8e6eb163d36d97da69f86781f5f0f1a3cbb06",
+    ".agents/plugins/vibe-wise/vibe_wise/reset.py": "58b629d4a567b41165693b5c77e87c92de819dd04cb678327f60ee8be3b2fce6",
+    ".agents/plugins/vibe-wise/scripts/context.py": "ad82ef46649a697072991a1611a51f66815e0879d0c30e54bef9ff008effeee9",
+    ".agents/plugins/vibe-wise/plugin.json": "7d4aba8b8b72b5d7e5deab4a572251424b875125406b1a8afbbddb9202e81c33",
+    ".agents/plugins/vibe-wise/hooks.json": "d9a91c8e32a98a957b166273708e53934eb6f6c28c06c9b708600d81624b7163",
+    ".agents/plugins/vibe-wise/adapters/antigravity/pre_invocation.py": "9b4a969ef27e55c60c6275bbd74f5d7b0fc55e3fb89c253e33827264171b44c0",
+    ".agents/plugins/vibe-wise/python.json": "7bb3aa562e62530e1ff58aca05bbf98fc62adcc6d11941036175c3c40b84c53f"
+  },
+  "instructions": null,
+  "hook": null,
+  "automatic": true
+}

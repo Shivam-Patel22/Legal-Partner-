@@ -1,0 +1,221 @@
+import mongoose from 'mongoose';
+import crypto from 'node:crypto';
+import { env } from '../config/env.js';
+import { logger } from '../utils/logger.js';
+import { FirmModel } from '../models/firm.model.js';
+import { UserModel } from '../models/user.model.js';
+import { CandidateModel } from '../models/candidate.model.js';
+import { CandidateIdentityModel } from '../models/candidateIdentity.model.js';
+import { MandateModel } from '../models/mandate.model.js';
+import { encryptIdentity } from '../utils/crypto.js';
+
+// Simple deterministic hash for synthetic seed passwords
+function hashSyntheticPassword(password: string): string {
+  return crypto.createHash('sha256').update(`synthetic_salt_${password}`).digest('hex');
+}
+
+export async function runSeed(): Promise<void> {
+  try {
+    logger.info('Connecting to MongoDB for seeding synthetic data...', {
+      context: { uri: env.MONGODB_URI },
+    });
+    await mongoose.connect(env.MONGODB_URI);
+
+    logger.info('Clearing existing synthetic collections...');
+    await Promise.all([
+      FirmModel.deleteMany({}),
+      UserModel.deleteMany({}),
+      CandidateModel.deleteMany({}),
+      CandidateIdentityModel.deleteMany({}),
+      MandateModel.deleteMany({}),
+    ]);
+
+    // 1. Seed Law Firms
+    logger.info('Seeding synthetic law firms...');
+    const apexFirm = await FirmModel.create({
+      name: 'Apex Legal Chambers (Synthetic Mock)',
+      tier: 'TIER_1',
+      headquarters: 'Mumbai',
+      locations: ['Mumbai', 'Delhi NCR', 'Bengaluru'],
+      practiceStrengths: ['Corporate M&A', 'Private Equity', 'Capital Markets'],
+      partnerCompensationModel: 'MODIFIED_LOCKSTEP',
+      cultureNotes: 'High-growth transactional focus with strong cross-border client portfolio.',
+      isActive: true,
+    });
+
+    const indusFirm = await FirmModel.create({
+      name: 'Indus Juris Associates (Synthetic Mock)',
+      tier: 'TIER_2',
+      headquarters: 'Delhi NCR',
+      locations: ['Delhi NCR', 'Mumbai'],
+      practiceStrengths: ['Banking & Finance', 'Dispute Resolution', 'Insolvency'],
+      partnerCompensationModel: 'EAT_WHAT_YOU_KILL',
+      cultureNotes: 'Specialized regulatory and restructuring dispute focus.',
+      isActive: true,
+    });
+
+    // 2. Seed Users across all 7 Roles
+    logger.info('Seeding synthetic users across all 7 platform roles...');
+    const defaultPasswordHash = hashSyntheticPassword('LegalPartnerDev2026!');
+
+    const recruiterUser = await UserModel.create({
+      email: 'recruiter@synthetic.legalpartner.local',
+      passwordHash: defaultPasswordHash,
+      role: 'RECRUITER',
+      fullName: 'Rahul Sharma (Synthetic Recruiter)',
+      mfaEnabled: true,
+      isActive: true,
+    });
+
+    await UserModel.create([
+      {
+        email: 'admin@synthetic.legalpartner.local',
+        passwordHash: defaultPasswordHash,
+        role: 'PLATFORM_ADMIN',
+        fullName: 'Admin User (Synthetic)',
+        mfaEnabled: true,
+        isActive: true,
+      },
+      {
+        email: 'analyst@synthetic.legalpartner.local',
+        passwordHash: defaultPasswordHash,
+        role: 'RESEARCH_ANALYST',
+        fullName: 'Ananya Roy (Synthetic Analyst)',
+        mfaEnabled: true,
+        isActive: true,
+      },
+      {
+        email: 'account.manager@synthetic.legalpartner.local',
+        passwordHash: defaultPasswordHash,
+        role: 'ACCOUNT_MANAGER',
+        fullName: 'Vikram Mehta (Synthetic AM)',
+        mfaEnabled: true,
+        isActive: true,
+      },
+      {
+        email: 'managing.partner@synthetic.apexfirm.local',
+        passwordHash: defaultPasswordHash,
+        role: 'FIRM_USER',
+        fullName: 'Suresh Singhania (Synthetic Partner)',
+        firmId: apexFirm._id,
+        mfaEnabled: true,
+        isActive: true,
+      },
+      {
+        email: 'compliance@synthetic.legalpartner.local',
+        passwordHash: defaultPasswordHash,
+        role: 'COMPLIANCE_OFFICER',
+        fullName: 'Pooja Iyer (Synthetic Compliance)',
+        mfaEnabled: true,
+        isActive: true,
+      },
+    ]);
+
+    // 3. Seed Candidates (Anonymised) and Identities (Encrypted)
+    logger.info('Seeding anonymised candidates and encrypted identity records...');
+    
+    // Candidate 1: Corporate M&A Partner
+    const cand1 = await CandidateModel.create({
+      referenceId: 'LP-MUM-MA-001',
+      seniority: 'EQUITY_PARTNER',
+      pqeYears: 15,
+      practiceAreas: ['Corporate M&A', 'Private Equity'],
+      sectors: ['Financial Services', 'Technology', 'Healthcare'],
+      primaryLocation: 'Mumbai',
+      secondaryLocations: ['Delhi NCR'],
+      currentFirmTier: 'TIER_1',
+      statedMobility: 'SELECTIVELY_OPEN',
+      anonymisedSummary:
+        '15-year PQE Tier-1 Corporate/M&A Equity Partner leading cross-border PE acquisitions ($50M-$400M ticket size). Extensive experience advising sovereign wealth and buyout funds.',
+      hasIdentityLinked: true,
+      isActive: true,
+    });
+
+    const encIdentity1 = encryptIdentity({
+      legalName: 'Synthetic Jane Doe',
+      currentEmployer: 'Prestige Legal Partners (Mock)',
+      personalEmail: 'candidate1@synthetic.example.local',
+      phoneNumber: '+919876543210',
+    });
+
+    await CandidateIdentityModel.create({
+      candidateId: cand1._id,
+      encryptedData: encIdentity1.encryptedData,
+      iv: encIdentity1.iv,
+      authTag: encIdentity1.authTag,
+    });
+
+    // Candidate 2: Banking & Finance Counsel
+    const cand2 = await CandidateModel.create({
+      referenceId: 'LP-DEL-BF-002',
+      seniority: 'COUNSEL',
+      pqeYears: 11,
+      practiceAreas: ['Banking & Finance', 'Structured Finance'],
+      sectors: ['Energy & Infrastructure', 'NBFCs'],
+      primaryLocation: 'Delhi NCR',
+      secondaryLocations: ['Mumbai'],
+      currentFirmTier: 'TIER_1',
+      statedMobility: 'ACTIVELY_EXPLORING',
+      anonymisedSummary:
+        '11-year PQE Banking Counsel specializing in project finance, syndicated debt facilities, and external commercial borrowings (ECB).',
+      hasIdentityLinked: true,
+      isActive: true,
+    });
+
+    const encIdentity2 = encryptIdentity({
+      legalName: 'Synthetic John Smith',
+      currentEmployer: 'Capital Law Chambers (Mock)',
+      personalEmail: 'candidate2@synthetic.example.local',
+      phoneNumber: '+919876543211',
+    });
+
+    await CandidateIdentityModel.create({
+      candidateId: cand2._id,
+      encryptedData: encIdentity2.encryptedData,
+      iv: encIdentity2.iv,
+      authTag: encIdentity2.authTag,
+    });
+
+    // 4. Seed Mandates
+    logger.info('Seeding synthetic hiring mandates...');
+    await MandateModel.create([
+      {
+        firmId: apexFirm._id,
+        title: 'Lateral Partner — Corporate M&A / Private Equity',
+        practiceArea: 'Corporate M&A',
+        sectors: ['Technology', 'Financial Services'],
+        targetSeniority: 'EQUITY_PARTNER',
+        location: 'Mumbai',
+        status: 'OPEN',
+        minPqeYears: 12,
+        assignedRecruiterId: recruiterUser._id,
+        description:
+          'Apex Legal is expanding its Mumbai transactional practice. Seeking an established partner with proven portability in sponsor-backed buyout transactions.',
+      },
+      {
+        firmId: indusFirm._id,
+        title: 'Partner / Counsel — Banking & Insolvency',
+        practiceArea: 'Banking & Finance',
+        sectors: ['Energy & Infrastructure', 'Manufacturing'],
+        targetSeniority: 'SALARIED_PARTNER',
+        location: 'Delhi NCR',
+        status: 'SHORTLISTING',
+        minPqeYears: 10,
+        assignedRecruiterId: recruiterUser._id,
+        description:
+          'Seeking a senior practitioner to spearhead resolution processes, stressed asset financing, and corporate insolvency matters.',
+      },
+    ]);
+
+    logger.info('Synthetic data seeding completed successfully!');
+  } catch (error) {
+    logger.error('Error during synthetic seeding', { err: error });
+    process.exit(1);
+  } finally {
+    await mongoose.disconnect();
+    logger.info('MongoDB disconnected.');
+  }
+}
+
+// Execute directly if run as CLI script
+runSeed();

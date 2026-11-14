@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "primary-fixed-dim": "#b9c6ea", "surface-container-low": "#f2f3ff", "on-background": "#131b2e", "on-primary-container": "#7c89aa", "on-tertiary-fixed": "#410001", "surface-tint": "#525e7d", "on-error": "#ffffff", "surface": "#faf8ff", "surface-dim": "#d2d9f4", "on-secondary": "#ffffff", "secondary-fixed": "#d3e4fe", "primary-fixed": "#d9e2ff", "surface-container-high": "#e2e7ff", "on-primary-fixed-variant": "#3a4664", "on-tertiary-fixed-variant": "#8c1712", "background": "#faf8ff", "primary-container": "#14213d", "outline": "#75777e", "secondary": "#505f76", "on-tertiary": "#ffffff", "on-tertiary-container": "#e85a4c", "on-error-container": "#93000a", "tertiary-container": "#4d0001", "inverse-primary": "#b9c6ea", "surface-bright": "#faf8ff", "secondary-fixed-dim": "#b7c8e1", "surface-container-highest": "#dae2fd", "on-surface-variant": "#45464d", "surface-container-lowest": "#ffffff", "on-secondary-container": "#54647a", "error": "#ba1a1a", "primary": "#000a24", "on-surface": "#131b2e", "surface-container": "#eaedff", "inverse-on-surface": "#eef0ff", "on-primary-fixed": "#0d1b36", "on-primary": "#ffffff", "on-secondary-fixed-variant": "#38485d", "on-secondary-fixed": "#0b1c30", "surface-variant": "#dae2fd", "tertiary-fixed": "#ffdad5", "inverse-surface": "#283044", "tertiary-fixed-dim": "#ffb4aa", "outline-variant": "#c5c6ce", "error-container": "#ffdad6", "tertiary": "#220000", "secondary-container": "#d0e1fb" }, "borderRadius": { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, "spacing": { "gutter-md": "1.5rem", "gutter": "1rem", "space-sm": "0.5rem", "margin": "1rem", "space-lg": "1rem", "gutter-lg": "2rem", "space-xs": "0.25rem", "margin-lg": "3rem", "space-md": "0.75rem", "space-xl": "1.5rem", "margin-md": "2rem" }, "fontFamily": { "headline-xl-mobile": [ "Newsreader" ], "headline-lg": [ "Newsreader" ], "headline-xl": [ "Newsreader" ], "body-sm": [ "Inter" ], "label-lg": [ "Inter" ], "headline-md": [ "Newsreader" ], "headline-lg-mobile": [ "Newsreader" ], "body-lg": [ "Inter" ], "label-md": [ "Inter" ], "tabular-data": [ "Inter" ], "body-md": [ "Inter" ], "headline-sm": [ "Newsreader" ], "label-sm": [ "Inter" ] }, "fontSize": { "headline-xl-mobile": [ "28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "500" } ], "headline-lg": [ "30px", { "lineHeight": "38px", "letterSpacing": "-0.015em", "fontWeight": "500" } ], "headline-xl": [ "40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "500" } ], "body-sm": [ "13px", { "lineHeight": "18px", "fontWeight": "400" } ], "label-lg": [ "13px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "600" } ], "headline-md": [ "22px", { "lineHeight": "28px", "fontWeight": "600" } ], "headline-lg-mobile": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "500" } ], "body-lg": [ "16px", { "lineHeight": "24px", "fontWeight": "400" } ], "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" } ], "tabular-data": [ "13px", { "lineHeight": "18px", "fontWeight": "500" } ], "body-md": [ "14px", { "lineHeight": "20px", "fontWeight": "400" } ], "headline-sm": [ "18px", { "lineHeight": "24px", "fontWeight": "600" } ], "label-sm": [ "11px", { "lineHeight": "14px", "letterSpacing": "0.05em", "fontWeight": "600" } ] } } } };</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-screen w-72 bg-surface-container-lowest border-r border-outline-variant/40 z-50 flex flex-col justify-between overflow-y-auto"><div class="flex flex-col"><div class="h-16 flex items-center gap-space-sm px-gutter-md border-b border-outline-variant/30 bg-surface-container-low/40"><img alt="Legal Partner Monogram Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrCQ-m690kDYnZ8f1aeJYKRr-0cFpUih73G8Vh-xHSwJkiicwHdqbwW-7BTGt3_MgxO2ju8TczGsTIFSHsk7QWQNI5n2EKDiCRpsYhcW7cbInwKLTakNN5jO9CDisFgtXgMSx8GgZDfFHybEsc-ypjZWChfcM2J6W-iWPcKir9WZk8ZhXXEjsX-OETbZVeN-PwuVybrJ377AdB1uQQmClt7y6GB3Zo0L31pOC-PR08g3"/><div class="flex flex-col min-w-0"><span class="font-headline-sm text-headline-sm text-primary tracking-tight font-bold truncate">Legal Partner</span><span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider">Institutional Placements</span></div></div><div class="px-gutter-md pt-space-lg pb-space-sm"><div class="flex items-center justify-between px-space-sm py-space-xs bg-surface-container-low rounded border border-outline-variant/30 text-on-surface"><div class="flex items-center gap-space-xs truncate"><span class="w-2 h-2 rounded-full bg-emerald-600"></span><span class="font-label-sm text-label-sm uppercase font-semibold text-secondary truncate">Partner Search Suite</span></div><span class="font-label-sm text-label-sm text-on-surface-variant font-mono">v4.2</span></div></div><div class="px-gutter-md py-space-sm"><span class="px-space-sm font-label-sm text-label-sm uppercase font-semibold text-secondary tracking-wider block mb-space-xs">Primary Operations</span><nav class="flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary font-semibold shadow-sm"><a aria-current="page" class="flex items-center gap-space-sm px-space-sm py-2 rounded transition-colors bg-primary-container text-on-primary font-semibold shadow-sm" data-path="overview" href="#"><span class="material-symbols-outlined text-[18px]">dashboard</span><span class="font-label-lg text-label-lg">Overview</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="firms" href="#"><span class="material-symbols-outlined text-[18px]">apartment</span><span class="font-label-lg text-label-lg">Firms</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="candidates" href="#"><span class="material-symbols-outlined text-[18px]">person_search</span><span class="font-label-lg text-label-lg">Candidates</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="mandates" href="#"><span class="material-symbols-outlined text-[18px]">assignment</span><span class="font-label-lg text-label-lg">Mandates</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="shortlists-&amp;-matching" href="#"><span class="material-symbols-outlined text-[18px]">hub</span><span class="font-label-lg text-label-lg">Shortlists &amp; Matching</span></a></nav></div><div class="px-gutter-md py-space-sm"><span class="px-space-sm font-label-sm text-label-sm uppercase font-semibold text-secondary tracking-wider block mb-space-xs">Governance &amp; Pipeline</span><nav class="flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary font-semibold shadow-sm"><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="interviews" href="#"><span class="material-symbols-outlined text-[18px]">event_available</span><span class="font-label-lg text-label-lg">Interviews</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="consent-&amp;-nda" href="#"><span class="material-symbols-outlined text-[18px]">verified_user</span><span class="font-label-lg text-label-lg">Consent &amp; NDA</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="conflict-checks" href="#"><span class="material-symbols-outlined text-[18px]">gavel</span><span class="font-label-lg text-label-lg">Conflict Checks</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="portability" href="#"><span class="material-symbols-outlined text-[18px]">account_balance</span><span class="font-label-lg text-label-lg">Portability</span></a></nav></div><div class="px-gutter-md py-space-sm"><span class="px-space-sm font-label-sm text-label-sm uppercase font-semibold text-secondary tracking-wider block mb-space-xs">Intelligence &amp; Security</span><nav class="flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary font-semibold shadow-sm"><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="market-analytics" href="#"><span class="material-symbols-outlined text-[18px]">query_stats</span><span class="font-label-lg text-label-lg">Market Analytics</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="secure-messages" href="#"><span class="material-symbols-outlined text-[18px]">lock</span><span class="font-label-lg text-label-lg">Secure Messages</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="audit-logs" href="#"><span class="material-symbols-outlined text-[18px]">history_edu</span><span class="font-label-lg text-label-lg">Audit Logs</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="settings-&amp;-access" href="#"><span class="material-symbols-outlined text-[18px]">tune</span><span class="font-label-lg text-label-lg">Settings &amp; Access</span></a></nav></div></div><div class="p-gutter-md border-t border-outline-variant/30 bg-surface-container-low/30"><div class="flex items-center justify-between text-on-surface-variant"><span class="font-label-sm text-label-sm uppercase text-secondary font-semibold">Audited Session</span><span class="material-symbols-outlined text-[16px] text-emerald-700">lock</span></div><div class="font-label-sm text-label-sm text-on-surface-variant font-mono mt-0.5 truncate">SESSION-TLS1.3-4096</div></div></aside><div class="pl-72 flex flex-col min-h-screen"><header class="fixed top-0 left-72 right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-md border-b border-outline-variant/40 z-40 flex items-center justify-between px-gutter-lg"><div class="flex items-center gap-gutter-md flex-1 max-w-2xl"><div class="relative w-full max-w-lg"><span class="material-symbols-outlined absolute left-space-md top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">search</span><input class="w-full h-9 pl-9 pr-space-md bg-surface border border-outline-variant/50 rounded font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-all" placeholder="Search by Ref ID, Practice Area, Mandate #..." type="text"/></div><div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 bg-surface-container rounded border border-outline-variant/40 whitespace-nowrap"><span class="material-symbols-outlined text-[14px] text-on-primary-container">security</span><span class="font-label-sm text-label-sm font-semibold tracking-wider uppercase text-on-surface">ENCRYPTED • RESTRICTED ACCESS (ISO 27001)</span></div></div><div class="flex items-center gap-space-lg"><div class="hidden md:flex items-center gap-2 pl-space-md pr-space-sm py-1 bg-surface rounded border border-outline-variant/40"><div class="flex flex-col text-right"><span class="font-label-sm text-label-sm text-secondary uppercase font-semibold">Active Role</span><span class="font-label-md text-label-md font-semibold text-primary">Recruiter / Senior Consultant</span></div><span class="material-symbols-outlined text-[18px] text-on-surface-variant">unfold_more</span></div><div class="relative flex items-center justify-center"><button aria-label="Notifications" class="relative p-1.5 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button"><span class="material-symbols-outlined text-[22px]">notifications</span><span class="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-error text-[10px] font-bold text-on-error">3</span></button></div><div class="h-6 w-px bg-outline-variant/40"></div><div class="flex items-center gap-space-md"><div class="flex flex-col text-right hidden sm:flex"><span class="font-label-lg text-label-lg font-semibold text-on-surface">Eleanor Vance, Partner Consultant</span><span class="font-label-sm text-label-sm text-secondary">Apex Legal Advisory</span></div><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-outline-variant/60" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7zkuiz255WyZKACW1LNAEcXaYPkNiVnOGr4X-xxZMN8Is8gXSTHf71XYOCI_XC3aBuIoobOmtw9WOsveCpBI_ZOD8-Ktzky_SeABGC_O178olTTmTuHZCmR6PmVEaCBE8a767hkCZNlUQn7tzWa9KfE0aCHqHzeYOKkEKLRj480a2vJq2YdwfMddA9QqqEpoVHnpE0GLrKRlQAMy6OJGPQ44W0XoGfQrcSMFGb_o"/></div></div></header><main class="w-full pt-16 bg-surface flex-1"><div class="flex flex-col w-full">
+<!-- Top Command & Action Bar -->
+<div class="w-full bg-surface-container-lowest px-gutter-lg py-space-md shadow-sm">
+<div class="max-w-[1600px] mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Institutional Governance</span>
+<span class="text-outline-variant font-mono text-label-sm">/</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-mono">ID: EX-DASH-9042</span>
+</div>
+<div class="flex items-center gap-space-md mt-0.5">
+<h1 class="font-headline-md text-headline-md text-primary tracking-tight">Executive Placement Dashboard</h1>
+<div class="flex items-center gap-1.5 px-space-sm py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">
+<span class="material-symbols-outlined text-[15px] text-secondary">calendar_today</span>
+<span>Q3 2024 (Active)</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">arrow_drop_down</span>
+</div>
+</div>
+</div>
+<!-- Quick Action Controls -->
+<div class="flex items-center flex-wrap gap-space-xs">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">verified</span>
+<span>Export SRA Audit Pack</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-label-lg text-label-lg transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">gavel</span>
+<span>Log Lateral Conflict Check</span>
+</button>
+<button class="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary-fixed">add_circle</span>
+<span>New Confidential Mandate</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Primary Workspace Canvas -->
+<div class="max-w-[1600px] w-full mx-auto px-gutter-lg py-space-xl flex flex-col gap-space-xl">
+<!-- Institutional Metrics Ribbon (Restrained, Tabular, High-Density) -->
+<div class="w-full bg-surface-container-lowest rounded-lg p-space-md shadow-sm">
+<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-space-md items-start">
+<!-- Metric 1 -->
+<div class="flex flex-col px-space-xs">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Active Mandates</span>
+<span class="material-symbols-outlined text-[15px]">work</span>
+</div>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-lg text-headline-lg font-bold text-primary tabular-nums">24</span>
+<span class="font-label-sm text-label-sm text-on-primary-fixed-variant bg-primary-fixed px-1 py-0.5 rounded">Retained</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">6 Magic Circle • 12 AmLaw • 6 Boutiques</span>
+</div>
+<!-- Metric 2 -->
+<div class="flex flex-col px-space-xs">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Active Review</span>
+<span class="material-symbols-outlined text-[15px]">visibility_off</span>
+</div>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-lg text-headline-lg font-bold text-on-surface tabular-nums">88</span>
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container px-1 py-0.5 rounded">100% Anonymized</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">Vetted Equity Partners</span>
+</div>
+<!-- Metric 3 -->
+<div class="flex flex-col px-space-xs">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Advanced Stage</span>
+<span class="material-symbols-outlined text-[15px]">account_tree</span>
+</div>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-lg text-headline-lg font-bold text-primary tabular-nums">19</span>
+<span class="font-label-sm text-label-sm text-on-secondary-fixed-variant bg-secondary-fixed px-1 py-0.5 rounded">+3 this wk</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">Shortlists Signed-off</span>
+</div>
+<!-- Metric 4 -->
+<div class="flex flex-col px-space-xs">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Interviews</span>
+<span class="material-symbols-outlined text-[15px]">groups</span>
+</div>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-lg text-headline-lg font-bold text-on-surface tabular-nums">7</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-high px-1 py-0.5 rounded">This Fortnight</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">3 Round-Two • 4 Dinners</span>
+</div>
+<!-- Metric 5 -->
+<div class="flex flex-col px-space-xs">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Pending Consent</span>
+<span class="material-symbols-outlined text-[15px] text-tertiary-container">lock_reset</span>
+</div>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-lg text-headline-lg font-bold text-tertiary tabular-nums">5</span>
+<span class="font-label-sm text-label-sm text-tertiary-container bg-tertiary-fixed px-1 py-0.5 rounded font-semibold">Action Reqd</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">Identity Release Holds</span>
+</div>
+<!-- Metric 6 -->
+<div class="flex flex-col px-space-xs">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">Conflict Checks</span>
+<span class="material-symbols-outlined text-[15px] text-error">balance</span>
+</div>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-lg text-headline-lg font-bold text-on-surface tabular-nums">3</span>
+<span class="font-label-sm text-label-sm text-on-error-container bg-error-container px-1 py-0.5 rounded font-semibold">SRA / Cleared</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">Active Firm Audits</span>
+</div>
+<!-- Metric 7 -->
+<div class="flex flex-col px-space-xs">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider">YTD Placed</span>
+<span class="material-symbols-outlined text-[15px] text-emerald-700">handshake</span>
+</div>
+<div class="flex items-baseline gap-1.5 mt-1">
+<span class="font-headline-lg text-headline-lg font-bold text-primary tabular-nums">14</span>
+<span class="font-label-sm text-label-sm text-emerald-800 bg-emerald-100 px-1 py-0.5 rounded font-semibold">£3.4M Avg</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-0.5 truncate">Total Portable: £47.6M</span>
+</div>
+</div>
+</div>
+<!-- Editorial Dossier Banner Highlight -->
+<div class="w-full bg-[#f4ede0] rounded-lg p-space-md shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="p-2 bg-surface-container-lowest rounded text-primary">
+<span class="material-symbols-outlined text-[24px]">verified_user</span>
+</div>
+<div>
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm uppercase font-semibold text-primary tracking-wider">High Confidentiality Protocol</span>
+<span class="font-mono text-label-sm text-secondary">SEC-AMLAW-2024-V3</span>
+</div>
+<p class="font-headline-sm text-headline-sm text-on-surface italic mt-0.5">
+            “Lateral transitions in AmLaw 25 UK/US Private Equity Practices require dual-anonymized book evaluation before disclosure of lead mandates.”
+          </p>
+</div>
+</div>
+<div class="flex items-center gap-space-sm whitespace-nowrap self-end md:self-center">
+<span class="font-label-sm text-label-sm text-secondary">Last SRA Compliance Run: Today, 08:30 GMT</span>
+<span class="inline-block w-2 h-2 rounded-full bg-emerald-600"></span>
+</div>
+</div>
+<!-- Main Content Split Layout: 65% / 35% -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-start">
+<!-- Left Column (65% width approx: col-span-8) -->
+<div class="lg:col-span-8 flex flex-col gap-space-xl">
+<!-- Active Partner Mandates Pipeline -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">assignment</span>
+<h2 class="font-headline-sm text-headline-sm text-primary">Active Partner Mandates Pipeline</h2>
+<span class="font-label-sm text-label-sm font-mono text-secondary bg-surface-container px-2 py-0.5 rounded">6 Shown / 24 Total</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-2 py-1 rounded bg-surface-container text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors">Filters (3)</button>
+<button class="p-1 rounded bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Data Table (Strict 1px separation simulated by tonal row states, right-aligned tabular metrics) -->
+<div class="overflow-x-auto mt-space-sm">
+<table class="w-full text-left font-body-sm text-body-sm">
+<thead>
+<tr class="bg-surface-container-low text-secondary font-label-md text-label-md uppercase tracking-wider">
+<th class="py-2.5 px-3 rounded-l">Mandate Ref</th>
+<th class="py-2.5 px-3">Target Practice</th>
+<th class="py-2.5 px-3">Client Firm Tier</th>
+<th class="py-2.5 px-3 text-right">Required Book</th>
+<th class="py-2.5 px-3 text-center">Candidates</th>
+<th class="py-2.5 px-3">Current Stage</th>
+<th class="py-2.5 px-3 rounded-r text-right">Status</th>
+</tr>
+</thead>
+<tbody class="divide-y-0">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors group">
+<td class="py-3 px-3 font-mono font-semibold text-primary">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                      MND-8492
+                    </div>
+</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-on-surface">Private Equity / M&amp;A</div>
+<div class="font-label-sm text-label-sm text-secondary">Cross-Border Buyouts</div>
+</td>
+<td class="py-3 px-3">
+<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm font-medium text-on-surface">AmLaw 25 UK/US</span>
+</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">
+                    £3.5M - £5.0M
+                  </td>
+<td class="py-3 px-3 text-center">
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-label-md text-label-md font-semibold">4</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-primary">analytics</span>
+<span class="font-label-md text-label-md text-on-surface font-medium">Portability Audit</span>
+</div>
+</td>
+<td class="py-3 px-3 text-right">
+<span class="font-label-sm text-label-sm uppercase font-semibold px-2 py-0.5 rounded bg-surface-container-high text-on-primary-fixed-variant">Confidential Active</span>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors bg-surface-container-low/20">
+<td class="py-3 px-3 font-mono font-semibold text-primary">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                      MND-8104
+                    </div>
+</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-on-surface">Global Financial Investigations</div>
+<div class="font-label-sm text-label-sm text-secondary">White Collar / SFO Regs</div>
+</td>
+<td class="py-3 px-3">
+<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm font-medium text-on-surface">Magic Circle (City)</span>
+</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">
+                    £4.0M+
+                  </td>
+<td class="py-3 px-3 text-center">
+<span class="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md font-semibold">2</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-error">gavel</span>
+<span class="font-label-md text-label-md text-error font-medium">Formal Conflict</span>
+</div>
+</td>
+<td class="py-3 px-3 text-right">
+<span class="font-label-sm text-label-sm uppercase font-semibold px-2 py-0.5 rounded bg-error-container text-on-error-container">SRA Flagged</span>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3 px-3 font-mono font-semibold text-primary">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                      MND-7933
+                    </div>
+</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-on-surface">Restructuring &amp; Special Situations</div>
+<div class="font-label-sm text-label-sm text-secondary">Distressed Debt Lead</div>
+</td>
+<td class="py-3 px-3">
+<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm font-medium text-on-surface">AmLaw 50 NY Base</span>
+</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">
+                    £2.8M - £3.5M
+                  </td>
+<td class="py-3 px-3 text-center">
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-label-md text-label-md font-semibold">5</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">how_to_reg</span>
+<span class="font-label-md text-label-md text-on-surface font-medium">Partner Board Vote</span>
+</div>
+</td>
+<td class="py-3 px-3 text-right">
+<span class="font-label-sm text-label-sm uppercase font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Advanced</span>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors bg-surface-container-low/20">
+<td class="py-3 px-3 font-mono font-semibold text-primary">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                      MND-7718
+                    </div>
+</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-on-surface">IP Tech &amp; AI Governance</div>
+<div class="font-label-sm text-label-sm text-secondary">Transatlantic Advisory</div>
+</td>
+<td class="py-3 px-3">
+<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm font-medium text-on-surface">Premier Tech Boutique</span>
+</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">
+                    £2.0M - £3.0M
+                  </td>
+<td class="py-3 px-3 text-center">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md font-semibold">3</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-tertiary">vpn_key</span>
+<span class="font-label-md text-label-md text-tertiary font-semibold">Staged NDA</span>
+</div>
+</td>
+<td class="py-3 px-3 text-right">
+<span class="font-label-sm text-label-sm uppercase font-semibold px-2 py-0.5 rounded bg-tertiary-fixed text-tertiary-container">Consent Hold</span>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-3 px-3 font-mono font-semibold text-primary">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                      MND-8551
+                    </div>
+</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-on-surface">Energy Transition &amp; Infra Funds</div>
+<div class="font-label-sm text-label-sm text-secondary">Renewables Project Fin</div>
+</td>
+<td class="py-3 px-3">
+<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm font-medium text-on-surface">AmLaw 20 UK</span>
+</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">
+                    £4.5M - £6.0M
+                  </td>
+<td class="py-3 px-3 text-center">
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-label-md text-label-md font-semibold">2</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">draw</span>
+<span class="font-label-md text-label-md text-on-surface font-medium">Offer Signed / Delib</span>
+</div>
+</td>
+<td class="py-3 px-3 text-right">
+<span class="font-label-sm text-label-sm uppercase font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Signing Pack</span>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors bg-surface-container-low/20">
+<td class="py-3 px-3 font-mono font-semibold text-primary">
+<div class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                      MND-8602
+                    </div>
+</td>
+<td class="py-3 px-3">
+<div class="font-semibold text-on-surface">Antitrust &amp; Competition</div>
+<div class="font-label-sm text-label-sm text-secondary">CMA &amp; DG COMP Liaison</div>
+</td>
+<td class="py-3 px-3">
+<span class="px-2 py-0.5 rounded bg-surface-container font-label-sm text-label-sm font-medium text-on-surface">Magic Circle (Brussels/Lon)</span>
+</td>
+<td class="py-3 px-3 text-right font-tabular-data text-tabular-data font-semibold text-on-surface">
+                    £3.0M - £4.2M
+                  </td>
+<td class="py-3 px-3 text-center">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md font-semibold">6</span>
+</td>
+<td class="py-3 px-3">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[15px] text-secondary">explore</span>
+<span class="font-label-md text-label-md text-on-surface font-medium">Active Sourcing</span>
+</div>
+</td>
+<td class="py-3 px-3 text-right">
+<span class="font-label-sm text-label-sm uppercase font-semibold px-2 py-0.5 rounded bg-surface-container-high text-on-primary-fixed-variant">Confidential Active</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Bottom Bar -->
+<div class="flex flex-col sm:flex-row items-center justify-between pt-space-md mt-space-sm bg-surface-container-lowest text-secondary font-label-sm text-label-sm">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+<span>All 6 active rows audited under ISO 27001 data-redaction policies.</span>
+</div>
+<div class="flex items-center gap-space-xs mt-2 sm:mt-0">
+<button class="px-2.5 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-medium transition-colors">Previous</button>
+<button class="px-2.5 py-1 rounded bg-primary-container text-on-primary font-medium">1</button>
+<button class="px-2.5 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-medium transition-colors">2</button>
+<button class="px-2.5 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-medium transition-colors">3</button>
+<button class="px-2.5 py-1 rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-medium transition-colors">Next</button>
+</div>
+</div>
+</div>
+<!-- Mandate Stage Progression Visualizer -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">schema</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Mandate Stage Progression Model</h3>
+</div>
+<span class="font-body-sm text-body-sm text-secondary">Lateral Equity Partner Placement Protocol (Strict Standard Flow)</span>
+</div>
+<span class="font-mono text-label-sm text-secondary bg-surface-container px-2 py-1 rounded">24 Mandates Distributed</span>
+</div>
+<!-- Progression Pipeline Step Track -->
+<div class="grid grid-cols-2 md:grid-cols-6 gap-2 mt-space-md">
+<!-- Step 1 -->
+<div class="flex flex-col p-space-sm rounded bg-surface-container-low">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-mono text-secondary">01</span>
+<span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-primary mt-2">Sourcing</span>
+<span class="font-body-sm text-body-sm text-secondary">Blind outreach</span>
+<div class="mt-space-sm pt-space-xs flex items-baseline justify-between text-on-surface">
+<span class="font-headline-sm text-headline-sm font-bold">5</span>
+<span class="font-label-sm text-label-sm text-secondary">mandates</span>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="flex flex-col p-space-sm rounded bg-surface-container-low">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-mono text-secondary">02</span>
+<span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-primary mt-2">Staged NDA</span>
+<span class="font-body-sm text-body-sm text-secondary">Two-way escrow</span>
+<div class="mt-space-sm pt-space-xs flex items-baseline justify-between text-on-surface">
+<span class="font-headline-sm text-headline-sm font-bold">6</span>
+<span class="font-label-sm text-label-sm text-secondary">mandates</span>
+</div>
+</div>
+<!-- Step 3 (Highlighted) -->
+<div class="flex flex-col p-space-sm rounded bg-primary-container text-on-primary">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-mono text-primary-fixed">03 ACTIVE</span>
+<span class="w-2 h-2 rounded-full bg-amber-400"></span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-white mt-2">Portability Audit</span>
+<span class="font-body-sm text-body-sm text-on-primary-container">Book verifications</span>
+<div class="mt-space-sm pt-space-xs flex items-baseline justify-between text-white">
+<span class="font-headline-sm text-headline-sm font-bold">7</span>
+<span class="font-label-sm text-label-sm text-primary-fixed">mandates</span>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="flex flex-col p-space-sm rounded bg-surface-container-low">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-mono text-secondary">04</span>
+<span class="w-2 h-2 rounded-full bg-error"></span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-primary mt-2">Formal Conflict</span>
+<span class="font-body-sm text-body-sm text-secondary">SRA &amp; Bar check</span>
+<div class="mt-space-sm pt-space-xs flex items-baseline justify-between text-on-surface">
+<span class="font-headline-sm text-headline-sm font-bold">3</span>
+<span class="font-label-sm text-label-sm text-secondary">mandates</span>
+</div>
+</div>
+<!-- Step 5 -->
+<div class="flex flex-col p-space-sm rounded bg-surface-container-low">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-mono text-secondary">05</span>
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-primary mt-2">Board Vote</span>
+<span class="font-body-sm text-body-sm text-secondary">Senior committee</span>
+<div class="mt-space-sm pt-space-xs flex items-baseline justify-between text-on-surface">
+<span class="font-headline-sm text-headline-sm font-bold">2</span>
+<span class="font-label-sm text-label-sm text-secondary">mandates</span>
+</div>
+</div>
+<!-- Step 6 -->
+<div class="flex flex-col p-space-sm rounded bg-surface-container-low">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-mono text-secondary">06</span>
+<span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+</div>
+<span class="font-label-md text-label-md font-semibold text-primary mt-2">Offer Signed</span>
+<span class="font-body-sm text-body-sm text-secondary">Execution pack</span>
+<div class="mt-space-sm pt-space-xs flex items-baseline justify-between text-on-surface">
+<span class="font-headline-sm text-headline-sm font-bold">1</span>
+<span class="font-label-sm text-label-sm text-secondary">mandate</span>
+</div>
+</div>
+</div>
+<!-- Progression Flow Sparkline / Pipeline Capacity Chart -->
+<div class="mt-space-md p-space-md rounded bg-surface-container-low flex flex-col md:flex-row items-center justify-between gap-space-md">
+<div class="flex flex-col max-w-sm">
+<span class="font-label-sm text-label-sm font-semibold uppercase text-secondary">Audit Integrity Index</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">99.4% Regulatory Adherence</span>
+<p class="font-body-sm text-body-sm text-secondary mt-1">Zero un-redacted book leaks recorded over 38 consecutive placements.</p>
+</div>
+<!-- Inline Mini Bar Visualization -->
+<div class="flex items-end gap-2 h-14">
+<div class="flex flex-col items-center gap-1">
+<div class="w-5 bg-secondary-fixed h-8 rounded-t"></div>
+<span class="font-label-sm text-[10px] text-secondary">S1</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<div class="w-5 bg-secondary-fixed-dim h-10 rounded-t"></div>
+<span class="font-label-sm text-[10px] text-secondary">S2</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<div class="w-5 bg-primary h-12 rounded-t"></div>
+<span class="font-label-sm text-[10px] text-secondary font-bold">S3</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<div class="w-5 bg-secondary h-6 rounded-t"></div>
+<span class="font-label-sm text-[10px] text-secondary">S4</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<div class="w-5 bg-secondary h-4 rounded-t"></div>
+<span class="font-label-sm text-[10px] text-secondary">S5</span>
+</div>
+<div class="flex flex-col items-center gap-1">
+<div class="w-5 bg-emerald-600 h-3 rounded-t"></div>
+<span class="font-label-sm text-[10px] text-secondary">S6</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column (35% width approx: col-span-4) -->
+<div class="lg:col-span-4 flex flex-col gap-space-xl">
+<!-- Immediate Actions & Sensitive Clearances -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-error text-[20px]">notification_important</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Sensitive Clearances</h3>
+</div>
+<span class="font-label-sm text-label-sm font-semibold uppercase px-2 py-0.5 rounded bg-error-container text-on-error-container">2 Action Flags</span>
+</div>
+<div class="flex flex-col gap-space-sm mt-space-sm">
+<!-- Sensitive Item 1: Consent Disclosure -->
+<div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-amber-700">lock_open</span>
+<span class="font-label-sm text-label-sm font-semibold text-primary uppercase">Consent Disclosure Request</span>
+</div>
+<span class="font-label-sm text-label-sm font-mono text-secondary">T-MINUS 4h</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">
+                Candidate <span class="font-mono font-semibold bg-surface-container px-1 py-0.5 rounded">REF-7718</span> has cleared blind screen. Requesting formal identity release to:
+              </p>
+<div class="flex items-center justify-between p-2 rounded bg-surface-container text-primary font-semibold font-label-md text-label-md">
+<span>Freshfields Bruckhaus Deringer</span>
+<span class="font-label-sm text-label-sm font-normal text-secondary">London M&amp;A Exec</span>
+</div>
+<div class="flex items-center gap-space-xs mt-1">
+<button class="w-full py-1.5 px-3 rounded bg-primary-container text-on-primary font-label-md text-label-md hover:bg-primary transition-colors text-center font-semibold" type="button">
+                  Review &amp; Authorize
+                </button>
+<button class="py-1.5 px-3 rounded bg-surface-container text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-high transition-colors" type="button">
+                  Defer
+                </button>
+</div>
+</div>
+<!-- Sensitive Item 2: SRA Conflict Clearance Flagged -->
+<div class="p-space-sm rounded bg-error-container/40 flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-error">gavel</span>
+<span class="font-label-sm text-label-sm font-semibold text-on-error-container uppercase">SRA Clearance Intercept</span>
+</div>
+<span class="font-label-sm text-label-sm text-error font-mono font-semibold">MND-8104</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">
+                Adversary conflict flagged for <strong class="text-primary font-semibold">Kirkland &amp; Ellis</strong> on active White Collar litigation matter.
+              </p>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-secondary pt-0.5">
+<span>Ethical Wall Audit Pending</span>
+<a class="font-semibold text-primary underline" href="#">Open Legal Memo</a>
+</div>
+</div>
+</div>
+</div>
+<!-- Upcoming Partner Interviews & Strategy Meetings -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">calendar_month</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Interviews &amp; Strategy</h3>
+</div>
+<span class="font-label-sm text-label-sm font-mono text-secondary">7 Scheduled</span>
+</div>
+<div class="flex flex-col gap-space-sm mt-space-sm">
+<!-- Meeting 1 -->
+<div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-semibold text-primary">Tomorrow, 19:30 GMT</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface font-mono">DINNER</span>
+</div>
+<div class="font-semibold text-on-surface font-body-sm text-body-sm">
+                Candidate REF-9021 × AmLaw 20 Managing Partner
+              </div>
+<div class="flex items-center justify-between text-secondary font-label-sm text-label-sm mt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">restaurant</span>
+                  Private Dining Room, The Ned (London)
+                </span>
+<span class="flex items-center gap-1 text-emerald-800">
+<span class="material-symbols-outlined text-[13px]">shield</span>
+                  NDAs Signed
+                </span>
+</div>
+</div>
+<!-- Meeting 2 -->
+<div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-semibold text-primary">Thu 12 Sep, 14:00 EST</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface font-mono">ROUND 2</span>
+</div>
+<div class="font-semibold text-on-surface font-body-sm text-body-sm">
+                Candidate REF-6419 × Practice Steering Committee
+              </div>
+<div class="flex items-center justify-between text-secondary font-label-sm text-label-sm mt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+                  Encrypted Zoom Vault (ID #4992)
+                </span>
+<span class="flex items-center gap-1 text-on-surface-variant font-mono">
+                  AES-256
+                </span>
+</div>
+</div>
+<!-- Meeting 3 -->
+<div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm font-semibold text-primary">Fri 13 Sep, 08:30 BST</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container-highest text-on-surface font-mono">BREAKFAST</span>
+</div>
+<div class="font-semibold text-on-surface font-body-sm text-body-sm">
+                Candidate REF-3301 × Magic Circle Senior Partner
+              </div>
+<div class="flex items-center justify-between text-secondary font-label-sm text-label-sm mt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">location_on</span>
+                  Clifford Chance Executive Suite
+                </span>
+<span class="flex items-center gap-1 text-emerald-800">
+<span class="material-symbols-outlined text-[13px]">verified</span>
+                  Audited
+                </span>
+</div>
+</div>
+</div>
+</div>
+<!-- Confidential Feed & Immutable Audit Snippet -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">fingerprint</span>
+<h3 class="font-headline-sm text-headline-sm text-primary">Immutable Audit Log</h3>
+</div>
+<span class="font-label-sm text-label-sm font-mono text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">SYNCED</span>
+</div>
+<div class="flex flex-col gap-space-xs mt-space-sm font-mono text-label-sm text-label-sm">
+<div class="p-2 rounded bg-surface-container-low flex flex-col gap-0.5">
+<div class="flex items-center justify-between text-secondary">
+<span>11:42:08 GMT</span>
+<span class="text-on-surface-variant">HASH: 8f9b...3c12</span>
+</div>
+<span class="text-primary font-semibold">DISCLOSURE_PERMIT_GRANTED</span>
+<span class="text-secondary truncate">Ref Candidate REF-5502 to Latham &amp; Watkins PE Practice.</span>
+</div>
+<div class="p-2 rounded bg-surface-container-low flex flex-col gap-0.5">
+<div class="flex items-center justify-between text-secondary">
+<span>09:15:33 GMT</span>
+<span class="text-on-surface-variant">HASH: a201...99e4</span>
+</div>
+<span class="text-primary font-semibold">PORTABLE_BOOK_RE-VERIFIED</span>
+<span class="text-secondary truncate">£4.2M audited billings verified by PwC Partner Accounting.</span>
+</div>
+<div class="p-2 rounded bg-surface-container-low flex flex-col gap-0.5">
+<div class="flex items-center justify-between text-secondary">
+<span>08:02:11 GMT</span>
+<span class="text-on-surface-variant">HASH: c77e...4410</span>
+</div>
+<span class="text-tertiary-container font-semibold">SRA_CONFLICT_INTERCEPT</span>
+<span class="text-secondary truncate">Automated adversary lock applied on mandate MND-8104.</span>
+</div>
+</div>
+<div class="mt-space-md pt-space-xs flex items-center justify-between text-secondary font-label-sm text-label-sm">
+<span>Cryptographic Chain: Genesis Block #4492</span>
+<a class="font-semibold text-primary underline" href="#">Verify Merkle Tree</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

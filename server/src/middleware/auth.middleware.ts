@@ -1,0 +1,68 @@
+import { Request, Response, NextFunction } from 'express';
+import { verifySessionToken } from '../utils/token.js';
+import { AppError } from './errorHandler.js';
+
+export interface AuthenticatedUser {
+  id: string;
+  email: string;
+  role: string;
+  fullName: string;
+  firmId?: string;
+}
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      user?: AuthenticatedUser;
+    }
+  }
+}
+
+export function authenticate(req: Request, _res: Response, next: NextFunction): void {
+  const cookieToken = req.cookies?.lp_session as string | undefined;
+  const headerToken = req.headers.authorization?.startsWith('Bearer ')
+    ? req.headers.authorization.slice(7)
+    : undefined;
+
+  const token = cookieToken || headerToken;
+
+  if (!token) {
+    return next(new AppError('Authentication required. Please log in.', 401, 'UNAUTHORIZED'));
+  }
+
+  const payload = verifySessionToken(token);
+  if (!payload) {
+    return next(new AppError('Invalid or expired session. Please log in again.', 401, 'SESSION_EXPIRED'));
+  }
+
+  req.user = {
+    id: payload.sub,
+    email: payload.email,
+    role: payload.role,
+    fullName: payload.fullName,
+    firmId: payload.firmId,
+  };
+
+  next();
+}
+
+export function requireRole(...allowedRoles: string[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return next(new AppError('Authentication required.', 401, 'UNAUTHORIZED'));
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return next(
+        new AppError(
+          `Access denied for role '${req.user.role}'. Required: ${allowedRoles.join(', ')}`,
+          403,
+          'FORBIDDEN'
+        )
+      );
+    }
+
+    next();
+  };
+}

@@ -24,7 +24,7 @@ export default function HomePage() {
         </p>
         <div className="flex gap-4">
           <Link
-            href="/auth/login"
+            href="/workspace"
             className="px-6 py-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition shadow-lg shadow-amber-500/20"
           >
             Access Workspace

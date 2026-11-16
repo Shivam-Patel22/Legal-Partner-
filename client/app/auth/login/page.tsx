@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'motion/react';
@@ -16,7 +16,7 @@ const PRESET_ACCOUNTS = [
   { role: 'Account Manager', email: 'account.manager@synthetic.legalpartner.local', desc: 'Firm relationship health & 365-day placement reviews' },
 ];
 
-export default function LoginPage() {
+function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectPath = searchParams.get('redirect') || '/workspace';
@@ -217,5 +217,21 @@ export default function LoginPage() {
         Strict ISO 27001 Access Control &bull; TLS 1.3 &bull; Staged Candidate Disclosure
       </footer>
     </main>
+  );
+}
+
+// Next.js requires components that use useSearchParams() to be
+// rendered inside a Suspense boundary during production prerendering.
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-[#64748B]">
+          Loading login...
+        </main>
+      }
+    >
+      <LoginContent />
+    </Suspense>
   );
 }

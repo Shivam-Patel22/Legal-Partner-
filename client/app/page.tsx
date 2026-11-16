@@ -38,22 +38,22 @@ export default function HomePage() {
       {/* -------------------------------------------------------------------- */}
       {/* 1. TOP SUBTLE TRUST CLEARANCE BAR (Full Width)                       */}
       {/* -------------------------------------------------------------------- */}
-      <header className="w-full bg-[#F1F5F9] border-b border-[#E2E8F0] py-2.5 px-4 sm:px-6 lg:px-12 text-[#64748B] text-[11px] tracking-widest uppercase">
+      <header className="w-full bg-[#F1F5F9] border-b border-[#E2E8F0] py-2.5 px-4 sm:px-6 lg:px-12 text-[#475569] text-[11px] tracking-widest uppercase relative z-20">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
             <span className="inline-block w-2 h-2 rounded-full bg-[#14213D] animate-pulse shrink-0" />
-            <span className="text-[#14213D] font-semibold">Encrypted Institutional Gateway</span>
+            <span className="text-[#14213D] font-bold">Encrypted Institutional Gateway</span>
             <span className="text-[#94A3B8]">&bull;</span>
-            <span className="truncate">AmLaw 100 / Magic Circle Clearinghouse</span>
+            <span className="truncate text-[#334155] font-medium">AmLaw 100 / Magic Circle Clearinghouse</span>
           </div>
           <div className="flex items-center space-x-4 text-[11px] shrink-0">
-            <span className="flex items-center text-[#475569]">
+            <span className="flex items-center text-[#334155] font-medium">
               <svg className="w-3.5 h-3.5 mr-1 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               </svg>
               SRA Compliant
             </span>
-            <span className="flex items-center text-[#475569]">
+            <span className="flex items-center text-[#334155] font-medium">
               <svg className="w-3.5 h-3.5 mr-1 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
@@ -64,66 +64,77 @@ export default function HomePage() {
       </header>
 
       {/* -------------------------------------------------------------------- */}
-      {/* 2. HERO SECTION (Zajno-Inspired Choreography & Technology Ambient)    */}
+      {/* 2. HERO SECTION (Zajno-Inspired Choreography & High Readability)      */}
       {/* -------------------------------------------------------------------- */}
       <section className="w-full bg-white py-16 sm:py-20 md:py-28 px-4 sm:px-6 lg:px-12 border-b border-[#E2E8F0] relative overflow-hidden">
-        {/* Technology-Inspired Background Motion: Network Grid & Data Nodes */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
+        {/* Technology-Inspired Background Motion: Faint, Subtle & Positioned Away from Content */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none z-0" aria-hidden="true">
           {/* Subtle Radial Ambient Lighting */}
-          <div className="absolute -right-20 -top-20 w-[540px] h-[540px] bg-[#F1F5F9] rounded-full blur-3xl opacity-70" />
-          <div className="absolute -left-20 -bottom-20 w-[460px] h-[460px] bg-[#F8FAFC] rounded-full blur-3xl opacity-80" />
+          <div className="absolute -right-20 -top-20 w-[540px] h-[540px] bg-[#F1F5F9] rounded-full blur-3xl opacity-50" />
+          <div className="absolute -left-20 -bottom-20 w-[460px] h-[460px] bg-[#F8FAFC] rounded-full blur-3xl opacity-60" />
 
-          {/* SVG Intelligent Data Graph & Placement Paths */}
-          <svg className="w-full h-full opacity-45" viewBox="0 0 1200 600" fill="none" preserveAspectRatio="xMidYMid slice">
+          {/* SVG Faint Coordinate Grid & Outer Flank Transit Vectors (Strictly <= 10% opacity) */}
+          <svg className="w-full h-full opacity-10" viewBox="0 0 1200 600" fill="none" preserveAspectRatio="xMidYMid slice">
             <defs>
               <pattern id="hero-grid" width="60" height="60" patternUnits="userSpaceOnUse">
-                <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#E2E8F0" strokeWidth="0.75" strokeDasharray="3 3" />
+                <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#CBD5E1" strokeWidth="0.5" strokeDasharray="2 4" />
               </pattern>
               <linearGradient id="path-grad-1" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#14213D" stopOpacity="0.05" />
-                <stop offset="50%" stopColor="#14213D" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#FF6B5B" stopOpacity="0.35" />
+                <stop offset="50%" stopColor="#14213D" stopOpacity="0.2" />
+                <stop offset="100%" stopColor="#FF6B5B" stopOpacity="0.25" />
               </linearGradient>
             </defs>
 
             {/* Micro Coordinate Grid */}
             <rect width="100%" height="100%" fill="url(#hero-grid)" />
 
-            {/* Confidential Legal Transit Paths */}
+            {/* Subtle Transit Curves Kept in Outer Flanks */}
             <path
-              d="M 100 180 C 320 80, 520 280, 840 140 C 980 80, 1080 180, 1150 200"
+              d="M 40 180 C 180 120, 260 220, 320 180"
               stroke="url(#path-grad-1)"
-              strokeWidth="1.25"
+              strokeWidth="1"
               fill="none"
               strokeDasharray="4 4"
             />
             <path
-              d="M 80 440 C 340 380, 620 500, 920 360 C 1040 300, 1120 420, 1180 390"
+              d="M 880 160 C 960 120, 1060 220, 1160 180"
+              stroke="url(#path-grad-1)"
+              strokeWidth="1"
+              fill="none"
+              strokeDasharray="4 4"
+            />
+            <path
+              d="M 60 480 C 180 440, 280 500, 360 470"
               stroke="#CBD5E1"
-              strokeWidth="0.8"
+              strokeWidth="0.75"
+              fill="none"
+            />
+            <path
+              d="M 860 480 C 960 450, 1060 510, 1150 470"
+              stroke="#CBD5E1"
+              strokeWidth="0.75"
               fill="none"
             />
 
-            {/* Node Beacons: Legal Hub Coordinates */}
-            <g transform="translate(320, 120)">
-              <circle r="3" fill="#14213D" />
-              <circle r="7" stroke="#14213D" strokeWidth="0.75" opacity="0.4" className="animate-ping" />
-              <text x="10" y="4" fill="#94A3B8" fontSize="9" fontFamily="monospace" letterSpacing="0.05em">
+            {/* Node Beacons: Moved Out of Center Column */}
+            <g transform="translate(120, 140)">
+              <circle r="2.5" fill="#14213D" />
+              <text x="8" y="3" fill="#64748B" fontSize="8.5" fontFamily="monospace" letterSpacing="0.05em">
                 [LON-MAYFAIR: 51.50°N]
               </text>
             </g>
 
-            <g transform="translate(840, 140)">
-              <circle r="3.5" fill="#FF6B5B" />
-              <circle r="8" stroke="#FF6B5B" strokeWidth="0.75" opacity="0.4" className="animate-pulse" />
-              <text x="12" y="4" fill="#94A3B8" fontSize="9" fontFamily="monospace" letterSpacing="0.05em">
+            <g transform="translate(1020, 150)">
+              <circle r="2.5" fill="#FF6B5B" />
+              <text x="8" y="3" fill="#64748B" fontSize="8.5" fontFamily="monospace" letterSpacing="0.05em">
                 [NYC-MIDTOWN: 40.75°N]
               </text>
             </g>
 
-            <g transform="translate(620, 470)">
-              <circle r="2.5" fill="#10B981" />
-              <text x="10" y="3" fill="#94A3B8" fontSize="9" fontFamily="monospace" letterSpacing="0.05em">
+            <g transform="translate(140, 500)">
+              <circle r="2" fill="#10B981" />
+              <text x="8" y="3" fill="#64748B" fontSize="8.5" fontFamily="monospace" letterSpacing="0.05em">
                 [SRA-ENCLAVE: 256-VAULT]
               </text>
             </g>
@@ -131,24 +142,24 @@ export default function HomePage() {
         </div>
 
         <div className="max-w-4xl mx-auto flex flex-col items-center text-center relative z-10">
-          {/* Institutional Status Badge with Refined Entrance */}
+          {/* Institutional Status Badge with Clear Solid Background & Strong Contrast */}
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: -12, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.05 }}
-            className="inline-flex items-center space-x-2 px-3.5 py-1.5 bg-[#F1F5F9]/90 backdrop-blur-xs border border-[#E2E8F0] rounded-full text-[#334155] text-xs mb-6 shadow-xs"
+            className="inline-flex items-center space-x-2 px-4 py-1.5 bg-white border border-[#CBD5E1] rounded-full text-xs mb-6 shadow-xs relative z-10"
           >
             <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse shrink-0" />
-            <span className="font-medium">Triple-Blind Executive Lateral Advisory</span>
-            <span className="text-[#CBD5E1]">&bull;</span>
-            <span className="text-[#14213D] font-semibold">Q3/Q4 Cleared Mandates Active</span>
+            <span className="font-semibold text-[#14213D]">Triple-Blind Executive Lateral Advisory</span>
+            <span className="text-[#94A3B8] font-bold">&bull;</span>
+            <span className="text-[#334155] font-medium">Q3/Q4 Cleared Mandates Active</span>
           </motion.div>
 
-          {/* Line-by-Line Masked Headline Reveal (Zajno Aesthetic) */}
-          <h1 className="font-serif text-[36px] sm:text-[46px] md:text-[56px] leading-[1.12] text-[#14213D] font-medium tracking-tight mb-5">
+          {/* Line-by-Line Masked Headline Reveal with Strong Crisp Contrast */}
+          <h1 className="font-serif text-[36px] sm:text-[46px] md:text-[56px] leading-[1.14] text-[#14213D] font-medium tracking-tight mb-5 relative z-10">
             <span className="block overflow-hidden pb-1">
               <motion.span
-                className="block"
+                className="block text-[#14213D]"
                 initial={shouldReduceMotion ? false : { y: '105%', opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.12 }}
@@ -168,12 +179,12 @@ export default function HomePage() {
             </span>
           </h1>
 
-          {/* Proposition Text Reveal */}
+          {/* Proposition Text with WCAG AAA Contrast against Light Background */}
           <motion.p
             initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1], delay: 0.38 }}
-            className="text-[#334155] max-w-2xl mb-8 leading-relaxed text-[15px] sm:text-[17px]"
+            className="text-[#1E293B] max-w-2xl mb-8 leading-[1.7] text-[16px] sm:text-[18px] font-normal relative z-10"
           >
             An intelligence-led platform helping law firms identify, evaluate and recruit exceptional legal partners through confidential discovery, structured assessment and informed decision-making.
           </motion.p>
@@ -183,16 +194,16 @@ export default function HomePage() {
             initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.48 }}
-            className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto"
+            className="flex flex-col sm:flex-row items-center gap-3.5 w-full sm:w-auto relative z-10"
           >
             <motion.button
               whileHover={{ scale: 1.015 }}
               whileTap={{ scale: 0.985 }}
               transition={{ duration: 0.15 }}
               onClick={handleAccessWorkspace}
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#14213D] focus:ring-offset-2 group"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#14213D] focus:ring-offset-2 group"
             >
-              <svg className="w-4 h-4 mr-2 text-[#CBD5E1] group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 mr-2 text-white/90 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
               </svg>
               <span>Access Workspace (Invite Only)</span>
@@ -206,29 +217,41 @@ export default function HomePage() {
               whileTap={{ scale: 0.985 }}
               transition={{ duration: 0.15 }}
               href="#workflow"
-              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#E2E8F0] text-xs font-semibold rounded shadow-sm transition-colors group"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#CBD5E1] hover:border-[#14213D]/40 text-xs font-semibold rounded shadow-sm transition-colors group"
             >
               <svg className="w-4 h-4 mr-2 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
               </svg>
               <span>Explore Placement Capabilities</span>
-              <span className="ml-1.5 transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
+              <span className="ml-1.5 transition-transform duration-200 group-hover:translate-x-0.5 font-bold">&rarr;</span>
             </motion.a>
           </motion.div>
 
-          {/* Active Ticker Strip */}
+          {/* Active Ticker Strip with High Contrast and Distinct Hierarchy */}
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1], delay: 0.6 }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-2 md:space-x-3 px-4 py-2.5 bg-[#F1F5F9]/80 backdrop-blur-xs border border-[#E2E8F0] rounded font-mono text-xs text-[#475569] shadow-xs max-w-2xl"
+            className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 px-4 py-2.5 bg-white border border-[#CBD5E1] rounded-md shadow-xs max-w-3xl relative z-10"
           >
-            <span className="w-2 h-2 rounded-full bg-[#FF6B5B] animate-pulse shrink-0" />
-            <span className="uppercase text-[#14213D] font-semibold">Active Teaser #UK-MNC-8409</span>
-            <span className="text-[#CBD5E1]">|</span>
-            <span>Magic Circle Corporate Infrastructure Partner</span>
-            <span className="text-[#CBD5E1]">|</span>
-            <span className="font-semibold text-[#14213D]">£7.2M Audited Portable Book</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#FF6B5B]/10 text-[#C53030] border border-[#FF6B5B]/30 font-semibold font-mono text-[11px] tracking-wide">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B5B] animate-pulse shrink-0" />
+                ACTIVE TEASER #UK-MNC-8409
+              </span>
+            </div>
+
+            <div className="hidden sm:block text-[#CBD5E1] font-mono">&bull;</div>
+
+            <span className="text-[#1E293B] font-medium text-xs text-center sm:text-left">
+              Magic Circle Corporate Infrastructure Partner
+            </span>
+
+            <div className="hidden sm:block text-[#CBD5E1] font-mono">&bull;</div>
+
+            <span className="inline-flex items-center px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[#14213D] font-bold font-mono text-xs shrink-0">
+              £7.2M Audited Portable Book
+            </span>
           </motion.div>
         </div>
       </section>

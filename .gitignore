@@ -36,3 +36,9 @@ coverage/
 
 # VibeWise & Local state
 .vibe-wise/
+# Vercel
+.vercel/
+
+# Environment files
+.env.*
+!.env.example

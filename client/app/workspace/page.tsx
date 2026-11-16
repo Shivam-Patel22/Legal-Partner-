@@ -1714,62 +1714,64 @@ export default function WorkspacePage() {
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg border border-[#E2E8F0] overflow-hidden shadow-sm">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B] uppercase font-semibold">
-                      <th className="p-4">Reference ID</th>
-                      <th className="p-4">Seniority &amp; PQE</th>
-                      <th className="p-4">Primary Practice &amp; Sectors</th>
-                      <th className="p-4">Target Location</th>
-                      <th className="p-4">Portable Book</th>
-                      <th className="p-4">Evidence Level</th>
-                      <th className="p-4">Match Fit</th>
-                      <th className="p-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {FIXTURE_CANDIDATES.map((cand) => (
-                      <tr key={cand.id} className="hover:bg-[#F8FAFC] transition">
-                        <td className="p-4 font-mono font-bold text-[#14213D]">{cand.refCode}</td>
-                        <td className="p-4">
-                          <div className="font-semibold text-[#14213D]">{cand.seniority}</div>
-                          <div className="text-[#64748B] text-[11px]">{cand.pqe} PQE</div>
-                        </td>
-                        <td className="p-4">
-                          <div className="font-semibold text-[#14213D]">{cand.primaryPractice}</div>
-                          <div className="text-[#64748B] text-[11px] truncate max-w-xs">{cand.sectors.join(', ')}</div>
-                        </td>
-                        <td className="p-4 text-[#334155]">{cand.targetLocation}</td>
-                        <td className="p-4 font-mono font-semibold text-[#14213D]">{cand.portableBookRange}</td>
-                        <td className="p-4">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold border ${getEvidenceBadge(cand.portabilityEvidence)}`}>
-                            {cand.portabilityEvidence}
-                          </span>
-                        </td>
-                        <td className="p-4">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-[#14213D]">{cand.matchScore}%</span>
-                            <div className="w-12 bg-[#F1F5F9] h-1.5 rounded-full overflow-hidden">
-                              <div className="bg-[#14213D] h-full" style={{ width: `${cand.matchScore}%` }} />
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-4 text-right">
-                          <button
-                            onClick={() => {
-                              setSelectedCandidateRef(cand.refCode);
-                              setActiveView('candidate-profile');
-                            }}
-                            className="px-3 py-1.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition"
-                          >
-                            View Brief
-                          </button>
-                        </td>
+              <div className="bg-white rounded-lg border border-[#E2E8F0] shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse min-w-[1000px]">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B] uppercase font-semibold">
+                        <th className="p-4 whitespace-nowrap">Reference ID</th>
+                        <th className="p-4 whitespace-nowrap">Seniority &amp; PQE</th>
+                        <th className="p-4 min-w-[220px]">Primary Practice &amp; Sectors</th>
+                        <th className="p-4 whitespace-nowrap">Target Location</th>
+                        <th className="p-4 whitespace-nowrap">Portable Book</th>
+                        <th className="p-4 whitespace-nowrap">Evidence Level</th>
+                        <th className="p-4 whitespace-nowrap">Match Fit</th>
+                        <th className="p-4 text-right whitespace-nowrap min-w-[120px]">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {FIXTURE_CANDIDATES.map((cand) => (
+                        <tr key={cand.id} className="hover:bg-[#F8FAFC] transition">
+                          <td className="p-4 font-mono font-bold text-[#14213D] whitespace-nowrap">{cand.refCode}</td>
+                          <td className="p-4 whitespace-nowrap">
+                            <div className="font-semibold text-[#14213D]">{cand.seniority}</div>
+                            <div className="text-[#64748B] text-[11px]">{cand.pqe} PQE</div>
+                          </td>
+                          <td className="p-4">
+                            <div className="font-semibold text-[#14213D]">{cand.primaryPractice}</div>
+                            <div className="text-[#64748B] text-[11px] truncate max-w-xs">{cand.sectors.join(', ')}</div>
+                          </td>
+                          <td className="p-4 text-[#334155] whitespace-nowrap">{cand.targetLocation}</td>
+                          <td className="p-4 font-mono font-semibold text-[#14213D] whitespace-nowrap">{cand.portableBookRange}</td>
+                          <td className="p-4 whitespace-nowrap">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold border ${getEvidenceBadge(cand.portabilityEvidence)}`}>
+                              {cand.portabilityEvidence}
+                            </span>
+                          </td>
+                          <td className="p-4 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-bold text-[#14213D]">{cand.matchScore}%</span>
+                              <div className="w-12 bg-[#F1F5F9] h-1.5 rounded-full overflow-hidden">
+                                <div className="bg-[#14213D] h-full" style={{ width: `${cand.matchScore}%` }} />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-4 text-right whitespace-nowrap">
+                            <button
+                              onClick={() => {
+                                setSelectedCandidateRef(cand.refCode);
+                                setActiveView('candidate-profile');
+                              }}
+                              className="px-3 py-1.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition whitespace-nowrap inline-flex items-center justify-center"
+                            >
+                              View Brief
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           )}
@@ -2080,7 +2082,7 @@ export default function WorkspacePage() {
                   </div>
                   <div>
                     <div className="text-xs text-[#64748B] uppercase font-semibold">Evidence Confidence Index</div>
-                    <div className="font-mono text-2xl font-bold text-emerald-700 mt-1">91.2 / 100</div>
+                    <div className="font-mono text-2xl font-bold text-emerald-700 mt-1 whitespace-nowrap">91.2 / 100</div>
                     <div className="text-xs text-[#64748B] mt-0.5">6 Dimensions certified by audit</div>
                   </div>
                 </div>
@@ -2109,7 +2111,7 @@ export default function WorkspacePage() {
                         <div className="w-32 bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
                           <div className="bg-[#14213D] h-full" style={{ width: `${item.score}%` }} />
                         </div>
-                        <span className="font-mono font-bold text-xs text-[#14213D] w-12 text-right">
+                        <span className="font-mono font-bold text-xs text-[#14213D] w-20 text-right whitespace-nowrap shrink-0">
                           {item.score} / 100
                         </span>
                       </div>

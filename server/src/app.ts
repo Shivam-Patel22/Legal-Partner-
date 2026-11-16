@@ -4,10 +4,38 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { randomUUID } from 'node:crypto';
 import { env } from './config/env.js';
+import { connectDB } from './config/db.js';
+import { logger } from './utils/logger.js';
 import { v1Router } from './routes/index.js';
 import { errorHandler, AppError } from './middleware/errorHandler.js';
 
 export const app = express();
+
+// Reuse one MongoDB connection promise across requests in the same runtime.
+// If the connection fails, clear the promise so a later request can retry.
+let dbConnection: Promise<unknown> | null = null;
+
+app.use(async (_req: Request, _res: Response, next: NextFunction) => {
+  try {
+    if (!dbConnection) {
+      dbConnection = connectDB();
+    }
+
+    await dbConnection;
+    next();
+  } catch (error) {
+    dbConnection = null;
+    logger.error('Database connection unavailable', { err: error });
+
+    next(
+      new AppError(
+        'Database connection unavailable',
+        503,
+        'DATABASE_UNAVAILABLE'
+      )
+    );
+  }
+});
 
 // Security HTTP headers
 app.use(helmet());
@@ -38,7 +66,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 // Versioned API routes
 app.use('/api/v1', v1Router);
 
-// 404 Fallback for unmapped routes
+// 404 fallback for unmapped routes
 app.use((req: Request, _res: Response, next: NextFunction) => {
   next(new AppError(`Endpoint not found: ${req.method} ${req.originalUrl}`, 404, 'NOT_FOUND'));
 });

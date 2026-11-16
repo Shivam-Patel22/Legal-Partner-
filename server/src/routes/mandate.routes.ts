@@ -218,7 +218,10 @@ mandateRouter.post(
           status,
           description,
           minPqeYears,
-          assignedRecruiterId: req.user?.id ? new mongoose.Types.ObjectId(req.user.id) : undefined,
+          assignedRecruiterId:
+            req.user?.id && mongoose.Types.ObjectId.isValid(req.user.id)
+              ? new mongoose.Types.ObjectId(req.user.id)
+              : undefined,
           bookRequirement: bookRequirement || '£3.0M - £5.0M',
           clientFirmTier: clientFirmTier || 'AmLaw / Magic Circle',
           stage: 'Active Sourcing',

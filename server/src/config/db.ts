@@ -2,32 +2,39 @@ import mongoose from 'mongoose';
 import { env } from './env.js';
 import { logger } from '../utils/logger.js';
 
+let connectionListenersRegistered = false;
+
 export async function connectDB(): Promise<typeof mongoose> {
   try {
     const conn = await mongoose.connect(env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000,
-      autoIndex: !env.isProduction, // Build indexes automatically in development/test
+      serverSelectionTimeoutMS: 10000,
+      autoIndex: !env.isProduction,
     });
 
     logger.info('MongoDB connected successfully', {
-      context: { host: conn.connection.host, database: conn.connection.name },
+      context: {
+        host: conn.connection.host,
+        database: conn.connection.name,
+      },
     });
 
-    mongoose.connection.on('error', (err) => {
-      logger.error('MongoDB connection runtime error', { err });
-    });
+    if (!connectionListenersRegistered) {
+      mongoose.connection.on('error', (err) => {
+        logger.error('MongoDB connection runtime error', { err });
+      });
 
-    mongoose.connection.on('disconnected', () => {
-      logger.warn('MongoDB disconnected');
-    });
+      mongoose.connection.on('disconnected', () => {
+        logger.warn('MongoDB disconnected');
+      });
+
+      connectionListenersRegistered = true;
+    }
 
     return conn;
   } catch (error) {
     logger.error('MongoDB initial connection failure', { err: error });
-    // In test environment, let the test suite handle connection errors
-    if (!env.isTest) {
-      process.exit(1);
-    }
+    // Do not call process.exit() in a serverless function.
+    // Let the Express middleware return a controlled 503 response.
     throw error;
   }
 }

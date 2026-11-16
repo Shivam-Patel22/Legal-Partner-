@@ -230,7 +230,7 @@ mandateRouter.post(
 
         const formatted: FormattedMandate = {
           id: mandate._id.toString(),
-          ref: mandate.referenceCode || refCode,
+          ref: mandate.referenceCode ?? refCode ?? mandate._id.toString(),
           title: mandate.title,
           practice: mandate.practiceArea,
           sub: mandate.sectors.join(', ') || mandate.title,

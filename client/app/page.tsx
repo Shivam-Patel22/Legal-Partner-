@@ -680,21 +680,23 @@ export default function HomePage() {
               viewport={{ once: true, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
-              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4.5 rounded-lg flex flex-col justify-between transition-colors group"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="w-7 h-7 rounded-full bg-[#14213D] text-white flex items-center justify-center font-mono text-xs font-bold group-hover:scale-105 transition-transform">
                     1
                   </span>
-                  <span className="text-[10px] font-mono text-[#64748B] font-bold uppercase">Stage 01</span>
+                  <span className="text-[10px] font-mono text-[#64748B] font-semibold uppercase tracking-wider">Stage 01</span>
                 </div>
-                <h4 className="text-sm text-[#14213D] font-bold mb-1">Mandate Creation</h4>
-                <p className="text-xs text-[#334155] leading-relaxed">
+                <h4 className="text-[13px] sm:text-sm text-[#14213D] font-semibold mb-1.5 tracking-normal leading-snug">
+                  Mandate Creation
+                </h4>
+                <p className="text-xs text-[#334155] leading-relaxed tracking-normal font-normal">
                   Retaining law firm defines strategic practice needs, target billings, and lockstep parameters under encrypted brief.
                 </p>
               </div>
-              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-[#64748B]">
+              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-[#64748B] tracking-wide">
                 Phase: Scope &amp; Target
               </div>
             </motion.div>
@@ -706,21 +708,23 @@ export default function HomePage() {
               viewport={{ once: true, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
-              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4.5 rounded-lg flex flex-col justify-between transition-colors group"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="w-7 h-7 rounded-full bg-[#14213D] text-white flex items-center justify-center font-mono text-xs font-bold group-hover:scale-105 transition-transform">
                     2
                   </span>
-                  <span className="text-[10px] font-mono text-[#64748B] font-bold uppercase">Stage 02</span>
+                  <span className="text-[10px] font-mono text-[#64748B] font-semibold uppercase tracking-wider">Stage 02</span>
                 </div>
-                <h4 className="text-sm text-[#14213D] font-bold mb-1">Candidate Discovery</h4>
-                <p className="text-xs text-[#334155] leading-relaxed">
+                <h4 className="text-[13px] sm:text-sm text-[#14213D] font-semibold mb-1.5 tracking-normal leading-snug">
+                  Candidate Discovery
+                </h4>
+                <p className="text-xs text-[#334155] leading-relaxed tracking-normal font-normal">
                   Triple-blind algorithmic identification matches partner profiles against mandates with zero identity disclosure.
                 </p>
               </div>
-              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-[#64748B]">
+              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-[#64748B] tracking-wide">
                 Phase: Triple-Blind Match
               </div>
             </motion.div>
@@ -732,21 +736,23 @@ export default function HomePage() {
               viewport={{ once: true, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
-              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4.5 rounded-lg flex flex-col justify-between transition-colors group"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="w-7 h-7 rounded-full bg-[#14213D] text-white flex items-center justify-center font-mono text-xs font-bold group-hover:scale-105 transition-transform">
                     3
                   </span>
-                  <span className="text-[10px] font-mono text-[#64748B] font-bold uppercase">Stage 03</span>
+                  <span className="text-[10px] font-mono text-[#64748B] font-semibold uppercase tracking-wider">Stage 03</span>
                 </div>
-                <h4 className="text-sm text-[#14213D] font-bold mb-1">Anonymised Evaluation</h4>
-                <p className="text-xs text-[#334155] leading-relaxed">
+                <h4 className="text-[13px] sm:text-sm text-[#14213D] font-semibold mb-1.5 tracking-normal leading-snug">
+                  Anonymised Evaluation
+                </h4>
+                <p className="text-xs text-[#334155] leading-relaxed tracking-normal font-normal">
                   Hiring committees assess realization models, portability ratios, and representative matters under blind code-names.
                 </p>
               </div>
-              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-[#64748B]">
+              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-[#64748B] tracking-wide">
                 Phase: Merit Assessment
               </div>
             </motion.div>
@@ -758,21 +764,23 @@ export default function HomePage() {
               viewport={{ once: true, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
-              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4.5 rounded-lg flex flex-col justify-between transition-colors group"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="w-7 h-7 rounded-full bg-[#14213D] text-white flex items-center justify-center font-mono text-xs font-bold group-hover:scale-105 transition-transform">
                     4
                   </span>
-                  <span className="text-[10px] font-mono text-[#64748B] font-bold uppercase">Stage 04</span>
+                  <span className="text-[10px] font-mono text-[#64748B] font-semibold uppercase tracking-wider">Stage 04</span>
                 </div>
-                <h4 className="text-sm text-[#14213D] font-bold mb-1">Consent &amp; Disclosure</h4>
-                <p className="text-xs text-[#334155] leading-relaxed">
+                <h4 className="text-[13px] sm:text-sm text-[#14213D] font-semibold mb-1.5 tracking-normal leading-snug">
+                  Consent &amp; Disclosure
+                </h4>
+                <p className="text-xs text-[#334155] leading-relaxed tracking-normal font-normal">
                   Mutual electronic NDA execution unseals partner identity strictly to authorized Managing Partners.
                 </p>
               </div>
-              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-emerald-700 font-bold">
+              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-emerald-700 font-semibold tracking-wide">
                 Phase: Mutual NDA
               </div>
             </motion.div>
@@ -784,21 +792,23 @@ export default function HomePage() {
               viewport={{ once: true, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
-              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4.5 rounded-lg flex flex-col justify-between transition-colors group"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="w-7 h-7 rounded-full bg-[#14213D] text-white flex items-center justify-center font-mono text-xs font-bold group-hover:scale-105 transition-transform">
                     5
                   </span>
-                  <span className="text-[10px] font-mono text-[#64748B] font-bold uppercase">Stage 05</span>
+                  <span className="text-[10px] font-mono text-[#64748B] font-semibold uppercase tracking-wider">Stage 05</span>
                 </div>
-                <h4 className="text-sm text-[#14213D] font-bold mb-1">Lateral Interview</h4>
-                <p className="text-xs text-[#334155] leading-relaxed">
+                <h4 className="text-[13px] sm:text-sm text-[#14213D] font-semibold mb-1.5 tracking-normal leading-snug">
+                  Lateral Interview
+                </h4>
+                <p className="text-xs text-[#334155] leading-relaxed tracking-normal font-normal">
                   Structured multi-round meetings with Nominations Committee and Practice Group leaders with schedule encryption.
                 </p>
               </div>
-              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-[#64748B]">
+              <div className="mt-4 pt-2.5 border-t border-[#E2E8F0] text-[10px] font-mono text-[#64748B] tracking-wide">
                 Phase: Closed Committee
               </div>
             </motion.div>
@@ -810,21 +820,23 @@ export default function HomePage() {
               viewport={{ once: true, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#10B981' }}
-              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4.5 rounded-lg flex flex-col justify-between transition-colors group"
+              className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="w-7 h-7 rounded-full bg-[#10B981] text-white flex items-center justify-center font-mono text-xs font-bold group-hover:scale-105 transition-transform">
-                    &check;
+                    6
                   </span>
-                  <span className="text-[10px] font-mono text-emerald-700 font-bold uppercase">Stage 06</span>
+                  <span className="text-[10px] font-mono text-emerald-700 font-semibold uppercase tracking-wider">Stage 06</span>
                 </div>
-                <h4 className="text-sm text-[#14213D] font-bold mb-1">Cleared Placement</h4>
-                <p className="text-xs text-[#334155] leading-relaxed">
+                <h4 className="text-[13px] sm:text-sm text-[#14213D] font-semibold mb-1.5 tracking-normal leading-snug">
+                  Cleared Placement
+                </h4>
+                <p className="text-xs text-[#334155] leading-relaxed tracking-normal font-normal">
                   Automated SRA and adverse client clearance audit, partnership vote ratification, and lateral transition onboarding.
                 </p>
               </div>
-              <div className="mt-4 pt-2.5 border-t border-emerald-200 text-[10px] font-mono text-emerald-700 font-bold">
+              <div className="mt-4 pt-2.5 border-t border-emerald-200 text-[10px] font-mono text-emerald-700 font-semibold tracking-wide">
                 Phase: SRA Cleared
               </div>
             </motion.div>
@@ -858,29 +870,29 @@ export default function HomePage() {
                 <tr className="hover:bg-[#F8FAFC] transition-colors">
                   <td className="py-3.5 px-4 font-medium text-[#14213D]">Confidentiality Guarantee</td>
                   <td className="py-3.5 px-4 text-[#64748B]">Informal blind emails, high leak risk to market whispers</td>
-                  <td className="py-3.5 px-4 bg-[#F8FAFC] font-semibold text-[#14213D] flex items-center gap-1.5">
-                    <span className="text-emerald-600">&check;</span> Cryptographically staged triple-blind matching
+                  <td className="py-3.5 px-4 bg-[#F8FAFC] font-semibold text-[#14213D]">
+                    Cryptographically staged triple-blind matching
                   </td>
                 </tr>
                 <tr className="hover:bg-[#F8FAFC] transition-colors">
                   <td className="py-3.5 px-4 font-medium text-[#14213D]">Book-of-Business Validation</td>
                   <td className="py-3.5 px-4 text-[#64748B]">Self-reported estimates by partner candidate</td>
                   <td className="py-3.5 px-4 bg-[#F8FAFC] font-semibold text-[#14213D]">
-                    <span className="text-emerald-600 mr-1.5">&check;</span>Forensic 36-month realization &amp; origination audits
+                    Forensic 36-month realization &amp; origination audits
                   </td>
                 </tr>
                 <tr className="hover:bg-[#F8FAFC] transition-colors">
                   <td className="py-3.5 px-4 font-medium text-[#14213D]">Cross-Selling Synergy Index</td>
                   <td className="py-3.5 px-4 text-[#64748B]">Subjective recruiter opinion and resume reviews</td>
                   <td className="py-3.5 px-4 bg-[#F8FAFC] font-semibold text-[#14213D]">
-                    <span className="text-emerald-600 mr-1.5">&check;</span>Institutional client overlap &amp; practice synergy models
+                    Institutional client overlap &amp; practice synergy models
                   </td>
                 </tr>
                 <tr className="hover:bg-[#F8FAFC] transition-colors">
                   <td className="py-3.5 px-4 font-medium text-[#14213D]">Post-Placement Accountability</td>
                   <td className="py-3.5 px-4 text-[#64748B]">Disengages post-fee collection (30-90 days)</td>
                   <td className="py-3.5 px-4 bg-[#F8FAFC] font-semibold text-[#14213D]">
-                    <span className="text-emerald-600 mr-1.5">&check;</span>12 to 36-month lateral realization monitoring
+                    12 to 36-month lateral realization monitoring
                   </td>
                 </tr>
               </tbody>

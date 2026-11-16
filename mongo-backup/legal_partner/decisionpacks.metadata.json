@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"mandateId":{"$numberInt":"1"}},"name":"mandateId_1","background":true}],"uuid":"64ae7980f8064b3687cbe9b63bcc1dac","collectionName":"decisionpacks","type":"collection"}

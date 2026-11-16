@@ -1,0 +1,1 @@
+{"indexes":[{"v":{"$numberInt":"2"},"key":{"_id":{"$numberInt":"1"}},"name":"_id_"},{"v":{"$numberInt":"2"},"key":{"candidateId":{"$numberInt":"1"}},"name":"candidateId_1","background":true,"unique":true}],"uuid":"b8eec4f343434444b842402e5c60a7f2","collectionName":"candidatebriefs","type":"collection"}

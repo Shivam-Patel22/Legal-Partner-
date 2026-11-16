@@ -13,6 +13,10 @@ export interface IMandate extends Document {
   description: string;
   minPqeYears: number;
   assignedRecruiterId?: mongoose.Types.ObjectId;
+  bookRequirement?: string;
+  clientFirmTier?: string;
+  stage?: string;
+  referenceCode?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -35,6 +39,10 @@ const MandateSchema = new Schema<IMandate>(
     description: { type: String, required: true },
     minPqeYears: { type: Number, required: true, default: 8 },
     assignedRecruiterId: { type: Schema.Types.ObjectId, ref: 'User' },
+    bookRequirement: { type: String, trim: true },
+    clientFirmTier: { type: String, trim: true },
+    stage: { type: String, trim: true, default: 'Active Sourcing' },
+    referenceCode: { type: String, trim: true, index: true },
   },
   { timestamps: true }
 );

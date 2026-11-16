@@ -425,6 +425,25 @@ export default function WorkspacePage() {
   const [searchModalOpen, setSearchModalOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
+  // Mandates State & Creation Modal
+  const [mandates, setMandates] = useState<Array<typeof STITCH_MANDATES[0]>>(STITCH_MANDATES);
+  const [mandateModalOpen, setMandateModalOpen] = useState(false);
+  const [mandateSubmitting, setMandateSubmitting] = useState(false);
+  const [mandateFormError, setMandateFormError] = useState<string | null>(null);
+  const [mandateFormSuccess, setMandateFormSuccess] = useState<string | null>(null);
+  const [newMandateForm, setNewMandateForm] = useState({
+    title: '',
+    firmName: 'Clifford Chance LLP',
+    clientFirmTier: 'Magic Circle',
+    practiceArea: 'Private Equity / M&A',
+    sectors: 'Cross-Border Buyouts, Sponsor Finance',
+    targetSeniority: 'Equity Partner',
+    location: 'London',
+    bookRequirement: '£4.0M - £6.0M',
+    minPqeYears: 12,
+    description: '',
+  });
+
   // Interactive View States
   const [selectedCandidateRef, setSelectedCandidateRef] = useState<string>('REF-7718');
   const [portabilityScenario, setPortabilityScenario] = useState<'conservative' | 'expected' | 'optimistic'>('expected');
@@ -529,6 +548,108 @@ export default function WorkspacePage() {
     localStorage.removeItem('lp_user');
     localStorage.removeItem('lp_token');
     router.push('/');
+  };
+
+  /* -------------------------------------------------------------------------- */
+  /*                             MANDATE INTEGRATION                            */
+  /* -------------------------------------------------------------------------- */
+
+  useEffect(() => {
+    async function loadMandates() {
+      try {
+        const res = await apiClient<Array<typeof STITCH_MANDATES[0]>>('/mandates');
+        if (res.success && res.data && res.data.length > 0) {
+          setMandates((prev) => {
+            const apiRefs = new Set(res.data!.map((m) => m.ref));
+            const remaining = prev.filter((m) => !apiRefs.has(m.ref));
+            return [...res.data!, ...remaining];
+          });
+        }
+      } catch {
+        // Fall back gracefully to local fixtures
+      }
+    }
+    loadMandates();
+  }, []);
+
+  const handleCreateMandate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMandateFormError(null);
+    setMandateFormSuccess(null);
+
+    const isAuthorized = ['PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(activeRole);
+    if (!isAuthorized) {
+      setMandateFormError(`Access denied: Role '${activeRole}' does not have permission to create retained mandates.`);
+      return;
+    }
+
+    if (!newMandateForm.title.trim()) {
+      setMandateFormError('Mandate title is required.');
+      return;
+    }
+    if (!newMandateForm.practiceArea.trim()) {
+      setMandateFormError('Practice area is required.');
+      return;
+    }
+    if (!newMandateForm.location.trim()) {
+      setMandateFormError('Target location is required.');
+      return;
+    }
+    if (!newMandateForm.description.trim() || newMandateForm.description.trim().length < 10) {
+      setMandateFormError('Mandate description must be at least 10 characters.');
+      return;
+    }
+
+    setMandateSubmitting(true);
+    try {
+      const res = await apiClient<typeof STITCH_MANDATES[0]>('/mandates', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: newMandateForm.title.trim(),
+          firmName: newMandateForm.firmName.trim(),
+          clientFirmTier: newMandateForm.clientFirmTier,
+          practiceArea: newMandateForm.practiceArea.trim(),
+          sectors: newMandateForm.sectors,
+          targetSeniority: newMandateForm.targetSeniority,
+          location: newMandateForm.location.trim(),
+          bookRequirement: newMandateForm.bookRequirement.trim() || '£3.5M - £5.0M',
+          minPqeYears: Number(newMandateForm.minPqeYears) || 8,
+          description: newMandateForm.description.trim(),
+        }),
+      });
+
+      if (!res.success || !res.data) {
+        setMandateFormError(res.error?.message || 'Failed to create mandate. Please check your inputs.');
+        setMandateSubmitting(false);
+        return;
+      }
+
+      const created = res.data;
+      setMandateFormSuccess(`Mandate ${created.ref} registered successfully.`);
+      setMandates((prev) => [created, ...prev.filter((m) => m.ref !== created.ref)]);
+
+      setTimeout(() => {
+        setMandateModalOpen(false);
+        setMandateSubmitting(false);
+        setMandateFormSuccess(null);
+        setNewMandateForm({
+          title: '',
+          firmName: 'Clifford Chance LLP',
+          clientFirmTier: 'Magic Circle',
+          practiceArea: 'Private Equity / M&A',
+          sectors: 'Cross-Border Buyouts, Sponsor Finance',
+          targetSeniority: 'Equity Partner',
+          location: 'London',
+          bookRequirement: '£4.0M - £6.0M',
+          minPqeYears: 12,
+          description: '',
+        });
+      }, 700);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Network error occurred while connecting to mandate service.';
+      setMandateFormError(message);
+      setMandateSubmitting(false);
+    }
   };
 
   const selectedCandidate = useMemo(
@@ -1258,7 +1379,7 @@ export default function WorkspacePage() {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#E2E8F0]">
-                            {STITCH_MANDATES.map((mnd) => (
+                            {mandates.map((mnd) => (
                               <tr key={mnd.ref} className="hover:bg-[#F8FAFC] transition">
                                 <td className="py-3 px-3 font-mono font-semibold text-[#14213D]">
                                   <div className="flex items-center gap-1.5">
@@ -1896,13 +2017,24 @@ export default function WorkspacePage() {
                   <h2 className="font-serif text-2xl font-bold text-[#14213D]">Active Partner Mandates</h2>
                   <p className="text-xs text-[#64748B]">Executive search briefs from retained law firm clients.</p>
                 </div>
-                <button className="px-4 py-2 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition">
+                <button
+                  onClick={() => {
+                    if (!['PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(activeRole)) {
+                      alert(`Access restricted: Role '${activeRole}' does not have permission to create retained mandates.`);
+                      return;
+                    }
+                    setMandateFormError(null);
+                    setMandateFormSuccess(null);
+                    setMandateModalOpen(true);
+                  }}
+                  className="px-4 py-2 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition"
+                >
                   + New Retained Mandate
                 </button>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {STITCH_MANDATES.map((mnd) => (
+                {mandates.map((mnd) => (
                   <div key={mnd.ref} className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm space-y-4">
                     <div className="flex justify-between items-start">
                       <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded ${mnd.statusClass}`}>
@@ -2338,6 +2470,235 @@ export default function WorkspacePage() {
                   <span className="text-[10px] font-mono text-emerald-700 font-bold">Portability Audit</span>
                 </div>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------- */}
+      {/* 4. NEW RETAINED MANDATE MODAL                                        */}
+      {/* -------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {mandateModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 bg-[#14213D]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="bg-white w-full max-w-2xl rounded-lg shadow-elevated border border-[#E2E8F0] overflow-hidden my-8"
+            >
+              {/* Modal Header */}
+              <div className="p-5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-600" />
+                    <span className="text-[10px] font-mono uppercase font-bold text-[#64748B] tracking-wider">
+                      Executive Search Brief
+                    </span>
+                  </div>
+                  <h3 className="font-serif text-lg font-bold text-[#14213D] mt-0.5">
+                    + New Retained Mandate
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMandateModalOpen(false)}
+                  className="w-7 h-7 rounded flex items-center justify-center text-[#64748B] hover:text-[#14213D] hover:bg-[#E2E8F0]/60 transition text-sm font-semibold"
+                  aria-label="Close modal"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Modal Form */}
+              <form onSubmit={handleCreateMandate} className="p-6 space-y-4 text-xs">
+                {mandateFormError && (
+                  <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded font-medium">
+                    {mandateFormError}
+                  </div>
+                )}
+                {mandateFormSuccess && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded font-medium flex items-center gap-2">
+                    <span>✓</span> {mandateFormSuccess}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Mandate Title / Brief Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newMandateForm.title}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, title: e.target.value })}
+                      placeholder="e.g. Lateral Partner — Private Equity / M&A"
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Law Firm / Retaining Client <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newMandateForm.firmName}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, firmName: e.target.value })}
+                      placeholder="e.g. Clifford Chance LLP"
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Client Firm Tier
+                    </label>
+                    <select
+                      value={newMandateForm.clientFirmTier}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, clientFirmTier: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    >
+                      <option value="Magic Circle">Magic Circle</option>
+                      <option value="AmLaw 25 UK/US">AmLaw 25 UK/US</option>
+                      <option value="AmLaw 50 NY Base">AmLaw 50 NY Base</option>
+                      <option value="Tier-1 Boutique">Premier Tech / Dispute Boutique</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Primary Practice Area <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newMandateForm.practiceArea}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, practiceArea: e.target.value })}
+                      placeholder="e.g. Private Equity / M&A"
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Sub-Sectors &amp; Specializations
+                    </label>
+                    <input
+                      type="text"
+                      value={newMandateForm.sectors}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, sectors: e.target.value })}
+                      placeholder="e.g. Sponsor Finance, Direct Lending, Buyouts"
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Target Seniority <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={newMandateForm.targetSeniority}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, targetSeniority: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    >
+                      <option value="Equity Partner">Equity Partner (Full Lockstep)</option>
+                      <option value="Fixed-Share Partner">Fixed-Share / Salaried Partner</option>
+                      <option value="Senior Counsel">Senior Counsel / Practice Group Lead</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Target Location <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newMandateForm.location}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, location: e.target.value })}
+                      placeholder="e.g. London / Continental EU"
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Required Portable Book
+                    </label>
+                    <input
+                      type="text"
+                      value={newMandateForm.bookRequirement}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, bookRequirement: e.target.value })}
+                      placeholder="e.g. £3.5M - £5.0M"
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Minimum PQE Years
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={50}
+                      value={newMandateForm.minPqeYears}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, minPqeYears: parseInt(e.target.value) || 0 })}
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Mandate Scope &amp; Strategic Need <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={newMandateForm.description}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, description: e.target.value })}
+                      placeholder="Specify lateral placement requirements, key institutional clients, lockstep equity parameters, and team integration goals..."
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    disabled={mandateSubmitting}
+                    onClick={() => setMandateModalOpen(false)}
+                    className="px-4 py-2 rounded border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#64748B] hover:text-[#14213D] transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={mandateSubmitting}
+                    className="px-4 py-2 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition disabled:opacity-50 flex items-center gap-1.5"
+                  >
+                    {mandateSubmitting ? (
+                      <>
+                        <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      'Create Retained Mandate'
+                    )}
+                  </button>
+                </div>
+              </form>
             </motion.div>
           </motion.div>
         )}

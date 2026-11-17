@@ -1677,97 +1677,250 @@ export default function WorkspacePage() {
                   </div>
                 </div>
 
-                {/* Main Content Split Layout: Two-column layout starting from lg (1024px+) with responsive proportions */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  {/* LEFT COLUMN: ~67% on lg/xl (col-span-8), ~75% on 2xl (col-span-9) */}
-                  <div className="lg:col-span-8 2xl:col-span-9 flex flex-col gap-6 min-w-0">
-                    {/* Active Partner Mandates Pipeline Table */}
-                    <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-[#E2E8F0] gap-2.5">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <h2 className="font-serif text-lg font-bold text-[#14213D] leading-none whitespace-nowrap">
-                            Active Partner Mandates Pipeline
-                          </h2>
-                          <span className="text-[11px] font-mono text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0]/60 whitespace-nowrap">
-                            6 Shown / 24 Total
+                {/* ------------------------------------------------------------- */}
+                {/* ROW 1: Full-Width Active Partner Mandates Pipeline            */}
+                {/* ------------------------------------------------------------- */}
+                <div className="w-full bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-[#E2E8F0] gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <h2 className="font-serif text-lg font-bold text-[#14213D] leading-none whitespace-nowrap">
+                        Active Partner Mandates Pipeline
+                      </h2>
+                      <span className="text-[11px] font-mono text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0]/60 whitespace-nowrap">
+                        6 Shown / 24 Total
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={(e) => handleNavSelect('mandates', e)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-xs font-semibold text-[#14213D] transition border border-[#E2E8F0]/60 whitespace-nowrap shadow-2xs"
+                      >
+                        <span>View All Mandates</span>
+                        <span>&rarr;</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Data Table */}
+                  <div className="overflow-x-auto mt-3.5 border border-[#E2E8F0] rounded-lg">
+                    <table className="w-full text-left text-xs border-collapse min-w-[760px] lg:min-w-0">
+                      <thead>
+                        <tr className="bg-[#F1F5F9] text-[#64748B] uppercase tracking-wider text-[11px] font-semibold border-b border-[#E2E8F0]">
+                          <th className="py-2.5 px-3 rounded-tl whitespace-nowrap w-[120px]">Mandate Ref</th>
+                          <th className="py-2.5 px-3 whitespace-nowrap min-w-[200px]">Target Practice</th>
+                          <th className="py-2.5 px-3 whitespace-nowrap w-[130px]">Client Firm Tier</th>
+                          <th className="py-2.5 px-3 text-right whitespace-nowrap w-[120px]">Required Book</th>
+                          <th className="py-2.5 px-3 text-center whitespace-nowrap w-[85px]">Candidates</th>
+                          <th className="py-2.5 px-3 whitespace-nowrap w-[130px]">Current Stage</th>
+                          <th className="py-2.5 px-3 rounded-tr text-right whitespace-nowrap w-[130px]">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#E2E8F0]">
+                        {mandates.map((mnd) => (
+                          <tr key={mnd.ref} className="hover:bg-[#F8FAFC] transition">
+                            <td className="py-2.5 px-3 font-mono font-semibold text-[#14213D] whitespace-nowrap">
+                              <div className="flex items-center gap-1.5">
+                                <span className={`w-1.5 h-1.5 rounded-full ${mnd.dot} shrink-0`} />
+                                <span>{mnd.ref}</span>
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <div className="font-semibold text-[#14213D] whitespace-nowrap">{mnd.practice}</div>
+                              <div className="text-[11px] text-[#64748B] whitespace-nowrap mt-0.5">{mnd.sub}</div>
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              <span className="inline-block px-2 py-0.5 rounded bg-[#F1F5F9] text-[11px] font-medium text-[#14213D] border border-[#E2E8F0]/60 whitespace-nowrap">
+                                {mnd.tier}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 text-right font-mono font-semibold text-[#14213D] whitespace-nowrap">
+                              {mnd.book}
+                            </td>
+                            <td className="py-2.5 px-3 text-center whitespace-nowrap">
+                              <span className="inline-block px-2.5 py-0.5 rounded bg-blue-100 text-blue-900 font-bold font-mono text-[11px]">
+                                {mnd.candidatesCount}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              <span className="text-[11px] font-medium text-[#14213D] whitespace-nowrap">{mnd.stage}</span>
+                            </td>
+                            <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                              <span className={`inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded whitespace-nowrap ${mnd.statusClass}`}>
+                                {mnd.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Table Bottom Bar */}
+                  <div className="flex flex-col sm:flex-row items-center justify-between pt-3 mt-2.5 border-t border-[#E2E8F0] text-xs text-[#64748B] gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
+                      <span>All 6 active rows audited under ISO 27001 data-redaction policies.</span>
+                    </div>
+                    <span className="text-[11px] font-mono text-[#94A3B8] shrink-0">Page 1 of 4</span>
+                  </div>
+                </div>
+
+                {/* ------------------------------------------------------------- */}
+                {/* ROW 2: Sensitive Clearances & Interviews & Strategy           */}
+                {/* ------------------------------------------------------------- */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                  {/* Sensitive Clearances Card */}
+                  <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm min-w-0">
+                    <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                      <h3 className="font-serif text-base font-bold text-[#14213D] leading-none">
+                        Sensitive Clearances
+                      </h3>
+                      <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-red-100 text-red-800 border border-red-200">
+                        2 Action Flags
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-3 mt-3.5">
+                      {/* Sensitive Item 1 */}
+                      <div className="p-3.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] uppercase font-bold text-[#F4A261] font-mono">
+                            Consent Disclosure Request
+                          </span>
+                          <span className="text-[10px] font-mono text-[#64748B] bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0]">
+                            T-MINUS 4h
                           </span>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <p className="text-xs text-[#334155] leading-relaxed">
+                          Candidate <span className="font-mono font-semibold bg-[#F1F5F9] px-1 py-0.5 rounded text-[#14213D]">REF-7718</span> has cleared blind screen. Requesting formal identity release to:
+                        </p>
+                        <div className="p-2 rounded bg-white border border-[#E2E8F0] text-xs font-semibold text-[#14213D] flex justify-between items-center">
+                          <span>Freshfields Bruckhaus Deringer</span>
+                          <span className="text-[10px] text-[#64748B] font-normal">London M&amp;A Exec</span>
+                        </div>
+                        <div className="flex items-center gap-2 mt-1">
                           <button
-                            onClick={() => setActiveView('mandates')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-xs font-semibold text-[#14213D] transition border border-[#E2E8F0]/60 whitespace-nowrap shadow-2xs"
+                            onClick={() => {
+                              setSelectedCandidateRef('REF-7718');
+                              setActiveView('candidate-profile');
+                            }}
+                            className="flex-1 h-8 px-3 rounded bg-[#14213D] text-white text-xs font-semibold hover:bg-[#000A24] transition shadow-2xs whitespace-nowrap"
                           >
-                            <span>View All Mandates</span>
-                            <span>&rarr;</span>
+                            Review &amp; Authorize
+                          </button>
+                          <button className="h-8 px-3.5 rounded border border-[#E2E8F0] bg-white text-xs font-medium text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#14213D] transition whitespace-nowrap">
+                            Defer
                           </button>
                         </div>
                       </div>
 
-                      {/* Data Table */}
-                      <div className="overflow-x-auto mt-3.5 border border-[#E2E8F0] rounded-lg">
-                        <table className="w-full text-left text-xs border-collapse min-w-[700px] lg:min-w-0">
-                          <thead>
-                            <tr className="bg-[#F1F5F9] text-[#64748B] uppercase tracking-wider text-[11px] font-semibold border-b border-[#E2E8F0]">
-                              <th className="py-2.5 px-3 rounded-tl whitespace-nowrap w-[110px]">Mandate Ref</th>
-                              <th className="py-2.5 px-3 whitespace-nowrap min-w-[150px]">Target Practice</th>
-                              <th className="py-2.5 px-3 whitespace-nowrap w-[120px]">Client Firm Tier</th>
-                              <th className="py-2.5 px-3 text-right whitespace-nowrap w-[110px]">Required Book</th>
-                              <th className="py-2.5 px-3 text-center whitespace-nowrap w-[75px]">Candidates</th>
-                              <th className="py-2.5 px-3 whitespace-nowrap w-[120px]">Current Stage</th>
-                              <th className="py-2.5 px-3 rounded-tr text-right whitespace-nowrap w-[125px]">Status</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
-                            {mandates.map((mnd) => (
-                              <tr key={mnd.ref} className="hover:bg-[#F8FAFC] transition">
-                                <td className="py-2.5 px-3 font-mono font-semibold text-[#14213D] whitespace-nowrap">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className={`w-1.5 h-1.5 rounded-full ${mnd.dot} shrink-0`} />
-                                    <span>{mnd.ref}</span>
-                                  </div>
-                                </td>
-                                <td className="py-2.5 px-3">
-                                  <div className="font-semibold text-[#14213D] whitespace-nowrap">{mnd.practice}</div>
-                                  <div className="text-[11px] text-[#64748B] whitespace-nowrap mt-0.5">{mnd.sub}</div>
-                                </td>
-                                <td className="py-2.5 px-3 whitespace-nowrap">
-                                  <span className="inline-block px-2 py-0.5 rounded bg-[#F1F5F9] text-[11px] font-medium text-[#14213D] border border-[#E2E8F0]/60 whitespace-nowrap">
-                                    {mnd.tier}
-                                  </span>
-                                </td>
-                                <td className="py-2.5 px-3 text-right font-mono font-semibold text-[#14213D] whitespace-nowrap">
-                                  {mnd.book}
-                                </td>
-                                <td className="py-2.5 px-3 text-center whitespace-nowrap">
-                                  <span className="inline-block px-2.5 py-0.5 rounded bg-blue-100 text-blue-900 font-bold font-mono text-[11px]">
-                                    {mnd.candidatesCount}
-                                  </span>
-                                </td>
-                                <td className="py-2.5 px-3 whitespace-nowrap">
-                                  <span className="text-[11px] font-medium text-[#14213D] whitespace-nowrap">{mnd.stage}</span>
-                                </td>
-                                <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                                  <span className={`inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded whitespace-nowrap ${mnd.statusClass}`}>
-                                    {mnd.status}
-                                  </span>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      {/* Table Bottom Bar */}
-                      <div className="flex flex-col sm:flex-row items-center justify-between pt-3 mt-2.5 border-t border-[#E2E8F0] text-xs text-[#64748B] gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
-                          <span>All 6 active rows audited under ISO 27001 data-redaction policies.</span>
+                      {/* Sensitive Item 2 */}
+                      <div className="p-3.5 rounded bg-red-50/70 border border-red-200/90 flex flex-col gap-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] uppercase font-bold text-red-800 font-mono">
+                            SRA Clearance Intercept
+                          </span>
+                          <span className="text-[10px] font-mono text-red-700 font-bold bg-white px-1.5 py-0.5 rounded border border-red-200">
+                            MND-8104
+                          </span>
                         </div>
-                        <span className="text-[11px] font-mono text-[#94A3B8] shrink-0">Page 1 of 4</span>
+                        <p className="text-xs text-[#334155] leading-relaxed">
+                          Adversary conflict flagged for <strong className="text-[#14213D]">Kirkland &amp; Ellis</strong> on active White Collar litigation matter.
+                        </p>
+                        <div className="flex items-center justify-between text-xs text-[#64748B] pt-1.5 border-t border-red-200/60">
+                          <span className="text-[11px] font-medium text-[#64748B]">Ethical Wall Audit Pending</span>
+                          <button
+                            onClick={(e) => handleNavSelect('conflicts', e)}
+                            className="font-semibold text-[#14213D] hover:underline text-xs"
+                          >
+                            Open Legal Memo &rarr;
+                          </button>
+                        </div>
                       </div>
                     </div>
+                  </div>
 
-                    {/* Mandate Stage Progression Model */}
+                  {/* Upcoming Partner Interviews & Strategy Meetings */}
+                  <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm min-w-0">
+                    <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                      <h3 className="font-serif text-base font-bold text-[#14213D] leading-none">
+                        Interviews &amp; Strategy
+                      </h3>
+                      <span className="text-[10px] font-mono font-semibold text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0]/60">
+                        7 Scheduled
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-3 mt-3.5">
+                      <div className="p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1.5 hover:border-[#CBD5E1] transition-colors">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-[#14213D]">Tomorrow, 19:30 GMT</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-mono font-bold text-[#475569]">
+                            DINNER
+                          </span>
+                        </div>
+                        <div className="text-xs font-medium text-[#14213D] leading-snug">
+                          Candidate REF-9021 &times; AmLaw 20 Managing Partner
+                        </div>
+                        <div className="flex items-center justify-between text-[#64748B] text-[11px] pt-1 border-t border-[#E2E8F0]/60">
+                          <span className="truncate pr-2">Private Dining Room, The Ned (London)</span>
+                          <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold shrink-0">
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>NDAs Signed</span>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1.5 hover:border-[#CBD5E1] transition-colors">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-[#14213D]">Thu 12 Sep, 14:00 EST</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-mono font-bold text-[#475569]">
+                            ROUND 2
+                          </span>
+                        </div>
+                        <div className="text-xs font-medium text-[#14213D] leading-snug">
+                          Candidate REF-6419 &times; Practice Steering Committee
+                        </div>
+                        <div className="flex items-center justify-between text-[#64748B] text-[11px] pt-1 border-t border-[#E2E8F0]/60">
+                          <span className="truncate pr-2">Encrypted Zoom Vault (ID #4992)</span>
+                          <span className="font-mono text-[10px] text-[#64748B] bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0] shrink-0">
+                            AES-256
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1.5 hover:border-[#CBD5E1] transition-colors">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-[#14213D]">Fri 13 Sep, 08:30 BST</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-mono font-bold text-[#475569]">
+                            BREAKFAST
+                          </span>
+                        </div>
+                        <div className="text-xs font-medium text-[#14213D] leading-snug">
+                          Candidate REF-3301 &times; Magic Circle Senior Partner
+                        </div>
+                        <div className="flex items-center justify-between text-[#64748B] text-[11px] pt-1 border-t border-[#E2E8F0]/60">
+                          <span className="truncate pr-2">Clifford Chance Executive Suite</span>
+                          <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold shrink-0">
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
+                            </svg>
+                            <span>Audited</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* ------------------------------------------------------------- */}
+                {/* ROW 3: Mandate Stage Progression & Immutable Audit Log        */}
+                {/* ------------------------------------------------------------- */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* Mandate Stage Progression Model */}
+                  <div className="lg:col-span-8 min-w-0">
                     <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-[#E2E8F0]">
                         <div className="flex flex-col">
@@ -1920,154 +2073,8 @@ export default function WorkspacePage() {
                     </div>
                   </div>
 
-                  {/* RIGHT COLUMN: ~33% on lg/xl (col-span-4), ~25% on 2xl (col-span-3) */}
-                  <div className="lg:col-span-4 2xl:col-span-3 flex flex-col gap-6 min-w-0">
-                    {/* Sensitive Clearances Card */}
-                    <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
-                      <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
-                        <h3 className="font-serif text-base font-bold text-[#14213D] leading-none">
-                          Sensitive Clearances
-                        </h3>
-                        <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-red-100 text-red-800 border border-red-200">
-                          2 Action Flags
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-3 mt-3.5">
-                        {/* Sensitive Item 1 */}
-                        <div className="p-3.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-2.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] uppercase font-bold text-[#F4A261] font-mono">
-                              Consent Disclosure Request
-                            </span>
-                            <span className="text-[10px] font-mono text-[#64748B] bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0]">
-                              T-MINUS 4h
-                            </span>
-                          </div>
-                          <p className="text-xs text-[#334155] leading-relaxed">
-                            Candidate <span className="font-mono font-semibold bg-[#F1F5F9] px-1 py-0.5 rounded text-[#14213D]">REF-7718</span> has cleared blind screen. Requesting formal identity release to:
-                          </p>
-                          <div className="p-2 rounded bg-white border border-[#E2E8F0] text-xs font-semibold text-[#14213D] flex justify-between items-center">
-                            <span>Freshfields Bruckhaus Deringer</span>
-                            <span className="text-[10px] text-[#64748B] font-normal">London M&amp;A Exec</span>
-                          </div>
-                          <div className="flex items-center gap-2 mt-1">
-                            <button
-                              onClick={() => {
-                                setSelectedCandidateRef('REF-7718');
-                                setActiveView('candidate-profile');
-                              }}
-                              className="flex-1 h-8 px-3 rounded bg-[#14213D] text-white text-xs font-semibold hover:bg-[#000A24] transition shadow-2xs whitespace-nowrap"
-                            >
-                              Review &amp; Authorize
-                            </button>
-                            <button className="h-8 px-3.5 rounded border border-[#E2E8F0] bg-white text-xs font-medium text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#14213D] transition whitespace-nowrap">
-                              Defer
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Sensitive Item 2 */}
-                        <div className="p-3.5 rounded bg-red-50/70 border border-red-200/90 flex flex-col gap-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] uppercase font-bold text-red-800 font-mono">
-                              SRA Clearance Intercept
-                            </span>
-                            <span className="text-[10px] font-mono text-red-700 font-bold bg-white px-1.5 py-0.5 rounded border border-red-200">
-                              MND-8104
-                            </span>
-                          </div>
-                          <p className="text-xs text-[#334155] leading-relaxed">
-                            Adversary conflict flagged for <strong className="text-[#14213D]">Kirkland &amp; Ellis</strong> on active White Collar litigation matter.
-                          </p>
-                          <div className="flex items-center justify-between text-xs text-[#64748B] pt-1.5 border-t border-red-200/60">
-                            <span className="text-[11px] font-medium text-[#64748B]">Ethical Wall Audit Pending</span>
-                            <button
-                              onClick={() => setActiveView('conflicts')}
-                              className="font-semibold text-[#14213D] hover:underline text-xs"
-                            >
-                              Open Legal Memo &rarr;
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Upcoming Partner Interviews & Strategy Meetings */}
-                    <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
-                      <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
-                        <h3 className="font-serif text-base font-bold text-[#14213D] leading-none">
-                          Interviews &amp; Strategy
-                        </h3>
-                        <span className="text-[10px] font-mono font-semibold text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0]/60">
-                          7 Scheduled
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col gap-3 mt-3.5">
-                        <div className="p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1.5 hover:border-[#CBD5E1] transition-colors">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-semibold text-[#14213D]">Tomorrow, 19:30 GMT</span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-mono font-bold text-[#475569]">
-                              DINNER
-                            </span>
-                          </div>
-                          <div className="text-xs font-medium text-[#14213D] leading-snug">
-                            Candidate REF-9021 &times; AmLaw 20 Managing Partner
-                          </div>
-                          <div className="flex items-center justify-between text-[#64748B] text-[11px] pt-1 border-t border-[#E2E8F0]/60">
-                            <span className="truncate pr-2">Private Dining Room, The Ned (London)</span>
-                            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold shrink-0">
-                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
-                              </svg>
-                              <span>NDAs Signed</span>
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1.5 hover:border-[#CBD5E1] transition-colors">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-semibold text-[#14213D]">Thu 12 Sep, 14:00 EST</span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-mono font-bold text-[#475569]">
-                              ROUND 2
-                            </span>
-                          </div>
-                          <div className="text-xs font-medium text-[#14213D] leading-snug">
-                            Candidate REF-6419 &times; Practice Steering Committee
-                          </div>
-                          <div className="flex items-center justify-between text-[#64748B] text-[11px] pt-1 border-t border-[#E2E8F0]/60">
-                            <span className="truncate pr-2">Encrypted Zoom Vault (ID #4992)</span>
-                            <span className="font-mono text-[10px] text-[#64748B] bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0] shrink-0">
-                              AES-256
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1.5 hover:border-[#CBD5E1] transition-colors">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-semibold text-[#14213D]">Fri 13 Sep, 08:30 BST</span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-mono font-bold text-[#475569]">
-                              BREAKFAST
-                            </span>
-                          </div>
-                          <div className="text-xs font-medium text-[#14213D] leading-snug">
-                            Candidate REF-3301 &times; Magic Circle Senior Partner
-                          </div>
-                          <div className="flex items-center justify-between text-[#64748B] text-[11px] pt-1 border-t border-[#E2E8F0]/60">
-                            <span className="truncate pr-2">Clifford Chance Executive Suite</span>
-                            <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold shrink-0">
-                              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M5 13l4 4L19 7" />
-                              </svg>
-                              <span>Audited</span>
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Immutable Audit Log Feed */}
+                  {/* Immutable Audit Log Feed */}
+                  <div className="lg:col-span-4 min-w-0">
                     <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
                       <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
                         <h3 className="font-serif text-base font-bold text-[#14213D] leading-none">
@@ -2096,7 +2103,7 @@ export default function WorkspacePage() {
                       <div className="mt-3.5 pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
                         <span className="font-mono text-[11px] text-[#94A3B8]">Genesis Block #4492</span>
                         <button
-                          onClick={() => setActiveView('audit-logs')}
+                          onClick={(e) => handleNavSelect('audit-logs', e)}
                           className="font-semibold text-[#14213D] hover:underline text-xs"
                         >
                           Verify Merkle Tree &rarr;

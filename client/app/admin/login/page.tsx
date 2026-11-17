@@ -207,34 +207,25 @@ export default function AdminLoginPage() {
           {/* Quick Select Preset Buttons for testing */}
           <div className="mt-6 pt-5 border-t border-[#DCE4EF]">
             <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block mb-2.5">
-              Quick Administrative Profiles
+              Quick Administrative Profile
             </span>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('superadmin@synthetic.legalpartner.local');
-                  setPassword('LegalPartnerDev2026!');
-                  setError(null);
-                }}
-                className="text-left p-2.5 rounded-lg border border-amber-300 bg-amber-50/60 hover:bg-amber-100/60 text-[11px] text-[#14213D] transition"
-              >
-                <div className="font-semibold text-amber-900">Super Admin</div>
-                <div className="text-[10px] text-slate-500 truncate">Root Governance</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEmail('admin@synthetic.legalpartner.local');
-                  setPassword('LegalPartnerDev2026!');
-                  setError(null);
-                }}
-                className="text-left p-2.5 rounded-lg border border-[#DCE4EF] hover:border-[#14213D] bg-white text-[11px] text-[#14213D] transition"
-              >
-                <div className="font-semibold text-[#14213D]">Platform Admin</div>
-                <div className="text-[10px] text-slate-500 truncate">Operations Oversight</div>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail('superadmin@synthetic.legalpartner.local');
+                setPassword('LegalPartnerDev2026!');
+                setError(null);
+              }}
+              className="w-full text-left p-2.5 rounded-lg border border-amber-300 bg-amber-50/60 hover:bg-amber-100/60 text-[11px] text-[#14213D] transition flex items-center justify-between"
+            >
+              <div>
+                <div className="font-semibold text-amber-900">Super Administrator</div>
+                <div className="text-[10px] text-slate-500 truncate">Root Governance & Operations</div>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
+                DEFAULT ROOT
+              </span>
+            </button>
           </div>
         </motion.div>
 

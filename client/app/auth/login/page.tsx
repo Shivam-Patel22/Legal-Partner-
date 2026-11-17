@@ -6,15 +6,28 @@ import Link from 'next/link';
 import { motion } from 'motion/react';
 import { apiClient } from '@/lib/api';
 
-const PRESET_ACCOUNTS = [
-  { role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Institutional provisioning & system governance', isAdmin: true },
-  { role: 'Recruiter / Senior Consultant', email: 'recruiter@synthetic.legalpartner.local', desc: 'Runs mandates, assessments, and candidate shortlists' },
-  { role: 'Firm Hiring Committee', email: 'managing.partner@synthetic.apexfirm.local', desc: 'Apex Legal Managing Partner portal' },
-  { role: 'Candidate Confidential Portal', email: 'candidate@synthetic.lawyer.local', desc: 'Senior M&A Partner self-service visibility & consent' },
-  { role: 'Compliance Officer', email: 'compliance@synthetic.legalpartner.local', desc: 'Independent consent register & immutable audit log audit' },
-  { role: 'Research Analyst', email: 'analyst@synthetic.legalpartner.local', desc: 'Market mapping & practice taxonomy maintenance' },
-  { role: 'Account Manager', email: 'account.manager@synthetic.legalpartner.local', desc: 'Firm relationship health & 365-day placement reviews' },
+interface PresetAccount {
+  id: string;
+  role: string;
+  email: string;
+  desc: string;
+  isAdmin?: boolean;
+}
+
+const RAW_PRESET_ACCOUNTS: PresetAccount[] = [
+  { id: 'admin', role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Institutional provisioning & system governance', isAdmin: true },
+  { id: 'recruiter', role: 'Recruiter / Senior Consultant', email: 'recruiter@synthetic.legalpartner.local', desc: 'Runs mandates, assessments, and candidate shortlists' },
+  { id: 'firm', role: 'Firm Hiring Committee', email: 'managing.partner@synthetic.apexfirm.local', desc: 'Apex Legal Managing Partner portal' },
+  { id: 'candidate', role: 'Candidate Confidential Portal', email: 'candidate@synthetic.lawyer.local', desc: 'Senior M&A Partner self-service visibility & consent' },
+  { id: 'compliance', role: 'Compliance Officer', email: 'compliance@synthetic.legalpartner.local', desc: 'Independent consent register & immutable audit log audit' },
+  { id: 'analyst', role: 'Research Analyst', email: 'analyst@synthetic.legalpartner.local', desc: 'Market mapping & practice taxonomy maintenance' },
+  { id: 'account_manager', role: 'Account Manager', email: 'account.manager@synthetic.legalpartner.local', desc: 'Firm relationship health & 365-day placement reviews' },
 ];
+
+// Deduplicate at the data-processing layer by stable identifier to ensure exactly one admin option
+const PRESET_ACCOUNTS: PresetAccount[] = Array.from(
+  new Map(RAW_PRESET_ACCOUNTS.map((p) => [p.id, p])).values()
+);
 
 function LoginContent() {
   const router = useRouter();
@@ -66,7 +79,7 @@ function LoginContent() {
       // Allow synthetic session fallback
       let matched = PRESET_ACCOUNTS.find((p) => p.email === email);
       if (!matched && email === 'superadmin@synthetic.legalpartner.local') {
-        matched = { role: 'Super Administrator', email, desc: '', isAdmin: true };
+        matched = { id: 'superadmin', role: 'Super Administrator', email, desc: '', isAdmin: true };
       }
       if (matched && password.length > 0) {
         const syntheticUser = {
@@ -122,20 +135,12 @@ function LoginContent() {
             <span className="text-[10px] font-mono text-[#64748B] block leading-none">Internal Platform</span>
           </div>
         </Link>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/login"
-            className="text-xs font-semibold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-300/80 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs"
-          >
-            <span>Super Admin Portal &rarr;</span>
-          </Link>
-          <Link
-            href="/"
-            className="text-xs font-semibold text-[#64748B] hover:text-[#14213D] transition flex items-center gap-1"
-          >
-            &larr; Home
-          </Link>
-        </div>
+        <Link
+          href="/"
+          className="text-xs font-semibold text-[#64748B] hover:text-[#14213D] transition flex items-center gap-1"
+        >
+          &larr; Home
+        </Link>
       </header>
 
       <div className="w-full max-w-xl mx-auto my-12">

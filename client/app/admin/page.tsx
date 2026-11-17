@@ -276,12 +276,25 @@ export default function SuperAdminConsole() {
     } catch {
       // Ignore network errors to guarantee local session cleanup
     }
+    // Purge local storage and session tokens
     localStorage.removeItem('lp_user');
     localStorage.removeItem('lp_token');
     sessionStorage.clear();
-    window.location.replace(
-      'https://legal-partner-frontend-i597y574o-shivam-2edd.vercel.app/auth/login?redirect=/workspace'
-    );
+
+    // Reset internal state
+    setCurrentUser(null);
+    setAuthChecked(false);
+
+    // Preserve local host during local testing; route to specified Vercel URL otherwise
+    const isLocal =
+      typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+    const destination = isLocal
+      ? `${window.location.origin}/auth/login?redirect=/workspace`
+      : 'https://legal-partner-frontend-i597y574o-shivam-2edd.vercel.app/auth/login?redirect=/workspace';
+
+    window.location.replace(destination);
   };
 
   // Filtered Users

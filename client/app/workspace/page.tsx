@@ -681,6 +681,7 @@ export default function WorkspacePage() {
     }
     localStorage.removeItem('lp_user');
     localStorage.removeItem('lp_token');
+    sessionStorage.clear();
     router.push('/');
   };
 

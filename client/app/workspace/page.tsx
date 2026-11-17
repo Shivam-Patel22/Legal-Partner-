@@ -454,6 +454,118 @@ export default function WorkspacePage() {
     description: '',
   });
 
+  // Compliance & SRA Governance States
+  const [conflictChecks, setConflictChecks] = useState<Array<{
+    id: string;
+    referenceCode: string;
+    mandateId: string;
+    candidateRef: string;
+    practiceArea: string;
+    adverseParties: string[];
+    screeningScope: 'FULL_LATERAL_CLEARANCE' | 'STAGE_2_LIMITED' | 'ETHICAL_WALL_SCREENING';
+    status: 'CLEARED' | 'POTENTIAL_ADVERSE_CONFLICT' | 'ETHICAL_WALL_REQUIRED' | 'PENDING_REVIEW';
+    notes: string;
+    loggedByName: string;
+    loggedByRole: string;
+    ethicalWallRequired: boolean;
+    auditHash: string;
+    createdAt: string | Date;
+  }>>([
+    {
+      id: 'cc-mem-1',
+      referenceCode: 'CC-2024-1102',
+      mandateId: 'MND-8492',
+      candidateRef: 'REF-7718',
+      practiceArea: 'Private Equity / Cross-Border M&A',
+      adverseParties: ['Project Falcon Buyout Consortium', 'Apex Capital Partners'],
+      screeningScope: 'FULL_LATERAL_CLEARANCE',
+      status: 'CLEARED',
+      notes: 'Adverse party screening completed across active firm corporate matters. Zero direct adverse conflicts found.',
+      loggedByName: 'Eleanor Vance',
+      loggedByRole: 'COMPLIANCE_OFFICER',
+      ethicalWallRequired: false,
+      auditHash: '8f9b44123c12a789ef45601234567890abcdef1234567890abcdef1234567890',
+      createdAt: '2024-09-10T11:42:08Z',
+    },
+    {
+      id: 'cc-mem-2',
+      referenceCode: 'CC-2024-1103',
+      mandateId: 'MND-8104',
+      candidateRef: 'REF-9021',
+      practiceArea: 'White Collar & Regulatory Enforcement',
+      adverseParties: ['Kirkland & Ellis LLP', 'SFO Co-Defendant Entity'],
+      screeningScope: 'ETHICAL_WALL_SCREENING',
+      status: 'POTENTIAL_ADVERSE_CONFLICT',
+      notes: 'Adversary conflict flagged for Kirkland & Ellis on active White Collar litigation matter. Ethical wall protocol required.',
+      loggedByName: 'Julian Sterling',
+      loggedByRole: 'RECRUITER',
+      ethicalWallRequired: true,
+      auditHash: 'c77e441099e4bb1200112233445566778899aabbccddeeff0011223344556677',
+      createdAt: '2024-09-11T08:02:11Z',
+    },
+    {
+      id: 'cc-mem-3',
+      referenceCode: 'CC-2024-1104',
+      mandateId: 'MND-7703',
+      candidateRef: 'REF-6419',
+      practiceArea: 'Antitrust & Competition',
+      adverseParties: ['European Competition Commission Inquirer', 'Telecom Consortium'],
+      screeningScope: 'STAGE_2_LIMITED',
+      status: 'CLEARED',
+      notes: 'Stage 2 bilateral review cleared under SRA Rule 6.2 confidentiality perimeter.',
+      loggedByName: 'Sarah Jenkins',
+      loggedByRole: 'FIRM_USER',
+      ethicalWallRequired: false,
+      auditHash: 'a20199e43b12cc889900112233445566778899aabbccddeeff00112233445566',
+      createdAt: '2024-09-12T09:15:33Z',
+    },
+  ]);
+  const [conflictModalOpen, setConflictModalOpen] = useState(false);
+  const [conflictSubmitting, setConflictSubmitting] = useState(false);
+  const [conflictError, setConflictError] = useState<string | null>(null);
+  const [conflictSuccess, setConflictSuccess] = useState<string | null>(null);
+  const [conflictForm, setConflictForm] = useState({
+    mandateId: 'MND-8492',
+    candidateRef: 'REF-7718',
+    practiceArea: 'Private Equity / Cross-Border M&A',
+    adverseParties: '',
+    screeningScope: 'FULL_LATERAL_CLEARANCE' as 'FULL_LATERAL_CLEARANCE' | 'STAGE_2_LIMITED' | 'ETHICAL_WALL_SCREENING',
+    status: 'CLEARED' as 'CLEARED' | 'POTENTIAL_ADVERSE_CONFLICT' | 'ETHICAL_WALL_REQUIRED' | 'PENDING_REVIEW',
+    notes: '',
+  });
+
+  const [exportingAuditPack, setExportingAuditPack] = useState(false);
+  const [auditFeedback, setAuditFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [auditLogs, setAuditLogs] = useState<Array<{
+    time: string;
+    hash: string;
+    event: string;
+    desc: string;
+    isAlert?: boolean;
+  }>>([
+    {
+      time: '11:42:08 GMT',
+      hash: 'HASH: 8f9b...3c12',
+      event: 'DISCLOSURE_PERMIT_GRANTED',
+      desc: 'Ref Candidate REF-5502 to Latham & Watkins PE Practice.',
+      isAlert: false,
+    },
+    {
+      time: '09:15:33 GMT',
+      hash: 'HASH: a201...99e4',
+      event: 'PORTABLE_BOOK_RE-VERIFIED',
+      desc: '£4.2M audited billings verified by PwC Partner Accounting.',
+      isAlert: false,
+    },
+    {
+      time: '08:02:11 GMT',
+      hash: 'HASH: c77e...4410',
+      event: 'SRA_CONFLICT_INTERCEPT',
+      desc: 'Automated adversary lock applied on mandate MND-8104.',
+      isAlert: true,
+    },
+  ]);
+
   // Interactive View States
   const [selectedCandidateRef, setSelectedCandidateRef] = useState<string>('REF-7718');
   const [portabilityScenario, setPortabilityScenario] = useState<'conservative' | 'expected' | 'optimistic'>('expected');
@@ -579,7 +691,18 @@ export default function WorkspacePage() {
         // Fall back gracefully to local fixtures
       }
     }
+    async function loadConflictChecks() {
+      try {
+        const res = await apiClient<typeof conflictChecks>('/compliance/conflict-checks');
+        if (res.success && res.data && res.data.length > 0) {
+          setConflictChecks(res.data);
+        }
+      } catch {
+        // Fall back gracefully to initial fixtures
+      }
+    }
     loadMandates();
+    loadConflictChecks();
   }, []);
 
   const handleCreateMandate = async (e: React.FormEvent) => {
@@ -659,6 +782,158 @@ export default function WorkspacePage() {
       const message = err instanceof Error ? err.message : 'Network error occurred while connecting to mandate service.';
       setMandateFormError(message);
       setMandateSubmitting(false);
+    }
+  };
+
+  const handleExportAuditPack = async () => {
+    if (exportingAuditPack) return;
+
+    const isAuthorized = ['PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(activeRole);
+    if (!isAuthorized) {
+      setAuditFeedback({
+        type: 'error',
+        message: `Access denied: Role '${activeRole}' does not have SRA audit pack export authorization.`,
+      });
+      setTimeout(() => setAuditFeedback(null), 4000);
+      return;
+    }
+
+    setExportingAuditPack(true);
+    try {
+      const res = await apiClient<{
+        auditPackId: string;
+        verificationSignature?: { integrityHash: string };
+        [key: string]: unknown;
+      }>('/compliance/sra-audit-pack');
+
+      if (!res.success || !res.data) {
+        setAuditFeedback({
+          type: 'error',
+          message: res.error?.message || 'Failed to generate SRA Audit Pack.',
+        });
+        setExportingAuditPack(false);
+        setTimeout(() => setAuditFeedback(null), 4000);
+        return;
+      }
+
+      // Download the audit pack as structured JSON
+      const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `sra-compliance-audit-pack-Q3-2024-${Date.now().toString().slice(-4)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      const nowTime = new Date().toLocaleTimeString('en-GB') + ' GMT';
+      const hash = res.data.verificationSignature?.integrityHash || '8f9b4412';
+      setAuditLogs((prev) => [
+        {
+          time: nowTime,
+          hash: `HASH: ${hash.slice(0, 4)}...${hash.slice(-4)}`,
+          event: 'SRA_AUDIT_PACK_EXPORTED',
+          desc: `Regulatory dossier generated for Q3 2024 (${user?.fullName || 'Authorized Officer'}).`,
+          isAlert: false,
+        },
+        ...prev,
+      ]);
+
+      setAuditFeedback({
+        type: 'success',
+        message: 'SRA Audit Pack exported & downloaded successfully.',
+      });
+      setTimeout(() => setAuditFeedback(null), 4000);
+    } catch {
+      setAuditFeedback({
+        type: 'error',
+        message: 'Network error generating SRA Audit Pack.',
+      });
+      setTimeout(() => setAuditFeedback(null), 4000);
+    } finally {
+      setExportingAuditPack(false);
+    }
+  };
+
+  const handleLogConflictCheck = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setConflictError(null);
+    setConflictSuccess(null);
+
+    const isAuthorized = ['PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(activeRole);
+    if (!isAuthorized) {
+      setConflictError(`Access denied: Role '${activeRole}' does not have permission to log lateral conflict checks.`);
+      return;
+    }
+
+    if (!conflictForm.mandateId.trim()) {
+      setConflictError('Target Mandate reference is required.');
+      return;
+    }
+    if (!conflictForm.candidateRef.trim()) {
+      setConflictError('Candidate reference code is required.');
+      return;
+    }
+    if (!conflictForm.adverseParties.trim()) {
+      setConflictError('At least one adverse party or corporate entity is required for screening.');
+      return;
+    }
+
+    setConflictSubmitting(true);
+    try {
+      const res = await apiClient<(typeof conflictChecks)[0]>('/compliance/conflict-checks', {
+        method: 'POST',
+        body: JSON.stringify({
+          mandateId: conflictForm.mandateId.trim(),
+          candidateRef: conflictForm.candidateRef.trim(),
+          practiceArea: conflictForm.practiceArea.trim(),
+          adverseParties: conflictForm.adverseParties.split(',').map((s) => s.trim()).filter(Boolean),
+          screeningScope: conflictForm.screeningScope,
+          status: conflictForm.status,
+          notes: conflictForm.notes.trim(),
+        }),
+      });
+
+      if (!res.success || !res.data) {
+        setConflictError(res.error?.message || 'Failed to record conflict check. Please check inputs.');
+        setConflictSubmitting(false);
+        return;
+      }
+
+      const recorded = res.data;
+      setConflictSuccess(`Conflict check ${recorded.referenceCode} logged & cryptographic seal generated (${recorded.status}).`);
+      setConflictChecks((prev) => [recorded, ...prev.filter((c) => c.referenceCode !== recorded.referenceCode)]);
+
+      const nowTime = new Date().toLocaleTimeString('en-GB') + ' GMT';
+      setAuditLogs((prev) => [
+        {
+          time: nowTime,
+          hash: `HASH: ${recorded.auditHash ? recorded.auditHash.slice(0, 4) + '...' + recorded.auditHash.slice(-4) : '8f9b...3c12'}`,
+          event: recorded.status === 'CLEARED' ? 'LATERAL_CONFLICT_CLEARED' : 'SRA_CONFLICT_INTERCEPT',
+          desc: `${recorded.screeningScope.replace(/_/g, ' ')} • Mandate ${recorded.mandateId} • Cand ${recorded.candidateRef}`,
+          isAlert: recorded.status !== 'CLEARED',
+        },
+        ...prev,
+      ]);
+
+      setTimeout(() => {
+        setConflictModalOpen(false);
+        setConflictSubmitting(false);
+        setConflictSuccess(null);
+        setConflictForm({
+          mandateId: 'MND-8492',
+          candidateRef: 'REF-7718',
+          practiceArea: 'Private Equity / Cross-Border M&A',
+          adverseParties: '',
+          screeningScope: 'FULL_LATERAL_CLEARANCE',
+          status: 'CLEARED',
+          notes: '',
+        });
+      }, 1400);
+    } catch {
+      setConflictError('Network error connecting to compliance service.');
+      setConflictSubmitting(false);
     }
   };
 
@@ -1218,16 +1493,22 @@ export default function WorkspacePage() {
                         <motion.button
                           whileHover={{ scale: 1.015 }}
                           whileTap={{ scale: 0.985 }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-2xs whitespace-nowrap border border-[#E2E8F0]/80"
+                          onClick={handleExportAuditPack}
+                          disabled={exportingAuditPack}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-2xs whitespace-nowrap border border-[#E2E8F0]/80 disabled:opacity-75 cursor-pointer"
                         >
                           <span className="text-emerald-700">&check;</span>
-                          <span>Export SRA Audit Pack</span>
+                          <span>{exportingAuditPack ? 'Exporting SRA Audit Pack...' : 'Export SRA Audit Pack'}</span>
                         </motion.button>
                         <motion.button
                           whileHover={{ scale: 1.015 }}
                           whileTap={{ scale: 0.985 }}
-                          onClick={() => setActiveView('conflicts')}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-2xs whitespace-nowrap border border-[#E2E8F0]/80"
+                          onClick={() => {
+                            setConflictError(null);
+                            setConflictSuccess(null);
+                            setConflictModalOpen(true);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-2xs whitespace-nowrap border border-[#E2E8F0]/80 cursor-pointer"
                         >
                           <svg className="w-3.5 h-3.5 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
@@ -1328,7 +1609,7 @@ export default function WorkspacePage() {
                         <span className="text-[11px] uppercase tracking-wider font-semibold">Conflict Checks</span>
                       </div>
                       <div className="flex items-baseline gap-1.5 mt-1">
-                        <span className="font-mono text-2xl font-bold text-[#14213D]">3</span>
+                        <span className="font-mono text-2xl font-bold text-[#14213D]">{conflictChecks.length}</span>
                         <span className="text-[10px] text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded font-mono font-semibold whitespace-nowrap">
                           SRA / Cleared
                         </span>
@@ -1780,38 +2061,18 @@ export default function WorkspacePage() {
                       </div>
 
                       <div className="flex flex-col gap-2 mt-3.5 font-mono text-xs">
-                        <div className="p-2.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1 hover:border-[#CBD5E1] transition-colors">
-                          <div className="flex items-center justify-between text-[#64748B] text-[10px]">
-                            <span className="whitespace-nowrap">11:42:08 GMT</span>
-                            <span className="bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0] whitespace-nowrap">HASH: 8f9b...3c12</span>
+                        {auditLogs.slice(0, 4).map((log, idx) => (
+                          <div key={idx} className="p-2.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1 hover:border-[#CBD5E1] transition-colors">
+                            <div className="flex items-center justify-between text-[#64748B] text-[10px]">
+                              <span className="whitespace-nowrap">{log.time}</span>
+                              <span className="bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0] whitespace-nowrap">{log.hash}</span>
+                            </div>
+                            <div className={`font-bold text-[11px] ${log.isAlert ? 'text-red-800' : 'text-[#14213D]'}`}>{log.event}</div>
+                            <div className="text-[11px] text-[#64748B] leading-snug break-words">
+                              {log.desc}
+                            </div>
                           </div>
-                          <div className="font-bold text-[#14213D] text-[11px]">DISCLOSURE_PERMIT_GRANTED</div>
-                          <div className="text-[11px] text-[#64748B] leading-snug break-words">
-                            Ref Candidate REF-5502 to Latham &amp; Watkins PE Practice.
-                          </div>
-                        </div>
-
-                        <div className="p-2.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1 hover:border-[#CBD5E1] transition-colors">
-                          <div className="flex items-center justify-between text-[#64748B] text-[10px]">
-                            <span className="whitespace-nowrap">09:15:33 GMT</span>
-                            <span className="bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0] whitespace-nowrap">HASH: a201...99e4</span>
-                          </div>
-                          <div className="font-bold text-[#14213D] text-[11px]">PORTABLE_BOOK_RE-VERIFIED</div>
-                          <div className="text-[11px] text-[#64748B] leading-snug break-words">
-                            £4.2M audited billings verified by PwC Partner Accounting.
-                          </div>
-                        </div>
-
-                        <div className="p-2.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col gap-1 hover:border-[#CBD5E1] transition-colors">
-                          <div className="flex items-center justify-between text-[#64748B] text-[10px]">
-                            <span className="whitespace-nowrap">08:02:11 GMT</span>
-                            <span className="bg-white px-1.5 py-0.5 rounded border border-[#E2E8F0] whitespace-nowrap">HASH: c77e...4410</span>
-                          </div>
-                          <div className="font-bold text-red-800 text-[11px]">SRA_CONFLICT_INTERCEPT</div>
-                          <div className="text-[11px] text-[#64748B] leading-snug break-words">
-                            Automated adversary lock applied on mandate MND-8104.
-                          </div>
-                        </div>
+                        ))}
                       </div>
 
                       <div className="mt-3.5 pt-2.5 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#64748B]">
@@ -2359,13 +2620,74 @@ export default function WorkspacePage() {
 
           {activeView === 'conflicts' && (
             <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-4">
-              <h2 className="font-serif text-2xl font-bold text-[#14213D]">Confidential Conflict Checks &amp; Ethical Walls</h2>
-              <p className="text-xs text-[#64748B]">Automated adverse party screening against active firm matters.</p>
-              <div className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm space-y-3">
-                <div className="p-3 rounded bg-emerald-50 border border-emerald-200 text-emerald-950 flex justify-between items-center text-xs">
-                  <span>Adverse Party Screening: Project Falcon Buyout</span>
-                  <span className="font-mono font-bold text-emerald-800">CLEARED</span>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-2xl font-bold text-[#14213D]">Confidential Conflict Checks &amp; Ethical Walls</h2>
+                  <p className="text-xs text-[#64748B]">Automated adverse party screening against active firm matters under SRA Standards &amp; Regulations 2019.</p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConflictError(null);
+                    setConflictSuccess(null);
+                    setConflictModalOpen(true);
+                  }}
+                  className="px-3.5 py-2 bg-[#14213D] text-white text-xs font-semibold rounded hover:bg-[#000A24] transition shadow-2xs flex items-center gap-1.5 self-start sm:self-auto shrink-0"
+                >
+                  <span className="text-[#FF6B5B] font-bold">+</span>
+                  <span>Log Lateral Conflict Check</span>
+                </button>
+              </div>
+
+              <div className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm space-y-3">
+                {conflictChecks.map((check) => (
+                  <div
+                    key={check.id}
+                    className="p-3.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs hover:border-[#CBD5E1] transition-colors"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex items-center flex-wrap gap-2">
+                        <span className="font-mono font-bold text-[#14213D]">{check.referenceCode}</span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-mono text-[#475569]">
+                          Mandate: {check.mandateId}
+                        </span>
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#E2E8F0] font-mono text-[#475569]">
+                          Candidate: {check.candidateRef}
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#14213D]">{check.practiceArea}</span>
+                      </div>
+                      <div className="text-[#334155] text-xs">
+                        <strong className="text-[#14213D]">Adverse Parties Screened:</strong>{' '}
+                        {Array.isArray(check.adverseParties) ? check.adverseParties.join(', ') : check.adverseParties}
+                      </div>
+                      {check.notes && (
+                        <div className="text-[11px] text-[#64748B] italic leading-snug">
+                          {check.notes}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0 self-end md:self-auto">
+                      <span className="font-mono text-[10px] text-[#94A3B8]">
+                        HASH: {check.auditHash ? check.auditHash.slice(0, 8) + '...' : '8f9b...'}
+                      </span>
+                      <span
+                        className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded border whitespace-nowrap ${
+                          check.status === 'CLEARED'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : check.status === 'POTENTIAL_ADVERSE_CONFLICT'
+                            ? 'bg-red-50 text-red-800 border-red-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {check.status === 'CLEARED'
+                          ? 'CLEARED'
+                          : check.status === 'POTENTIAL_ADVERSE_CONFLICT'
+                          ? 'ADVERSE CONFLICT'
+                          : check.status.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -2777,6 +3099,227 @@ export default function WorkspacePage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* -------------------------------------------------------------------- */}
+      {/* 5. LATERAL CONFLICT CHECK MODAL                                      */}
+      {/* -------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {conflictModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className="fixed inset-0 bg-[#14213D]/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="bg-white w-full max-w-2xl rounded-lg shadow-elevated border border-[#E2E8F0] overflow-hidden my-8"
+            >
+              {/* Modal Header */}
+              <div className="p-5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                    <span className="text-[10px] font-mono uppercase font-bold text-[#64748B] tracking-wider">
+                      SRA Compliance &amp; Ethical Walls
+                    </span>
+                  </div>
+                  <h3 className="font-serif text-lg font-bold text-[#14213D] mt-0.5">
+                    Log Lateral Conflict Check
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConflictModalOpen(false)}
+                  className="w-7 h-7 rounded flex items-center justify-center text-[#64748B] hover:text-[#14213D] hover:bg-[#E2E8F0]/60 transition text-sm font-semibold"
+                  aria-label="Close modal"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Modal Form */}
+              <form onSubmit={handleLogConflictCheck} className="p-6 space-y-4 text-xs">
+                {conflictError && (
+                  <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded font-medium">
+                    {conflictError}
+                  </div>
+                )}
+                {conflictSuccess && (
+                  <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded font-medium flex items-center gap-2">
+                    <span>✓</span> {conflictSuccess}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Target Mandate Reference <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={conflictForm.mandateId}
+                      onChange={(e) => setConflictForm({ ...conflictForm, mandateId: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    >
+                      {mandates.map((m) => (
+                        <option key={m.ref} value={m.ref}>
+                          {m.ref} — {m.practice}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Candidate Reference Code <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={conflictForm.candidateRef}
+                      onChange={(e) => setConflictForm({ ...conflictForm, candidateRef: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    >
+                      {FIXTURE_CANDIDATES.map((c) => (
+                        <option key={c.refCode} value={c.refCode}>
+                          {c.refCode} — {c.seniority} ({c.primaryPractice})
+                        </option>
+                      ))}
+                      <option value="REF-9021">REF-9021 — Partner (White Collar Litigation)</option>
+                      <option value="REF-6419">REF-6419 — Partner (Antitrust &amp; Competition)</option>
+                      <option value="REF-3301">REF-3301 — Senior Partner (Corporate Finance)</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Adverse Parties / Corporate Entities to Screen <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={conflictForm.adverseParties}
+                      onChange={(e) => setConflictForm({ ...conflictForm, adverseParties: e.target.value })}
+                      placeholder="e.g. Kirkland &amp; Ellis LLP, Sovereign Wealth Fund, Falcon Buyout Corp (comma-separated)"
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Practice Area
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={conflictForm.practiceArea}
+                      onChange={(e) => setConflictForm({ ...conflictForm, practiceArea: e.target.value })}
+                      placeholder="e.g. Private Equity / Cross-Border M&amp;A"
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Screening Scope / Regulatory Protocol
+                    </label>
+                    <select
+                      value={conflictForm.screeningScope}
+                      onChange={(e) =>
+                        setConflictForm({
+                          ...conflictForm,
+                          screeningScope: e.target.value as 'FULL_LATERAL_CLEARANCE' | 'STAGE_2_LIMITED' | 'ETHICAL_WALL_SCREENING',
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    >
+                      <option value="FULL_LATERAL_CLEARANCE">Full Lateral Clearance (SRA 2019 Rules)</option>
+                      <option value="STAGE_2_LIMITED">Stage 2 Limited Adverse Screening</option>
+                      <option value="ETHICAL_WALL_SCREENING">Ethical Wall / Information Barrier Audit</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1 sm:col-span-2">
+                    <label className="block text-[#14213D] font-semibold">
+                      Conflict Screening Determination
+                    </label>
+                    <select
+                      value={conflictForm.status}
+                      onChange={(e) =>
+                        setConflictForm({
+                          ...conflictForm,
+                          status: e.target.value as 'CLEARED' | 'POTENTIAL_ADVERSE_CONFLICT' | 'ETHICAL_WALL_REQUIRED' | 'PENDING_REVIEW',
+                        })
+                      }
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    >
+                      <option value="CLEARED">CLEARED — Zero Direct Adverse Conflicts Found</option>
+                      <option value="POTENTIAL_ADVERSE_CONFLICT">POTENTIAL ADVERSE CONFLICT — Immediate Intercept / Flag</option>
+                      <option value="ETHICAL_WALL_REQUIRED">ETHICAL WALL REQUIRED — SRA Information Barrier Protocol</option>
+                      <option value="PENDING_REVIEW">PENDING REVIEW — Awaiting General Counsel / Committee Sign-Off</option>
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="block text-[#14213D] font-semibold">
+                      Diligence Notes / Ethical Wall Protocol Summary
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={conflictForm.notes}
+                      onChange={(e) => setConflictForm({ ...conflictForm, notes: e.target.value })}
+                      placeholder="Include matter numbers, adversary firm context, ethical wall ring-fencing steps, or clearance rationale..."
+                      className="w-full px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] focus:bg-white transition"
+                    />
+                  </div>
+                </div>
+
+                {/* Modal Footer */}
+                <div className="pt-4 border-t border-[#E2E8F0] flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    disabled={conflictSubmitting}
+                    onClick={() => setConflictModalOpen(false)}
+                    className="px-4 py-2 rounded border border-[#E2E8F0] hover:bg-[#F8FAFC] text-xs font-semibold text-[#64748B] hover:text-[#14213D] transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={conflictSubmitting}
+                    className="px-4 py-2 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition disabled:opacity-50 flex items-center gap-1.5"
+                  >
+                    {conflictSubmitting ? (
+                      <>
+                        <span className="w-3 h-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        Recording Check...
+                      </>
+                    ) : (
+                      'Record Conflict Check'
+                    )}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* SRA Audit Pack Export Feedback Notification */}
+      {auditFeedback && (
+        <div
+          className={`fixed bottom-6 right-6 z-50 p-4 rounded-lg shadow-lg border text-xs font-semibold flex items-center gap-2 ${
+            auditFeedback.type === 'success'
+              ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+              : 'bg-red-50 text-red-900 border-red-200'
+          }`}
+        >
+          <span>{auditFeedback.type === 'success' ? '✓' : '⚠'}</span>
+          <span>{auditFeedback.message}</span>
+        </div>
+      )}
     </div>
   );
 }

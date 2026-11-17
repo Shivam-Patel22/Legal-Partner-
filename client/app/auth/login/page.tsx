@@ -7,7 +7,6 @@ import { motion } from 'motion/react';
 import { apiClient } from '@/lib/api';
 
 const PRESET_ACCOUNTS = [
-  { role: 'Super Administrator (Root Governance)', email: 'superadmin@synthetic.legalpartner.local', desc: 'Full platform administrative control, audit verifications & user provisioning', isAdmin: true },
   { role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Institutional provisioning & system governance', isAdmin: true },
   { role: 'Recruiter / Senior Consultant', email: 'recruiter@synthetic.legalpartner.local', desc: 'Runs mandates, assessments, and candidate shortlists' },
   { role: 'Firm Hiring Committee', email: 'managing.partner@synthetic.apexfirm.local', desc: 'Apex Legal Managing Partner portal' },
@@ -65,7 +64,10 @@ function LoginContent() {
       router.refresh();
     } catch {
       // Allow synthetic session fallback
-      const matched = PRESET_ACCOUNTS.find((p) => p.email === email);
+      let matched = PRESET_ACCOUNTS.find((p) => p.email === email);
+      if (!matched && email === 'superadmin@synthetic.legalpartner.local') {
+        matched = { role: 'Super Administrator', email, desc: '', isAdmin: true };
+      }
       if (matched && password.length > 0) {
         const syntheticUser = {
           id: `syn_${matched.role.toLowerCase().slice(0, 10)}`,
@@ -210,7 +212,7 @@ function LoginContent() {
               <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-[#64748B]">
                 1-Click Role Presets (Synthetic Evaluator Mode)
               </span>
-              <span className="text-[10px] text-[#F4A261] font-mono font-bold">8 Platform Roles</span>
+              <span className="text-[10px] text-[#F4A261] font-mono font-bold">7 Platform Roles</span>
             </div>
             <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
               {PRESET_ACCOUNTS.map((preset) => (

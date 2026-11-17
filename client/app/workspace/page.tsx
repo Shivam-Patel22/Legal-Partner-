@@ -426,8 +426,20 @@ export default function WorkspacePage() {
   const isSidebarExpanded = sidebarPinned || sidebarHovered || sidebarFocused;
   const sidebarCollapsed = !isSidebarExpanded;
 
-  const toggleSidebarPin = () => {
+  const toggleSidebarPin = (e?: React.MouseEvent<HTMLButtonElement>) => {
     setSidebarPinned((prev) => !prev);
+    if (e && e.detail > 0) {
+      e.currentTarget.blur();
+      setSidebarFocused(false);
+    }
+  };
+
+  const handleNavSelect = (view: WorkspaceView, e?: React.MouseEvent<HTMLButtonElement>) => {
+    setActiveView(view);
+    if (e && e.detail > 0) {
+      e.currentTarget.blur();
+      setSidebarFocused(false);
+    }
   };
 
   const [activeView, setActiveView] = useState<WorkspaceView>('overview');
@@ -992,7 +1004,13 @@ export default function WorkspacePage() {
       >
         <aside
           onMouseEnter={() => setSidebarHovered(true)}
-          onMouseLeave={() => setSidebarHovered(false)}
+          onMouseLeave={(e) => {
+            setSidebarHovered(false);
+            setSidebarFocused(false);
+            if (e.currentTarget.contains(document.activeElement)) {
+              (document.activeElement as HTMLElement)?.blur();
+            }
+          }}
           onFocus={() => setSidebarFocused(true)}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget)) {
@@ -1021,7 +1039,7 @@ export default function WorkspacePage() {
               </div>
             ) : (
               <button
-                onClick={toggleSidebarPin}
+                onClick={(e) => toggleSidebarPin(e)}
                 className="w-8 h-8 rounded bg-[#14213D] flex items-center justify-center font-serif text-white font-bold text-base mx-auto hover:bg-[#000A24] transition shadow-xs"
                 title="Expand & Pin Sidebar"
                 aria-label="Expand & Pin Sidebar"
@@ -1032,7 +1050,7 @@ export default function WorkspacePage() {
 
             {!sidebarCollapsed && (
               <button
-                onClick={toggleSidebarPin}
+                onClick={(e) => toggleSidebarPin(e)}
                 className={`p-1.5 rounded transition shrink-0 ${
                   sidebarPinned
                     ? 'bg-[#14213D] text-white hover:bg-[#000A24] shadow-xs'
@@ -1075,7 +1093,7 @@ export default function WorkspacePage() {
             <div className="space-y-0.5">
               {roleConfig.permittedViews.includes('overview') && (
                 <button
-                  onClick={() => setActiveView('overview')}
+                  onClick={(e) => handleNavSelect('overview', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'overview'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1092,7 +1110,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('firms') && (
                 <button
-                  onClick={() => setActiveView('firms')}
+                  onClick={(e) => handleNavSelect('firms', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'firms'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1109,7 +1127,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('candidates') && (
                 <button
-                  onClick={() => setActiveView('candidates')}
+                  onClick={(e) => handleNavSelect('candidates', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'candidates'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1126,7 +1144,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('mandates') && (
                 <button
-                  onClick={() => setActiveView('mandates')}
+                  onClick={(e) => handleNavSelect('mandates', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'mandates'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1143,7 +1161,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('matching') && (
                 <button
-                  onClick={() => setActiveView('matching')}
+                  onClick={(e) => handleNavSelect('matching', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'matching'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1170,7 +1188,7 @@ export default function WorkspacePage() {
             <div className="space-y-0.5">
               {roleConfig.permittedViews.includes('interviews') && (
                 <button
-                  onClick={() => setActiveView('interviews')}
+                  onClick={(e) => handleNavSelect('interviews', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'interviews'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1187,7 +1205,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('consent-nda') && (
                 <button
-                  onClick={() => setActiveView('consent-nda')}
+                  onClick={(e) => handleNavSelect('consent-nda', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'consent-nda'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1204,7 +1222,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('conflicts') && (
                 <button
-                  onClick={() => setActiveView('conflicts')}
+                  onClick={(e) => handleNavSelect('conflicts', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'conflicts'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1221,7 +1239,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('portability') && (
                 <button
-                  onClick={() => setActiveView('portability')}
+                  onClick={(e) => handleNavSelect('portability', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'portability'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1249,7 +1267,7 @@ export default function WorkspacePage() {
             <div className="space-y-0.5">
               {roleConfig.permittedViews.includes('analytics') && (
                 <button
-                  onClick={() => setActiveView('analytics')}
+                  onClick={(e) => handleNavSelect('analytics', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'analytics'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1266,7 +1284,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('messages') && (
                 <button
-                  onClick={() => setActiveView('messages')}
+                  onClick={(e) => handleNavSelect('messages', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'messages'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1286,7 +1304,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('audit-logs') && (
                 <button
-                  onClick={() => setActiveView('audit-logs')}
+                  onClick={(e) => handleNavSelect('audit-logs', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'audit-logs'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'
@@ -1303,7 +1321,7 @@ export default function WorkspacePage() {
 
               {roleConfig.permittedViews.includes('settings') && (
                 <button
-                  onClick={() => setActiveView('settings')}
+                  onClick={(e) => handleNavSelect('settings', e)}
                   className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
                     activeView === 'settings'
                       ? 'bg-[#14213D] text-white font-semibold shadow-sm'

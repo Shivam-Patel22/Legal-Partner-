@@ -1030,7 +1030,7 @@ export default function WorkspacePage() {
       {/* -------------------------------------------------------------------- */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* FIXED HEADER */}
-        <header className="h-16 bg-white border-b border-[#E2E8F0] px-6 flex items-center justify-between gap-4 shrink-0 z-40 shadow-subtle">
+        <header className="h-16 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 md:px-8 flex items-center justify-between gap-4 shrink-0 z-40 shadow-subtle">
           {/* Left: Global Search & Security Tag */}
           <div className="flex items-center gap-4 flex-1 max-w-2xl">
             <div className="relative w-full max-w-md">
@@ -1156,9 +1156,9 @@ export default function WorkspacePage() {
               {activeView === 'overview' && (
                 <div className="flex flex-col w-full">
                   {/* Top Command & Action Bar */}
-                  <div className="w-full bg-white px-6 md:px-8 py-3.5 border-b border-[#E2E8F0] shadow-sm">
-                    <div className="max-w-[1600px] mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-                      <div className="flex flex-col">
+                  <div className="w-full bg-white px-4 sm:px-6 md:px-8 py-4 border-b border-[#E2E8F0] shadow-2xs">
+                    <div className="max-w-[1600px] mx-auto flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4">
+                      <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
                           <span className="text-[11px] uppercase tracking-wider font-semibold">Institutional Governance</span>
                           <span className="text-[#CBD5E1] font-mono">/</span>
@@ -1166,22 +1166,23 @@ export default function WorkspacePage() {
                             ID: EX-DASH-9042
                           </span>
                         </div>
-                        <div className="flex items-center gap-3 mt-0.5">
-                          <h1 className="font-serif text-2xl font-bold text-[#14213D] tracking-tight">
+                        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 mt-1">
+                          <h1 className="font-serif text-2xl font-bold text-[#14213D] tracking-tight whitespace-nowrap">
                             Executive Placement Dashboard
                           </h1>
-                          <div className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] text-xs font-medium">
+                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#F1F5F9] text-[#14213D] text-xs font-semibold whitespace-nowrap border border-[#E2E8F0]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
                             <span>Q3 2024 (Active)</span>
                           </div>
                         </div>
                       </div>
 
                       {/* Quick Action Controls */}
-                      <div className="flex items-center flex-wrap gap-2">
+                      <div className="flex items-center flex-wrap gap-2.5 sm:self-start 2xl:self-center shrink-0">
                         <motion.button
                           whileHover={{ scale: 1.015 }}
                           whileTap={{ scale: 0.985 }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-2xs whitespace-nowrap border border-[#E2E8F0]/80"
                         >
                           <span className="text-emerald-700">&check;</span>
                           <span>Export SRA Audit Pack</span>
@@ -1189,7 +1190,8 @@ export default function WorkspacePage() {
                         <motion.button
                           whileHover={{ scale: 1.015 }}
                           whileTap={{ scale: 0.985 }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-sm"
+                          onClick={() => setActiveView('conflicts')}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] text-xs font-semibold transition shadow-2xs whitespace-nowrap border border-[#E2E8F0]/80"
                         >
                           <svg className="w-3.5 h-3.5 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
@@ -1199,7 +1201,8 @@ export default function WorkspacePage() {
                         <motion.button
                           whileHover={{ scale: 1.015 }}
                           whileTap={{ scale: 0.985 }}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition shadow-sm"
+                          onClick={() => setMandateModalOpen(true)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition shadow-2xs whitespace-nowrap"
                         >
                           <span className="text-[#FF6B5B] font-bold">+</span>
                           <span>New Confidential Mandate</span>
@@ -1209,140 +1212,140 @@ export default function WorkspacePage() {
                   </div>
 
               {/* Primary Workspace Canvas */}
-              <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 flex flex-col gap-6">
-                {/* Institutional Metrics Ribbon (7 Columns) */}
-                <div className="w-full bg-white rounded-lg p-4 border border-[#E2E8F0] shadow-sm">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 items-start divide-y sm:divide-y-0 sm:divide-x divide-[#E2E8F0]">
+              <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 md:px-8 py-6 flex flex-col gap-6">
+                {/* Institutional Metrics Overview */}
+                <div className="w-full">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 min-[1800px]:grid-cols-7 gap-3.5">
                     {/* Metric 1 */}
-                    <div className="flex flex-col px-2 pt-2 sm:pt-0">
+                    <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs hover:border-[#CBD5E1] transition-colors flex flex-col justify-between min-h-[96px]">
                       <div className="flex items-center justify-between text-[#64748B]">
                         <span className="text-[11px] uppercase tracking-wider font-semibold">Active Mandates</span>
                       </div>
                       <div className="flex items-baseline gap-1.5 mt-1">
                         <span className="font-mono text-2xl font-bold text-[#14213D]">24</span>
-                        <span className="text-[10px] text-[#14213D] bg-[#F1F5F9] px-1 py-0.5 rounded font-mono font-semibold">
+                        <span className="text-[10px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-semibold border border-[#E2E8F0]/60 whitespace-nowrap">
                           Retained
                         </span>
                       </div>
-                      <span className="text-[11px] text-[#64748B] mt-0.5 truncate">6 Magic Circle &bull; 12 AmLaw</span>
+                      <span className="text-[11px] text-[#64748B] mt-1 leading-snug">6 Magic Circle &bull; 12 AmLaw</span>
                     </div>
 
                     {/* Metric 2 */}
-                    <div className="flex flex-col px-2 pt-2 sm:pt-0">
+                    <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs hover:border-[#CBD5E1] transition-colors flex flex-col justify-between min-h-[96px]">
                       <div className="flex items-center justify-between text-[#64748B]">
                         <span className="text-[11px] uppercase tracking-wider font-semibold">Active Review</span>
                       </div>
                       <div className="flex items-baseline gap-1.5 mt-1">
                         <span className="font-mono text-2xl font-bold text-[#14213D]">88</span>
-                        <span className="text-[10px] text-emerald-800 bg-emerald-100 px-1 py-0.5 rounded font-mono font-semibold">
+                        <span className="text-[10px] text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded font-mono font-semibold whitespace-nowrap">
                           100% Anonymized
                         </span>
                       </div>
-                      <span className="text-[11px] text-[#64748B] mt-0.5 truncate">Vetted Equity Partners</span>
+                      <span className="text-[11px] text-[#64748B] mt-1 leading-snug">Vetted Equity Partners</span>
                     </div>
 
                     {/* Metric 3 */}
-                    <div className="flex flex-col px-2 pt-2 sm:pt-0">
+                    <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs hover:border-[#CBD5E1] transition-colors flex flex-col justify-between min-h-[96px]">
                       <div className="flex items-center justify-between text-[#64748B]">
                         <span className="text-[11px] uppercase tracking-wider font-semibold">Advanced Stage</span>
                       </div>
                       <div className="flex items-baseline gap-1.5 mt-1">
                         <span className="font-mono text-2xl font-bold text-[#14213D]">19</span>
-                        <span className="text-[10px] text-blue-800 bg-blue-100 px-1 py-0.5 rounded font-mono font-semibold">
+                        <span className="text-[10px] text-blue-800 bg-blue-100 px-1.5 py-0.5 rounded font-mono font-semibold whitespace-nowrap">
                           +3 this wk
                         </span>
                       </div>
-                      <span className="text-[11px] text-[#64748B] mt-0.5 truncate">Shortlists Signed-off</span>
+                      <span className="text-[11px] text-[#64748B] mt-1 leading-snug">Shortlists Signed-off</span>
                     </div>
 
                     {/* Metric 4 */}
-                    <div className="flex flex-col px-2 pt-2 sm:pt-0">
+                    <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs hover:border-[#CBD5E1] transition-colors flex flex-col justify-between min-h-[96px]">
                       <div className="flex items-center justify-between text-[#64748B]">
                         <span className="text-[11px] uppercase tracking-wider font-semibold">Interviews</span>
                       </div>
                       <div className="flex items-baseline gap-1.5 mt-1">
                         <span className="font-mono text-2xl font-bold text-[#14213D]">7</span>
-                        <span className="text-[10px] text-[#64748B] bg-[#F1F5F9] px-1 py-0.5 rounded font-mono">
+                        <span className="text-[10px] text-[#64748B] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono whitespace-nowrap border border-[#E2E8F0]/60">
                           Fortnight
                         </span>
                       </div>
-                      <span className="text-[11px] text-[#64748B] mt-0.5 truncate">3 Round-Two &bull; 4 Dinners</span>
+                      <span className="text-[11px] text-[#64748B] mt-1 leading-snug">3 Round-Two &bull; 4 Dinners</span>
                     </div>
 
                     {/* Metric 5 */}
-                    <div className="flex flex-col px-2 pt-2 sm:pt-0">
+                    <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs hover:border-[#CBD5E1] transition-colors flex flex-col justify-between min-h-[96px]">
                       <div className="flex items-center justify-between text-[#64748B]">
                         <span className="text-[11px] uppercase tracking-wider font-semibold">Pending Consent</span>
                       </div>
                       <div className="flex items-baseline gap-1.5 mt-1">
                         <span className="font-mono text-2xl font-bold text-[#FF6B5B]">5</span>
-                        <span className="text-[10px] text-[#FF6B5B] bg-[#FF6B5B]/10 px-1 py-0.5 rounded font-mono font-bold">
+                        <span className="text-[10px] text-[#FF6B5B] bg-[#FF6B5B]/10 px-1.5 py-0.5 rounded font-mono font-bold whitespace-nowrap">
                           Action Reqd
                         </span>
                       </div>
-                      <span className="text-[11px] text-[#64748B] mt-0.5 truncate">Identity Release Holds</span>
+                      <span className="text-[11px] text-[#64748B] mt-1 leading-snug">Identity Release Holds</span>
                     </div>
 
                     {/* Metric 6 */}
-                    <div className="flex flex-col px-2 pt-2 sm:pt-0">
+                    <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs hover:border-[#CBD5E1] transition-colors flex flex-col justify-between min-h-[96px]">
                       <div className="flex items-center justify-between text-[#64748B]">
                         <span className="text-[11px] uppercase tracking-wider font-semibold">Conflict Checks</span>
                       </div>
                       <div className="flex items-baseline gap-1.5 mt-1">
                         <span className="font-mono text-2xl font-bold text-[#14213D]">3</span>
-                        <span className="text-[10px] text-amber-900 bg-amber-100 px-1 py-0.5 rounded font-mono font-semibold">
+                        <span className="text-[10px] text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded font-mono font-semibold whitespace-nowrap">
                           SRA / Cleared
                         </span>
                       </div>
-                      <span className="text-[11px] text-[#64748B] mt-0.5 truncate">Active Firm Audits</span>
+                      <span className="text-[11px] text-[#64748B] mt-1 leading-snug">Active Firm Audits</span>
                     </div>
 
                     {/* Metric 7 */}
-                    <div className="flex flex-col px-2 pt-2 sm:pt-0">
+                    <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs hover:border-[#CBD5E1] transition-colors flex flex-col justify-between min-h-[96px]">
                       <div className="flex items-center justify-between text-[#64748B]">
                         <span className="text-[11px] uppercase tracking-wider font-semibold">YTD Placed</span>
                       </div>
                       <div className="flex items-baseline gap-1.5 mt-1">
                         <span className="font-mono text-2xl font-bold text-emerald-700">14</span>
-                        <span className="text-[10px] text-emerald-800 bg-emerald-100 px-1 py-0.5 rounded font-mono font-semibold">
+                        <span className="text-[10px] text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded font-mono font-semibold whitespace-nowrap">
                           £3.4M Avg
                         </span>
                       </div>
-                      <span className="text-[11px] text-[#64748B] mt-0.5 truncate">Total Portable: £47.6M</span>
+                      <span className="text-[11px] text-[#64748B] mt-1 leading-snug">Total Portable: £47.6M</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Editorial Dossier Banner Highlight (Warm Desk Cream #F4EDE0) */}
-                <div className="w-full bg-[#F4EDE0] rounded-lg p-5 border border-[#E2D9CB] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3">
-                    <div className="p-2 bg-white rounded text-[#14213D] shadow-xs">
-                      <svg className="w-6 h-6 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="w-full bg-[#F4EDE0] rounded-lg p-4 sm:p-5 border border-[#E2D9CB] shadow-2xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="p-2 bg-white rounded text-[#14213D] shadow-xs shrink-0 mt-0.5">
+                      <svg className="w-5 h-5 sm:w-6 sm:h-6 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                       </svg>
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] uppercase font-bold text-[#14213D] tracking-wider font-mono">
                           High Confidentiality Protocol
                         </span>
                         <span className="font-mono text-xs text-[#64748B]">SEC-AMLAW-2024-V3</span>
                       </div>
-                      <p className="font-serif text-base text-[#14213D] italic mt-0.5">
+                      <p className="font-serif text-sm sm:text-base text-[#14213D] italic mt-1 leading-relaxed">
                         &ldquo;Lateral transitions in AmLaw 25 UK/US Private Equity Practices require dual-anonymized book evaluation before disclosure of lead mandates.&rdquo;
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 whitespace-nowrap self-end md:self-center text-xs text-[#64748B]">
-                    <span>Last SRA Compliance Run: Today, 08:30 GMT</span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+                  <div className="flex items-center gap-2 shrink-0 self-start xl:self-center text-xs text-[#64748B] pt-2 xl:pt-0 border-t xl:border-t-0 border-[#E2D9CB]/60">
+                    <span className="whitespace-nowrap">Last SRA Compliance Run: Today, 08:30 GMT</span>
+                    <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shrink-0" />
                   </div>
                 </div>
 
-                {/* Main Content Split Layout: 65% Left (col-span-8) / 35% Right (col-span-4) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  {/* LEFT COLUMN: 65% (col-span-8) */}
-                  <div className="lg:col-span-8 flex flex-col gap-6">
+                {/* Main Content Split Layout: 65% Left (col-span-8) / 35% Right (col-span-4) on xl+ screens; stacked on smaller screens */}
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                  {/* LEFT COLUMN: 65% (xl:col-span-8) */}
+                  <div className="xl:col-span-8 flex flex-col gap-6">
                     {/* Active Partner Mandates Pipeline Table */}
                     <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
                       <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
@@ -1365,49 +1368,49 @@ export default function WorkspacePage() {
                       </div>
 
                       {/* Data Table */}
-                      <div className="overflow-x-auto mt-3">
-                        <table className="w-full text-left text-xs border-collapse">
+                      <div className="overflow-x-auto mt-3 border border-[#E2E8F0] rounded-lg">
+                        <table className="w-full text-left text-xs border-collapse min-w-[720px]">
                           <thead>
                             <tr className="bg-[#F1F5F9] text-[#64748B] uppercase tracking-wider text-[11px] font-semibold">
-                              <th className="py-2.5 px-3 rounded-l">Mandate Ref</th>
-                              <th className="py-2.5 px-3">Target Practice</th>
-                              <th className="py-2.5 px-3">Client Firm Tier</th>
-                              <th className="py-2.5 px-3 text-right">Required Book</th>
-                              <th className="py-2.5 px-3 text-center">Candidates</th>
-                              <th className="py-2.5 px-3">Current Stage</th>
-                              <th className="py-2.5 px-3 rounded-r text-right">Status</th>
+                              <th className="py-2.5 px-3 rounded-tl whitespace-nowrap">Mandate Ref</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap">Target Practice</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap">Client Firm Tier</th>
+                              <th className="py-2.5 px-3 text-right whitespace-nowrap">Required Book</th>
+                              <th className="py-2.5 px-3 text-center whitespace-nowrap">Candidates</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap">Current Stage</th>
+                              <th className="py-2.5 px-3 rounded-tr text-right whitespace-nowrap">Status</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#E2E8F0]">
                             {mandates.map((mnd) => (
                               <tr key={mnd.ref} className="hover:bg-[#F8FAFC] transition">
-                                <td className="py-3 px-3 font-mono font-semibold text-[#14213D]">
+                                <td className="py-3 px-3 font-mono font-semibold text-[#14213D] whitespace-nowrap">
                                   <div className="flex items-center gap-1.5">
                                     <span className={`w-1.5 h-1.5 rounded-full ${mnd.dot}`} />
                                     {mnd.ref}
                                   </div>
                                 </td>
                                 <td className="py-3 px-3">
-                                  <div className="font-semibold text-[#14213D]">{mnd.practice}</div>
-                                  <div className="text-[11px] text-[#64748B]">{mnd.sub}</div>
+                                  <div className="font-semibold text-[#14213D] whitespace-nowrap">{mnd.practice}</div>
+                                  <div className="text-[11px] text-[#64748B] whitespace-nowrap">{mnd.sub}</div>
                                 </td>
-                                <td className="py-3 px-3">
-                                  <span className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[11px] font-medium text-[#14213D]">
+                                <td className="py-3 px-3 whitespace-nowrap">
+                                  <span className="px-2 py-0.5 rounded bg-[#F1F5F9] text-[11px] font-medium text-[#14213D] border border-[#E2E8F0]/60">
                                     {mnd.tier}
                                   </span>
                                 </td>
-                                <td className="py-3 px-3 text-right font-mono font-semibold text-[#14213D]">
+                                <td className="py-3 px-3 text-right font-mono font-semibold text-[#14213D] whitespace-nowrap">
                                   {mnd.book}
                                 </td>
-                                <td className="py-3 px-3 text-center">
+                                <td className="py-3 px-3 text-center whitespace-nowrap">
                                   <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-bold font-mono text-[11px]">
                                     {mnd.candidatesCount}
                                   </span>
                                 </td>
-                                <td className="py-3 px-3">
+                                <td className="py-3 px-3 whitespace-nowrap">
                                   <span className="text-[11px] font-medium text-[#14213D]">{mnd.stage}</span>
                                 </td>
-                                <td className="py-3 px-3 text-right">
+                                <td className="py-3 px-3 text-right whitespace-nowrap">
                                   <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded ${mnd.statusClass}`}>
                                     {mnd.status}
                                   </span>
@@ -1419,12 +1422,12 @@ export default function WorkspacePage() {
                       </div>
 
                       {/* Table Bottom Bar */}
-                      <div className="flex flex-col sm:flex-row items-center justify-between pt-3 mt-2 border-t border-[#E2E8F0] text-xs text-[#64748B]">
+                      <div className="flex flex-col sm:flex-row items-center justify-between pt-3 mt-2 border-t border-[#E2E8F0] text-xs text-[#64748B] gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0" />
                           <span>All 6 active rows audited under ISO 27001 data-redaction policies.</span>
                         </div>
-                        <span className="text-[11px] font-mono text-[#94A3B8]">Page 1 of 4</span>
+                        <span className="text-[11px] font-mono text-[#94A3B8] shrink-0">Page 1 of 4</span>
                       </div>
                     </div>
 
@@ -1563,8 +1566,8 @@ export default function WorkspacePage() {
                     </div>
                   </div>
 
-                  {/* RIGHT COLUMN: 35% (col-span-4) */}
-                  <div className="lg:col-span-4 flex flex-col gap-6">
+                  {/* RIGHT COLUMN: 35% (xl:col-span-4) */}
+                  <div className="xl:col-span-4 flex flex-col gap-6">
                     {/* Sensitive Clearances Card */}
                     <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
                       <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">

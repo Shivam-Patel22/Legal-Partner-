@@ -4,6 +4,7 @@ import { authRouter } from './auth.routes.js';
 import { decisionPackRouter } from './decisionPack.routes.js';
 import { mandateRouter } from './mandate.routes.js';
 import { complianceRouter } from './compliance.routes.js';
+import { adminRouter } from './admin.routes.js';
 
 export const v1Router = Router();
 
@@ -21,5 +22,8 @@ v1Router.use('/mandates', mandateRouter);
 
 // Compliance & SRA Governance endpoints (Audit Pack Export, Lateral Conflict Checks)
 v1Router.use('/compliance', complianceRouter);
+
+// Centralized Super Admin Panel endpoints
+v1Router.use('/admin', adminRouter);
 
 

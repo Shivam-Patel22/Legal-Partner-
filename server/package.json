@@ -10,7 +10,8 @@
     "lint": "eslint src tests --ext .ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed": "tsx src/scripts/seed.ts"
+    "seed": "tsx src/scripts/seed.ts",
+    "bootstrap:admin": "tsx src/scripts/bootstrapSuperAdmin.ts"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

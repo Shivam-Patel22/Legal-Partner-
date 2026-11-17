@@ -53,6 +53,11 @@ export function requireRole(...allowedRoles: string[]) {
       return next(new AppError('Authentication required.', 401, 'UNAUTHORIZED'));
     }
 
+    // SUPER_ADMIN has global overriding privilege across all roles unless explicitly restricted
+    if (req.user.role === 'SUPER_ADMIN') {
+      return next();
+    }
+
     if (!allowedRoles.includes(req.user.role)) {
       return next(
         new AppError(
@@ -65,4 +70,12 @@ export function requireRole(...allowedRoles: string[]) {
 
     next();
   };
+}
+
+export function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  return requireRole('SUPER_ADMIN', 'PLATFORM_ADMIN')(req, res, next);
+}
+
+export function requireSuperAdmin(req: Request, res: Response, next: NextFunction) {
+  return requireRole('SUPER_ADMIN')(req, res, next);
 }

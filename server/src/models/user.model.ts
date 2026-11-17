@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
 export type UserRole =
+  | 'SUPER_ADMIN'
   | 'PLATFORM_ADMIN'
   | 'RECRUITER'
   | 'RESEARCH_ANALYST'
@@ -16,8 +17,14 @@ export interface IUser extends Document {
   fullName: string;
   firmId?: mongoose.Types.ObjectId;
   candidateId?: mongoose.Types.ObjectId;
+  department?: string;
+  phone?: string;
   mfaEnabled: boolean;
   isActive: boolean;
+  isSuspended?: boolean;
+  suspendedReason?: string;
+  lastLoginAt?: Date;
+  permissions?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +37,7 @@ const UserSchema = new Schema<IUser>(
       type: String,
       required: true,
       enum: [
+        'SUPER_ADMIN',
         'PLATFORM_ADMIN',
         'RECRUITER',
         'RESEARCH_ANALYST',
@@ -42,8 +50,14 @@ const UserSchema = new Schema<IUser>(
     fullName: { type: String, required: true, trim: true },
     firmId: { type: Schema.Types.ObjectId, ref: 'Firm' },
     candidateId: { type: Schema.Types.ObjectId, ref: 'Candidate' },
+    department: { type: String, trim: true },
+    phone: { type: String, trim: true },
     mfaEnabled: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
+    isSuspended: { type: Boolean, default: false },
+    suspendedReason: { type: String, trim: true },
+    lastLoginAt: { type: Date },
+    permissions: [{ type: String }],
   },
   { timestamps: true }
 );

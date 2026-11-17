@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { UserModel, UserRole } from '../models/user.model.js';
+import { AuditLogModel } from '../models/auditLog.model.js';
 import { createSessionToken } from '../utils/token.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -28,6 +29,13 @@ const SYNTHETIC_USERS: Array<{
   fullName: string;
   firmId?: string;
 }> = [
+  {
+    id: 'user_super_admin_01',
+    email: 'superadmin@synthetic.legalpartner.local',
+    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    role: 'SUPER_ADMIN',
+    fullName: 'Master Super Administrator (Root Governance)',
+  },
   {
     id: 'user_recruiter_01',
     email: 'recruiter@synthetic.legalpartner.local',
@@ -102,15 +110,49 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
 
     // Check database if connected
     if (mongoose.connection.readyState === 1) {
-      const dbUser = await UserModel.findOne({ email: normalizedEmail, isActive: true });
-      if (dbUser && dbUser.passwordHash === passwordHash) {
-        user = {
-          id: dbUser._id.toString(),
-          email: dbUser.email,
-          role: dbUser.role,
-          fullName: dbUser.fullName,
-          firmId: dbUser.firmId?.toString(),
-        };
+      const dbUser = await UserModel.findOne({ email: normalizedEmail });
+      if (dbUser) {
+        if (!dbUser.isActive) {
+          return next(new AppError('Account is inactive. Contact platform administration.', 403, 'ACCOUNT_INACTIVE'));
+        }
+        if (dbUser.isSuspended) {
+          return next(
+            new AppError(
+              `Account has been suspended: ${dbUser.suspendedReason || 'Administrative restriction'}`,
+              403,
+              'ACCOUNT_SUSPENDED'
+            )
+          );
+        }
+        if (dbUser.passwordHash === passwordHash) {
+          dbUser.lastLoginAt = new Date();
+          await dbUser.save();
+
+          user = {
+            id: dbUser._id.toString(),
+            email: dbUser.email,
+            role: dbUser.role,
+            fullName: dbUser.fullName,
+            firmId: dbUser.firmId?.toString(),
+          };
+
+          try {
+            await AuditLogModel.createAuditEntry({
+              userId: user.id,
+              userEmail: user.email,
+              userRole: user.role,
+              action: 'AUTH_LOGIN_SUCCESS',
+              resource: 'AUTH',
+              resourceId: user.id,
+              details: { method: 'PASSWORD', ip: req.ip },
+              status: 'SUCCESS',
+              ipAddress: req.ip,
+              userAgent: req.get('user-agent'),
+            });
+          } catch {
+            // Ignore audit log error in background
+          }
+        }
       }
     }
 

@@ -656,9 +656,10 @@ export default function SuperAdminConsole() {
             <button
               onClick={handleLogout}
               title="Terminate Admin Session"
-              className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition ml-1"
+              className="px-2.5 py-1.5 rounded-lg border border-[#DCE4EF] bg-white hover:bg-red-50 hover:border-red-200 text-[#14213D] hover:text-red-700 text-xs font-medium transition flex items-center gap-1.5 ml-1 shadow-2xs"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
         </div>
@@ -698,11 +699,11 @@ export default function SuperAdminConsole() {
         <div className="hidden md:block w-[72px] shrink-0 relative z-30">
           <aside
             onMouseEnter={() => setSidebarHovered(true)}
-            onMouseLeave={(e) => {
+            onMouseLeave={() => {
               setSidebarHovered(false);
               setSidebarFocused(false);
-              if (e.currentTarget.contains(document.activeElement)) {
-                (document.activeElement as HTMLElement)?.blur();
+              if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
               }
             }}
             onFocus={() => setSidebarFocused(true)}
@@ -715,6 +716,19 @@ export default function SuperAdminConsole() {
               isSidebarExpanded ? 'w-64 shadow-xl' : 'w-[72px] shadow-none'
             }`}
           >
+            {/* Branding Header inside Sidebar */}
+            {isSidebarExpanded && (
+              <div className="p-3 border-b border-[#DCE4EF] bg-[#F1F5F9]/60 flex items-center gap-2.5 shrink-0">
+                <div className="w-7 h-7 rounded bg-[#14213D] text-white flex items-center justify-center font-serif text-sm font-bold shadow-xs shrink-0">
+                  LP
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs font-bold text-[#14213D] font-serif truncate">Legal Partner</span>
+                  <span className="text-[9px] font-mono font-bold text-amber-700 uppercase tracking-wider truncate">Super Admin Console</span>
+                </div>
+              </div>
+            )}
+
             <div className="p-3 space-y-6">
               {NAV_SECTIONS.map((section, sIdx) => (
                 <div key={sIdx}>

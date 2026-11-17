@@ -693,84 +693,86 @@ export default function SuperAdminConsole() {
         )}
 
         {/* -------------------------------------------------------------------------- */}
-        {/*                  DESKTOP HOVER-EXPANDING SIDEBAR                           */}
+        {/*           DESKTOP HOVER-EXPANDING SIDEBAR (OVERLAY STYLE, STABLE CONTENT)   */}
         {/* -------------------------------------------------------------------------- */}
-        <aside
-          onMouseEnter={() => setSidebarHovered(true)}
-          onMouseLeave={(e) => {
-            setSidebarHovered(false);
-            setSidebarFocused(false);
-            if (e.currentTarget.contains(document.activeElement)) {
-              (document.activeElement as HTMLElement)?.blur();
-            }
-          }}
-          onFocus={() => setSidebarFocused(true)}
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget)) {
+        <div className="hidden md:block w-[72px] shrink-0 relative z-30">
+          <aside
+            onMouseEnter={() => setSidebarHovered(true)}
+            onMouseLeave={(e) => {
+              setSidebarHovered(false);
               setSidebarFocused(false);
-            }
-          }}
-          className={`hidden md:flex flex-col bg-white border-r border-[#DCE4EF] shrink-0 select-none z-30 transition-[width] duration-300 ease-in-out overflow-y-auto ${
-            isSidebarExpanded ? 'w-64' : 'w-[72px]'
-          }`}
-        >
-          <div className="p-3 space-y-6">
-            {NAV_SECTIONS.map((section, sIdx) => (
-              <div key={sIdx}>
-                {isSidebarExpanded ? (
-                  <div className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider px-3 mb-1.5 truncate">
-                    {section.title}
-                  </div>
-                ) : (
-                  <div className="h-2 mb-1" />
-                )}
+              if (e.currentTarget.contains(document.activeElement)) {
+                (document.activeElement as HTMLElement)?.blur();
+              }
+            }}
+            onFocus={() => setSidebarFocused(true)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) {
+                setSidebarFocused(false);
+              }
+            }}
+            className={`absolute top-0 left-0 bottom-0 flex flex-col bg-white border-r border-[#DCE4EF] select-none transition-[width,box-shadow] duration-300 ease-in-out overflow-y-auto overflow-x-hidden ${
+              isSidebarExpanded ? 'w-64 shadow-xl' : 'w-[72px] shadow-none'
+            }`}
+          >
+            <div className="p-3 space-y-6">
+              {NAV_SECTIONS.map((section, sIdx) => (
+                <div key={sIdx}>
+                  {isSidebarExpanded ? (
+                    <div className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider px-3 mb-1.5 truncate">
+                      {section.title}
+                    </div>
+                  ) : (
+                    <div className="h-2 mb-1" />
+                  )}
 
-                <nav className="space-y-0.5">
-                  {section.items.map((item) => {
-                    const IconComponent = item.icon;
-                    const isActive = activeSection === item.id;
+                  <nav className="space-y-0.5">
+                    {section.items.map((item) => {
+                      const IconComponent = item.icon;
+                      const isActive = activeSection === item.id;
 
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={(e) => {
-                          setActiveSection(item.id);
-                          setSidebarFocused(false);
-                          e.currentTarget.blur();
-                        }}
-                        title={!isSidebarExpanded ? item.label : undefined}
-                        className={`w-full flex items-center rounded-lg text-xs font-medium transition duration-150 ${
-                          isSidebarExpanded ? 'px-3 py-2 justify-between' : 'p-2.5 justify-center'
-                        } ${
-                          isActive
-                            ? 'bg-[#14213D] text-white font-semibold shadow-xs'
-                            : 'text-[#14213D] hover:bg-[#F1F5F9]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <IconComponent className="w-4 h-4 shrink-0" />
-                          {isSidebarExpanded && (
-                            <span className="truncate">{item.label}</span>
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={(e) => {
+                            setActiveSection(item.id);
+                            setSidebarFocused(false);
+                            e.currentTarget.blur();
+                          }}
+                          title={!isSidebarExpanded ? item.label : undefined}
+                          className={`w-full flex items-center rounded-lg text-xs font-medium transition duration-150 ${
+                            isSidebarExpanded ? 'px-3 py-2 justify-between' : 'p-2.5 justify-center'
+                          } ${
+                            isActive
+                              ? 'bg-[#14213D] text-white font-semibold shadow-xs'
+                              : 'text-[#14213D] hover:bg-[#F1F5F9]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <IconComponent className="w-4 h-4 shrink-0" />
+                            {isSidebarExpanded && (
+                              <span className="truncate">{item.label}</span>
+                            )}
+                          </div>
+
+                          {isSidebarExpanded && item.count !== undefined && (
+                            <span
+                              className={`text-[10px] font-mono px-1.5 py-0.2 rounded shrink-0 ml-2 ${
+                                isActive ? 'bg-white/20 text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+                              }`}
+                            >
+                              {item.count}
+                            </span>
                           )}
-                        </div>
-
-                        {isSidebarExpanded && item.count !== undefined && (
-                          <span
-                            className={`text-[10px] font-mono px-1.5 py-0.2 rounded shrink-0 ml-2 ${
-                              isActive ? 'bg-white/20 text-white' : 'bg-[#F1F5F9] text-[#64748B]'
-                            }`}
-                          >
-                            {item.count}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </nav>
-              </div>
-            ))}
-          </div>
-        </aside>
+                        </button>
+                      );
+                    })}
+                  </nav>
+                </div>
+              ))}
+            </div>
+          </aside>
+        </div>
 
         {/* -------------------------------------------------------------------------- */}
         {/*                  MOBILE SLIDE-OVER DRAWER NAVIGATION                       */}

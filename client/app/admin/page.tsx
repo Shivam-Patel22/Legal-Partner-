@@ -39,8 +39,7 @@ import {
   Check,
   X,
   UserPlus,
-  Building2,
-  Share2,
+  Menu,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 
@@ -132,6 +131,13 @@ export default function SuperAdminConsole() {
 
   // Active navigation tab
   const [activeSection, setActiveSection] = useState<AdminSection>('overview');
+
+  // Sidebar Interaction States: Automatic Hover Expansion & Mobile Drawer
+  const [sidebarHovered, setSidebarHovered] = useState(false);
+  const [sidebarFocused, setSidebarFocused] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const isSidebarExpanded = sidebarHovered || sidebarFocused;
 
   // Authentication State
   const [currentUser, setCurrentUser] = useState<{ id: string; email: string; role: string; fullName: string } | null>(null);
@@ -510,62 +516,112 @@ export default function SuperAdminConsole() {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-[#0F172A] flex items-center justify-center text-amber-400">
+      <div className="min-h-screen bg-[#F7F9FC] flex items-center justify-center text-[#14213D]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-mono tracking-wider">Verifying Root Governance Clearance...</span>
+          <div className="w-8 h-8 border-2 border-[#14213D] border-t-transparent rounded-full animate-spin" />
+          <span className="text-xs font-mono tracking-wider text-[#64748B]">Verifying Root Governance Clearance...</span>
         </div>
       </div>
     );
   }
 
+  // Navigation Items Definition
+  const NAV_SECTIONS: Array<{
+    title: string;
+    items: Array<{ id: AdminSection; label: string; icon: any; count?: number }>;
+  }> = [
+    {
+      title: 'Administration',
+      items: [
+        { id: 'overview', label: 'Platform Overview', icon: Cpu },
+        { id: 'users', label: 'User Management', icon: Users, count: users.length },
+        { id: 'roles', label: 'Roles & Permissions', icon: KeyRound },
+      ],
+    },
+    {
+      title: 'Core Operations',
+      items: [
+        { id: 'candidates', label: 'Candidate Directory', icon: Award, count: candidates.length },
+        { id: 'mandates', label: 'Mandate Master Registry', icon: Briefcase, count: mandates.length },
+        { id: 'matching', label: 'Matching Engine Oversight', icon: Sliders },
+        { id: 'interviews', label: 'Interviews & Placement', icon: Clock, count: interviews.length },
+      ],
+    },
+    {
+      title: 'Governance & SRA',
+      items: [
+        { id: 'consent', label: 'Consent & NDA Registry', icon: FileText },
+        { id: 'conflicts', label: 'SRA Conflict Clearance', icon: Scale },
+        { id: 'portability', label: 'Portability Model & Book', icon: BookOpen },
+      ],
+    },
+    {
+      title: 'Security & System',
+      items: [
+        { id: 'audit-logs', label: 'Audit Trail & Cryptography', icon: ShieldCheck },
+        { id: 'exports', label: 'Reports & Data Export', icon: Download },
+        { id: 'settings', label: 'Platform Settings', icon: Settings },
+        { id: 'messages', label: 'Broadcast Alerts', icon: Bell },
+      ],
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-200 flex flex-col font-sans antialiased selection:bg-amber-500/20 selection:text-amber-300">
+    <div className="min-h-screen bg-[#F7F9FC] text-[#14213D] flex flex-col font-sans antialiased selection:bg-amber-100 selection:text-amber-900">
       {/* -------------------------------------------------------------------------- */}
       {/*                               TOP GLOBAL BAR                               */}
       {/* -------------------------------------------------------------------------- */}
-      <header className="h-16 bg-[#0F172A]/90 border-b border-slate-800 backdrop-blur-md sticky top-0 z-40 px-6 flex items-center justify-between">
-        {/* Left: Brand & Governance Badge */}
-        <div className="flex items-center gap-4">
+      <header className="h-16 bg-white border-b border-[#DCE4EF] sticky top-0 z-40 px-4 md:px-6 flex items-center justify-between shadow-xs">
+        {/* Left: Hamburger & Brand */}
+        <div className="flex items-center gap-3 md:gap-4">
+          {/* Mobile Drawer Trigger */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="md:hidden p-2 rounded-lg text-[#14213D] hover:bg-[#F1F5F9] transition"
+            title="Toggle Navigation Menu"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+
           <Link href="/admin" className="flex items-center gap-2.5 hover:opacity-90 transition">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-amber-700 text-[#0F172A] flex items-center justify-center font-serif text-lg font-bold shadow-md shadow-amber-500/10">
-              L
+            <div className="w-8 h-8 rounded-lg bg-[#14213D] text-white flex items-center justify-center font-serif text-lg font-bold shadow-xs">
+              LP
             </div>
             <div className="flex flex-col">
-              <span className="font-serif text-base font-bold text-white tracking-tight leading-none">
+              <span className="font-serif text-base font-bold text-[#14213D] tracking-tight leading-none">
                 Legal Partner
               </span>
-              <span className="text-[9px] tracking-widest text-amber-400 font-bold uppercase mt-0.5">
+              <span className="text-[9px] tracking-widest text-amber-700 font-bold uppercase mt-0.5">
                 Super Admin Console
               </span>
             </div>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-2 pl-4 border-l border-slate-800">
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-950/60 text-emerald-400 border border-emerald-800/60 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="hidden lg:flex items-center gap-2 pl-4 border-l border-[#DCE4EF]">
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               SRA Audit Merkle Validated
             </span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono text-slate-400 border border-slate-800 bg-slate-900/40">
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono text-[#64748B] border border-[#DCE4EF] bg-[#F8FAFC]">
               Vault: AES-256-GCM
             </span>
           </div>
         </div>
 
         {/* Right: Health Metrics, Switch to Workspace, Admin Profile */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 md:gap-3">
           {stats?.systemHealth && (
-            <div className="hidden md:flex items-center gap-3 text-xs text-slate-400 mr-2 bg-slate-900/60 px-3 py-1.5 rounded-lg border border-slate-800">
+            <div className="hidden md:flex items-center gap-3 text-xs text-[#64748B] mr-1 bg-[#F8FAFC] px-3 py-1.5 rounded-lg border border-[#DCE4EF]">
               <div className="flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-amber-400" />
-                <span className="text-[11px] font-mono text-slate-300">
+                <Database className="w-3.5 h-3.5 text-amber-600" />
+                <span className="text-[11px] font-mono text-[#14213D] font-medium">
                   {stats.systemHealth.database}
                 </span>
               </div>
               <span>•</span>
               <div className="flex items-center gap-1.5">
-                <Cpu className="w-3.5 h-3.5 text-blue-400" />
-                <span className="text-[11px] font-mono text-slate-300">
+                <Cpu className="w-3.5 h-3.5 text-blue-600" />
+                <span className="text-[11px] font-mono text-[#14213D] font-medium">
                   {stats.systemHealth.memoryUsageMB}MB
                 </span>
               </div>
@@ -574,30 +630,30 @@ export default function SuperAdminConsole() {
 
           <Link
             href="/workspace"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 transition"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#14213D] hover:text-[#000A24] bg-white hover:bg-[#F8FAFC] border border-[#DCE4EF] shadow-xs transition"
           >
-            <Briefcase className="w-3.5 h-3.5 text-amber-400" />
+            <Briefcase className="w-3.5 h-3.5 text-amber-600" />
             <span>Recruiter Workspace</span>
-            <ExternalLink className="w-3 h-3 text-slate-400" />
+            <ExternalLink className="w-3 h-3 text-[#64748B]" />
           </Link>
 
           {/* User Profile Pill */}
-          <div className="flex items-center gap-2.5 pl-2 border-l border-slate-800">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-600 to-amber-500 text-slate-950 font-bold flex items-center justify-center text-xs shadow">
+          <div className="flex items-center gap-2 pl-2 border-l border-[#DCE4EF]">
+            <div className="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-bold flex items-center justify-center text-xs shadow-xs">
               {currentUser?.fullName?.charAt(0) || 'A'}
             </div>
             <div className="hidden xl:flex flex-col text-left">
-              <span className="text-xs font-semibold text-white leading-tight">
+              <span className="text-xs font-semibold text-[#14213D] leading-tight">
                 {currentUser?.fullName}
               </span>
-              <span className="text-[10px] text-amber-400 font-mono font-medium">
+              <span className="text-[10px] text-amber-800 font-mono font-medium">
                 {currentUser?.role}
               </span>
             </div>
             <button
               onClick={handleLogout}
               title="Terminate Admin Session"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-950/30 transition ml-1"
+              className="p-1.5 rounded-lg text-[#64748B] hover:text-red-700 hover:bg-red-50 transition ml-1"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -612,10 +668,10 @@ export default function SuperAdminConsole() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="fixed top-20 right-6 z-50 bg-slate-900 border border-amber-500/50 text-white text-xs px-4 py-3 rounded-xl shadow-2xl shadow-black/80 flex items-center gap-2.5"
+            className="fixed top-20 right-6 z-50 bg-white border border-[#DCE4EF] text-[#14213D] text-xs px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5"
           >
-            <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-            <span>{notificationBanner}</span>
+            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="font-medium">{notificationBanner}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -623,254 +679,194 @@ export default function SuperAdminConsole() {
       {/* -------------------------------------------------------------------------- */}
       {/*                                 BODY LAYOUT                                */}
       {/* -------------------------------------------------------------------------- */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Mobile Backdrop */}
+        {mobileMenuOpen && (
+          <div
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 bg-black/30 z-30 md:hidden transition-opacity"
+            aria-hidden="true"
+          />
+        )}
+
         {/* -------------------------------------------------------------------------- */}
-        {/*                               LEFT NAVIGATION                              */}
+        {/*                  DESKTOP HOVER-EXPANDING SIDEBAR                           */}
         {/* -------------------------------------------------------------------------- */}
-        <aside className="w-64 bg-[#0B111E] border-r border-slate-800/80 flex flex-col shrink-0 select-none overflow-y-auto">
-          <div className="p-4 space-y-6">
-            {/* Section 1: ADMINISTRATION */}
-            <div>
-              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-1.5">
-                Administration
-              </div>
-              <nav className="space-y-0.5">
-                <button
-                  onClick={() => setActiveSection('overview')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'overview'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <Cpu className="w-4 h-4" />
-                  <span>Platform Overview</span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('users')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'users'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Users className="w-4 h-4" />
-                    <span>User Management</span>
+        <aside
+          onMouseEnter={() => setSidebarHovered(true)}
+          onMouseLeave={(e) => {
+            setSidebarHovered(false);
+            setSidebarFocused(false);
+            if (e.currentTarget.contains(document.activeElement)) {
+              (document.activeElement as HTMLElement)?.blur();
+            }
+          }}
+          onFocus={() => setSidebarFocused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) {
+              setSidebarFocused(false);
+            }
+          }}
+          className={`hidden md:flex flex-col bg-white border-r border-[#DCE4EF] shrink-0 select-none z-30 transition-[width] duration-300 ease-in-out overflow-y-auto ${
+            isSidebarExpanded ? 'w-64' : 'w-[72px]'
+          }`}
+        >
+          <div className="p-3 space-y-6">
+            {NAV_SECTIONS.map((section, sIdx) => (
+              <div key={sIdx}>
+                {isSidebarExpanded ? (
+                  <div className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider px-3 mb-1.5 truncate">
+                    {section.title}
                   </div>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
-                    {users.length}
-                  </span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('roles')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'roles'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <KeyRound className="w-4 h-4" />
-                  <span>Roles & Permissions</span>
-                </button>
-              </nav>
-            </div>
+                ) : (
+                  <div className="h-2 mb-1" />
+                )}
 
-            {/* Section 2: CORE OPERATIONS */}
-            <div>
-              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-1.5">
-                Core Operations
-              </div>
-              <nav className="space-y-0.5">
-                <button
-                  onClick={() => setActiveSection('candidates')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'candidates'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Award className="w-4 h-4" />
-                    <span>Candidate Directory</span>
-                  </div>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
-                    {candidates.length}
-                  </span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('mandates')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'mandates'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Briefcase className="w-4 h-4" />
-                    <span>Mandate Master Registry</span>
-                  </div>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
-                    {mandates.length}
-                  </span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('matching')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'matching'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <Sliders className="w-4 h-4" />
-                  <span>Matching Engine Oversight</span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('interviews')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'interviews'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Clock className="w-4 h-4" />
-                    <span>Interviews & Placement</span>
-                  </div>
-                  <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
-                    {interviews.length}
-                  </span>
-                </button>
-              </nav>
-            </div>
+                <nav className="space-y-0.5">
+                  {section.items.map((item) => {
+                    const IconComponent = item.icon;
+                    const isActive = activeSection === item.id;
 
-            {/* Section 3: GOVERNANCE & SRA */}
-            <div>
-              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-1.5">
-                Governance & SRA
-              </div>
-              <nav className="space-y-0.5">
-                <button
-                  onClick={() => setActiveSection('consent')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'consent'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>Consent & NDA Registry</span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('conflicts')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'conflicts'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <Scale className="w-4 h-4" />
-                  <span>SRA Conflict Clearance</span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('portability')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'portability'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <BookOpen className="w-4 h-4" />
-                  <span>Portability Model & Book</span>
-                </button>
-              </nav>
-            </div>
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={(e) => {
+                          setActiveSection(item.id);
+                          setSidebarFocused(false);
+                          e.currentTarget.blur();
+                        }}
+                        title={!isSidebarExpanded ? item.label : undefined}
+                        className={`w-full flex items-center rounded-lg text-xs font-medium transition duration-150 ${
+                          isSidebarExpanded ? 'px-3 py-2 justify-between' : 'p-2.5 justify-center'
+                        } ${
+                          isActive
+                            ? 'bg-[#14213D] text-white font-semibold shadow-xs'
+                            : 'text-[#14213D] hover:bg-[#F1F5F9]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <IconComponent className="w-4 h-4 shrink-0" />
+                          {isSidebarExpanded && (
+                            <span className="truncate">{item.label}</span>
+                          )}
+                        </div>
 
-            {/* Section 4: SECURITY & SYSTEM */}
-            <div>
-              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest px-3 mb-1.5">
-                Security & System
+                        {isSidebarExpanded && item.count !== undefined && (
+                          <span
+                            className={`text-[10px] font-mono px-1.5 py-0.2 rounded shrink-0 ml-2 ${
+                              isActive ? 'bg-white/20 text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+                            }`}
+                          >
+                            {item.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
               </div>
-              <nav className="space-y-0.5">
-                <button
-                  onClick={() => setActiveSection('audit-logs')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'audit-logs'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Audit Trail & Cryptography</span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('exports')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'exports'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Reports & Data Export</span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('settings')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'settings'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <Settings className="w-4 h-4" />
-                  <span>Platform Settings</span>
-                </button>
-                <button
-                  onClick={() => setActiveSection('messages')}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
-                    activeSection === 'messages'
-                      ? 'bg-amber-500/10 text-amber-400 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                >
-                  <Bell className="w-4 h-4" />
-                  <span>Broadcast Alerts</span>
-                </button>
-              </nav>
-            </div>
+            ))}
           </div>
         </aside>
 
         {/* -------------------------------------------------------------------------- */}
+        {/*                  MOBILE SLIDE-OVER DRAWER NAVIGATION                       */}
+        {/* -------------------------------------------------------------------------- */}
+        <div
+          className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-[#DCE4EF] flex md:hidden flex-col transform transition-transform duration-300 ease-in-out overflow-y-auto ${
+            mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <div className="p-4 flex items-center justify-between border-b border-[#DCE4EF]">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded bg-[#14213D] text-white flex items-center justify-center font-serif text-sm font-bold">
+                LP
+              </div>
+              <span className="font-serif font-bold text-sm text-[#14213D]">Super Admin</span>
+            </div>
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-1 rounded text-[#64748B] hover:text-[#14213D]"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="p-3 space-y-6">
+            {NAV_SECTIONS.map((section, sIdx) => (
+              <div key={sIdx}>
+                <div className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider px-3 mb-1.5">
+                  {section.title}
+                </div>
+                <nav className="space-y-0.5">
+                  {section.items.map((item) => {
+                    const IconComponent = item.icon;
+                    const isActive = activeSection === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => {
+                          setActiveSection(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
+                          isActive
+                            ? 'bg-[#14213D] text-white font-semibold'
+                            : 'text-[#14213D] hover:bg-[#F1F5F9]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <IconComponent className="w-4 h-4 shrink-0" />
+                          <span>{item.label}</span>
+                        </div>
+                        {item.count !== undefined && (
+                          <span
+                            className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
+                              isActive ? 'bg-white/20 text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+                            }`}
+                          >
+                            {item.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* -------------------------------------------------------------------------- */}
         {/*                               MAIN CONTENT AREA                            */}
         {/* -------------------------------------------------------------------------- */}
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-[#090D16]">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#F7F9FC]">
           {/* ========================================================================= */}
           {/*                               VIEW: OVERVIEW                              */}
           {/* ========================================================================= */}
           {activeSection === 'overview' && (
             <div className="space-y-6 max-w-7xl mx-auto">
               {/* Header Title */}
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-800">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
                 <div>
-                  <h1 className="text-2xl font-bold font-serif text-white tracking-tight">
+                  <h1 className="text-2xl font-bold font-serif text-[#14213D] tracking-tight">
                     Institutional Governance Command Center
                   </h1>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-[#64748B] mt-1">
                     Centralized platform telemetry, user provisioning, mandate lifecycle, and SRA compliance verification.
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={loadData}
-                    className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition text-xs flex items-center gap-1.5 border border-slate-700"
+                    className="p-2 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] transition text-xs flex items-center gap-1.5 border border-[#DCE4EF] shadow-xs font-medium"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`w-3.5 h-3.5 text-[#64748B] ${loading ? 'animate-spin' : ''}`} />
                     <span>Refresh Telemetry</span>
                   </button>
                   <button
                     onClick={() => handleExportData('compliance', 'csv')}
-                    className="py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition flex items-center gap-1.5 shadow-md shadow-amber-500/10"
+                    className="py-2 px-3 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-sm"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Export SRA Audit Pack</span>
@@ -881,80 +877,82 @@ export default function SuperAdminConsole() {
               {/* KPI Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Users KPI */}
-                <div className="p-5 rounded-xl bg-[#0F172A] border border-slate-800 shadow-sm flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-slate-400 mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Total Platform Users</span>
-                    <Users className="w-4 h-4 text-amber-400" />
+                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between">
+                  <div className="flex items-center justify-between text-[#64748B] mb-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider font-mono">Total Platform Users</span>
+                    <Users className="w-4 h-4 text-amber-600" />
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold font-mono text-white">
+                    <span className="text-3xl font-bold font-serif text-[#14213D]">
                       {stats?.users.total ?? users.length}
                     </span>
-                    <span className="text-xs text-emerald-400 font-medium">
+                    <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                       {stats?.users.active ?? users.filter((u) => u.isActive && !u.isSuspended).length} Active
                     </span>
                   </div>
-                  <div className="mt-3 text-[11px] text-slate-500 flex justify-between items-center border-t border-slate-800/80 pt-2">
+                  <div className="mt-3 text-[11px] text-[#64748B] flex justify-between items-center border-t border-[#DCE4EF]/80 pt-2 font-mono">
                     <span>Suspended / On Hold</span>
-                    <span className="font-mono text-amber-400">{stats?.users.suspended ?? 0}</span>
+                    <span className="font-bold text-amber-700">{stats?.users.suspended ?? 0}</span>
                   </div>
                 </div>
 
                 {/* Candidates KPI */}
-                <div className="p-5 rounded-xl bg-[#0F172A] border border-slate-800 shadow-sm flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-slate-400 mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Candidate Registry</span>
-                    <Award className="w-4 h-4 text-blue-400" />
+                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between">
+                  <div className="flex items-center justify-between text-[#64748B] mb-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider font-mono">Candidate Registry</span>
+                    <Award className="w-4 h-4 text-blue-600" />
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold font-mono text-white">
+                    <span className="text-3xl font-bold font-serif text-[#14213D]">
                       {stats?.candidates.total ?? candidates.length}
                     </span>
-                    <span className="text-xs text-blue-400 font-medium">
+                    <span className="text-xs text-blue-700 font-semibold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                       {stats?.candidates.partner ?? 8} Equity/Senior Partners
                     </span>
                   </div>
-                  <div className="mt-3 text-[11px] text-slate-500 flex justify-between items-center border-t border-slate-800/80 pt-2">
+                  <div className="mt-3 text-[11px] text-[#64748B] flex justify-between items-center border-t border-[#DCE4EF]/80 pt-2 font-mono">
                     <span>Identity Vault Encrypted</span>
-                    <span className="font-mono text-emerald-400">100% AES-256</span>
+                    <span className="font-bold text-emerald-700">100% AES-256</span>
                   </div>
                 </div>
 
                 {/* Mandates KPI */}
-                <div className="p-5 rounded-xl bg-[#0F172A] border border-slate-800 shadow-sm flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-slate-400 mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider">Active Mandates</span>
-                    <Briefcase className="w-4 h-4 text-emerald-400" />
+                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between">
+                  <div className="flex items-center justify-between text-[#64748B] mb-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider font-mono">Active Mandates</span>
+                    <Briefcase className="w-4 h-4 text-emerald-600" />
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold font-mono text-white">
+                    <span className="text-3xl font-bold font-serif text-[#14213D]">
                       {stats?.mandates.active ?? mandates.filter((m) => m.status === 'ACTIVE').length}
                     </span>
-                    <span className="text-xs text-slate-400 font-medium">
+                    <span className="text-xs text-[#64748B] font-medium">
                       of {stats?.mandates.total ?? mandates.length} Total
                     </span>
                   </div>
-                  <div className="mt-3 text-[11px] text-slate-500 flex justify-between items-center border-t border-slate-800/80 pt-2">
+                  <div className="mt-3 text-[11px] text-[#64748B] flex justify-between items-center border-t border-[#DCE4EF]/80 pt-2 font-mono">
                     <span>Partner Interviews Running</span>
-                    <span className="font-mono text-emerald-400">{interviews.length}</span>
+                    <span className="font-bold text-[#14213D]">{interviews.length}</span>
                   </div>
                 </div>
 
                 {/* Compliance KPI */}
-                <div className="p-5 rounded-xl bg-[#0F172A] border border-slate-800 shadow-sm flex flex-col justify-between">
-                  <div className="flex items-center justify-between text-slate-400 mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider">SRA Lateral Conflicts</span>
-                    <Scale className="w-4 h-4 text-purple-400" />
+                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between">
+                  <div className="flex items-center justify-between text-[#64748B] mb-2">
+                    <span className="text-xs font-semibold uppercase tracking-wider font-mono">SRA Lateral Conflicts</span>
+                    <Scale className="w-4 h-4 text-purple-600" />
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold font-mono text-white">
+                    <span className="text-3xl font-bold font-serif text-[#14213D]">
                       {stats?.compliance.cleared ?? 11}
                     </span>
-                    <span className="text-xs text-emerald-400 font-medium">Clear / Cleared</span>
+                    <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                      Clear / Cleared
+                    </span>
                   </div>
-                  <div className="mt-3 text-[11px] text-slate-500 flex justify-between items-center border-t border-slate-800/80 pt-2">
+                  <div className="mt-3 text-[11px] text-[#64748B] flex justify-between items-center border-t border-[#DCE4EF]/80 pt-2 font-mono">
                     <span>Ethical Wall Intercepts</span>
-                    <span className="font-mono text-amber-400">{stats?.compliance.flagged ?? 2}</span>
+                    <span className="font-bold text-amber-700">{stats?.compliance.flagged ?? 2}</span>
                   </div>
                 </div>
               </div>
@@ -963,16 +961,16 @@ export default function SuperAdminConsole() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <button
                   onClick={() => setCreateUserModal(true)}
-                  className="p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-800/80 border border-slate-700/60 hover:border-amber-500/50 transition text-left flex items-start gap-3.5 group"
+                  className="p-4 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs transition text-left flex items-start gap-3.5 group"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0 group-hover:bg-[#14213D] group-hover:text-white transition">
                     <UserPlus className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-amber-400 transition">
+                    <div className="text-xs font-bold text-[#14213D] group-hover:text-[#14213D] transition">
                       Provision New User
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-[#64748B] mt-0.5">
                       Create recruiter, analyst, auditor or firm committee accounts.
                     </div>
                   </div>
@@ -980,16 +978,16 @@ export default function SuperAdminConsole() {
 
                 <button
                   onClick={handleVerifyAuditChain}
-                  className="p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-800/80 border border-slate-700/60 hover:border-emerald-500/50 transition text-left flex items-start gap-3.5 group"
+                  className="p-4 rounded-xl bg-white border border-[#DCE4EF] hover:border-emerald-600 shadow-xs transition text-left flex items-start gap-3.5 group"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-emerald-400 transition">
+                    <div className="text-xs font-bold text-[#14213D] group-hover:text-emerald-700 transition">
                       Verify Cryptographic Chain
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-[#64748B] mt-0.5">
                       Execute full SHA-256 Merkle integrity scan across audit entries.
                     </div>
                   </div>
@@ -997,16 +995,16 @@ export default function SuperAdminConsole() {
 
                 <button
                   onClick={() => setBroadcastModal(true)}
-                  className="p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-800/80 border border-slate-700/60 hover:border-blue-500/50 transition text-left flex items-start gap-3.5 group"
+                  className="p-4 rounded-xl bg-white border border-[#DCE4EF] hover:border-blue-600 shadow-xs transition text-left flex items-start gap-3.5 group"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition">
                     <Bell className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-blue-400 transition">
+                    <div className="text-xs font-bold text-[#14213D] group-hover:text-blue-700 transition">
                       Post Platform Broadcast
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-[#64748B] mt-0.5">
                       Issue security notices or SRA compliance alerts to all active roles.
                     </div>
                   </div>
@@ -1014,16 +1012,16 @@ export default function SuperAdminConsole() {
 
                 <button
                   onClick={() => setActiveSection('settings')}
-                  className="p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-800/80 border border-slate-700/60 hover:border-purple-500/50 transition text-left flex items-start gap-3.5 group"
+                  className="p-4 rounded-xl bg-white border border-[#DCE4EF] hover:border-purple-600 shadow-xs transition text-left flex items-start gap-3.5 group"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                  <div className="w-9 h-9 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center shrink-0 group-hover:bg-purple-600 group-hover:text-white transition">
                     <Settings className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white group-hover:text-purple-400 transition">
+                    <div className="text-xs font-bold text-[#14213D] group-hover:text-purple-700 transition">
                       Security & Governance Policy
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-[#64748B] mt-0.5">
                       Configure session timers, MFA mandates, and maintenance mode.
                     </div>
                   </div>
@@ -1035,15 +1033,15 @@ export default function SuperAdminConsole() {
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 flex items-center justify-between"
+                  className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 flex items-center justify-between shadow-xs"
                 >
                   <div className="flex items-center gap-3">
-                    <ShieldCheck className="w-6 h-6 text-emerald-400 shrink-0" />
+                    <ShieldCheck className="w-6 h-6 text-emerald-700 shrink-0" />
                     <div>
-                      <div className="text-xs font-bold text-emerald-300">
+                      <div className="text-xs font-bold text-emerald-800">
                         Cryptographic Verification Complete: Chain State {verifyAuditResult.chainState}
                       </div>
-                      <div className="text-[11px] text-emerald-400/80 font-mono mt-0.5">
+                      <div className="text-[11px] text-emerald-700 font-mono mt-0.5">
                         Scanned {verifyAuditResult.entriesScanned} entries &bull; Algorithm:{' '}
                         {verifyAuditResult.algorithm} &bull; Timestamp: {verifyAuditResult.verifiedAt}
                       </div>
@@ -1051,7 +1049,7 @@ export default function SuperAdminConsole() {
                   </div>
                   <button
                     onClick={() => setVerifyAuditResult(null)}
-                    className="text-xs text-emerald-400 hover:text-white"
+                    className="text-xs font-semibold text-emerald-800 hover:text-emerald-950 underline"
                   >
                     Dismiss
                   </button>
@@ -1061,44 +1059,44 @@ export default function SuperAdminConsole() {
               {/* Two Column Layout: System Diagnostics & Live Audit Stream */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* System Diagnostics */}
-                <div className="p-5 rounded-xl bg-[#0F172A] border border-slate-800">
-                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
-                    <div className="flex items-center gap-2 text-white font-semibold text-xs">
-                      <Cpu className="w-4 h-4 text-amber-400" />
+                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs">
+                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DCE4EF]">
+                    <div className="flex items-center gap-2 text-[#14213D] font-bold text-xs uppercase tracking-wider font-mono">
+                      <Cpu className="w-4 h-4 text-amber-600" />
                       <span>Node & Cluster Diagnostics</span>
                     </div>
-                    <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/60">
+                    <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 font-bold">
                       LIVE
                     </span>
                   </div>
                   <div className="space-y-3 text-xs">
-                    <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-                      <span className="text-slate-400">Database Engine</span>
-                      <span className="font-mono text-slate-200">
+                    <div className="flex justify-between py-1.5 border-b border-[#DCE4EF]/60">
+                      <span className="text-[#64748B]">Database Engine</span>
+                      <span className="font-mono text-[#14213D] font-semibold">
                         MongoDB {stats?.systemHealth.database || 'CONNECTED'}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-                      <span className="text-slate-400">Node Runtime</span>
-                      <span className="font-mono text-slate-200">
+                    <div className="flex justify-between py-1.5 border-b border-[#DCE4EF]/60">
+                      <span className="text-[#64748B]">Node Runtime</span>
+                      <span className="font-mono text-[#14213D] font-semibold">
                         {stats?.systemHealth.nodeVersion || process.version}
                       </span>
                     </div>
-                    <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-                      <span className="text-slate-400">Heap Memory Allocation</span>
-                      <span className="font-mono text-slate-200">
+                    <div className="flex justify-between py-1.5 border-b border-[#DCE4EF]/60">
+                      <span className="text-[#64748B]">Heap Memory Allocation</span>
+                      <span className="font-mono text-[#14213D] font-semibold">
                         {stats?.systemHealth.memoryUsageMB || 48} MB
                       </span>
                     </div>
-                    <div className="flex justify-between py-1.5 border-b border-slate-800/60">
-                      <span className="text-slate-400">System Uptime</span>
-                      <span className="font-mono text-slate-200">
+                    <div className="flex justify-between py-1.5 border-b border-[#DCE4EF]/60">
+                      <span className="text-[#64748B]">System Uptime</span>
+                      <span className="font-mono text-[#14213D] font-semibold">
                         {Math.floor((stats?.systemHealth.uptimeSeconds || 120) / 60)} minutes
                       </span>
                     </div>
                     <div className="flex justify-between py-1.5">
-                      <span className="text-slate-400">Environment</span>
-                      <span className="font-mono text-amber-400 uppercase">
+                      <span className="text-[#64748B]">Environment</span>
+                      <span className="font-mono text-amber-700 uppercase font-semibold">
                         {stats?.systemHealth.environment || 'DEVELOPMENT'}
                       </span>
                     </div>
@@ -1106,43 +1104,43 @@ export default function SuperAdminConsole() {
                 </div>
 
                 {/* Recent High-Priority Administrative Events */}
-                <div className="p-5 rounded-xl bg-[#0F172A] border border-slate-800">
-                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-800">
-                    <div className="flex items-center gap-2 text-white font-semibold text-xs">
-                      <Shield className="w-4 h-4 text-purple-400" />
+                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs">
+                  <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DCE4EF]">
+                    <div className="flex items-center gap-2 text-[#14213D] font-bold text-xs uppercase tracking-wider font-mono">
+                      <Shield className="w-4 h-4 text-purple-600" />
                       <span>Privileged Audit Stream</span>
                     </div>
                     <button
                       onClick={() => setActiveSection('audit-logs')}
-                      className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
+                      className="text-[11px] text-[#14213D] font-semibold hover:underline flex items-center gap-1"
                     >
-                      View All Logs <ChevronRight className="w-3 h-3" />
+                      View All Logs <ChevronRight className="w-3 h-3 text-[#64748B]" />
                     </button>
                   </div>
                   <div className="space-y-3">
                     {auditLogs.slice(0, 5).map((log, idx) => (
                       <div
                         key={log._id || idx}
-                        className="p-2.5 rounded-lg bg-slate-900/60 border border-slate-800 text-xs flex items-center justify-between"
+                        className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF] text-xs flex items-center justify-between"
                       >
                         <div className="flex items-center gap-2.5">
                           <div
                             className={`w-2 h-2 rounded-full ${
                               log.status === 'WARNING'
-                                ? 'bg-amber-400'
+                                ? 'bg-amber-500'
                                 : log.status === 'FAILURE'
-                                ? 'bg-red-400'
-                                : 'bg-emerald-400'
+                                ? 'bg-red-500'
+                                : 'bg-emerald-500'
                             }`}
                           />
                           <div>
-                            <div className="font-medium text-slate-200">{log.action}</div>
-                            <div className="text-[10px] text-slate-400 font-mono">
+                            <div className="font-semibold text-[#14213D]">{log.action}</div>
+                            <div className="text-[10px] text-[#64748B] font-mono">
                               By {log.userEmail} &bull; {new Date(log.timestamp).toLocaleTimeString()}
                             </div>
                           </div>
                         </div>
-                        <span className="text-[10px] font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-mono text-[#64748B] bg-white px-2 py-0.5 rounded border border-[#DCE4EF]">
                           {log.resource}
                         </span>
                       </div>
@@ -1158,18 +1156,18 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'users' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-800">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
                 <div>
-                  <h1 className="text-xl font-bold font-serif text-white tracking-tight">
+                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
                     Platform User Directory & Access Control
                   </h1>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-[#64748B] mt-1">
                     Manage administrative accounts, role assignments, department bindings, and account suspensions.
                   </p>
                 </div>
                 <button
                   onClick={() => setCreateUserModal(true)}
-                  className="py-2 px-3.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition flex items-center gap-1.5 shadow-md shadow-amber-500/10"
+                  className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Create Platform User</span>
@@ -1177,15 +1175,15 @@ export default function SuperAdminConsole() {
               </div>
 
               {/* Filters Bar */}
-              <div className="p-3 rounded-xl bg-[#0F172A] border border-slate-800 flex flex-col md:flex-row items-center gap-3">
+              <div className="p-3 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row items-center gap-3">
                 <div className="relative flex-1 w-full">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" />
                   <input
                     type="text"
                     value={userSearch}
                     onChange={(e) => setUserSearch(e.target.value)}
                     placeholder="Search by name, email, or department..."
-                    className="w-full bg-slate-900 border border-slate-700/80 rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-amber-500"
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#14213D] placeholder-[#64748B] outline-none focus:border-[#14213D] focus:bg-white transition"
                   />
                 </div>
 
@@ -1193,7 +1191,7 @@ export default function SuperAdminConsole() {
                   <select
                     value={userRoleFilter}
                     onChange={(e) => setUserRoleFilter(e.target.value)}
-                    className="bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-amber-500"
+                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                   >
                     <option value="ALL">All Roles</option>
                     <option value="SUPER_ADMIN">Super Admin</option>
@@ -1209,7 +1207,7 @@ export default function SuperAdminConsole() {
                   <select
                     value={userStatusFilter}
                     onChange={(e) => setUserStatusFilter(e.target.value)}
-                    className="bg-slate-900 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 outline-none focus:border-amber-500"
+                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                   >
                     <option value="ALL">All Statuses</option>
                     <option value="ACTIVE">Active</option>
@@ -1219,73 +1217,73 @@ export default function SuperAdminConsole() {
 
                   <button
                     onClick={() => handleExportData('users', 'csv')}
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700"
+                    className="p-1.5 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs"
                     title="Export Users CSV"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download className="w-4 h-4 text-[#64748B]" />
                   </button>
                 </div>
               </div>
 
               {/* Users Data Table */}
-              <div className="rounded-xl bg-[#0F172A] border border-slate-800 overflow-hidden">
+              <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-900/80 text-slate-400 font-semibold border-b border-slate-800">
+                    <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
                       <tr>
-                        <th className="py-3 px-4">User</th>
-                        <th className="py-3 px-4">Role</th>
-                        <th className="py-3 px-4">Department</th>
-                        <th className="py-3 px-4">Status</th>
-                        <th className="py-3 px-4">MFA</th>
-                        <th className="py-3 px-4 text-right">Actions</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">User</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Role</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Department</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">MFA</th>
+                        <th className="py-3 px-4 text-right font-mono uppercase text-[10px]">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                    <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
                       {filteredUsers.map((user) => (
-                        <tr key={user._id} className="hover:bg-slate-800/30 transition">
+                        <tr key={user._id} className="hover:bg-[#F8FAFC] transition">
                           <td className="py-3 px-4">
-                            <div className="font-semibold text-white">{user.fullName}</div>
-                            <div className="text-[11px] text-slate-400 font-mono">{user.email}</div>
+                            <div className="font-semibold text-[#14213D]">{user.fullName}</div>
+                            <div className="text-[11px] text-[#64748B] font-mono">{user.email}</div>
                           </td>
                           <td className="py-3 px-4">
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
                                 user.role === 'SUPER_ADMIN'
-                                  ? 'bg-amber-500/10 text-amber-400 border border-amber-500/30'
+                                  ? 'bg-amber-50 text-amber-800 border border-amber-300'
                                   : user.role === 'PLATFORM_ADMIN'
-                                  ? 'bg-purple-500/10 text-purple-400 border border-purple-500/30'
+                                  ? 'bg-purple-50 text-purple-700 border border-purple-200'
                                   : user.role === 'COMPLIANCE_OFFICER'
-                                  ? 'bg-blue-500/10 text-blue-400 border border-blue-500/30'
-                                  : 'bg-slate-800 text-slate-300'
+                                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                  : 'bg-[#F1F5F9] text-[#14213D] border border-[#DCE4EF]'
                               }`}
                             >
                               {user.role}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-slate-400">
+                          <td className="py-3 px-4 text-[#64748B]">
                             {user.department || 'General Administration'}
                           </td>
                           <td className="py-3 px-4">
                             {user.isSuspended ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-red-950/60 text-red-400 border border-red-800/60">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 font-semibold">
                                 <XCircle className="w-3 h-3" /> Suspended
                               </span>
                             ) : user.isActive ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/60">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
                                 <CheckCircle2 className="w-3 h-3" /> Active
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded bg-[#F1F5F9] text-[#64748B]">
                                 Inactive
                               </span>
                             )}
                           </td>
                           <td className="py-3 px-4">
                             {user.mfaEnabled ? (
-                              <span className="text-emerald-400 font-mono text-[11px]">Enforced</span>
+                              <span className="text-emerald-700 font-mono text-[11px] font-semibold">Enforced</span>
                             ) : (
-                              <span className="text-slate-500 font-mono text-[11px]">Disabled</span>
+                              <span className="text-[#64748B] font-mono text-[11px]">Disabled</span>
                             )}
                           </td>
                           <td className="py-3 px-4 text-right space-x-2">
@@ -1294,17 +1292,17 @@ export default function SuperAdminConsole() {
                                 setResetPasswordUser(user);
                                 setNewPasswordValue('');
                               }}
-                              className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-300 hover:text-white transition"
+                              className="px-2.5 py-1 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[11px] text-[#14213D] font-semibold transition border border-[#DCE4EF]"
                             >
                               Reset Pass
                             </button>
                             {user.role !== 'SUPER_ADMIN' && (
                               <button
                                 onClick={() => setSuspendModalUser(user)}
-                                className={`px-2 py-1 rounded text-[11px] transition ${
+                                className={`px-2.5 py-1 rounded text-[11px] font-semibold transition border ${
                                   user.isSuspended
-                                    ? 'bg-emerald-950/60 text-emerald-300 hover:bg-emerald-900/60'
-                                    : 'bg-red-950/60 text-red-300 hover:bg-red-900/60'
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                                    : 'bg-red-50 border-red-200 text-red-800 hover:bg-red-100'
                                 }`}
                               >
                                 {user.isSuspended ? 'Reinstate' : 'Suspend'}
@@ -1325,30 +1323,30 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'roles' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="pb-4 border-b border-slate-800">
-                <h1 className="text-xl font-bold font-serif text-white tracking-tight">
+              <div className="pb-4 border-b border-[#DCE4EF]">
+                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
                   Role-Based Access Control (RBAC) Permission Matrix
                 </h1>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-[#64748B] mt-1">
                   Inspect granular authorizations across platform roles under SRA governance boundaries.
                 </p>
               </div>
 
-              <div className="rounded-xl bg-[#0F172A] border border-slate-800 overflow-hidden">
+              <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-900/90 text-slate-400 font-semibold border-b border-slate-800">
+                    <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
                       <tr>
-                        <th className="py-3 px-4">Permission Node</th>
-                        <th className="py-3 px-3 text-center">Super Admin</th>
-                        <th className="py-3 px-3 text-center">Platform Admin</th>
-                        <th className="py-3 px-3 text-center">Recruiter</th>
-                        <th className="py-3 px-3 text-center">Analyst</th>
-                        <th className="py-3 px-3 text-center">Compliance</th>
-                        <th className="py-3 px-3 text-center">Firm MP</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Permission Node</th>
+                        <th className="py-3 px-3 text-center font-mono uppercase text-[10px]">Super Admin</th>
+                        <th className="py-3 px-3 text-center font-mono uppercase text-[10px]">Platform Admin</th>
+                        <th className="py-3 px-3 text-center font-mono uppercase text-[10px]">Recruiter</th>
+                        <th className="py-3 px-3 text-center font-mono uppercase text-[10px]">Analyst</th>
+                        <th className="py-3 px-3 text-center font-mono uppercase text-[10px]">Compliance</th>
+                        <th className="py-3 px-3 text-center font-mono uppercase text-[10px]">Firm MP</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                    <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
                       {[
                         { name: 'users.create', label: 'Create Platform Users' },
                         { name: 'users.suspend', label: 'Suspend / Revoke Users' },
@@ -1363,46 +1361,46 @@ export default function SuperAdminConsole() {
                         { name: 'reports.export', label: 'Generate Raw Data & Compliance Packs' },
                         { name: 'settings.manage', label: 'Configure System & Maintenance Mode' },
                       ].map((perm) => (
-                        <tr key={perm.name} className="hover:bg-slate-800/20">
+                        <tr key={perm.name} className="hover:bg-[#F8FAFC]">
                           <td className="py-2.5 px-4">
-                            <div className="font-semibold text-white">{perm.label}</div>
-                            <div className="text-[10px] text-slate-500 font-mono">{perm.name}</div>
+                            <div className="font-semibold text-[#14213D]">{perm.label}</div>
+                            <div className="text-[10px] text-[#64748B] font-mono">{perm.name}</div>
                           </td>
                           <td className="py-2.5 px-3 text-center">
-                            <Check className="w-4 h-4 text-emerald-400 mx-auto" />
+                            <Check className="w-4 h-4 text-emerald-600 mx-auto" />
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {perm.name !== 'roles.manage' && perm.name !== 'candidates.decryptIdentity' ? (
-                              <Check className="w-4 h-4 text-emerald-400 mx-auto" />
+                              <Check className="w-4 h-4 text-emerald-600 mx-auto" />
                             ) : (
-                              <X className="w-4 h-4 text-slate-600 mx-auto" />
+                              <X className="w-4 h-4 text-slate-300 mx-auto" />
                             )}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {perm.name.startsWith('mandates') || perm.name.startsWith('candidates.read') ? (
-                              <Check className="w-4 h-4 text-emerald-400 mx-auto" />
+                              <Check className="w-4 h-4 text-emerald-600 mx-auto" />
                             ) : (
-                              <X className="w-4 h-4 text-slate-600 mx-auto" />
+                              <X className="w-4 h-4 text-slate-300 mx-auto" />
                             )}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {perm.name.startsWith('candidates.read') ? (
-                              <Check className="w-4 h-4 text-emerald-400 mx-auto" />
+                              <Check className="w-4 h-4 text-emerald-600 mx-auto" />
                             ) : (
-                              <X className="w-4 h-4 text-slate-600 mx-auto" />
+                              <X className="w-4 h-4 text-slate-300 mx-auto" />
                             )}
                           </td>
                           <td className="py-2.5 px-3 text-center">
                             {perm.name.includes('consent') ||
                             perm.name.includes('conflicts') ||
                             perm.name.includes('audit') ? (
-                              <Check className="w-4 h-4 text-emerald-400 mx-auto" />
+                              <Check className="w-4 h-4 text-emerald-600 mx-auto" />
                             ) : (
-                              <X className="w-4 h-4 text-slate-600 mx-auto" />
+                              <X className="w-4 h-4 text-slate-300 mx-auto" />
                             )}
                           </td>
                           <td className="py-2.5 px-3 text-center">
-                            <X className="w-4 h-4 text-slate-600 mx-auto" />
+                            <X className="w-4 h-4 text-slate-300 mx-auto" />
                           </td>
                         </tr>
                       ))}
@@ -1418,20 +1416,20 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'candidates' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-800">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
                 <div>
-                  <h1 className="text-xl font-bold font-serif text-white tracking-tight">
+                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
                     Candidate Directory & Anonymized Vault
                   </h1>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-[#64748B] mt-1">
                     Lateral partner talent pool. Identity is protected under AES-256-GCM encryption with mandatory justification for decryption.
                   </p>
                 </div>
                 <button
                   onClick={() => handleExportData('candidates', 'csv')}
-                  className="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs flex items-center gap-1.5"
+                  className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5 text-[#64748B]" />
                   <span>Export Candidates CSV</span>
                 </button>
               </div>
@@ -1441,22 +1439,22 @@ export default function SuperAdminConsole() {
                 {candidates.map((cand) => (
                   <div
                     key={cand._id}
-                    className="p-5 rounded-xl bg-[#0F172A] border border-slate-800 flex flex-col justify-between"
+                    className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-mono text-xs font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">
+                        <span className="font-mono text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300">
                           {cand.referenceId}
                         </span>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] border border-[#DCE4EF]">
                             {cand.currentFirmTier}
                           </span>
                           <span
-                            className={`text-[10px] font-mono px-2 py-0.5 rounded ${
+                            className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold ${
                               cand.isActive
-                                ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
-                                : 'bg-red-950/60 text-red-400 border border-red-800/60'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-red-50 text-red-700 border border-red-200'
                             }`}
                           >
                             {cand.isActive ? 'ACTIVE' : 'ARCHIVED'}
@@ -1464,46 +1462,46 @@ export default function SuperAdminConsole() {
                         </div>
                       </div>
 
-                      <div className="text-sm font-semibold text-white mt-2">
+                      <div className="text-sm font-bold text-[#14213D] mt-2">
                         {cand.seniority.replace('_', ' ')} &bull; {cand.pqeYears} Years PQE
                       </div>
-                      <div className="text-xs text-slate-400 mt-1">{cand.primaryLocation}</div>
+                      <div className="text-xs text-[#64748B] mt-1 font-medium">{cand.primaryLocation}</div>
 
                       <div className="flex flex-wrap gap-1.5 my-3">
                         {cand.practiceAreas.map((p, idx) => (
                           <span
                             key={idx}
-                            className="text-[10px] px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-slate-700/60"
+                            className="text-[10px] px-2 py-0.5 rounded bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] font-medium"
                           >
                             {p}
                           </span>
                         ))}
                       </div>
 
-                      <p className="text-xs text-slate-300/90 leading-relaxed bg-slate-900/60 p-3 rounded-lg border border-slate-800">
+                      <p className="text-xs text-[#64748B] leading-relaxed bg-[#F8FAFC] p-3 rounded-lg border border-[#DCE4EF]">
                         {cand.anonymisedSummary}
                       </p>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                    <div className="mt-4 pt-3 border-t border-[#DCE4EF] flex items-center justify-between">
                       <button
                         onClick={() => {
                           setDecryptCandidate(cand);
                           setDecryptJustification('');
                           setDecryptedData(null);
                         }}
-                        className="py-1.5 px-3 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-semibold flex items-center gap-1.5 transition"
+                        className="py-1.5 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold flex items-center gap-1.5 transition"
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-3.5 h-3.5 text-amber-700" />
                         <span>Decrypt Identity</span>
                       </button>
 
                       <button
                         onClick={() => handleToggleCandidate(cand)}
-                        className={`text-xs px-2.5 py-1 rounded transition ${
+                        className={`text-xs px-2.5 py-1 rounded font-semibold transition ${
                           cand.isActive
-                            ? 'text-red-400 hover:bg-red-950/40'
-                            : 'text-emerald-400 hover:bg-emerald-950/40'
+                            ? 'text-red-700 hover:bg-red-50'
+                            : 'text-emerald-700 hover:bg-emerald-50'
                         }`}
                       >
                         {cand.isActive ? 'Archive' : 'Restore'}
@@ -1520,54 +1518,54 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'mandates' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-800">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
                 <div>
-                  <h1 className="text-xl font-bold font-serif text-white tracking-tight">
+                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
                     Mandate Master Registry & Recruiter Assignments
                   </h1>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-[#64748B] mt-1">
                     Manage active retained searches, required book thresholds, and recruiter assignments.
                   </p>
                 </div>
                 <button
                   onClick={() => handleExportData('mandates', 'csv')}
-                  className="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs flex items-center gap-1.5"
+                  className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5 text-[#64748B]" />
                   <span>Export Mandates CSV</span>
                 </button>
               </div>
 
-              <div className="rounded-xl bg-[#0F172A] border border-slate-800 overflow-hidden">
+              <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-900/80 text-slate-400 font-semibold border-b border-slate-800">
+                  <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
                     <tr>
-                      <th className="py-3 px-4">Mandate Title</th>
-                      <th className="py-3 px-4">Client Law Firm</th>
-                      <th className="py-3 px-4">Target Practice</th>
-                      <th className="py-3 px-4">Required Book</th>
-                      <th className="py-3 px-4">Lead Recruiter</th>
-                      <th className="py-3 px-4">Status</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Mandate Title</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Client Law Firm</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Target Practice</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Required Book</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Lead Recruiter</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                  <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
                     {mandates.map((m) => (
-                      <tr key={m._id} className="hover:bg-slate-800/30">
-                        <td className="py-3 px-4 font-semibold text-white">{m.title}</td>
-                        <td className="py-3 px-4 text-slate-300">{m.clientFirmName || 'Apex Legal Chambers'}</td>
-                        <td className="py-3 px-4 text-slate-400">{m.targetPractice || 'Corporate M&A'}</td>
-                        <td className="py-3 px-4 font-mono text-amber-400">
+                      <tr key={m._id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-3 px-4 font-semibold text-[#14213D]">{m.title}</td>
+                        <td className="py-3 px-4 text-[#14213D]">{m.clientFirmName || 'Apex Legal Chambers'}</td>
+                        <td className="py-3 px-4 text-[#64748B]">{m.targetPractice || 'Corporate M&A'}</td>
+                        <td className="py-3 px-4 font-mono text-amber-800 font-bold">
                           ₹{((m.requiredBookValueINR || 25000000) / 10000000).toFixed(1)} Cr
                         </td>
-                        <td className="py-3 px-4 text-slate-300">{m.leadRecruiter || 'Rahul Sharma'}</td>
+                        <td className="py-3 px-4 text-[#14213D]">{m.leadRecruiter || 'Rahul Sharma'}</td>
                         <td className="py-3 px-4">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold ${
                               m.status === 'ACTIVE'
-                                ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : m.status === 'INTERVIEWING'
-                                ? 'bg-blue-950/60 text-blue-400 border border-blue-800/60'
-                                : 'bg-slate-800 text-slate-300'
+                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                : 'bg-[#F1F5F9] text-[#64748B] border border-[#DCE4EF]'
                             }`}
                           >
                             {m.status}
@@ -1586,18 +1584,18 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'conflicts' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-800">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
                 <div>
-                  <h1 className="text-xl font-bold font-serif text-white tracking-tight">
+                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
                     SRA Lateral Conflict Screening & Ethical Wall Intercepts
                   </h1>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-[#64748B] mt-1">
                     Independent conflict checks under SRA Principle 2 (Integrity) and Principle 7 (Best Interests of Clients).
                   </p>
                 </div>
                 <button
                   onClick={() => handleExportData('compliance', 'csv')}
-                  className="py-2 px-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5"
+                  className="py-2 px-3 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs flex items-center gap-1.5 shadow-xs"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Download SRA Compliance Audit</span>
@@ -1608,37 +1606,37 @@ export default function SuperAdminConsole() {
                 {conflicts.map((check) => (
                   <div
                     key={check._id}
-                    className="p-5 rounded-xl bg-[#0F172A] border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
                     <div>
                       <div className="flex items-center gap-2 mb-1.5">
-                        <span className="font-mono text-xs font-bold text-amber-400">
+                        <span className="font-mono text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300">
                           {check.candidateRef || check.candidateId?.referenceId || 'LP-CAND-001'}
                         </span>
-                        <span className="text-xs text-slate-400">&rarr;</span>
-                        <span className="font-semibold text-white text-xs">
+                        <span className="text-xs text-[#64748B]">&rarr;</span>
+                        <span className="font-bold text-[#14213D] text-xs">
                           {check.firmName || check.firmId?.name || 'Apex Legal Chambers'}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-300">
-                        <span className="text-slate-400">Adverse Entities Screened:</span>{' '}
+                      <div className="text-xs text-[#14213D]">
+                        <span className="text-[#64748B]">Adverse Entities Screened:</span>{' '}
                         {Array.isArray(check.adverseEntities)
                           ? check.adverseEntities.join(', ')
                           : 'General Corporate Entities'}
                       </div>
-                      <div className="text-[11px] text-slate-400 mt-1">
-                        SRA Principle Review: {check.sraPrincipleReview || check.resolutionNotes || 'Compliant'}
+                      <div className="text-[11px] text-[#64748B] mt-1">
+                        SRA Principle Review: {check.sraPrincipleReview || check.notes || 'Compliant'}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
                       <span
                         className={`px-2.5 py-1 rounded text-xs font-mono font-bold ${
-                          check.status === 'CLEAR'
-                            ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
-                            : check.status === 'CONDITIONAL_WALL'
-                            ? 'bg-amber-950/60 text-amber-400 border border-amber-800/60'
-                            : 'bg-red-950/60 text-red-400 border border-red-800/60'
+                          check.status === 'CLEAR' || check.status === 'CLEARED'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : check.status === 'CONDITIONAL_WALL' || check.status === 'ETHICAL_WALL_REQUIRED'
+                            ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                            : 'bg-red-50 text-red-700 border border-red-200'
                         }`}
                       >
                         {check.status}
@@ -1655,12 +1653,12 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'audit-logs' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-800">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
                 <div>
-                  <h1 className="text-xl font-bold font-serif text-white tracking-tight">
+                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
                     Cryptographic Audit Trail & Merkle Hash Chaining
                   </h1>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-[#64748B] mt-1">
                     Every administrative action is sealed into a SHA-256 forward-linked chain.
                   </p>
                 </div>
@@ -1668,53 +1666,53 @@ export default function SuperAdminConsole() {
                   <button
                     onClick={handleVerifyAuditChain}
                     disabled={verifyingAudit}
-                    className="py-2 px-3.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-500/10 disabled:opacity-50"
+                    className="py-2 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs disabled:opacity-50"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>{verifyingAudit ? 'Verifying...' : 'Verify Hash Chain'}</span>
                   </button>
                   <button
                     onClick={() => handleExportData('audit_logs', 'csv')}
-                    className="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs flex items-center gap-1.5"
+                    className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
                   >
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-3.5 h-3.5 text-[#64748B]" />
                     <span>Export Audit CSV</span>
                   </button>
                 </div>
               </div>
 
               {/* Audit Table */}
-              <div className="rounded-xl bg-[#0F172A] border border-slate-800 overflow-hidden">
+              <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-900/80 text-slate-400 font-semibold border-b border-slate-800">
+                    <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
                       <tr>
-                        <th className="py-3 px-4">Timestamp</th>
-                        <th className="py-3 px-4">Operator</th>
-                        <th className="py-3 px-4">Action</th>
-                        <th className="py-3 px-4">Resource</th>
-                        <th className="py-3 px-4">SHA-256 Hash Chaining</th>
-                        <th className="py-3 px-4">Status</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Timestamp</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Operator</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Action</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Resource</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">SHA-256 Hash Chaining</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 text-slate-300 font-mono text-[11px]">
+                    <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D] font-mono text-[11px]">
                       {auditLogs.map((log) => (
-                        <tr key={log._id} className="hover:bg-slate-800/30">
-                          <td className="py-2.5 px-4 text-slate-400">
+                        <tr key={log._id} className="hover:bg-[#F8FAFC]">
+                          <td className="py-2.5 px-4 text-[#64748B]">
                             {new Date(log.timestamp).toLocaleString()}
                           </td>
-                          <td className="py-2.5 px-4 text-slate-200">{log.userEmail}</td>
-                          <td className="py-2.5 px-4 text-amber-300 font-semibold">{log.action}</td>
-                          <td className="py-2.5 px-4 text-slate-400">{log.resource}</td>
-                          <td className="py-2.5 px-4 text-slate-500 max-w-xs truncate" title={log.hash}>
+                          <td className="py-2.5 px-4 text-[#14213D] font-semibold">{log.userEmail}</td>
+                          <td className="py-2.5 px-4 text-amber-800 font-bold">{log.action}</td>
+                          <td className="py-2.5 px-4 text-[#64748B]">{log.resource}</td>
+                          <td className="py-2.5 px-4 text-[#64748B] max-w-xs truncate" title={log.hash}>
                             {log.hash ? `${log.hash.slice(0, 16)}...` : 'N/A'}
                           </td>
                           <td className="py-2.5 px-4">
                             <span
-                              className={`px-2 py-0.5 rounded text-[10px] ${
+                              className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                                 log.status === 'SUCCESS'
-                                  ? 'bg-emerald-950/60 text-emerald-400'
-                                  : 'bg-amber-950/60 text-amber-400'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-amber-50 text-amber-800 border border-amber-300'
                               }`}
                             >
                               {log.status}
@@ -1734,11 +1732,11 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'exports' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="pb-4 border-b border-slate-800">
-                <h1 className="text-xl font-bold font-serif text-white tracking-tight">
+              <div className="pb-4 border-b border-[#DCE4EF]">
+                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
                   Institutional Reports & Data Export Center
                 </h1>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-[#64748B] mt-1">
                   Download authenticated compliance packs, user directories, and audit trails in CSV and JSON formats.
                 </p>
               </div>
@@ -1773,22 +1771,22 @@ export default function SuperAdminConsole() {
                 ].map((item) => (
                   <div
                     key={item.id}
-                    className="p-5 rounded-xl bg-[#0F172A] border border-slate-800 flex flex-col justify-between"
+                    className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between"
                   >
                     <div>
-                      <div className="text-sm font-bold text-white mb-1">{item.title}</div>
-                      <div className="text-xs text-slate-400 leading-relaxed">{item.desc}</div>
+                      <div className="text-sm font-bold text-[#14213D] mb-1">{item.title}</div>
+                      <div className="text-xs text-[#64748B] leading-relaxed">{item.desc}</div>
                     </div>
-                    <div className="mt-4 pt-3 border-t border-slate-800 flex items-center gap-2">
+                    <div className="mt-4 pt-3 border-t border-[#DCE4EF] flex items-center gap-2">
                       <button
                         onClick={() => handleExportData(item.id, 'csv')}
-                        className="flex-1 py-1.5 px-3 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
+                        className="flex-1 py-1.5 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition"
                       >
-                        <Download className="w-3.5 h-3.5" /> CSV Export
+                        <Download className="w-3.5 h-3.5 text-amber-700" /> CSV Export
                       </button>
                       <button
                         onClick={() => handleExportData(item.id, 'json')}
-                        className="py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
+                        className="py-1.5 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] text-xs font-semibold transition"
                       >
                         JSON
                       </button>
@@ -1804,11 +1802,11 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'settings' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="pb-4 border-b border-slate-800">
-                <h1 className="text-xl font-bold font-serif text-white tracking-tight">
+              <div className="pb-4 border-b border-[#DCE4EF]">
+                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
                   Platform System Configuration & Policy
                 </h1>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-[#64748B] mt-1">
                   Global parameters governing session security, compliance gates, and maintenance mode.
                 </p>
               </div>
@@ -1817,33 +1815,33 @@ export default function SuperAdminConsole() {
                 {settings.map((s) => (
                   <div
                     key={s.key}
-                    className="p-5 rounded-xl bg-[#0F172A] border border-slate-800 flex items-center justify-between"
+                    className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex items-center justify-between"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-white">{s.label || s.key}</span>
-                        <span className="text-[10px] font-mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
+                        <span className="text-sm font-bold text-[#14213D]">{s.label || s.key}</span>
+                        <span className="text-[10px] font-mono text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#DCE4EF]">
                           {s.category}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-400 mt-0.5">{s.description}</div>
+                      <div className="text-xs text-[#64748B] mt-0.5">{s.description}</div>
                     </div>
 
                     {typeof s.value === 'boolean' ? (
                       <button
                         onClick={() => handleToggleSetting(s.key, s.value)}
                         className={`w-12 h-6 rounded-full transition-colors relative p-0.5 ${
-                          s.value ? 'bg-amber-500' : 'bg-slate-800'
+                          s.value ? 'bg-[#14213D]' : 'bg-[#CBD5E1]'
                         }`}
                       >
                         <div
-                          className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                          className={`w-5 h-5 rounded-full bg-white transition-transform shadow-xs ${
                             s.value ? 'translate-x-6' : 'translate-x-0'
                           }`}
                         />
                       </button>
                     ) : (
-                      <span className="font-mono text-xs font-bold text-amber-400 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-700">
+                      <span className="font-mono text-xs font-bold text-[#14213D] bg-[#F8FAFC] px-3 py-1.5 rounded-lg border border-[#DCE4EF]">
                         {String(s.value)}
                       </span>
                     )}
@@ -1853,28 +1851,282 @@ export default function SuperAdminConsole() {
             </div>
           )}
 
-          {/* Fallback for other operational views */}
-          {(activeSection === 'matching' ||
-            activeSection === 'interviews' ||
-            activeSection === 'consent' ||
-            activeSection === 'portability' ||
-            activeSection === 'messages') && (
+          {/* ========================================================================= */}
+          {/*                         VIEW: SHORTLISTS & MATCHING                       */}
+          {/* ========================================================================= */}
+          {activeSection === 'matching' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="pb-4 border-b border-slate-800 flex justify-between items-center">
-                <div>
-                  <h1 className="text-xl font-bold font-serif text-white capitalize">
-                    {activeSection.replace('-', ' ')} Module Oversight
-                  </h1>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Administrative governance and verification for {activeSection}.
-                  </p>
-                </div>
+              <div className="pb-4 border-b border-[#DCE4EF]">
+                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
+                  Matching Engine Oversight & Shortlists
+                </h1>
+                <p className="text-xs text-[#64748B] mt-1">
+                  Algorithmic weights and candidate-mandate fit evaluation scores.
+                </p>
               </div>
 
-              <div className="p-6 rounded-xl bg-[#0F172A] border border-slate-800">
-                <div className="text-xs text-slate-300 leading-relaxed">
-                  All module operations are actively linked to the central governance node. Real-time synchronization is maintained across the database and synthetic fixtures.
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#64748B] font-mono">
+                    Active Scoring Algorithm (v2.4-SRA-Weighted)
+                  </div>
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
+                      <span className="text-[#64748B]">Portable Book Alignment</span>
+                      <span className="font-mono font-bold text-[#14213D]">35%</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
+                      <span className="text-[#64748B]">Practice Specialization</span>
+                      <span className="font-mono font-bold text-[#14213D]">25%</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
+                      <span className="text-[#64748B]">Firm Culture & Tier Alignment</span>
+                      <span className="font-mono font-bold text-[#14213D]">20%</span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span className="text-[#64748B]">Lateral Conflict Risk Penalty</span>
+                      <span className="font-mono font-bold text-[#14213D]">20%</span>
+                    </div>
+                  </div>
                 </div>
+
+                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs space-y-3">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#64748B] font-mono">
+                    Top Active Shortlist Alignment
+                  </div>
+                  <div className="space-y-2 text-xs">
+                    <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF] flex items-center justify-between">
+                      <div>
+                        <div className="font-bold text-[#14213D]">LP-MUM-MA-001 &bull; Apex Chambers</div>
+                        <div className="text-[11px] text-[#64748B]">M&A Practice Head Mandate</div>
+                      </div>
+                      <span className="font-mono text-sm font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        94% Match
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF] flex items-center justify-between">
+                      <div>
+                        <div className="font-bold text-[#14213D]">LP-MUM-BANK-004 &bull; Indus Juris</div>
+                        <div className="text-[11px] text-[#64748B]">Senior Banking & IBC Partner</div>
+                      </div>
+                      <span className="font-mono text-sm font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                        96% Match
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/*                         VIEW: INTERVIEWS & PLACEMENT                      */}
+          {/* ========================================================================= */}
+          {activeSection === 'interviews' && (
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="pb-4 border-b border-[#DCE4EF]">
+                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
+                  Interviews & Placement Strategy
+                </h1>
+                <p className="text-xs text-[#64748B] mt-1">
+                  Active partner interview rounds and executive committee feedback.
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
+                    <tr>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Candidate</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Target Mandate</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Interview Round</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Scheduled Window</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
+                    {interviews.map((intv) => (
+                      <tr key={intv.id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-3 px-4 font-bold text-amber-800 font-mono">{intv.candidateRef}</td>
+                        <td className="py-3 px-4">
+                          <div className="font-bold text-[#14213D]">{intv.mandateTitle}</div>
+                          <div className="text-[11px] text-[#64748B]">{intv.firmName}</div>
+                        </td>
+                        <td className="py-3 px-4 text-[#14213D] font-medium">{intv.round}</td>
+                        <td className="py-3 px-4 text-[#64748B] font-mono">
+                          {new Date(intv.scheduledAt).toLocaleDateString()}
+                        </td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                              intv.status === 'COMPLETED'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-blue-50 text-blue-700 border border-blue-200'
+                            }`}
+                          >
+                            {intv.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/*                         VIEW: CONSENT & NDA                               */}
+          {/* ========================================================================= */}
+          {activeSection === 'consent' && (
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="pb-4 border-b border-[#DCE4EF]">
+                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
+                  Consent & NDA Disclosure Registry
+                </h1>
+                <p className="text-xs text-[#64748B] mt-1">
+                  Staged disclosure consents and verifiable electronic signatures under qualified electronic seals.
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
+                    <tr>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Candidate</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Target Law Firm</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Disclosure Stage</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Signature Method</th>
+                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
+                    {consents.map((cst) => (
+                      <tr key={cst.id} className="hover:bg-[#F8FAFC]">
+                        <td className="py-3 px-4 font-bold text-amber-800 font-mono">{cst.candidateRef}</td>
+                        <td className="py-3 px-4 font-bold text-[#14213D]">{cst.targetFirm}</td>
+                        <td className="py-3 px-4 text-[#64748B]">{cst.stage}</td>
+                        <td className="py-3 px-4 text-[#64748B] font-mono text-[11px]">{cst.signatureMethod}</td>
+                        <td className="py-3 px-4">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                              cst.status === 'ACTIVE_APPROVED'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border border-amber-300'
+                            }`}
+                          >
+                            {cst.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/*                         VIEW: PORTABILITY MODEL                           */}
+          {/* ========================================================================= */}
+          {activeSection === 'portability' && (
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="pb-4 border-b border-[#DCE4EF]">
+                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
+                  Portable Book Model & Realization Analytics
+                </h1>
+                <p className="text-xs text-[#64748B] mt-1">
+                  Validated client follow-through ratios and revenue transfer models.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {portability.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-mono text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300">
+                          {item.candidateRef}
+                        </span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                          {item.verificationStatus}
+                        </span>
+                      </div>
+                      <div className="font-bold text-[#14213D] text-xs mt-2">{item.practice}</div>
+
+                      <div className="space-y-2 my-3 text-xs">
+                        <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
+                          <span className="text-[#64748B]">Historical Billing</span>
+                          <span className="font-mono font-bold text-[#14213D]">
+                            ₹{(item.historicalBillingINR / 10000000).toFixed(1)} Cr
+                          </span>
+                        </div>
+                        <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
+                          <span className="text-[#64748B]">Portable Projection</span>
+                          <span className="font-mono font-bold text-emerald-700">
+                            ₹{(item.portableBookProjectedINR / 10000000).toFixed(1)} Cr
+                          </span>
+                        </div>
+                        <div className="flex justify-between py-1">
+                          <span className="text-[#64748B]">Realization Ratio</span>
+                          <span className="font-mono font-bold text-blue-700">
+                            {Math.round(item.realizationRatio * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/*                         VIEW: BROADCAST MESSAGES                          */}
+          {/* ========================================================================= */}
+          {activeSection === 'messages' && (
+            <div className="space-y-6 max-w-7xl mx-auto">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
+                <div>
+                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
+                    Platform Broadcast Alerts & Notices
+                  </h1>
+                  <p className="text-xs text-[#64748B] mt-1">
+                    System-wide announcements issued to active platform participants.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setBroadcastModal(true)}
+                  className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs flex items-center gap-1.5 shadow-xs"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>New Broadcast Announcement</span>
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex items-start justify-between gap-4"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-bold text-[#14213D] text-sm">{msg.title}</span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-bold">
+                          {msg.priority}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#64748B] leading-relaxed">{msg.message}</p>
+                      <div className="text-[10px] text-[#64748B] font-mono mt-2">
+                        Broadcast at: {new Date(msg.createdAt).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -1886,21 +2138,21 @@ export default function SuperAdminConsole() {
       {/* -------------------------------------------------------------------------- */}
       <AnimatePresence>
         {createUserModal && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#1E293B] border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl"
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-lg w-full p-6 shadow-xl"
             >
-              <div className="flex items-center justify-between pb-4 border-b border-slate-700">
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
                 <div className="flex items-center gap-2.5">
-                  <UserPlus className="w-5 h-5 text-amber-400" />
-                  <h2 className="text-base font-bold text-white">Create New Platform User</h2>
+                  <UserPlus className="w-5 h-5 text-amber-700" />
+                  <h2 className="text-base font-bold font-serif text-[#14213D]">Create New Platform User</h2>
                 </div>
                 <button
                   onClick={() => setCreateUserModal(false)}
-                  className="text-slate-400 hover:text-white"
+                  className="text-[#64748B] hover:text-[#14213D]"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1908,7 +2160,7 @@ export default function SuperAdminConsole() {
 
               <form onSubmit={handleCreateUser} className="space-y-3.5 mt-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                     Full Legal Name
                   </label>
                   <input
@@ -1916,13 +2168,13 @@ export default function SuperAdminConsole() {
                     required
                     value={newUserForm.fullName}
                     onChange={(e) => setNewUserForm({ ...newUserForm, fullName: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-amber-500"
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
                     placeholder="Aditi Deshmukh"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                     Institutional Email Address
                   </label>
                   <input
@@ -1930,13 +2182,13 @@ export default function SuperAdminConsole() {
                     required
                     value={newUserForm.email}
                     onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-amber-500"
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
                     placeholder="aditi.deshmukh@legalpartner.local"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                     Initial Password (min 8 chars)
                   </label>
                   <input
@@ -1944,20 +2196,20 @@ export default function SuperAdminConsole() {
                     required
                     value={newUserForm.password}
                     onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-amber-500"
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
                     placeholder="••••••••••••"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                       Platform Role
                     </label>
                     <select
                       value={newUserForm.role}
                       onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white outline-none focus:border-amber-500"
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                     >
                       <option value="RECRUITER">Recruiter</option>
                       <option value="PLATFORM_ADMIN">Platform Admin</option>
@@ -1969,30 +2221,30 @@ export default function SuperAdminConsole() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                       Department / Practice
                     </label>
                     <input
                       type="text"
                       value={newUserForm.department}
                       onChange={(e) => setNewUserForm({ ...newUserForm, department: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-amber-500"
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
                       placeholder="M&A Placement"
                     />
                   </div>
                 </div>
 
-                <div className="pt-4 flex justify-end gap-2 border-t border-slate-700">
+                <div className="pt-4 flex justify-end gap-2 border-t border-[#DCE4EF]">
                   <button
                     type="button"
                     onClick={() => setCreateUserModal(false)}
-                    className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs hover:bg-slate-700"
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
                   >
                     Create User Account
                   </button>
@@ -2008,47 +2260,47 @@ export default function SuperAdminConsole() {
       {/* -------------------------------------------------------------------------- */}
       <AnimatePresence>
         {suspendModalUser && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#1E293B] border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-md w-full p-6 shadow-xl"
             >
               <div className="flex items-center gap-3 mb-3">
                 <AlertTriangle
-                  className={`w-5 h-5 ${suspendModalUser.isSuspended ? 'text-emerald-400' : 'text-red-400'}`}
+                  className={`w-5 h-5 ${suspendModalUser.isSuspended ? 'text-emerald-700' : 'text-red-700'}`}
                 />
-                <h2 className="text-base font-bold text-white">
+                <h2 className="text-base font-bold font-serif text-[#14213D]">
                   {suspendModalUser.isSuspended ? 'Reinstate Platform User' : 'Suspend Platform User'}
                 </h2>
               </div>
-              <p className="text-xs text-slate-300 mb-4">
-                Target account: <span className="font-semibold text-white">{suspendModalUser.email}</span>.
+              <p className="text-xs text-[#64748B] mb-4">
+                Target account: <span className="font-semibold text-[#14213D]">{suspendModalUser.email}</span>.
                 {!suspendModalUser.isSuspended &&
                   ' Suspended users are immediately revoked from active sessions and denied authentication.'}
               </p>
 
               {!suspendModalUser.isSuspended && (
                 <div className="mb-4">
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                     Suspension Reason (Audited)
                   </label>
                   <textarea
                     rows={3}
                     value={suspendReason}
                     onChange={(e) => setSuspendReason(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white outline-none focus:border-amber-500"
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg p-2.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                     placeholder="Enter formal justification under institutional governance..."
                   />
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 border-t border-slate-700 pt-4">
+              <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
                 <button
                   type="button"
                   onClick={() => setSuspendModalUser(null)}
-                  className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs hover:bg-slate-700"
+                  className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
                 >
                   Cancel
                 </button>
@@ -2057,8 +2309,8 @@ export default function SuperAdminConsole() {
                   onClick={handleConfirmSuspend}
                   className={`px-4 py-2 rounded-lg font-bold text-xs ${
                     suspendModalUser.isSuspended
-                      ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                      : 'bg-red-500 hover:bg-red-400 text-white'
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      : 'bg-red-600 hover:bg-red-700 text-white'
                   }`}
                 >
                   {suspendModalUser.isSuspended ? 'Confirm Reinstatement' : 'Confirm Suspension'}
@@ -2074,40 +2326,40 @@ export default function SuperAdminConsole() {
       {/* -------------------------------------------------------------------------- */}
       <AnimatePresence>
         {resetPasswordUser && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#1E293B] border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-md w-full p-6 shadow-xl"
             >
               <div className="flex items-center gap-2.5 mb-3">
-                <KeyRound className="w-5 h-5 text-amber-400" />
-                <h2 className="text-base font-bold text-white">Reset Account Password</h2>
+                <KeyRound className="w-5 h-5 text-amber-700" />
+                <h2 className="text-base font-bold font-serif text-[#14213D]">Reset Account Password</h2>
               </div>
-              <p className="text-xs text-slate-300 mb-4">
+              <p className="text-xs text-[#64748B] mb-4">
                 Resetting credentials for{' '}
-                <span className="font-semibold text-white">{resetPasswordUser.email}</span>.
+                <span className="font-semibold text-[#14213D]">{resetPasswordUser.email}</span>.
               </p>
 
               <div className="mb-4">
-                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                   New Temporary Password (min 8 characters)
                 </label>
                 <input
                   type="password"
                   value={newPasswordValue}
                   onChange={(e) => setNewPasswordValue(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-amber-500"
+                  className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                   placeholder="New secure password"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-slate-700 pt-4">
+              <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
                 <button
                   type="button"
                   onClick={() => setResetPasswordUser(null)}
-                  className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs hover:bg-slate-700"
+                  className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
                 >
                   Cancel
                 </button>
@@ -2115,7 +2367,7 @@ export default function SuperAdminConsole() {
                   type="button"
                   onClick={handleConfirmResetPassword}
                   disabled={newPasswordValue.length < 8}
-                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs"
+                  className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] disabled:opacity-50 text-white font-bold text-xs"
                 >
                   Confirm Password Reset
                 </button>
@@ -2130,22 +2382,22 @@ export default function SuperAdminConsole() {
       {/* -------------------------------------------------------------------------- */}
       <AnimatePresence>
         {decryptCandidate && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#1E293B] border border-amber-500/40 rounded-2xl max-w-lg w-full p-6 shadow-2xl"
+              className="bg-white border border-amber-300 rounded-2xl max-w-lg w-full p-6 shadow-xl"
             >
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-700">
-                <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+              <div className="flex items-center gap-3 pb-3 border-b border-[#DCE4EF]">
+                <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-300 text-amber-700 flex items-center justify-center">
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-white">
+                  <h2 className="text-base font-bold font-serif text-[#14213D]">
                     Privileged Identity Decryption Vault
                   </h2>
-                  <p className="text-[11px] text-amber-400 font-mono">
+                  <p className="text-[11px] text-amber-800 font-mono font-semibold">
                     Candidate Ref: {decryptCandidate.referenceId}
                   </p>
                 </div>
@@ -2153,15 +2405,15 @@ export default function SuperAdminConsole() {
 
               {!decryptedData ? (
                 <div className="mt-4 space-y-4">
-                  <div className="p-3 rounded-lg bg-amber-950/40 border border-amber-800/40 text-amber-200 text-xs flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                     <span>
                       High-security event. SRA Principle 2 and GDPR Article 32 require recording a valid professional justification. This action is permanently sealed into the cryptographic audit log.
                     </span>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                       Professional Justification (Required)
                     </label>
                     <textarea
@@ -2169,16 +2421,16 @@ export default function SuperAdminConsole() {
                       required
                       value={decryptJustification}
                       onChange={(e) => setDecryptJustification(e.target.value)}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white outline-none focus:border-amber-500"
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg p-2.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                       placeholder="e.g. SRA lateral clearance check for Apex Chambers M&A Partner mandate..."
                     />
                   </div>
 
-                  <div className="flex justify-end gap-2 pt-3 border-t border-slate-700">
+                  <div className="flex justify-end gap-2 pt-3 border-t border-[#DCE4EF]">
                     <button
                       type="button"
                       onClick={() => setDecryptCandidate(null)}
-                      className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs hover:bg-slate-700"
+                      className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
                     >
                       Cancel
                     </button>
@@ -2186,7 +2438,7 @@ export default function SuperAdminConsole() {
                       type="button"
                       onClick={handleDecryptIdentity}
                       disabled={decryptLoading || decryptJustification.trim().length < 5}
-                      className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-xs flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5"
                     >
                       {decryptLoading ? 'Decrypting Vault...' : 'Decrypt with Audit Seal'}
                     </button>
@@ -2194,36 +2446,36 @@ export default function SuperAdminConsole() {
                 </div>
               ) : (
                 <div className="mt-4 space-y-3">
-                  <div className="p-4 rounded-xl bg-slate-900 border border-emerald-500/40 text-xs space-y-2">
-                    <div className="flex justify-between border-b border-slate-800 pb-1.5">
-                      <span className="text-slate-400">Legal Full Name:</span>
-                      <span className="font-bold text-white">{decryptedData.legalName}</span>
+                  <div className="p-4 rounded-xl bg-[#F8FAFC] border border-emerald-300 text-xs space-y-2">
+                    <div className="flex justify-between border-b border-[#DCE4EF] pb-1.5">
+                      <span className="text-[#64748B]">Legal Full Name:</span>
+                      <span className="font-bold text-[#14213D]">{decryptedData.legalName}</span>
                     </div>
-                    <div className="flex justify-between border-b border-slate-800 pb-1.5">
-                      <span className="text-slate-400">Current Law Firm:</span>
-                      <span className="text-slate-200">{decryptedData.currentEmployer}</span>
+                    <div className="flex justify-between border-b border-[#DCE4EF] pb-1.5">
+                      <span className="text-[#64748B]">Current Law Firm:</span>
+                      <span className="text-[#14213D] font-medium">{decryptedData.currentEmployer}</span>
                     </div>
-                    <div className="flex justify-between border-b border-slate-800 pb-1.5">
-                      <span className="text-slate-400">Direct Email:</span>
-                      <span className="font-mono text-amber-400">{decryptedData.personalEmail}</span>
+                    <div className="flex justify-between border-b border-[#DCE4EF] pb-1.5">
+                      <span className="text-[#64748B]">Direct Email:</span>
+                      <span className="font-mono text-amber-800 font-bold">{decryptedData.personalEmail}</span>
                     </div>
-                    <div className="flex justify-between border-b border-slate-800 pb-1.5">
-                      <span className="text-slate-400">Direct Phone:</span>
-                      <span className="font-mono text-slate-200">{decryptedData.phone}</span>
+                    <div className="flex justify-between border-b border-[#DCE4EF] pb-1.5">
+                      <span className="text-[#64748B]">Direct Phone:</span>
+                      <span className="font-mono text-[#14213D]">{decryptedData.phone}</span>
                     </div>
                     {decryptedData.barEnrollmentNumber && (
                       <div className="flex justify-between">
-                        <span className="text-slate-400">Bar Enrollment:</span>
-                        <span className="font-mono text-slate-200">{decryptedData.barEnrollmentNumber}</span>
+                        <span className="text-[#64748B]">Bar Enrollment:</span>
+                        <span className="font-mono text-[#14213D] font-medium">{decryptedData.barEnrollmentNumber}</span>
                       </div>
                     )}
                   </div>
 
-                  <div className="flex justify-end pt-3 border-t border-slate-700">
+                  <div className="flex justify-end pt-3 border-t border-[#DCE4EF]">
                     <button
                       type="button"
                       onClick={() => setDecryptCandidate(null)}
-                      className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold"
+                      className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white text-xs font-semibold"
                     >
                       Close Vault View
                     </button>
@@ -2240,24 +2492,24 @@ export default function SuperAdminConsole() {
       {/* -------------------------------------------------------------------------- */}
       <AnimatePresence>
         {broadcastModal && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[#1E293B] border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-md w-full p-6 shadow-xl"
             >
               <div className="flex items-center gap-2.5 mb-3">
-                <Bell className="w-5 h-5 text-amber-400" />
-                <h2 className="text-base font-bold text-white">Issue Platform Broadcast</h2>
+                <Bell className="w-5 h-5 text-amber-700" />
+                <h2 className="text-base font-bold font-serif text-[#14213D]">Issue Platform Broadcast</h2>
               </div>
-              <p className="text-xs text-slate-300 mb-4">
+              <p className="text-xs text-[#64748B] mb-4">
                 Broadcast an administrative message across all active user sessions.
               </p>
 
               <form onSubmit={handleBroadcastMessage} className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                     Announcement Title
                   </label>
                   <input
@@ -2265,13 +2517,13 @@ export default function SuperAdminConsole() {
                     required
                     value={broadcastTitle}
                     onChange={(e) => setBroadcastTitle(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-amber-500"
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                     placeholder="Q1 SRA Compliance Audit Submission"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                     Message Body
                   </label>
                   <textarea
@@ -2279,19 +2531,19 @@ export default function SuperAdminConsole() {
                     required
                     value={broadcastBody}
                     onChange={(e) => setBroadcastBody(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-xs text-white outline-none focus:border-amber-500"
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg p-2.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                     placeholder="Notice details..."
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
                     Priority Tier
                   </label>
                   <select
                     value={broadcastPriority}
                     onChange={(e) => setBroadcastPriority(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-white outline-none focus:border-amber-500"
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                   >
                     <option value="INFO">Informational (General)</option>
                     <option value="WARNING">Operational Warning</option>
@@ -2299,17 +2551,17 @@ export default function SuperAdminConsole() {
                   </select>
                 </div>
 
-                <div className="flex justify-end gap-2 border-t border-slate-700 pt-4">
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
                   <button
                     type="button"
                     onClick={() => setBroadcastModal(false)}
-                    className="px-3.5 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs hover:bg-slate-700"
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
                   >
                     Broadcast Announcement
                   </button>

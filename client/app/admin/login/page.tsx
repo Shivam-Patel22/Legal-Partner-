@@ -72,21 +72,25 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#0F172A] text-slate-100 flex flex-col justify-between p-6 md:p-12 font-sans antialiased selection:bg-amber-500/20 selection:text-amber-300">
+    <main className="min-h-screen bg-[#F7F9FC] text-[#14213D] flex flex-col justify-between p-6 md:p-12 font-sans antialiased selection:bg-amber-100 selection:text-amber-900">
       {/* Top Header */}
       <header className="max-w-5xl mx-auto w-full flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-2.5 text-white hover:opacity-90 transition">
-          <div className="w-8 h-8 rounded bg-gradient-to-br from-amber-500 to-amber-700 text-[#0F172A] flex items-center justify-center font-serif text-lg font-bold shadow-md shadow-amber-500/10">
-            L
+        <Link href="/" className="flex items-center gap-2.5 hover:opacity-90 transition">
+          <div className="w-8 h-8 rounded bg-[#14213D] text-white flex items-center justify-center font-serif text-lg font-bold shadow-sm">
+            LP
           </div>
           <div className="flex flex-col">
-            <span className="font-serif text-lg font-bold tracking-tight leading-tight">Legal Partner</span>
-            <span className="text-[10px] tracking-widest text-amber-400 font-semibold uppercase">Super Admin Portal</span>
+            <span className="font-serif text-base font-bold text-[#14213D] tracking-tight leading-tight">
+              Legal Partner
+            </span>
+            <span className="text-[10px] tracking-widest text-amber-700 font-semibold uppercase">
+              Super Admin Portal
+            </span>
           </div>
         </Link>
         <Link
           href="/workspace"
-          className="text-xs text-slate-400 hover:text-white transition flex items-center gap-1.5 py-1.5 px-3 rounded-lg border border-slate-700/60 bg-slate-800/40"
+          className="text-xs text-[#64748B] hover:text-[#14213D] transition flex items-center gap-1.5 py-1.5 px-3 rounded-lg border border-[#DCE4EF] bg-white shadow-xs"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Return to Recruiter Workspace
         </Link>
@@ -98,23 +102,23 @@ export default function AdminLoginPage() {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="bg-[#1E293B]/80 backdrop-blur-xl border border-slate-700/80 rounded-2xl p-8 shadow-2xl shadow-black/40"
+          className="bg-white border border-[#DCE4EF] rounded-2xl p-8 shadow-sm"
         >
           {/* Card Header */}
-          <div className="flex items-center gap-3.5 mb-6 pb-5 border-b border-slate-700/60">
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <div className="flex items-center gap-3.5 mb-6 pb-5 border-b border-[#DCE4EF]">
+            <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center">
               <ShieldAlert className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold font-serif text-white tracking-tight">Root Governance Access</h1>
-              <p className="text-xs text-slate-400 mt-0.5">Central Administrative Control & Audit Oversight</p>
+              <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">Root Governance Access</h1>
+              <p className="text-xs text-[#64748B] mt-0.5">Central Administrative Control & Audit Oversight</p>
             </div>
           </div>
 
           {/* Security Notice */}
-          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 mb-6 flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <p className="text-[11px] leading-relaxed text-amber-200/90">
+          <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/80 mb-6 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <p className="text-[11px] leading-relaxed text-amber-900">
               Privileged system access. All logins, modifications, and identity decryption requests are recorded with immutable SHA-256 Merkle hash chaining.
             </p>
           </div>
@@ -124,9 +128,9 @@ export default function AdminLoginPage() {
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
-              className="mb-5 p-3 rounded-lg bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center gap-2"
+              className="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2"
             >
-              <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
               <span>{error}</span>
             </motion.div>
           )}
@@ -134,7 +138,7 @@ export default function AdminLoginPage() {
           {/* Form */}
           <form onSubmit={handleAdminLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1.5 font-mono">
                 Administrative Email
               </label>
               <div className="relative">
@@ -143,14 +147,14 @@ export default function AdminLoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-slate-900/80 border border-slate-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition outline-none"
+                  className="w-full bg-white border border-[#DCE4EF] focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] rounded-lg px-3.5 py-2.5 text-xs text-[#14213D] placeholder-slate-400 transition outline-none"
                   placeholder="admin@legalpartner.local"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1.5 font-mono">
                 Master Governance Password
               </label>
               <div className="relative">
@@ -159,7 +163,7 @@ export default function AdminLoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-slate-900/80 border border-slate-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-slate-500 transition outline-none"
+                  className="w-full bg-white border border-[#DCE4EF] focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] rounded-lg px-3.5 py-2.5 text-xs text-[#14213D] placeholder-slate-400 transition outline-none"
                   placeholder="••••••••••••••••"
                 />
               </div>
@@ -167,17 +171,17 @@ export default function AdminLoginPage() {
 
             <div>
               <div className="flex justify-between items-center mb-1.5">
-                <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                <label className="text-xs font-semibold text-[#64748B] uppercase tracking-wider font-mono">
                   MFA / Hardware Security Key
                 </label>
-                <span className="text-[10px] text-amber-400/80 font-mono">FIPS 140-3 COMPLIANT</span>
+                <span className="text-[10px] text-amber-700 font-mono font-medium">FIPS 140-3 COMPLIANT</span>
               </div>
               <div className="relative">
                 <input
                   type="text"
                   value={mfaCode}
                   onChange={(e) => setMfaCode(e.target.value)}
-                  className="w-full bg-slate-900/80 border border-slate-700 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 rounded-lg px-3.5 py-2.5 text-sm text-white font-mono tracking-wider transition outline-none"
+                  className="w-full bg-white border border-[#DCE4EF] focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] rounded-lg px-3.5 py-2.5 text-xs text-[#14213D] font-mono tracking-wider transition outline-none"
                   placeholder="6-digit TOTP token"
                 />
               </div>
@@ -186,13 +190,13 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 px-4 rounded-xl font-semibold text-sm bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 transition duration-150 flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 disabled:opacity-50"
+              className="w-full mt-2 py-3 px-4 rounded-xl font-semibold text-xs bg-[#14213D] hover:bg-[#1E293B] text-white transition duration-150 flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 uppercase tracking-wider"
             >
               {loading ? (
-                <div className="w-5 h-5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <KeyRound className="w-4 h-4" />
+                  <KeyRound className="w-4 h-4 text-amber-400" />
                   <span>Authenticate Root Session</span>
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </>
@@ -201,8 +205,8 @@ export default function AdminLoginPage() {
           </form>
 
           {/* Quick Select Preset Buttons for testing */}
-          <div className="mt-6 pt-5 border-t border-slate-700/60">
-            <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2.5">
+          <div className="mt-6 pt-5 border-t border-[#DCE4EF]">
+            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block mb-2.5">
               Quick Administrative Profiles
             </span>
             <div className="grid grid-cols-2 gap-2">
@@ -213,9 +217,9 @@ export default function AdminLoginPage() {
                   setPassword('LegalPartnerDev2026!');
                   setError(null);
                 }}
-                className="text-left p-2 rounded-lg border border-slate-700 hover:border-amber-500/50 bg-slate-900/40 text-[11px] text-slate-300 transition"
+                className="text-left p-2.5 rounded-lg border border-amber-300 bg-amber-50/60 hover:bg-amber-100/60 text-[11px] text-[#14213D] transition"
               >
-                <div className="font-semibold text-amber-300">Super Admin</div>
+                <div className="font-semibold text-amber-900">Super Admin</div>
                 <div className="text-[10px] text-slate-500 truncate">Root Governance</div>
               </button>
               <button
@@ -225,9 +229,9 @@ export default function AdminLoginPage() {
                   setPassword('LegalPartnerDev2026!');
                   setError(null);
                 }}
-                className="text-left p-2 rounded-lg border border-slate-700 hover:border-amber-500/50 bg-slate-900/40 text-[11px] text-slate-300 transition"
+                className="text-left p-2.5 rounded-lg border border-[#DCE4EF] hover:border-[#14213D] bg-white text-[11px] text-[#14213D] transition"
               >
-                <div className="font-semibold text-slate-200">Platform Admin</div>
+                <div className="font-semibold text-[#14213D]">Platform Admin</div>
                 <div className="text-[10px] text-slate-500 truncate">Operations Oversight</div>
               </button>
             </div>
@@ -235,13 +239,13 @@ export default function AdminLoginPage() {
         </motion.div>
 
         {/* Security Trust Badges */}
-        <div className="mt-6 flex items-center justify-center gap-4 text-[11px] text-slate-500">
+        <div className="mt-6 flex items-center justify-center gap-4 text-[11px] text-[#64748B]">
           <div className="flex items-center gap-1">
-            <Lock className="w-3.5 h-3.5 text-slate-400" /> AES-256-GCM Vault
+            <Lock className="w-3.5 h-3.5 text-[#14213D]" /> AES-256-GCM Vault
           </div>
           <span>•</span>
           <div className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> SRA Rule 6 Verified
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> SRA Rule 6 Verified
           </div>
           <span>•</span>
           <div>ISO 27001 Certified</div>
@@ -249,7 +253,7 @@ export default function AdminLoginPage() {
       </div>
 
       {/* Footer */}
-      <footer className="max-w-5xl mx-auto w-full text-center text-xs text-slate-500">
+      <footer className="max-w-5xl mx-auto w-full text-center text-xs text-[#64748B]">
         Legal Partner Executive Placement Platform &bull; Super Admin Governance Node &bull; Confidential
       </footer>
     </main>

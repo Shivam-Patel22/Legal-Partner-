@@ -274,11 +274,14 @@ export default function SuperAdminConsole() {
     try {
       await apiClient('/auth/logout', { method: 'POST' });
     } catch {
-      // Ignore
+      // Ignore network errors to guarantee local session cleanup
     }
     localStorage.removeItem('lp_user');
     localStorage.removeItem('lp_token');
-    router.push('/admin/login');
+    sessionStorage.clear();
+    window.location.replace(
+      'https://legal-partner-frontend-i597y574o-shivam-2edd.vercel.app/auth/login?redirect=/workspace'
+    );
   };
 
   // Filtered Users

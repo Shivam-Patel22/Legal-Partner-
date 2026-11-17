@@ -1659,22 +1659,22 @@ export default function WorkspacePage() {
                   </div>
                 </div>
 
-                {/* Main Content Split Layout: 65% Left (col-span-8) / 35% Right (col-span-4) on xl+ screens; stacked on smaller screens */}
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-                  {/* LEFT COLUMN: 65% (xl:col-span-8) */}
-                  <div className="xl:col-span-8 flex flex-col gap-6">
+                {/* Main Content Split Layout: Two-column layout starting from lg (1024px+) with responsive proportions */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                  {/* LEFT COLUMN: ~67% on lg/xl (col-span-8), ~75% on 2xl (col-span-9) */}
+                  <div className="lg:col-span-8 2xl:col-span-9 flex flex-col gap-6 min-w-0">
                     {/* Active Partner Mandates Pipeline Table */}
                     <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
-                      <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
-                        <div className="flex items-center gap-2.5">
-                          <h2 className="font-serif text-lg font-bold text-[#14213D] leading-none">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-[#E2E8F0] gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <h2 className="font-serif text-lg font-bold text-[#14213D] leading-none whitespace-nowrap">
                             Active Partner Mandates Pipeline
                           </h2>
                           <span className="text-[11px] font-mono text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0]/60 whitespace-nowrap">
                             6 Shown / 24 Total
                           </span>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 shrink-0">
                           <button
                             onClick={() => setActiveView('mandates')}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-xs font-semibold text-[#14213D] transition border border-[#E2E8F0]/60 whitespace-nowrap shadow-2xs"
@@ -1687,49 +1687,49 @@ export default function WorkspacePage() {
 
                       {/* Data Table */}
                       <div className="overflow-x-auto mt-3.5 border border-[#E2E8F0] rounded-lg">
-                        <table className="w-full text-left text-xs border-collapse min-w-[780px]">
+                        <table className="w-full text-left text-xs border-collapse min-w-[700px] lg:min-w-0">
                           <thead>
                             <tr className="bg-[#F1F5F9] text-[#64748B] uppercase tracking-wider text-[11px] font-semibold border-b border-[#E2E8F0]">
-                              <th className="py-2.5 px-3.5 rounded-tl whitespace-nowrap w-[130px]">Mandate Ref</th>
-                              <th className="py-2.5 px-3.5 whitespace-nowrap min-w-[170px]">Target Practice</th>
-                              <th className="py-2.5 px-3.5 whitespace-nowrap w-[130px]">Client Firm Tier</th>
-                              <th className="py-2.5 px-3.5 text-right whitespace-nowrap w-[120px]">Required Book</th>
-                              <th className="py-2.5 px-3.5 text-center whitespace-nowrap w-[90px]">Candidates</th>
-                              <th className="py-2.5 px-3.5 whitespace-nowrap w-[140px]">Current Stage</th>
-                              <th className="py-2.5 px-3.5 rounded-tr text-right whitespace-nowrap w-[110px]">Status</th>
+                              <th className="py-2.5 px-3 rounded-tl whitespace-nowrap w-[110px]">Mandate Ref</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap min-w-[150px]">Target Practice</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap w-[120px]">Client Firm Tier</th>
+                              <th className="py-2.5 px-3 text-right whitespace-nowrap w-[110px]">Required Book</th>
+                              <th className="py-2.5 px-3 text-center whitespace-nowrap w-[75px]">Candidates</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap w-[120px]">Current Stage</th>
+                              <th className="py-2.5 px-3 rounded-tr text-right whitespace-nowrap w-[125px]">Status</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#E2E8F0]">
                             {mandates.map((mnd) => (
                               <tr key={mnd.ref} className="hover:bg-[#F8FAFC] transition">
-                                <td className="py-3 px-3.5 font-mono font-semibold text-[#14213D] whitespace-nowrap">
+                                <td className="py-2.5 px-3 font-mono font-semibold text-[#14213D] whitespace-nowrap">
                                   <div className="flex items-center gap-1.5">
                                     <span className={`w-1.5 h-1.5 rounded-full ${mnd.dot} shrink-0`} />
                                     <span>{mnd.ref}</span>
                                   </div>
                                 </td>
-                                <td className="py-3 px-3.5">
+                                <td className="py-2.5 px-3">
                                   <div className="font-semibold text-[#14213D] whitespace-nowrap">{mnd.practice}</div>
                                   <div className="text-[11px] text-[#64748B] whitespace-nowrap mt-0.5">{mnd.sub}</div>
                                 </td>
-                                <td className="py-3 px-3.5 whitespace-nowrap">
-                                  <span className="inline-block px-2 py-0.5 rounded bg-[#F1F5F9] text-[11px] font-medium text-[#14213D] border border-[#E2E8F0]/60">
+                                <td className="py-2.5 px-3 whitespace-nowrap">
+                                  <span className="inline-block px-2 py-0.5 rounded bg-[#F1F5F9] text-[11px] font-medium text-[#14213D] border border-[#E2E8F0]/60 whitespace-nowrap">
                                     {mnd.tier}
                                   </span>
                                 </td>
-                                <td className="py-3 px-3.5 text-right font-mono font-semibold text-[#14213D] whitespace-nowrap">
+                                <td className="py-2.5 px-3 text-right font-mono font-semibold text-[#14213D] whitespace-nowrap">
                                   {mnd.book}
                                 </td>
-                                <td className="py-3 px-3.5 text-center whitespace-nowrap">
+                                <td className="py-2.5 px-3 text-center whitespace-nowrap">
                                   <span className="inline-block px-2.5 py-0.5 rounded bg-blue-100 text-blue-900 font-bold font-mono text-[11px]">
                                     {mnd.candidatesCount}
                                   </span>
                                 </td>
-                                <td className="py-3 px-3.5 whitespace-nowrap">
-                                  <span className="text-[11px] font-medium text-[#14213D]">{mnd.stage}</span>
+                                <td className="py-2.5 px-3 whitespace-nowrap">
+                                  <span className="text-[11px] font-medium text-[#14213D] whitespace-nowrap">{mnd.stage}</span>
                                 </td>
-                                <td className="py-3 px-3.5 text-right whitespace-nowrap">
-                                  <span className={`inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded ${mnd.statusClass}`}>
+                                <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                                  <span className={`inline-block text-[10px] uppercase font-bold px-2 py-0.5 rounded whitespace-nowrap ${mnd.statusClass}`}>
                                     {mnd.status}
                                   </span>
                                 </td>
@@ -1902,8 +1902,8 @@ export default function WorkspacePage() {
                     </div>
                   </div>
 
-                  {/* RIGHT COLUMN: 35% (xl:col-span-4) */}
-                  <div className="xl:col-span-4 flex flex-col gap-6">
+                  {/* RIGHT COLUMN: ~33% on lg/xl (col-span-4), ~25% on 2xl (col-span-3) */}
+                  <div className="lg:col-span-4 2xl:col-span-3 flex flex-col gap-6 min-w-0">
                     {/* Sensitive Clearances Card */}
                     <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
                       <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">

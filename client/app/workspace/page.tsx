@@ -418,8 +418,18 @@ export default function WorkspacePage() {
   const [activeRole, setActiveRole] = useState<PlatformRole>('RECRUITER');
   const [loading, setLoading] = useState(true);
 
-  // Layout & Navigation State
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  // Layout & Navigation State: Automatic Hover Expansion & Manual Pinning
+  const [sidebarPinned, setSidebarPinned] = useState(false);
+  const [sidebarHovered, setSidebarHovered] = useState(false);
+  const [sidebarFocused, setSidebarFocused] = useState(false);
+
+  const isSidebarExpanded = sidebarPinned || sidebarHovered || sidebarFocused;
+  const sidebarCollapsed = !isSidebarExpanded;
+
+  const toggleSidebarPin = () => {
+    setSidebarPinned((prev) => !prev);
+  };
+
   const [activeView, setActiveView] = useState<WorkspaceView>('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchModalOpen, setSearchModalOpen] = useState(false);
@@ -698,45 +708,70 @@ export default function WorkspacePage() {
   return (
     <div className="flex h-screen overflow-hidden bg-[#F8FAFC] text-[#334155] font-sans antialiased">
       {/* -------------------------------------------------------------------- */}
-      {/* 1. LEFT SIDEBAR (Google Stitch Style, w-72 White Surface)            */}
+      {/* 1. LEFT SIDEBAR (Hover-Expand & Manual Pinning Navigation)           */}
       {/* -------------------------------------------------------------------- */}
-      <aside
+      <div
         className={`${
-          sidebarCollapsed ? 'w-16' : 'w-72'
-        } flex flex-col bg-white text-[#334155] transition-all duration-300 ease-in-out border-r border-[#E2E8F0] select-none z-50 shrink-0 h-screen`}
+          sidebarPinned ? 'w-72' : 'w-16'
+        } transition-[width] duration-300 ease-in-out shrink-0 relative z-50 h-screen`}
       >
-        {/* Brand Header */}
-        <div className="h-16 flex items-center px-4 border-b border-[#E2E8F0] bg-[#F1F5F9]/40 justify-between shrink-0">
-          {!sidebarCollapsed && (
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded bg-[#14213D] flex items-center justify-center font-serif text-white font-bold text-base shrink-0 shadow-sm">
+        <aside
+          onMouseEnter={() => setSidebarHovered(true)}
+          onMouseLeave={() => setSidebarHovered(false)}
+          onFocus={() => setSidebarFocused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) {
+              setSidebarFocused(false);
+            }
+          }}
+          className={`${
+            isSidebarExpanded ? 'w-72 shadow-xl' : 'w-16 shadow-none'
+          } absolute top-0 left-0 flex flex-col bg-white text-[#334155] transition-[width,box-shadow] duration-300 ease-in-out border-r border-[#E2E8F0] select-none z-50 h-screen overflow-x-hidden`}
+        >
+          {/* Brand Header */}
+          <div className="h-16 flex items-center px-4 border-b border-[#E2E8F0] bg-[#F1F5F9]/40 justify-between shrink-0">
+            {!sidebarCollapsed ? (
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded bg-[#14213D] flex items-center justify-center font-serif text-white font-bold text-base shrink-0 shadow-sm">
+                  LP
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-serif text-sm font-bold text-[#14213D] tracking-tight truncate">
+                    Legal Partner
+                  </span>
+                  <span className="text-[10px] text-[#64748B] uppercase tracking-wider font-semibold truncate font-mono">
+                    Institutional Placements
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={toggleSidebarPin}
+                className="w-8 h-8 rounded bg-[#14213D] flex items-center justify-center font-serif text-white font-bold text-base mx-auto hover:bg-[#000A24] transition shadow-xs"
+                title="Expand & Pin Sidebar"
+                aria-label="Expand & Pin Sidebar"
+              >
                 LP
-              </div>
-              <div className="flex flex-col min-w-0">
-                <span className="font-serif text-sm font-bold text-[#14213D] tracking-tight truncate">
-                  Legal Partner
-                </span>
-                <span className="text-[10px] text-[#64748B] uppercase tracking-wider font-semibold truncate font-mono">
-                  Institutional Placements
-                </span>
-              </div>
-            </div>
-          )}
-          {sidebarCollapsed && (
-            <div className="w-8 h-8 rounded bg-[#14213D] flex items-center justify-center font-serif text-white font-bold text-base mx-auto">
-              LP
-            </div>
-          )}
-          <button
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            className="p-1 rounded text-[#64748B] hover:text-[#14213D] hover:bg-[#F1F5F9] transition shrink-0"
-            title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h7" />
-            </svg>
-          </button>
-        </div>
+              </button>
+            )}
+
+            {!sidebarCollapsed && (
+              <button
+                onClick={toggleSidebarPin}
+                className={`p-1.5 rounded transition shrink-0 ${
+                  sidebarPinned
+                    ? 'bg-[#14213D] text-white hover:bg-[#000A24] shadow-xs'
+                    : 'text-[#64748B] hover:text-[#14213D] hover:bg-[#F1F5F9]'
+                }`}
+                title={sidebarPinned ? 'Unpin sidebar (auto-collapse on mouse leave)' : 'Pin sidebar open'}
+                aria-label={sidebarPinned ? 'Unpin sidebar' : 'Pin sidebar open'}
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h7" />
+                </svg>
+              </button>
+            )}
+          </div>
 
         {/* Partner Search Suite Badge */}
         {!sidebarCollapsed && (
@@ -1024,6 +1059,7 @@ export default function WorkspacePage() {
           </div>
         )}
       </aside>
+    </div>
 
       {/* -------------------------------------------------------------------- */}
       {/* 2. MAIN APPLICATION CONTENT AREA                                     */}

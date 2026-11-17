@@ -1398,6 +1398,15 @@ export default function WorkspacePage() {
 
           {/* Right: Role Switcher, Notifications & Profile */}
           <div className="flex items-center gap-3">
+            <Link
+              href="/admin"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 border border-amber-300/80 text-xs font-semibold transition"
+              title="Open Super Admin Panel"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              <span>Super Admin</span>
+            </Link>
+
             {/* Live Role Switcher Dropdown */}
             <div className="hidden md:flex items-center gap-2 pl-3 pr-2 py-1 bg-[#F8FAFC] rounded border border-[#E2E8F0]">
               <div className="flex flex-col text-right">

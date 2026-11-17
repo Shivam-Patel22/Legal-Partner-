@@ -7,11 +7,12 @@ import { motion } from 'motion/react';
 import { apiClient } from '@/lib/api';
 
 const PRESET_ACCOUNTS = [
+  { role: 'Super Administrator (Root Governance)', email: 'superadmin@synthetic.legalpartner.local', desc: 'Full platform administrative control, audit verifications & user provisioning', isAdmin: true },
+  { role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Institutional provisioning & system governance', isAdmin: true },
   { role: 'Recruiter / Senior Consultant', email: 'recruiter@synthetic.legalpartner.local', desc: 'Runs mandates, assessments, and candidate shortlists' },
   { role: 'Firm Hiring Committee', email: 'managing.partner@synthetic.apexfirm.local', desc: 'Apex Legal Managing Partner portal' },
   { role: 'Candidate Confidential Portal', email: 'candidate@synthetic.lawyer.local', desc: 'Senior M&A Partner self-service visibility & consent' },
   { role: 'Compliance Officer', email: 'compliance@synthetic.legalpartner.local', desc: 'Independent consent register & immutable audit log audit' },
-  { role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Full institutional provisioning & system governance' },
   { role: 'Research Analyst', email: 'analyst@synthetic.legalpartner.local', desc: 'Market mapping & practice taxonomy maintenance' },
   { role: 'Account Manager', email: 'account.manager@synthetic.legalpartner.local', desc: 'Firm relationship health & 365-day placement reviews' },
 ];
@@ -46,14 +47,21 @@ function LoginContent() {
         return;
       }
 
+      let targetRoute = redirectPath;
       if (res.data?.user) {
         localStorage.setItem('lp_user', JSON.stringify(res.data.user));
+        if (
+          (res.data.user.role === 'SUPER_ADMIN' || res.data.user.role === 'PLATFORM_ADMIN') &&
+          redirectPath === '/workspace'
+        ) {
+          targetRoute = '/admin';
+        }
       }
       if (res.data?.token) {
         localStorage.setItem('lp_token', res.data.token);
       }
 
-      router.push(redirectPath);
+      router.push(targetRoute);
       router.refresh();
     } catch {
       // Allow synthetic session fallback
@@ -62,7 +70,9 @@ function LoginContent() {
         const syntheticUser = {
           id: `syn_${matched.role.toLowerCase().slice(0, 10)}`,
           email: matched.email,
-          role: matched.role.includes('Recruiter')
+          role: matched.role.includes('Super')
+            ? 'SUPER_ADMIN'
+            : matched.role.includes('Recruiter')
             ? 'RECRUITER'
             : matched.role.includes('Firm')
             ? 'FIRM_USER'
@@ -78,7 +88,12 @@ function LoginContent() {
           fullName: `${matched.role} (Synthetic Session)`,
         };
         localStorage.setItem('lp_user', JSON.stringify(syntheticUser));
-        router.push(redirectPath);
+        const destination =
+          (syntheticUser.role === 'SUPER_ADMIN' || syntheticUser.role === 'PLATFORM_ADMIN') &&
+          redirectPath === '/workspace'
+            ? '/admin'
+            : redirectPath;
+        router.push(destination);
         router.refresh();
         return;
       }
@@ -105,12 +120,20 @@ function LoginContent() {
             <span className="text-[10px] font-mono text-[#64748B] block leading-none">Internal Platform</span>
           </div>
         </Link>
-        <Link
-          href="/"
-          className="text-xs font-semibold text-[#64748B] hover:text-[#14213D] transition flex items-center gap-1"
-        >
-          &larr; Back to Home
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/login"
+            className="text-xs font-semibold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-300/80 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs"
+          >
+            <span>Super Admin Portal &rarr;</span>
+          </Link>
+          <Link
+            href="/"
+            className="text-xs font-semibold text-[#64748B] hover:text-[#14213D] transition flex items-center gap-1"
+          >
+            &larr; Home
+          </Link>
+        </div>
       </header>
 
       <div className="w-full max-w-xl mx-auto my-12">
@@ -187,25 +210,40 @@ function LoginContent() {
               <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-[#64748B]">
                 1-Click Role Presets (Synthetic Evaluator Mode)
               </span>
-              <span className="text-[10px] text-[#F4A261] font-mono font-bold">7 Platform Roles</span>
+              <span className="text-[10px] text-[#F4A261] font-mono font-bold">8 Platform Roles</span>
             </div>
-            <div className="grid grid-cols-1 gap-2 max-h-56 overflow-y-auto pr-1">
+            <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
               {PRESET_ACCOUNTS.map((preset) => (
                 <button
                   key={preset.role}
                   type="button"
                   onClick={() => selectPreset(preset.email)}
-                  className={`text-left p-2.5 rounded border transition flex items-center justify-between ${
+                  className={`text-left p-2.5 rounded-lg border transition flex items-center justify-between ${
                     email === preset.email
-                      ? 'border-[#14213D] bg-[#F1F5F9] text-[#14213D] font-semibold'
+                      ? preset.isAdmin
+                        ? 'border-amber-500 bg-amber-50 text-amber-950 font-semibold'
+                        : 'border-[#14213D] bg-[#F1F5F9] text-[#14213D] font-semibold'
+                      : preset.isAdmin
+                      ? 'border-amber-200/80 bg-amber-50/40 text-amber-900 hover:border-amber-400'
                       : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#14213D]'
                   }`}
                 >
                   <div>
-                    <div className="text-xs font-medium text-[#14213D]">{preset.role}</div>
+                    <div className="flex items-center gap-1.5">
+                      <span className={`text-xs font-medium ${preset.isAdmin ? 'text-amber-950 font-semibold' : 'text-[#14213D]'}`}>
+                        {preset.role}
+                      </span>
+                      {preset.isAdmin && (
+                        <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-900 font-bold uppercase">
+                          Admin
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[11px] text-[#64748B]">{preset.desc}</div>
                   </div>
-                  <span className="text-[10px] font-mono text-[#64748B]">{email === preset.email ? 'SELECTED' : 'SELECT'}</span>
+                  <span className="text-[10px] font-mono text-[#64748B] shrink-0 ml-2">
+                    {email === preset.email ? 'SELECTED' : 'SELECT'}
+                  </span>
                 </button>
               ))}
             </div>

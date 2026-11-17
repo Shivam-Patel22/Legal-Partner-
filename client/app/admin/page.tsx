@@ -194,6 +194,10 @@ export default function SuperAdminConsole() {
 
   // Verify Authentication & Role Clearance on mount
   useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hostname.includes('i597y574o')) {
+      window.location.replace(`https://legal-partner-frontend.vercel.app${window.location.pathname}${window.location.search}`);
+      return;
+    }
     try {
       const stored = localStorage.getItem('lp_user');
       if (!stored) {
@@ -285,14 +289,14 @@ export default function SuperAdminConsole() {
     setCurrentUser(null);
     setAuthChecked(false);
 
-    // Preserve local host during local testing; route to specified Vercel URL otherwise
-    const isLocal =
-      typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+    // Dynamic origin-aware redirect: always stays on the current active deployment or host,
+    // ensuring the user never gets sent to an obsolete historical preview deployment hash.
+    const origin =
+      typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('i597y574o')
+        ? window.location.origin
+        : 'https://legal-partner-frontend.vercel.app';
 
-    const destination = isLocal
-      ? `${window.location.origin}/auth/login?redirect=/workspace`
-      : 'https://legal-partner-frontend-i597y574o-shivam-2edd.vercel.app/auth/login?redirect=/workspace';
+    const destination = `${origin}/auth/login?redirect=/workspace`;
 
     window.location.replace(destination);
   };

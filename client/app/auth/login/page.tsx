@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'motion/react';
@@ -14,25 +14,31 @@ interface PresetAccount {
   isAdmin?: boolean;
 }
 
-const RAW_PRESET_ACCOUNTS: PresetAccount[] = [
-  { id: 'admin', role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Institutional provisioning & system governance', isAdmin: true },
-  { id: 'recruiter', role: 'Recruiter / Senior Consultant', email: 'recruiter@synthetic.legalpartner.local', desc: 'Runs mandates, assessments, and candidate shortlists' },
-  { id: 'firm', role: 'Firm Hiring Committee', email: 'managing.partner@synthetic.apexfirm.local', desc: 'Apex Legal Managing Partner portal' },
-  { id: 'candidate', role: 'Candidate Confidential Portal', email: 'candidate@synthetic.lawyer.local', desc: 'Senior M&A Partner self-service visibility & consent' },
-  { id: 'compliance', role: 'Compliance Officer', email: 'compliance@synthetic.legalpartner.local', desc: 'Independent consent register & immutable audit log audit' },
-  { id: 'analyst', role: 'Research Analyst', email: 'analyst@synthetic.legalpartner.local', desc: 'Market mapping & practice taxonomy maintenance' },
-  { id: 'account_manager', role: 'Account Manager', email: 'account.manager@synthetic.legalpartner.local', desc: 'Firm relationship health & 365-day placement reviews' },
+const CANONICAL_PRESET_ACCOUNTS: PresetAccount[] = [
+  { id: 'role_platform_admin', role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Institutional provisioning & system governance', isAdmin: true },
+  { id: 'role_recruiter', role: 'Recruiter / Senior Consultant', email: 'recruiter@synthetic.legalpartner.local', desc: 'Runs mandates, assessments, and candidate shortlists' },
+  { id: 'role_firm', role: 'Firm Hiring Committee', email: 'managing.partner@synthetic.apexfirm.local', desc: 'Apex Legal Managing Partner portal' },
+  { id: 'role_candidate', role: 'Candidate Confidential Portal', email: 'candidate@synthetic.lawyer.local', desc: 'Senior M&A Partner self-service visibility & consent' },
+  { id: 'role_compliance', role: 'Compliance Officer', email: 'compliance@synthetic.legalpartner.local', desc: 'Independent consent register & immutable audit log audit' },
+  { id: 'role_analyst', role: 'Research Analyst', email: 'analyst@synthetic.legalpartner.local', desc: 'Market mapping & practice taxonomy maintenance' },
+  { id: 'role_account_manager', role: 'Account Manager', email: 'account.manager@synthetic.legalpartner.local', desc: 'Firm relationship health & 365-day placement reviews' },
 ];
 
 // Deduplicate at the data-processing layer by stable identifier to ensure exactly one admin option
 const PRESET_ACCOUNTS: PresetAccount[] = Array.from(
-  new Map(RAW_PRESET_ACCOUNTS.map((p) => [p.id, p])).values()
+  new Map(CANONICAL_PRESET_ACCOUNTS.map((p) => [p.id, p])).values()
 );
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectPath = searchParams.get('redirect') || '/workspace';
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hostname.includes('i597y574o')) {
+      window.location.replace(`https://legal-partner-frontend.vercel.app${window.location.pathname}${window.location.search}`);
+    }
+  }, []);
 
   const [email, setEmail] = useState('recruiter@synthetic.legalpartner.local');
   const [password, setPassword] = useState('LegalPartnerDev2026!');
@@ -61,6 +67,7 @@ function LoginContent() {
 
       let targetRoute = redirectPath;
       if (res.data?.user) {
+        localStorage.removeItem('lp_user');
         localStorage.setItem('lp_user', JSON.stringify(res.data.user));
         if (
           (res.data.user.role === 'SUPER_ADMIN' || res.data.user.role === 'PLATFORM_ADMIN') &&
@@ -70,6 +77,7 @@ function LoginContent() {
         }
       }
       if (res.data?.token) {
+        localStorage.removeItem('lp_token');
         localStorage.setItem('lp_token', res.data.token);
       }
 
@@ -102,6 +110,7 @@ function LoginContent() {
             : 'ACCOUNT_MANAGER',
           fullName: `${matched.role} (Synthetic Session)`,
         };
+        localStorage.removeItem('lp_user');
         localStorage.setItem('lp_user', JSON.stringify(syntheticUser));
         const destination =
           (syntheticUser.role === 'SUPER_ADMIN' || syntheticUser.role === 'PLATFORM_ADMIN') &&
@@ -222,7 +231,7 @@ function LoginContent() {
             <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
               {PRESET_ACCOUNTS.map((preset) => (
                 <button
-                  key={preset.role}
+                  key={preset.id}
                   type="button"
                   onClick={() => selectPreset(preset.email)}
                   className={`text-left p-2.5 rounded-lg border transition flex items-center justify-between ${

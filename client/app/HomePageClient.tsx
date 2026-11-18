@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
+import { FAQ_ITEMS } from './faq-data';
 
 export function HomePageClient() {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   useEffect(() => {
     // Check local session
@@ -902,7 +904,67 @@ export function HomePageClient() {
       </section>
 
       {/* -------------------------------------------------------------------- */}
-      {/* 8. GATEWAY ACCESS CALLOUT (Full Width Section with Subtle Grid)      */}
+      {/* 8. INSTITUTIONAL FAQ & KNOWLEDGE HUB (AEO & GEO Optimization)        */}
+      {/* -------------------------------------------------------------------- */}
+      <section id="faq" className="w-full bg-white py-14 sm:py-20 px-4 sm:px-6 lg:px-12 border-b border-[#E2E8F0]">
+        <div className="max-w-7xl mx-auto space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <span className="text-[11px] uppercase tracking-widest text-[#64748B] font-semibold">
+                Direct Answers &bull; Knowledge Base
+              </span>
+              <h2 className="font-serif text-[28px] md:text-[36px] text-[#14213D] font-medium mt-1">
+                Frequently Answered Questions
+              </h2>
+            </div>
+            <p className="text-[13px] text-[#64748B] max-w-md leading-relaxed">
+              Definitive guidance on lateral partner recruitment, cryptographic confidentiality, book audits, and regulatory ethics.
+            </p>
+          </div>
+
+          <div className="space-y-3 pt-2">
+            {FAQ_ITEMS.map((item, index) => {
+              const isOpen = openFaqIndex === index;
+              return (
+                <div
+                  key={index}
+                  className="bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-lg transition-colors overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIndex(isOpen ? null : index)}
+                    aria-expanded={isOpen}
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#14213D] rounded-lg"
+                  >
+                    <h3 className="font-serif text-base sm:text-[17px] font-semibold text-[#14213D] leading-snug">
+                      {item.question}
+                    </h3>
+                    <span
+                      aria-hidden="true"
+                      className={`w-6 h-6 rounded-full bg-white border border-[#E2E8F0] flex items-center justify-center shrink-0 text-[#14213D] transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    >
+                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-5 pb-5 pt-1 text-xs sm:text-[13.5px] text-[#334155] leading-relaxed border-t border-[#E2E8F0]/60">
+                      <p>{item.answer}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* -------------------------------------------------------------------- */}
+      {/* 9. GATEWAY ACCESS CALLOUT (Full Width Section with Subtle Grid)      */}
       {/* -------------------------------------------------------------------- */}
       <section className="w-full bg-[#F8FAFC] py-14 sm:py-18 px-4 sm:px-6 lg:px-12 border-b border-[#E2E8F0]">
         <motion.div
@@ -961,7 +1023,7 @@ export function HomePageClient() {
       </section>
 
       {/* -------------------------------------------------------------------- */}
-      {/* 9. ELEGANT REGULATORY FOOTER (Full Width Section)                    */}
+      {/* 10. ELEGANT REGULATORY FOOTER (Full Width Section)                   */}
       {/* -------------------------------------------------------------------- */}
       <footer className="w-full bg-white py-10 px-4 sm:px-6 lg:px-12 text-[#64748B] text-xs">
         <div className="max-w-7xl mx-auto space-y-6">

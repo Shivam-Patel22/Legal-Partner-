@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { HomePageClient } from './HomePageClient';
+import { FAQ_ITEMS } from './faq-data';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://legal-partner.vercel.app';
 
@@ -83,6 +84,26 @@ export default function Page() {
         description:
           'Confidential discovery, partner portability intelligence, SRA conflict screening, and informed lateral placement advisory for law firms and lateral partner candidates.',
         areaServed: ['United Kingdom', 'United States', 'Europe', 'Global'],
+        audience: {
+          '@type': 'Audience',
+          audienceType: 'Law Firm Managing Partners, Hiring Committees, and Senior Legal Partners',
+        },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${SITE_URL}/#faq`,
+        name: 'Frequently Answered Questions — Legal Partner Lateral Placement',
+        isPartOf: {
+          '@id': `${SITE_URL}/#webpage`,
+        },
+        mainEntity: FAQ_ITEMS.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.answer,
+          },
+        })),
       },
       {
         '@type': 'BreadcrumbList',

@@ -4,6 +4,7 @@ import { app } from '../src/app.js';
 describe('Mandates Endpoints', () => {
   it('should reject unauthenticated requests to GET /mandates', async () => {
     const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 0;
 
@@ -20,6 +21,7 @@ describe('Mandates Endpoints', () => {
 
   it('should reject unauthenticated requests to POST /mandates', async () => {
     const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 0;
 
@@ -46,6 +48,7 @@ describe('Mandates Endpoints', () => {
 
   it('should validate required fields when authenticated as recruiter', async () => {
     const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 0;
 
@@ -85,6 +88,7 @@ describe('Mandates Endpoints', () => {
 
   it('should successfully create and fetch a mandate when authenticated as recruiter', async () => {
     const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 0;
 

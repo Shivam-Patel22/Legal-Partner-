@@ -16,7 +16,9 @@ interface PresetAccount {
 
 const CANONICAL_PRESET_ACCOUNTS: PresetAccount[] = [
   { id: 'role_platform_admin', role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Institutional provisioning & system governance', isAdmin: true },
-  { id: 'role_recruiter', role: 'Recruiter / Senior Consultant', email: 'recruiter@synthetic.legalpartner.local', desc: 'Runs mandates, assessments, and candidate shortlists' },
+  { id: 'role_recruiter', role: 'Recruiter', email: 'recruiter@synthetic.legalpartner.local', desc: 'Personal pipeline, assigned candidates, interviews & placements' },
+  { id: 'role_senior_consultant', role: 'Senior Consultant', email: 'senior.consultant@synthetic.legalpartner.local', desc: 'Portfolio oversight, team workloads & approval center' },
+  { id: 'role_consultant', role: 'Consultant', email: 'consultant@synthetic.legalpartner.local', desc: 'Personal productivity, daily tasks & candidate reviews' },
   { id: 'role_firm', role: 'Firm Hiring Committee', email: 'managing.partner@synthetic.apexfirm.local', desc: 'Apex Legal Managing Partner portal' },
   { id: 'role_candidate', role: 'Candidate Confidential Portal', email: 'candidate@synthetic.lawyer.local', desc: 'Senior M&A Partner self-service visibility & consent' },
   { id: 'role_compliance', role: 'Compliance Officer', email: 'compliance@synthetic.legalpartner.local', desc: 'Independent consent register & immutable audit log audit' },
@@ -95,6 +97,10 @@ function LoginContent() {
           email: matched.email,
           role: matched.role.includes('Super')
             ? 'SUPER_ADMIN'
+            : matched.role.includes('Senior Consultant')
+            ? 'SENIOR_CONSULTANT'
+            : matched.role === 'Consultant'
+            ? 'CONSULTANT'
             : matched.role.includes('Recruiter')
             ? 'RECRUITER'
             : matched.role.includes('Firm')

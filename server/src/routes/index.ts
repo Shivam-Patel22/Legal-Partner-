@@ -5,6 +5,7 @@ import { decisionPackRouter } from './decisionPack.routes.js';
 import { mandateRouter } from './mandate.routes.js';
 import { complianceRouter } from './compliance.routes.js';
 import { adminRouter } from './admin.routes.js';
+import { workspaceRouter } from './workspace.routes.js';
 
 export const v1Router = Router();
 
@@ -13,6 +14,9 @@ v1Router.use('/', healthRouter);
 
 // Authentication & Session endpoints
 v1Router.use('/auth', authRouter);
+
+// Workspace & Role-based Dashboard endpoints
+v1Router.use('/workspace', workspaceRouter);
 
 // Partner Performance Dashboard & Hiring Decision Pack endpoints (Phase 3)
 v1Router.use('/decision-packs', decisionPackRouter);

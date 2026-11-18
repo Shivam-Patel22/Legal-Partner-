@@ -44,6 +44,20 @@ const SYNTHETIC_USERS: Array<{
     fullName: 'Rahul Sharma (Synthetic Recruiter)',
   },
   {
+    id: 'user_senior_consultant_01',
+    email: 'senior.consultant@synthetic.legalpartner.local',
+    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    role: 'SENIOR_CONSULTANT',
+    fullName: 'Alistair Finch (Senior Consultant)',
+  },
+  {
+    id: 'user_consultant_01',
+    email: 'consultant@synthetic.legalpartner.local',
+    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    role: 'CONSULTANT',
+    fullName: 'Devika Rao (Consultant)',
+  },
+  {
     id: 'user_admin_01',
     email: 'admin@synthetic.legalpartner.local',
     passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),

@@ -4,6 +4,8 @@ export type UserRole =
   | 'SUPER_ADMIN'
   | 'PLATFORM_ADMIN'
   | 'RECRUITER'
+  | 'SENIOR_CONSULTANT'
+  | 'CONSULTANT'
   | 'RESEARCH_ANALYST'
   | 'ACCOUNT_MANAGER'
   | 'FIRM_USER'
@@ -40,6 +42,8 @@ const UserSchema = new Schema<IUser>(
         'SUPER_ADMIN',
         'PLATFORM_ADMIN',
         'RECRUITER',
+        'SENIOR_CONSULTANT',
+        'CONSULTANT',
         'RESEARCH_ANALYST',
         'ACCOUNT_MANAGER',
         'FIRM_USER',

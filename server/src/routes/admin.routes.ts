@@ -878,7 +878,6 @@ adminRouter.get('/mandates', async (req: Request, res: Response, next: NextFunct
     if (mongoose.connection.readyState === 1) {
       const mandates = await MandateModel.find()
         .populate('firmId', 'name tier')
-        .populate('createdBy', 'fullName email')
         .populate('assignedRecruiterId', 'fullName email')
         .sort({ createdAt: -1 });
 
@@ -1520,9 +1519,6 @@ adminRouter.get('/conflicts', async (_req: Request, res: Response, next: NextFun
   try {
     if (mongoose.connection.readyState === 1) {
       const checks = await ConflictCheckModel.find()
-        .populate('candidateId', 'referenceId seniority primaryLocation')
-        .populate('mandateId', 'title targetPractice')
-        .populate('firmId', 'name')
         .sort({ createdAt: -1 });
 
       if (checks.length > 0) {
@@ -1897,7 +1893,7 @@ adminRouter.post('/audit-logs/verify', async (req: Request, res: Response, next:
       // Record the verification operation in the audit trail without modifying historical evidence
       try {
         await AuditLogModel.createAuditEntry({
-          userId: req.user?._id?.toString() || req.user?.id || 'admin_operator',
+          userId: req.user?.id || 'admin_operator',
           userEmail: req.user?.email || 'admin@legalpartner.local',
           userRole: req.user?.role || 'SUPER_ADMIN',
           action: 'CRYPTOGRAPHIC_CHAIN_VERIFICATION',

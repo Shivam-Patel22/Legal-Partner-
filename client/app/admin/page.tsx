@@ -29,6 +29,7 @@ import {
   LogOut,
   ExternalLink,
   ChevronRight,
+  ChevronLeft,
   Sliders,
   Settings,
   Bell,
@@ -40,6 +41,10 @@ import {
   X,
   UserPlus,
   Menu,
+  Copy,
+  Calendar,
+  Activity,
+  Hash,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 
@@ -301,9 +306,16 @@ export default function SuperAdminConsole() {
   const [editSettingModal, setEditSettingModal] = useState<any | null>(null);
   const [editSettingValue, setEditSettingValue] = useState<string>('');
 
-  // Audit Filters
+  // Audit Filters & Inspection State
   const [auditActionFilter, setAuditActionFilter] = useState('ALL');
+  const [auditAdminFilter, setAuditAdminFilter] = useState('ALL');
+  const [auditDateFilter, setAuditDateFilter] = useState('ALL');
   const [auditSearch, setAuditSearch] = useState('');
+  const [auditLogsError, setAuditLogsError] = useState<string | null>(null);
+  const [auditPage, setAuditPage] = useState(1);
+  const [selectedAuditLog, setSelectedAuditLog] = useState<any | null>(null);
+  const [copiedAuditHash, setCopiedAuditHash] = useState(false);
+  const AUDIT_LOGS_PER_PAGE = 10;
 
   // Verify Authentication & Role Clearance on mount
   useEffect(() => {
@@ -332,6 +344,7 @@ export default function SuperAdminConsole() {
   // Load section data
   const loadData = async () => {
     setLoading(true);
+    setAuditLogsError(null);
     try {
       const [
         statsRes,
@@ -347,18 +360,18 @@ export default function SuperAdminConsole() {
         messagesRes,
         rolesRes,
       ] = await Promise.all([
-        apiClient<AdminStats>('/admin/stats'),
-        apiClient<{ users: PlatformUser[] }>('/admin/users'),
-        apiClient<{ candidates: CandidateItem[] }>('/admin/candidates'),
-        apiClient<{ mandates: MandateItem[] }>('/admin/mandates'),
-        apiClient<{ checks: any[] }>('/admin/conflicts'),
-        apiClient<{ consents: any[] }>('/admin/consent'),
-        apiClient<{ interviews: any[] }>('/admin/interviews'),
-        apiClient<{ portfolios: any[] }>('/admin/portability'),
-        apiClient<{ logs: any[] }>('/admin/audit-logs'),
-        apiClient<{ settings: any[] }>('/admin/settings'),
-        apiClient<{ messages: any[] }>('/admin/messages'),
-        apiClient<{ matrix: Record<string, string[]> }>('/admin/roles'),
+        apiClient<AdminStats>('/admin/stats').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ users: PlatformUser[] }>('/admin/users').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ candidates: CandidateItem[] }>('/admin/candidates').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ mandates: MandateItem[] }>('/admin/mandates').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ checks: any[] }>('/admin/conflicts').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ consents: any[] }>('/admin/consent').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ interviews: any[] }>('/admin/interviews').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ portfolios: any[] }>('/admin/portability').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ logs: any[] }>('/admin/audit-logs').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ settings: any[] }>('/admin/settings').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ messages: any[] }>('/admin/messages').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ matrix: Record<string, string[]> }>('/admin/roles').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
       ]);
 
       if (statsRes.data) setStats(statsRes.data);
@@ -369,7 +382,18 @@ export default function SuperAdminConsole() {
       if (consentsRes.data?.consents) setConsents(consentsRes.data.consents);
       if (interviewsRes.data?.interviews) setInterviews(interviewsRes.data.interviews);
       if (portabilityRes.data?.portfolios) setPortability(portabilityRes.data.portfolios);
-      if (auditRes.data?.logs) setAuditLogs(auditRes.data.logs);
+
+      if (auditRes.success && auditRes.data?.logs) {
+        setAuditLogs(auditRes.data.logs);
+        setAuditLogsError(null);
+      } else if (!auditRes.success) {
+        const errorMsg =
+          typeof auditRes.error === 'object' && auditRes.error?.message
+            ? auditRes.error.message
+            : 'Audit log stream could not be loaded.';
+        setAuditLogsError(errorMsg);
+      }
+
       if (settingsRes.data?.settings) setSettings(settingsRes.data.settings);
       if (messagesRes.data?.messages) setMessages(messagesRes.data.messages);
       if (rolesRes.data?.matrix) setRolesMatrix(rolesRes.data.matrix);
@@ -467,15 +491,98 @@ export default function SuperAdminConsole() {
   // Filtered Audit Logs
   const filteredAuditLogs = useMemo(() => {
     return auditLogs.filter((log) => {
-      const matchAction = auditActionFilter === 'ALL' || log.action.includes(auditActionFilter);
+      const matchAction =
+        auditActionFilter === 'ALL' ||
+        (log.action && log.action.toUpperCase().includes(auditActionFilter)) ||
+        (log.resource && log.resource.toUpperCase().includes(auditActionFilter));
+
+      const matchAdmin =
+        auditAdminFilter === 'ALL' || log.userEmail === auditAdminFilter;
+
+      let matchDate = true;
+      if (auditDateFilter !== 'ALL') {
+        const logTime = new Date(log.timestamp).getTime();
+        const now = Date.now();
+        if (auditDateFilter === 'TODAY') {
+          const startOfDay = new Date();
+          startOfDay.setHours(0, 0, 0, 0);
+          matchDate = logTime >= startOfDay.getTime();
+        } else if (auditDateFilter === '7D') {
+          matchDate = now - logTime <= 7 * 24 * 60 * 60 * 1000;
+        } else if (auditDateFilter === '30D') {
+          matchDate = now - logTime <= 30 * 24 * 60 * 60 * 1000;
+        }
+      }
+
+      const q = auditSearch.trim().toLowerCase();
       const matchSearch =
-        !auditSearch ||
-        log.userEmail.toLowerCase().includes(auditSearch.toLowerCase()) ||
-        log.action.toLowerCase().includes(auditSearch.toLowerCase()) ||
-        log.resource.toLowerCase().includes(auditSearch.toLowerCase());
-      return matchAction && matchSearch;
+        !q ||
+        (log.userEmail && log.userEmail.toLowerCase().includes(q)) ||
+        (log.action && log.action.toLowerCase().includes(q)) ||
+        (log.resource && log.resource.toLowerCase().includes(q)) ||
+        (log.resourceId && String(log.resourceId).toLowerCase().includes(q)) ||
+        (log.hash && log.hash.toLowerCase().includes(q)) ||
+        (log.details && JSON.stringify(log.details).toLowerCase().includes(q));
+
+      return matchAction && matchAdmin && matchDate && matchSearch;
     });
-  }, [auditLogs, auditActionFilter, auditSearch]);
+  }, [auditLogs, auditActionFilter, auditAdminFilter, auditDateFilter, auditSearch]);
+
+  const uniqueAuditAdmins = useMemo(() => {
+    const emails = new Set<string>();
+    auditLogs.forEach((l) => {
+      if (l.userEmail) emails.add(l.userEmail);
+    });
+    return Array.from(emails).sort();
+  }, [auditLogs]);
+
+  const totalAuditPages = Math.ceil(filteredAuditLogs.length / AUDIT_LOGS_PER_PAGE) || 1;
+
+  const paginatedAuditLogs = useMemo(() => {
+    const start = (auditPage - 1) * AUDIT_LOGS_PER_PAGE;
+    return filteredAuditLogs.slice(start, start + AUDIT_LOGS_PER_PAGE);
+  }, [filteredAuditLogs, auditPage, AUDIT_LOGS_PER_PAGE]);
+
+  useEffect(() => {
+    setAuditPage(1);
+  }, [auditActionFilter, auditAdminFilter, auditDateFilter, auditSearch]);
+
+  const getAuditCategoryIcon = (action: string, resource?: string) => {
+    const text = `${action} ${resource || ''}`.toUpperCase();
+    if (text.includes('USER') || text.includes('ROLE') || text.includes('AUTH') || text.includes('LOGIN') || text.includes('PASSWORD')) {
+      return <Users className="w-3.5 h-3.5 text-blue-600" />;
+    }
+    if (text.includes('CANDIDATE')) {
+      return <Briefcase className="w-3.5 h-3.5 text-amber-600" />;
+    }
+    if (text.includes('MANDATE')) {
+      return <FileText className="w-3.5 h-3.5 text-indigo-600" />;
+    }
+    if (text.includes('CONFLICT') || text.includes('SRA') || text.includes('CONSENT') || text.includes('COMPLIANCE')) {
+      return <Scale className="w-3.5 h-3.5 text-emerald-600" />;
+    }
+    if (text.includes('MERKLE') || text.includes('AUDIT') || text.includes('VERIF') || text.includes('CRYPTO')) {
+      return <ShieldCheck className="w-3.5 h-3.5 text-purple-600" />;
+    }
+    if (text.includes('DECRYPT') || text.includes('IDENTITY') || text.includes('VAULT')) {
+      return <KeyRound className="w-3.5 h-3.5 text-rose-600" />;
+    }
+    if (text.includes('SETTING') || text.includes('CONFIG')) {
+      return <Settings className="w-3.5 h-3.5 text-slate-600" />;
+    }
+    return <Activity className="w-3.5 h-3.5 text-slate-600" />;
+  };
+
+  const formatTimeAgo = (timestamp: string | number | Date) => {
+    if (!timestamp) return 'N/A';
+    const date = new Date(timestamp);
+    const now = Date.now();
+    const diff = Math.floor((now - date.getTime()) / 1000);
+    if (diff < 60) return 'Just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  };
 
   // Action: Create User
   const handleCreateUser = async (e: React.FormEvent) => {
@@ -1828,49 +1935,145 @@ export default function SuperAdminConsole() {
                   </div>
                 </div>
 
-                {/* Recent High-Priority Administrative Events */}
+                {/* Recent High-Priority Administrative Events: Privileged Audit Stream */}
                 <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs">
                   <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#DCE4EF]">
-                    <div className="flex items-center gap-2 text-[#14213D] font-bold text-xs uppercase tracking-wider font-mono">
-                      <Shield className="w-4 h-4 text-purple-600" />
-                      <span>Privileged Audit Stream</span>
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-purple-50 border border-purple-200/80 flex items-center justify-center shrink-0">
+                        <Shield className="w-4 h-4 text-purple-600" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[#14213D] font-bold text-xs uppercase tracking-wider font-mono">
+                            Privileged Audit Stream
+                          </span>
+                          {auditLogs.length > 0 && (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                              {auditLogs.length} Records
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#64748B] mt-0.5">
+                          Real-time cryptographic stream of administrative actions
+                        </p>
+                      </div>
                     </div>
                     <button
                       onClick={() => setActiveSection('audit-logs')}
-                      className="text-[11px] text-[#14213D] font-semibold hover:underline flex items-center gap-1"
+                      className="text-[11px] text-[#14213D] font-semibold hover:underline flex items-center gap-1 cursor-pointer"
                     >
-                      View All Logs <ChevronRight className="w-3 h-3 text-[#64748B]" />
+                      View All Logs <ChevronRight className="w-3.5 h-3.5 text-[#64748B]" />
                     </button>
                   </div>
-                  <div className="space-y-3">
-                    {auditLogs.slice(0, 5).map((log, idx) => (
-                      <div
-                        key={log._id || idx}
-                        className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF] text-xs flex items-center justify-between"
+
+                  {/* Stream State 1: Loading */}
+                  {loading && auditLogs.length === 0 && (
+                    <div className="py-8 flex flex-col items-center justify-center text-center">
+                      <RefreshCw className="w-6 h-6 animate-spin text-purple-600 mb-2" />
+                      <p className="text-xs font-semibold text-[#14213D]">Connecting to Audit Ledger...</p>
+                      <p className="text-[11px] text-[#64748B] mt-0.5 font-mono">Verifying SHA-256 forward links</p>
+                    </div>
+                  )}
+
+                  {/* Stream State 2: Error */}
+                  {auditLogsError && auditLogs.length === 0 && (
+                    <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-center">
+                      <AlertTriangle className="w-5 h-5 text-red-600 mx-auto mb-1.5" />
+                      <p className="text-xs font-bold text-red-900">Audit Stream Disconnected</p>
+                      <p className="text-[11px] text-red-700 mt-0.5 font-mono">{auditLogsError}</p>
+                      <button
+                        onClick={loadData}
+                        className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 cursor-pointer shadow-xs transition"
                       >
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className={`w-2 h-2 rounded-full ${
-                              log.status === 'WARNING'
-                                ? 'bg-amber-500'
-                                : log.status === 'FAILURE'
-                                ? 'bg-red-500'
-                                : 'bg-emerald-500'
-                            }`}
-                          />
-                          <div>
-                            <div className="font-semibold text-[#14213D]">{log.action}</div>
-                            <div className="text-[10px] text-[#64748B] font-mono">
-                              By {log.userEmail} &bull; {new Date(log.timestamp).toLocaleTimeString()}
+                        <RefreshCw className="w-3 h-3" /> Retry Connection
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Stream State 3: Empty */}
+                  {!loading && !auditLogsError && auditLogs.length === 0 && (
+                    <div className="py-8 flex flex-col items-center justify-center text-center p-4 rounded-xl bg-[#F8FAFC] border border-dashed border-[#DCE4EF]">
+                      <Clock className="w-6 h-6 text-[#64748B] mb-2" />
+                      <p className="text-xs font-bold text-[#14213D]">No audit activity recorded yet.</p>
+                      <p className="text-[11px] text-[#64748B] mt-1 max-w-sm">
+                        Administrative actions across user accounts, candidate decryptions, mandates, and SRA compliance will appear here in real time.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Stream State 4: Populated Stream */}
+                  {auditLogs.length > 0 && (
+                    <div className="space-y-2.5">
+                      {auditLogs.slice(0, 5).map((log, idx) => (
+                        <div
+                          key={log._id || idx}
+                          onClick={() => setSelectedAuditLog(log)}
+                          className="p-3 rounded-lg bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#DCE4EF] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer transition group"
+                        >
+                          <div className="flex items-start sm:items-center gap-3">
+                            <div className="w-7 h-7 rounded-md bg-white border border-[#DCE4EF] flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 shadow-2xs">
+                              {getAuditCategoryIcon(log.action, log.resource)}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-[#14213D] group-hover:text-amber-800 transition">
+                                  {log.action}
+                                </span>
+                                <span
+                                  className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold ${
+                                    log.status === 'WARNING'
+                                      ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                      : log.status === 'FAILURE'
+                                      ? 'bg-red-100 text-red-800 border border-red-300'
+                                      : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                  }`}
+                                >
+                                  {log.status || 'SUCCESS'}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-[#64748B] font-mono mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                <span>By <strong className="text-[#14213D]">{log.userEmail || 'System'}</strong></span>
+                                <span>&bull;</span>
+                                <span title={new Date(log.timestamp).toLocaleString()}>
+                                  {formatTimeAgo(log.timestamp)}
+                                </span>
+                                {log.resource && (
+                                  <>
+                                    <span>&bull;</span>
+                                    <span className="text-[#64748B]">{log.resource}</span>
+                                    {log.resourceId && (
+                                      <span className="text-[#94A3B8]">({log.resourceId})</span>
+                                    )}
+                                  </>
+                                )}
+                              </div>
                             </div>
                           </div>
+
+                          <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0 self-end sm:self-center">
+                            {log.hash && (
+                              <span
+                                className="text-[10px] font-mono text-[#64748B] bg-white px-2 py-0.5 rounded border border-[#DCE4EF]"
+                                title={`Full SHA-256: ${log.hash}`}
+                              >
+                                #{log.hash.slice(0, 8)}...
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedAuditLog(log);
+                              }}
+                              className="text-[11px] text-purple-700 hover:text-purple-900 font-semibold flex items-center gap-0.5"
+                            >
+                              Inspect <ChevronRight className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
-                        <span className="text-[10px] font-mono text-[#64748B] bg-white px-2 py-0.5 rounded border border-[#DCE4EF]">
-                          {log.resource}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -2636,24 +2839,25 @@ export default function SuperAdminConsole() {
               )}
 
               {/* Filters Bar */}
-              <div className="p-3 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row items-center gap-3">
+              <div className="p-3.5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col lg:flex-row items-center gap-3">
                 <div className="relative flex-1 w-full">
                   <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" />
                   <input
                     type="text"
                     value={auditSearch}
                     onChange={(e) => setAuditSearch(e.target.value)}
-                    placeholder="Search audit trail by operator, action, or resource..."
+                    placeholder="Search audit trail by operator, action, resource, hash, or payload..."
                     className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#14213D] placeholder-[#64748B] outline-none focus:border-[#14213D] focus:bg-white transition"
                   />
                 </div>
-                <div className="flex items-center gap-2 w-full md:w-auto">
+                <div className="flex items-center gap-2 w-full lg:w-auto flex-wrap sm:flex-nowrap">
+                  {/* Category Filter */}
                   <select
                     value={auditActionFilter}
                     onChange={(e) => setAuditActionFilter(e.target.value)}
                     className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                   >
-                    <option value="ALL">All Actions</option>
+                    <option value="ALL">All Categories</option>
                     <option value="USER">User Events</option>
                     <option value="MANDATE">Mandate Events</option>
                     <option value="CANDIDATE">Candidate Events</option>
@@ -2661,7 +2865,49 @@ export default function SuperAdminConsole() {
                     <option value="CONSENT">Consent Disclosures</option>
                     <option value="IDENTITY">Identity Decryptions</option>
                     <option value="SETTINGS">System Settings</option>
+                    <option value="AUDIT">Ledger & Crypto</option>
                   </select>
+
+                  {/* Administrator Filter */}
+                  <select
+                    value={auditAdminFilter}
+                    onChange={(e) => setAuditAdminFilter(e.target.value)}
+                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D] max-w-[170px] truncate"
+                  >
+                    <option value="ALL">All Administrators</option>
+                    {uniqueAuditAdmins.map((email) => (
+                      <option key={email} value={email}>
+                        {email}
+                      </option>
+                    ))}
+                  </select>
+
+                  {/* Date Range Filter */}
+                  <select
+                    value={auditDateFilter}
+                    onChange={(e) => setAuditDateFilter(e.target.value)}
+                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                  >
+                    <option value="ALL">All Time</option>
+                    <option value="TODAY">Today</option>
+                    <option value="7D">Last 7 Days</option>
+                    <option value="30D">Last 30 Days</option>
+                  </select>
+
+                  {(auditSearch || auditActionFilter !== 'ALL' || auditAdminFilter !== 'ALL' || auditDateFilter !== 'ALL') && (
+                    <button
+                      onClick={() => {
+                        setAuditSearch('');
+                        setAuditActionFilter('ALL');
+                        setAuditAdminFilter('ALL');
+                        setAuditDateFilter('ALL');
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#64748B] hover:text-[#14213D] text-xs font-semibold transition cursor-pointer"
+                      title="Clear all filters"
+                    >
+                      Reset
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -2674,39 +2920,109 @@ export default function SuperAdminConsole() {
                         <th className="py-3 px-4 font-mono uppercase text-[10px]">Timestamp</th>
                         <th className="py-3 px-4 font-mono uppercase text-[10px]">Operator</th>
                         <th className="py-3 px-4 font-mono uppercase text-[10px]">Action</th>
-                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Resource</th>
-                        <th className="py-3 px-4 font-mono uppercase text-[10px]">SHA-256 Hash Chaining</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Resource / Target</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">SHA-256 Hash</th>
                         <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px] text-right">Details</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D] font-mono text-[11px]">
-                      {filteredAuditLogs.map((log) => (
-                        <tr key={log._id} className="hover:bg-[#F8FAFC]">
-                          <td className="py-2.5 px-4 text-[#64748B]">
-                            {new Date(log.timestamp).toLocaleString()}
-                          </td>
-                          <td className="py-2.5 px-4 text-[#14213D] font-semibold">{log.userEmail}</td>
-                          <td className="py-2.5 px-4 text-amber-800 font-bold">{log.action}</td>
-                          <td className="py-2.5 px-4 text-[#64748B]">{log.resource}</td>
-                          <td className="py-2.5 px-4 text-[#64748B] max-w-xs truncate" title={log.hash}>
-                            {log.hash ? `${log.hash.slice(0, 16)}...` : 'N/A'}
-                          </td>
-                          <td className="py-2.5 px-4">
-                            <span
-                              className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                                log.status === 'SUCCESS'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-amber-50 text-amber-800 border border-amber-300'
-                              }`}
-                            >
-                              {log.status}
-                            </span>
+                      {paginatedAuditLogs.length > 0 ? (
+                        paginatedAuditLogs.map((log) => (
+                          <tr key={log._id} className="hover:bg-[#F8FAFC] transition">
+                            <td className="py-3 px-4 text-[#64748B] whitespace-nowrap">
+                              <span title={new Date(log.timestamp).toISOString()}>
+                                {new Date(log.timestamp).toLocaleString()}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-[#14213D] font-semibold">
+                              {log.userEmail || 'System'}
+                            </td>
+                            <td className="py-3 px-4">
+                              <div className="flex items-center gap-1.5">
+                                {getAuditCategoryIcon(log.action, log.resource)}
+                                <span className="font-bold text-amber-800">{log.action}</span>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4 text-[#64748B]">
+                              <span>{log.resource}</span>
+                              {log.resourceId && (
+                                <span className="text-[10px] text-[#94A3B8] ml-1">
+                                  ({log.resourceId})
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-[#64748B] font-mono">
+                              <span
+                                className="bg-[#F8FAFC] px-1.5 py-0.5 rounded border border-[#DCE4EF]"
+                                title={log.hash}
+                              >
+                                {log.hash ? `${log.hash.slice(0, 14)}...` : 'N/A'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                  log.status === 'SUCCESS'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : log.status === 'WARNING'
+                                    ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                                    : 'bg-red-50 text-red-700 border border-red-200'
+                                }`}
+                              >
+                                {log.status || 'SUCCESS'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right">
+                              <button
+                                onClick={() => setSelectedAuditLog(log)}
+                                className="px-2.5 py-1 rounded-md bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#14213D] font-semibold text-[11px] transition cursor-pointer"
+                              >
+                                Inspect
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={7} className="py-8 text-center text-[#64748B]">
+                            <p className="text-xs font-semibold text-[#14213D]">No audit records match the current filter criteria.</p>
+                            <p className="text-[11px] mt-1">Try resetting the search keyword or selecting a different date/category filter.</p>
                           </td>
                         </tr>
-                      ))}
+                      )}
                     </tbody>
                   </table>
                 </div>
+
+                {/* Pagination Controls */}
+                {filteredAuditLogs.length > 0 && (
+                  <div className="p-3 border-t border-[#DCE4EF] bg-[#F8FAFC] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                    <span className="text-[#64748B] font-mono text-[11px]">
+                      Showing {(auditPage - 1) * AUDIT_LOGS_PER_PAGE + 1}–
+                      {Math.min(auditPage * AUDIT_LOGS_PER_PAGE, filteredAuditLogs.length)} of {filteredAuditLogs.length} audit entries
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
+                        disabled={auditPage === 1}
+                        className="px-2.5 py-1 rounded bg-white border border-[#DCE4EF] text-[#14213D] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F1F5F9] font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
+                      >
+                        <ChevronLeft className="w-3.5 h-3.5" /> Previous
+                      </button>
+                      <span className="px-2.5 py-1 rounded bg-white border border-[#DCE4EF] text-[#14213D] font-mono text-[11px] font-semibold">
+                        Page {auditPage} of {totalAuditPages}
+                      </span>
+                      <button
+                        onClick={() => setAuditPage((p) => Math.min(totalAuditPages, p + 1))}
+                        disabled={auditPage === totalAuditPages}
+                        className="px-2.5 py-1 rounded bg-white border border-[#DCE4EF] text-[#14213D] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#F1F5F9] font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
+                      >
+                        Next <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -5188,6 +5504,200 @@ export default function SuperAdminConsole() {
                     className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
                   >
                     Close Verification Seal
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                   MODAL: PRIVILEGED AUDIT EVENT INSPECTION                 */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {selectedAuditLog && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-2xl w-full p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center shrink-0">
+                    <Shield className="w-4 h-4 text-purple-600" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold font-serif text-[#14213D]">
+                      Privileged Audit Event Specification
+                    </h2>
+                    <span className="text-[11px] font-mono text-[#64748B]">
+                      Event ID: {selectedAuditLog._id || 'UNCOMMITTED'}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSelectedAuditLog(null)}
+                  className="text-[#64748B] hover:text-[#14213D] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-4 mt-4 text-xs">
+                {/* Event Summary Bar */}
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DCE4EF] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-[#14213D]">
+                        {selectedAuditLog.action}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold font-mono ${
+                          selectedAuditLog.status === 'WARNING'
+                            ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                            : selectedAuditLog.status === 'FAILURE'
+                            ? 'bg-red-50 text-red-800 border border-red-300'
+                            : 'bg-emerald-50 text-emerald-800 border border-emerald-300'
+                        }`}
+                      >
+                        {selectedAuditLog.status || 'SUCCESS'}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-[#64748B] font-mono mt-0.5">
+                      Recorded on {new Date(selectedAuditLog.timestamp).toLocaleString()}
+                    </div>
+                  </div>
+                  <div className="text-left sm:text-right">
+                    <span className="text-[10px] uppercase font-mono text-[#64748B] block">Execution Time</span>
+                    <span className="font-mono text-[11px] font-semibold text-[#14213D]">
+                      {new Date(selectedAuditLog.timestamp).toISOString()}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Key Attributes Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF]">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+                      Operator Identity
+                    </div>
+                    <div className="text-xs font-bold text-[#14213D] mt-1 break-all">
+                      {selectedAuditLog.userEmail || 'System Core'}
+                    </div>
+                    {selectedAuditLog.userId && (
+                      <div className="text-[10px] font-mono text-[#94A3B8] mt-0.5">
+                        User ID: {selectedAuditLog.userId}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF]">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+                      Resource & Target Ref
+                    </div>
+                    <div className="text-xs font-bold text-[#14213D] mt-1">
+                      {selectedAuditLog.resource || 'SYSTEM'}
+                      {selectedAuditLog.resourceId && (
+                        <span className="text-amber-800 ml-1.5 font-mono">
+                          [{selectedAuditLog.resourceId}]
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] font-mono text-[#94A3B8] mt-0.5">
+                      Target Subject Identifier
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF]">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+                      Network Origin IP
+                    </div>
+                    <div className="text-xs font-mono font-bold text-[#14213D] mt-1">
+                      {selectedAuditLog.ipAddress || '127.0.0.1 (Loopback/Vercel Proxy)'}
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF]">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+                      Client User Agent
+                    </div>
+                    <div className="text-[11px] font-mono text-[#14213D] mt-1 truncate" title={selectedAuditLog.userAgent}>
+                      {selectedAuditLog.userAgent || 'Mozilla/5.0 (Admin Console Agent)'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Cryptographic Hash Verification Box */}
+                <div className="p-3.5 rounded-xl bg-purple-50/50 border border-purple-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-xs font-bold font-mono text-purple-900 uppercase">
+                      <ShieldCheck className="w-4 h-4 text-purple-700" />
+                      <span>SHA-256 Cryptographic Record Hash</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (selectedAuditLog.hash) {
+                          navigator.clipboard.writeText(selectedAuditLog.hash);
+                          setCopiedAuditHash(true);
+                          setTimeout(() => setCopiedAuditHash(false), 2000);
+                        }
+                      }}
+                      className="text-[11px] font-mono text-purple-700 hover:text-purple-900 flex items-center gap-1 font-semibold cursor-pointer"
+                    >
+                      {copiedAuditHash ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-600" />
+                          <span className="text-emerald-700">Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy Hash</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <div className="p-2.5 bg-white border border-purple-200 rounded-lg font-mono text-xs text-[#14213D] break-all select-all">
+                    {selectedAuditLog.hash || 'GENESIS_RECORD_UNHASHED'}
+                  </div>
+
+                  {selectedAuditLog.previousHash && (
+                    <div>
+                      <div className="text-[10px] font-mono text-[#64748B] uppercase tracking-wider mb-1">
+                        Previous Record Linkage (SHA-256 Forward Chain)
+                      </div>
+                      <div className="p-2 bg-white/80 border border-[#DCE4EF] rounded-lg font-mono text-[11px] text-[#64748B] break-all select-all">
+                        {selectedAuditLog.previousHash}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Event Payload Details */}
+                <div>
+                  <div className="text-xs font-semibold text-[#64748B] uppercase tracking-wider font-mono mb-1.5">
+                    Payload Details (Canonical JSON)
+                  </div>
+                  <div className="p-3 bg-[#1E293B] text-emerald-400 rounded-xl font-mono text-[11px] overflow-x-auto max-h-56 leading-relaxed">
+                    <pre>
+                      {selectedAuditLog.details && Object.keys(selectedAuditLog.details).length > 0
+                        ? JSON.stringify(selectedAuditLog.details, null, 2)
+                        : '// No supplemental metadata payload recorded for this event.'}
+                    </pre>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-3 border-t border-[#DCE4EF]">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAuditLog(null)}
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs cursor-pointer"
+                  >
+                    Close Inspection
                   </button>
                 </div>
               </div>

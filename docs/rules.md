@@ -104,6 +104,7 @@ These come from the PRD and are enforced in code and review.
 
 ## 9. Git and GitHub Workflow
 
+- **Automated Git Operations Policy**: NEVER execute git add, git commit, git push, git merge, or create a pull request automatically. Never publish or synchronize code changes to GitHub without explicit user authorization. Make code changes locally and wait for the user's approval before performing any Git operation that modifies the repository history or remote repository.
 - `main` is protected. No direct pushes.
 - Branch names: `feature/<short-name>`, `fix/<short-name>`, `chore/<short-name>`.
 - Commit messages: Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).

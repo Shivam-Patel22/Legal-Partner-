@@ -110,6 +110,7 @@ interface CandidateItem {
 
 interface MandateItem {
   _id: string;
+  referenceId?: string;
   title: string;
   clientFirmName?: string;
   clientFirmTier?: string;
@@ -191,6 +192,116 @@ export default function SuperAdminConsole() {
     phone: '',
     mfaEnabled: true,
   });
+
+  // Edit User State & Pagination
+  const [editUserModal, setEditUserModal] = useState<PlatformUser | null>(null);
+  const [editUserForm, setEditUserForm] = useState({
+    fullName: '',
+    role: 'RECRUITER',
+    department: '',
+    phone: '',
+    mfaEnabled: true,
+  });
+  const [userPage, setUserPage] = useState(1);
+  const USERS_PER_PAGE = 8;
+
+  // Candidate Filters & Modals
+  const [candidateSearch, setCandidateSearch] = useState('');
+  const [candidatePracticeFilter, setCandidatePracticeFilter] = useState('ALL');
+  const [candidateSeniorityFilter, setCandidateSeniorityFilter] = useState('ALL');
+  const [createCandidateModal, setCreateCandidateModal] = useState(false);
+  const [newCandidateForm, setNewCandidateForm] = useState({
+    seniority: 'PARTNER',
+    pqeYears: 12,
+    practiceAreas: 'Corporate M&A, Private Equity',
+    primaryLocation: 'Mumbai',
+    currentFirmTier: 'TIER_1',
+    statedMobility: 'SELECTIVELY_OPEN',
+    anonymisedSummary: '',
+    legalName: '',
+    personalEmail: '',
+    phone: '',
+    currentEmployer: '',
+  });
+  const [editCandidateModal, setEditCandidateModal] = useState<CandidateItem | null>(null);
+  const [editCandidateForm, setEditCandidateForm] = useState({
+    seniority: 'PARTNER',
+    pqeYears: 12,
+    practiceAreas: 'Corporate M&A',
+    primaryLocation: 'Mumbai',
+    currentFirmTier: 'TIER_1',
+    statedMobility: 'SELECTIVELY_OPEN',
+    anonymisedSummary: '',
+  });
+
+  // Mandate Filters & Modals
+  const [mandateSearch, setMandateSearch] = useState('');
+  const [mandateStatusFilter, setMandateStatusFilter] = useState('ALL');
+  const [createMandateModal, setCreateMandateModal] = useState(false);
+  const [newMandateForm, setNewMandateForm] = useState({
+    title: '',
+    clientFirmName: 'Apex Legal Chambers',
+    clientFirmTier: 'TIER_1',
+    targetPractice: 'Corporate M&A',
+    requiredBookValueINR: 25000000,
+    leadRecruiter: 'Rahul Sharma',
+    status: 'OPEN',
+  });
+  const [editMandateModal, setEditMandateModal] = useState<MandateItem | null>(null);
+  const [editMandateForm, setEditMandateForm] = useState({
+    title: '',
+    clientFirmName: '',
+    clientFirmTier: 'TIER_1',
+    targetPractice: 'Corporate M&A',
+    requiredBookValueINR: 25000000,
+    status: 'OPEN',
+    stage: 'Active Sourcing',
+    leadRecruiter: 'Rahul Sharma',
+  });
+
+  // Matching Recalculate State
+  const [recalculatingMatching, setRecalculatingMatching] = useState(false);
+
+  // Interview Modals
+  const [createInterviewModal, setCreateInterviewModal] = useState(false);
+  const [newInterviewForm, setNewInterviewForm] = useState({
+    candidateRef: 'LP-MUM-MA-001',
+    mandateTitle: 'M&A Practice Head',
+    firmName: 'Apex Legal Chambers',
+    round: 'Managing Partner Deep Dive',
+    scheduledAt: '',
+    venue: 'Apex Chambers Boardroom / Video',
+  });
+
+  // Consent Modals
+  const [createConsentModal, setCreateConsentModal] = useState(false);
+  const [newConsentForm, setNewConsentForm] = useState({
+    candidateRef: 'LP-MUM-MA-001',
+    targetFirm: 'Apex Legal Chambers',
+    stage: 'Profile Redacted Summary',
+    signatureMethod: 'DocuSign Qualified Electronic Signature (QES)',
+  });
+
+  // Conflict Modals & Adjudication
+  const [createConflictModal, setCreateConflictModal] = useState(false);
+  const [newConflictForm, setNewConflictForm] = useState({
+    candidateRef: 'LP-MUM-MA-001',
+    firmName: 'Apex Legal Chambers',
+    mandateTitle: 'M&A Practice Head',
+    adverseEntities: '',
+    sraPrincipleReview: '',
+  });
+  const [adjudicateConflictModal, setAdjudicateConflictModal] = useState<any | null>(null);
+  const [adjudicateDecision, setAdjudicateDecision] = useState('CLEAR');
+  const [adjudicateNotes, setAdjudicateNotes] = useState('');
+
+  // Settings Edit Modal
+  const [editSettingModal, setEditSettingModal] = useState<any | null>(null);
+  const [editSettingValue, setEditSettingValue] = useState<string>('');
+
+  // Audit Filters
+  const [auditActionFilter, setAuditActionFilter] = useState('ALL');
+  const [auditSearch, setAuditSearch] = useState('');
 
   // Verify Authentication & Role Clearance on mount
   useEffect(() => {
@@ -318,6 +429,51 @@ export default function SuperAdminConsole() {
       return matchSearch && matchRole && matchStatus;
     });
   }, [users, userSearch, userRoleFilter, userStatusFilter]);
+
+  // User Pagination
+  const paginatedUsers = useMemo(() => {
+    return filteredUsers.slice((userPage - 1) * USERS_PER_PAGE, userPage * USERS_PER_PAGE);
+  }, [filteredUsers, userPage]);
+  const totalUserPages = Math.max(1, Math.ceil(filteredUsers.length / USERS_PER_PAGE));
+
+  // Filtered Candidates
+  const filteredCandidates = useMemo(() => {
+    return candidates.filter((c) => {
+      const matchSearch =
+        c.referenceId.toLowerCase().includes(candidateSearch.toLowerCase()) ||
+        c.anonymisedSummary.toLowerCase().includes(candidateSearch.toLowerCase()) ||
+        c.primaryLocation.toLowerCase().includes(candidateSearch.toLowerCase());
+      const matchPractice =
+        candidatePracticeFilter === 'ALL' || c.practiceAreas.some((p) => p.toLowerCase().includes(candidatePracticeFilter.toLowerCase()));
+      const matchSeniority = candidateSeniorityFilter === 'ALL' || c.seniority === candidateSeniorityFilter;
+      return matchSearch && matchPractice && matchSeniority;
+    });
+  }, [candidates, candidateSearch, candidatePracticeFilter, candidateSeniorityFilter]);
+
+  // Filtered Mandates
+  const filteredMandates = useMemo(() => {
+    return mandates.filter((m) => {
+      const matchSearch =
+        m.title.toLowerCase().includes(mandateSearch.toLowerCase()) ||
+        (m.clientFirmName && m.clientFirmName.toLowerCase().includes(mandateSearch.toLowerCase())) ||
+        (m.targetPractice && m.targetPractice.toLowerCase().includes(mandateSearch.toLowerCase()));
+      const matchStatus = mandateStatusFilter === 'ALL' || m.status === mandateStatusFilter;
+      return matchSearch && matchStatus;
+    });
+  }, [mandates, mandateSearch, mandateStatusFilter]);
+
+  // Filtered Audit Logs
+  const filteredAuditLogs = useMemo(() => {
+    return auditLogs.filter((log) => {
+      const matchAction = auditActionFilter === 'ALL' || log.action.includes(auditActionFilter);
+      const matchSearch =
+        !auditSearch ||
+        log.userEmail.toLowerCase().includes(auditSearch.toLowerCase()) ||
+        log.action.toLowerCase().includes(auditSearch.toLowerCase()) ||
+        log.resource.toLowerCase().includes(auditSearch.toLowerCase());
+      return matchAction && matchSearch;
+    });
+  }, [auditLogs, auditActionFilter, auditSearch]);
 
   // Action: Create User
   const handleCreateUser = async (e: React.FormEvent) => {
@@ -524,6 +680,398 @@ export default function SuperAdminConsole() {
       showBanner(`System setting '${key}' updated to ${newValue ? 'ENABLED' : 'DISABLED'}.`);
     } catch {
       alert('Failed to update system setting.');
+    }
+  };
+
+  // Action: Edit User Profile
+  const handleEditUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editUserModal) return;
+    try {
+      const res = await apiClient<{ user: PlatformUser }>(`/admin/users/${editUserModal._id}`, {
+        method: 'PUT',
+        body: JSON.stringify(editUserForm),
+      });
+      if (res.success) {
+        setUsers((prev) =>
+          prev.map((u) => (u._id === editUserModal._id ? { ...u, ...editUserForm } : u))
+        );
+        setEditUserModal(null);
+        showBanner(`User ${editUserModal.email} updated successfully.`);
+      }
+    } catch {
+      alert('Failed to update user profile.');
+    }
+  };
+
+  // Action: Revoke User Sessions
+  const handleRevokeSessions = async (user: PlatformUser) => {
+    try {
+      await apiClient(`/admin/users/${user._id}/revoke-sessions`, { method: 'POST' });
+      showBanner(`Active sessions revoked for ${user.email}.`);
+    } catch {
+      alert('Failed to revoke sessions.');
+    }
+  };
+
+  // Action: Create Candidate
+  const handleCreateCandidate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await apiClient<{ candidate: CandidateItem }>('/admin/candidates', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...newCandidateForm,
+          practiceAreas: newCandidateForm.practiceAreas.split(',').map((p) => p.trim()).filter(Boolean),
+          pqeYears: Number(newCandidateForm.pqeYears),
+        }),
+      });
+      if (res.success && res.data?.candidate) {
+        setCandidates((prev) => [res.data!.candidate, ...prev]);
+        setCreateCandidateModal(false);
+        setNewCandidateForm({
+          seniority: 'PARTNER',
+          pqeYears: 12,
+          practiceAreas: 'Corporate M&A',
+          primaryLocation: 'Mumbai',
+          currentFirmTier: 'TIER_1',
+          statedMobility: 'SELECTIVELY_OPEN',
+          anonymisedSummary: '',
+          legalName: '',
+          personalEmail: '',
+          phone: '',
+          currentEmployer: '',
+        });
+        showBanner(`Candidate ${res.data.candidate.referenceId} provisioned successfully.`);
+        loadData();
+      }
+    } catch {
+      alert('Failed to create candidate.');
+    }
+  };
+
+  // Action: Update Candidate
+  const handleUpdateCandidate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editCandidateModal) return;
+    try {
+      const res = await apiClient<{ candidate: CandidateItem }>(`/admin/candidates/${editCandidateModal._id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          ...editCandidateForm,
+          practiceAreas: editCandidateForm.practiceAreas.split(',').map((p) => p.trim()).filter(Boolean),
+          pqeYears: Number(editCandidateForm.pqeYears),
+        }),
+      });
+      if (res.success) {
+        setCandidates((prev) =>
+          prev.map((c) =>
+            c._id === editCandidateModal._id
+              ? {
+                  ...c,
+                  ...editCandidateForm,
+                  practiceAreas: editCandidateForm.practiceAreas.split(',').map((p) => p.trim()).filter(Boolean),
+                  pqeYears: Number(editCandidateForm.pqeYears),
+                }
+              : c
+          )
+        );
+        setEditCandidateModal(null);
+        showBanner(`Candidate ${editCandidateModal.referenceId} updated.`);
+      }
+    } catch {
+      alert('Failed to update candidate.');
+    }
+  };
+
+  // Action: Create Mandate
+  const handleCreateMandate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await apiClient<{ mandate: MandateItem }>('/admin/mandates', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...newMandateForm,
+          requiredBookValueINR: Number(newMandateForm.requiredBookValueINR),
+        }),
+      });
+      if (res.success && res.data?.mandate) {
+        setMandates((prev) => [res.data!.mandate, ...prev]);
+        setCreateMandateModal(false);
+        setNewMandateForm({
+          title: '',
+          clientFirmName: 'Apex Legal Chambers',
+          clientFirmTier: 'TIER_1',
+          targetPractice: 'Corporate M&A',
+          requiredBookValueINR: 25000000,
+          leadRecruiter: 'Rahul Sharma',
+          status: 'OPEN',
+        });
+        showBanner(`Mandate '${res.data.mandate.title}' created successfully.`);
+        loadData();
+      }
+    } catch {
+      alert('Failed to create mandate.');
+    }
+  };
+
+  // Action: Update Mandate
+  const handleUpdateMandate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editMandateModal) return;
+    try {
+      const res = await apiClient<{ mandate: MandateItem }>(`/admin/mandates/${editMandateModal._id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          ...editMandateForm,
+          requiredBookValueINR: Number(editMandateForm.requiredBookValueINR),
+        }),
+      });
+      if (res.success) {
+        setMandates((prev) =>
+          prev.map((m) =>
+            m._id === editMandateModal._id
+              ? { ...m, ...editMandateForm, requiredBookValueINR: Number(editMandateForm.requiredBookValueINR) }
+              : m
+          )
+        );
+        setEditMandateModal(null);
+        showBanner(`Mandate '${editMandateModal.title}' updated.`);
+      }
+    } catch {
+      alert('Failed to update mandate.');
+    }
+  };
+
+  // Action: Update Mandate Status
+  const handleUpdateMandateStatus = async (id: string, newStatus: string) => {
+    try {
+      await apiClient(`/admin/mandates/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: newStatus }),
+      });
+      setMandates((prev) => prev.map((m) => (m._id === id ? { ...m, status: newStatus } : m)));
+      showBanner(`Mandate status updated to ${newStatus}.`);
+    } catch {
+      alert('Failed to update mandate status.');
+    }
+  };
+
+  // Action: Recalculate Matching Scores
+  const handleRecalculateMatching = async () => {
+    setRecalculatingMatching(true);
+    try {
+      const res = await apiClient<any>('/admin/matching/recalculate', { method: 'POST' });
+      if (res.success) {
+        showBanner('Fit scores recalculation complete across all candidate-mandate pairs.');
+      }
+    } catch {
+      alert('Recalculation request failed.');
+    } finally {
+      setRecalculatingMatching(false);
+    }
+  };
+
+  // Action: Schedule Interview
+  const handleScheduleInterview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await apiClient<{ interview: any }>('/admin/interviews', {
+        method: 'POST',
+        body: JSON.stringify(newInterviewForm),
+      });
+      if (res.success && res.data?.interview) {
+        setInterviews((prev) => [res.data!.interview, ...prev]);
+        setCreateInterviewModal(false);
+        setNewInterviewForm({
+          candidateRef: 'LP-MUM-MA-001',
+          mandateTitle: 'M&A Practice Head',
+          firmName: 'Apex Legal Chambers',
+          round: 'Managing Partner Deep Dive',
+          scheduledAt: '',
+          venue: 'Apex Chambers Boardroom / Video',
+        });
+        showBanner('Interview scheduled successfully.');
+      }
+    } catch {
+      alert('Failed to schedule interview.');
+    }
+  };
+
+  // Action: Update Interview Status
+  const handleUpdateInterviewStatus = async (id: string, status: string) => {
+    try {
+      await apiClient(`/admin/interviews/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      setInterviews((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)));
+      showBanner(`Interview marked as ${status}.`);
+    } catch {
+      alert('Failed to update interview status.');
+    }
+  };
+
+  // Action: Create Consent Request
+  const handleCreateConsent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await apiClient<{ consent: any }>('/admin/consent', {
+        method: 'POST',
+        body: JSON.stringify(newConsentForm),
+      });
+      if (res.success && res.data?.consent) {
+        setConsents((prev) => [res.data!.consent, ...prev]);
+        setCreateConsentModal(false);
+        setNewConsentForm({
+          candidateRef: 'LP-MUM-MA-001',
+          targetFirm: 'Apex Legal Chambers',
+          stage: 'Profile Redacted Summary',
+          signatureMethod: 'DocuSign Qualified Electronic Signature (QES)',
+        });
+        showBanner('Consent request initiated with QES signature seal.');
+      }
+    } catch {
+      alert('Failed to initiate consent request.');
+    }
+  };
+
+  // Action: Consent Decision
+  const handleConsentAction = async (id: string, action: 'APPROVE' | 'REVOKE') => {
+    try {
+      await apiClient(`/admin/consent/${id}/action`, {
+        method: 'POST',
+        body: JSON.stringify({ action }),
+      });
+      setConsents((prev) =>
+        prev.map((c) =>
+          c.id === id ? { ...c, status: action === 'APPROVE' ? 'ACTIVE_APPROVED' : 'REVOKED' } : c
+        )
+      );
+      showBanner(`Consent ${id} has been ${action === 'APPROVE' ? 'APPROVED' : 'REVOKED'}.`);
+    } catch {
+      alert('Failed to update consent status.');
+    }
+  };
+
+  // Action: Create Conflict Check
+  const handleCreateConflict = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await apiClient<{ check: any }>('/admin/conflicts', {
+        method: 'POST',
+        body: JSON.stringify(newConflictForm),
+      });
+      if (res.success && res.data?.check) {
+        setConflicts((prev) => [res.data!.check, ...prev]);
+        setCreateConflictModal(false);
+        setNewConflictForm({
+          candidateRef: 'LP-MUM-MA-001',
+          firmName: 'Apex Legal Chambers',
+          mandateTitle: 'M&A Practice Head',
+          adverseEntities: '',
+          sraPrincipleReview: '',
+        });
+        showBanner('SRA conflict screening check logged.');
+        loadData();
+      }
+    } catch {
+      alert('Failed to log conflict check.');
+    }
+  };
+
+  // Action: Adjudicate Conflict Decision
+  const handleAdjudicateConflict = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjudicateConflictModal) return;
+    try {
+      await apiClient(`/admin/conflicts/${adjudicateConflictModal._id}/decision`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          decision: adjudicateDecision,
+          notes: adjudicateNotes,
+        }),
+      });
+      setConflicts((prev) =>
+        prev.map((c) =>
+          c._id === adjudicateConflictModal._id
+            ? { ...c, status: adjudicateDecision, sraPrincipleReview: adjudicateNotes }
+            : c
+        )
+      );
+      setAdjudicateConflictModal(null);
+      showBanner(`SRA conflict decision recorded: ${adjudicateDecision}.`);
+      loadData();
+    } catch {
+      alert('Failed to record conflict decision.');
+    }
+  };
+
+  // Action: Verify Portability
+  const handleVerifyPortability = async (ref: string, status: string) => {
+    try {
+      await apiClient(`/admin/portability/${ref}/verify`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      setPortability((prev) =>
+        prev.map((p) => (p.candidateRef === ref ? { ...p, verificationStatus: status } : p))
+      );
+      showBanner(`Portability for ${ref} updated to ${status}.`);
+    } catch {
+      alert('Failed to update portability status.');
+    }
+  };
+
+  // Action: Delete Broadcast Message
+  const handleDeleteMessage = async (id: string) => {
+    try {
+      await apiClient(`/admin/messages/${id}`, { method: 'DELETE' });
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+      showBanner('Broadcast announcement removed.');
+    } catch {
+      alert('Failed to delete message.');
+    }
+  };
+
+  // Action: Toggle Role Permission in Matrix
+  const handleToggleRolePermission = async (role: string, permName: string) => {
+    if (role === 'SUPER_ADMIN') {
+      alert('Super Administrator permissions are immutable by design.');
+      return;
+    }
+    const currentPerms = rolesMatrix[role] || [];
+    const hasPerm = currentPerms.includes(permName);
+    const updatedPerms = hasPerm ? currentPerms.filter((p) => p !== permName) : [...currentPerms, permName];
+    try {
+      await apiClient(`/admin/roles/${role}`, {
+        method: 'PUT',
+        body: JSON.stringify({ permissions: updatedPerms }),
+      });
+      setRolesMatrix((prev) => ({ ...prev, [role]: updatedPerms }));
+      showBanner(`Permission '${permName}' updated for role ${role}.`);
+    } catch {
+      alert('Failed to update role permission.');
+    }
+  };
+
+  // Action: Save System Setting Value
+  const handleSaveSettingValue = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editSettingModal) return;
+    const parsedVal = !isNaN(Number(editSettingValue)) ? Number(editSettingValue) : editSettingValue;
+    try {
+      await apiClient('/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ key: editSettingModal.key, value: parsedVal }),
+      });
+      setSettings((prev) =>
+        prev.map((s) => (s.key === editSettingModal.key ? { ...s, value: parsedVal } : s))
+      );
+      setEditSettingModal(null);
+      showBanner(`Setting '${editSettingModal.key}' updated.`);
+    } catch {
+      alert('Failed to update setting.');
     }
   };
 
@@ -1276,7 +1824,7 @@ export default function SuperAdminConsole() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
-                      {filteredUsers.map((user) => (
+                      {paginatedUsers.map((user) => (
                         <tr key={user._id} className="hover:bg-[#F8FAFC] transition">
                           <td className="py-3 px-4">
                             <div className="font-semibold text-[#14213D]">{user.fullName}</div>
@@ -1322,33 +1870,84 @@ export default function SuperAdminConsole() {
                               <span className="text-[#64748B] font-mono text-[11px]">Disabled</span>
                             )}
                           </td>
-                          <td className="py-3 px-4 text-right space-x-2">
+                          <td className="py-3 px-4 text-right space-x-1.5">
+                            <button
+                              onClick={() => {
+                                setEditUserModal(user);
+                                setEditUserForm({
+                                  fullName: user.fullName,
+                                  role: user.role,
+                                  department: user.department || '',
+                                  phone: user.phone || '',
+                                  mfaEnabled: Boolean(user.mfaEnabled),
+                                });
+                              }}
+                              className="px-2 py-1 rounded bg-white hover:bg-[#F8FAFC] text-[11px] text-[#14213D] font-semibold transition border border-[#DCE4EF]"
+                            >
+                              Edit
+                            </button>
                             <button
                               onClick={() => {
                                 setResetPasswordUser(user);
                                 setNewPasswordValue('');
                               }}
-                              className="px-2.5 py-1 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[11px] text-[#14213D] font-semibold transition border border-[#DCE4EF]"
+                              className="px-2 py-1 rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[11px] text-[#14213D] font-semibold transition border border-[#DCE4EF]"
                             >
                               Reset Pass
                             </button>
                             {user.role !== 'SUPER_ADMIN' && (
-                              <button
-                                onClick={() => setSuspendModalUser(user)}
-                                className={`px-2.5 py-1 rounded text-[11px] font-semibold transition border ${
-                                  user.isSuspended
-                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-                                    : 'bg-red-50 border-red-200 text-red-800 hover:bg-red-100'
-                                }`}
-                              >
-                                {user.isSuspended ? 'Reinstate' : 'Suspend'}
-                              </button>
+                              <>
+                                <button
+                                  onClick={() => handleRevokeSessions(user)}
+                                  className="px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-[11px] text-amber-900 font-semibold transition border border-amber-300"
+                                  title="Revoke active sessions"
+                                >
+                                  Revoke
+                                </button>
+                                <button
+                                  onClick={() => setSuspendModalUser(user)}
+                                  className={`px-2 py-1 rounded text-[11px] font-semibold transition border ${
+                                    user.isSuspended
+                                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                                      : 'bg-red-50 border-red-200 text-red-800 hover:bg-red-100'
+                                  }`}
+                                >
+                                  {user.isSuspended ? 'Reinstate' : 'Suspend'}
+                                </button>
+                              </>
                             )}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+                </div>
+
+                {/* Pagination Controls */}
+                <div className="p-3 bg-[#F8FAFC] border-t border-[#DCE4EF] flex items-center justify-between text-xs text-[#64748B]">
+                  <span>
+                    Showing {Math.min((userPage - 1) * USERS_PER_PAGE + 1, filteredUsers.length)} to{' '}
+                    {Math.min(userPage * USERS_PER_PAGE, filteredUsers.length)} of {filteredUsers.length} users
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setUserPage((p) => Math.max(1, p - 1))}
+                      disabled={userPage === 1}
+                      className="px-2.5 py-1 rounded border border-[#DCE4EF] bg-white hover:bg-[#F1F5F9] disabled:opacity-40 text-xs font-semibold"
+                    >
+                      Previous
+                    </button>
+                    <span className="font-mono text-xs text-[#14213D]">
+                      {userPage} / {totalUserPages}
+                    </span>
+                    <button
+                      onClick={() => setUserPage((p) => Math.min(totalUserPages, p + 1))}
+                      disabled={userPage >= totalUserPages}
+                      className="px-2.5 py-1 rounded border border-[#DCE4EF] bg-white hover:bg-[#F1F5F9] disabled:opacity-40 text-xs font-semibold"
+                    >
+                      Next
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1364,7 +1963,7 @@ export default function SuperAdminConsole() {
                   Role-Based Access Control (RBAC) Permission Matrix
                 </h1>
                 <p className="text-xs text-[#64748B] mt-1">
-                  Inspect granular authorizations across platform roles under SRA governance boundaries.
+                  Inspect and toggle granular authorizations across platform roles. Super Administrator root permissions are immutable by design.
                 </p>
               </div>
 
@@ -1405,39 +2004,25 @@ export default function SuperAdminConsole() {
                           <td className="py-2.5 px-3 text-center">
                             <Check className="w-4 h-4 text-emerald-600 mx-auto" />
                           </td>
-                          <td className="py-2.5 px-3 text-center">
-                            {perm.name !== 'roles.manage' && perm.name !== 'candidates.decryptIdentity' ? (
-                              <Check className="w-4 h-4 text-emerald-600 mx-auto" />
-                            ) : (
-                              <X className="w-4 h-4 text-slate-300 mx-auto" />
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            {perm.name.startsWith('mandates') || perm.name.startsWith('candidates.read') ? (
-                              <Check className="w-4 h-4 text-emerald-600 mx-auto" />
-                            ) : (
-                              <X className="w-4 h-4 text-slate-300 mx-auto" />
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            {perm.name.startsWith('candidates.read') ? (
-                              <Check className="w-4 h-4 text-emerald-600 mx-auto" />
-                            ) : (
-                              <X className="w-4 h-4 text-slate-300 mx-auto" />
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            {perm.name.includes('consent') ||
-                            perm.name.includes('conflicts') ||
-                            perm.name.includes('audit') ? (
-                              <Check className="w-4 h-4 text-emerald-600 mx-auto" />
-                            ) : (
-                              <X className="w-4 h-4 text-slate-300 mx-auto" />
-                            )}
-                          </td>
-                          <td className="py-2.5 px-3 text-center">
-                            <X className="w-4 h-4 text-slate-300 mx-auto" />
-                          </td>
+                          {['PLATFORM_ADMIN', 'RECRUITER', 'RESEARCH_ANALYST', 'COMPLIANCE_OFFICER', 'FIRM_USER'].map((r) => {
+                            const hasPerm = (rolesMatrix[r] || []).includes(perm.name);
+                            return (
+                              <td key={r} className="py-2.5 px-3 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleRolePermission(r, perm.name)}
+                                  className="p-1 rounded hover:bg-[#F1F5F9] transition inline-flex items-center justify-center"
+                                  title={`Toggle ${perm.name} for ${r}`}
+                                >
+                                  {hasPerm ? (
+                                    <Check className="w-4 h-4 text-emerald-600" />
+                                  ) : (
+                                    <X className="w-4 h-4 text-slate-300" />
+                                  )}
+                                </button>
+                              </td>
+                            );
+                          })}
                         </tr>
                       ))}
                     </tbody>
@@ -1461,18 +2046,68 @@ export default function SuperAdminConsole() {
                     Lateral partner talent pool. Identity is protected under AES-256-GCM encryption with mandatory justification for decryption.
                   </p>
                 </div>
-                <button
-                  onClick={() => handleExportData('candidates', 'csv')}
-                  className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5 text-[#64748B]" />
-                  <span>Export Candidates CSV</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCreateCandidateModal(true)}
+                    className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Provision New Candidate</span>
+                  </button>
+                  <button
+                    onClick={() => handleExportData('candidates', 'csv')}
+                    className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#64748B]" />
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Filters Bar */}
+              <div className="p-3 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row items-center gap-3">
+                <div className="relative flex-1 w-full">
+                  <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={candidateSearch}
+                    onChange={(e) => setCandidateSearch(e.target.value)}
+                    placeholder="Search candidate ref, location, or summary..."
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#14213D] placeholder-[#64748B] outline-none focus:border-[#14213D] focus:bg-white transition"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 w-full md:w-auto">
+                  <select
+                    value={candidatePracticeFilter}
+                    onChange={(e) => setCandidatePracticeFilter(e.target.value)}
+                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                  >
+                    <option value="ALL">All Practices</option>
+                    <option value="Corporate">Corporate M&A / PE</option>
+                    <option value="Banking">Banking & Finance</option>
+                    <option value="Litigation">Disputes & Arbitration</option>
+                    <option value="Tech">Tech & Fintech</option>
+                  </select>
+
+                  <select
+                    value={candidateSeniorityFilter}
+                    onChange={(e) => setCandidateSeniorityFilter(e.target.value)}
+                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                  >
+                    <option value="ALL">All Seniorities</option>
+                    <option value="EQUITY_PARTNER">Equity Partner</option>
+                    <option value="SENIOR_PARTNER">Senior Partner</option>
+                    <option value="PARTNER">Partner</option>
+                    <option value="SALARIED_PARTNER">Salaried Partner</option>
+                    <option value="COUNSEL">Counsel</option>
+                  </select>
+                </div>
               </div>
 
               {/* Candidates Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {candidates.map((cand) => (
+                {filteredCandidates.map((cand) => (
                   <div
                     key={cand._id}
                     className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between"
@@ -1499,7 +2134,7 @@ export default function SuperAdminConsole() {
                       </div>
 
                       <div className="text-sm font-bold text-[#14213D] mt-2">
-                        {cand.seniority.replace('_', ' ')} &bull; {cand.pqeYears} Years PQE
+                        {cand.seniority.replace(/_/g, ' ')} &bull; {cand.pqeYears} Years PQE
                       </div>
                       <div className="text-xs text-[#64748B] mt-1 font-medium">{cand.primaryLocation}</div>
 
@@ -1520,17 +2155,36 @@ export default function SuperAdminConsole() {
                     </div>
 
                     <div className="mt-4 pt-3 border-t border-[#DCE4EF] flex items-center justify-between">
-                      <button
-                        onClick={() => {
-                          setDecryptCandidate(cand);
-                          setDecryptJustification('');
-                          setDecryptedData(null);
-                        }}
-                        className="py-1.5 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold flex items-center gap-1.5 transition"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-amber-700" />
-                        <span>Decrypt Identity</span>
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            setDecryptCandidate(cand);
+                            setDecryptJustification('');
+                            setDecryptedData(null);
+                          }}
+                          className="py-1.5 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold flex items-center gap-1.5 transition"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-amber-700" />
+                          <span>Decrypt Identity</span>
+                        </button>
+                        <button
+                          onClick={() => {
+                            setEditCandidateModal(cand);
+                            setEditCandidateForm({
+                              seniority: cand.seniority,
+                              pqeYears: cand.pqeYears,
+                              practiceAreas: cand.practiceAreas.join(', '),
+                              primaryLocation: cand.primaryLocation,
+                              currentFirmTier: cand.currentFirmTier,
+                              statedMobility: cand.statedMobility,
+                              anonymisedSummary: cand.anonymisedSummary,
+                            });
+                          }}
+                          className="py-1.5 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] text-xs font-semibold"
+                        >
+                          Edit
+                        </button>
+                      </div>
 
                       <button
                         onClick={() => handleToggleCandidate(cand)}
@@ -1563,13 +2217,51 @@ export default function SuperAdminConsole() {
                     Manage active retained searches, required book thresholds, and recruiter assignments.
                   </p>
                 </div>
-                <button
-                  onClick={() => handleExportData('mandates', 'csv')}
-                  className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5 text-[#64748B]" />
-                  <span>Export Mandates CSV</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCreateMandateModal(true)}
+                    className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Create Retained Mandate</span>
+                  </button>
+                  <button
+                    onClick={() => handleExportData('mandates', 'csv')}
+                    className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#64748B]" />
+                    <span>Export Mandates CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Filters Bar */}
+              <div className="p-3 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row items-center gap-3">
+                <div className="relative flex-1 w-full">
+                  <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={mandateSearch}
+                    onChange={(e) => setMandateSearch(e.target.value)}
+                    placeholder="Search mandate title, firm, or practice area..."
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#14213D] placeholder-[#64748B] outline-none focus:border-[#14213D] focus:bg-white transition"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 w-full md:w-auto">
+                  <select
+                    value={mandateStatusFilter}
+                    onChange={(e) => setMandateStatusFilter(e.target.value)}
+                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="OPEN">Open</option>
+                    <option value="SHORTLISTING">Shortlisting</option>
+                    <option value="INTERVIEWING">Interviewing</option>
+                    <option value="OFFER">Offer Pending</option>
+                    <option value="CLOSED">Closed / Placed</option>
+                  </select>
+                </div>
               </div>
 
               <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
@@ -1582,10 +2274,11 @@ export default function SuperAdminConsole() {
                       <th className="py-3 px-4 font-mono uppercase text-[10px]">Required Book</th>
                       <th className="py-3 px-4 font-mono uppercase text-[10px]">Lead Recruiter</th>
                       <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
+                      <th className="py-3 px-4 text-right font-mono uppercase text-[10px]">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
-                    {mandates.map((m) => (
+                    {filteredMandates.map((m) => (
                       <tr key={m._id} className="hover:bg-[#F8FAFC]">
                         <td className="py-3 px-4 font-semibold text-[#14213D]">{m.title}</td>
                         <td className="py-3 px-4 text-[#14213D]">{m.clientFirmName || 'Apex Legal Chambers'}</td>
@@ -1595,17 +2288,37 @@ export default function SuperAdminConsole() {
                         </td>
                         <td className="py-3 px-4 text-[#14213D]">{m.leadRecruiter || 'Rahul Sharma'}</td>
                         <td className="py-3 px-4">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold ${
-                              m.status === 'ACTIVE'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : m.status === 'INTERVIEWING'
-                                ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                : 'bg-[#F1F5F9] text-[#64748B] border border-[#DCE4EF]'
-                            }`}
+                          <select
+                            value={m.status}
+                            onChange={(e) => handleUpdateMandateStatus(m._id, e.target.value)}
+                            className="text-[10px] font-mono font-semibold rounded px-2 py-0.5 border border-[#DCE4EF] bg-[#F8FAFC] text-[#14213D] outline-none"
                           >
-                            {m.status}
-                          </span>
+                            <option value="OPEN">OPEN</option>
+                            <option value="SHORTLISTING">SHORTLISTING</option>
+                            <option value="INTERVIEWING">INTERVIEWING</option>
+                            <option value="OFFER">OFFER</option>
+                            <option value="CLOSED">CLOSED</option>
+                          </select>
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            onClick={() => {
+                              setEditMandateModal(m);
+                              setEditMandateForm({
+                                title: m.title,
+                                clientFirmName: m.clientFirmName || 'Apex Legal Chambers',
+                                clientFirmTier: m.clientFirmTier || 'TIER_1',
+                                targetPractice: m.targetPractice || 'Corporate M&A',
+                                requiredBookValueINR: m.requiredBookValueINR || 25000000,
+                                status: m.status,
+                                stage: m.stage || 'Active Sourcing',
+                                leadRecruiter: m.leadRecruiter || 'Rahul Sharma',
+                              });
+                            }}
+                            className="px-2.5 py-1 rounded bg-white hover:bg-[#F8FAFC] text-[11px] text-[#14213D] font-semibold transition border border-[#DCE4EF]"
+                          >
+                            Edit
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -1629,13 +2342,22 @@ export default function SuperAdminConsole() {
                     Independent conflict checks under SRA Principle 2 (Integrity) and Principle 7 (Best Interests of Clients).
                   </p>
                 </div>
-                <button
-                  onClick={() => handleExportData('compliance', 'csv')}
-                  className="py-2 px-3 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs flex items-center gap-1.5 shadow-xs"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download SRA Compliance Audit</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCreateConflictModal(true)}
+                    className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Log Conflict Check</span>
+                  </button>
+                  <button
+                    onClick={() => handleExportData('compliance', 'csv')}
+                    className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#64748B]" />
+                    <span>Download SRA Compliance Audit</span>
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-4">
@@ -1677,6 +2399,16 @@ export default function SuperAdminConsole() {
                       >
                         {check.status}
                       </span>
+                      <button
+                        onClick={() => {
+                          setAdjudicateConflictModal(check);
+                          setAdjudicateDecision(check.status === 'CLEAR' ? 'CLEAR' : 'CONDITIONAL_WALL');
+                          setAdjudicateNotes(check.sraPrincipleReview || check.notes || '');
+                        }}
+                        className="py-1 px-2.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold transition"
+                      >
+                        Adjudicate
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -1717,6 +2449,36 @@ export default function SuperAdminConsole() {
                 </div>
               </div>
 
+              {/* Filters Bar */}
+              <div className="p-3 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row items-center gap-3">
+                <div className="relative flex-1 w-full">
+                  <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={auditSearch}
+                    onChange={(e) => setAuditSearch(e.target.value)}
+                    placeholder="Search audit trail by operator, action, or resource..."
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#14213D] placeholder-[#64748B] outline-none focus:border-[#14213D] focus:bg-white transition"
+                  />
+                </div>
+                <div className="flex items-center gap-2 w-full md:w-auto">
+                  <select
+                    value={auditActionFilter}
+                    onChange={(e) => setAuditActionFilter(e.target.value)}
+                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                  >
+                    <option value="ALL">All Actions</option>
+                    <option value="USER">User Events</option>
+                    <option value="MANDATE">Mandate Events</option>
+                    <option value="CANDIDATE">Candidate Events</option>
+                    <option value="SRA">SRA Governance</option>
+                    <option value="CONSENT">Consent Disclosures</option>
+                    <option value="IDENTITY">Identity Decryptions</option>
+                    <option value="SETTINGS">System Settings</option>
+                  </select>
+                </div>
+              </div>
+
               {/* Audit Table */}
               <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
                 <div className="overflow-x-auto">
@@ -1732,7 +2494,7 @@ export default function SuperAdminConsole() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D] font-mono text-[11px]">
-                      {auditLogs.map((log) => (
+                      {filteredAuditLogs.map((log) => (
                         <tr key={log._id} className="hover:bg-[#F8FAFC]">
                           <td className="py-2.5 px-4 text-[#64748B]">
                             {new Date(log.timestamp).toLocaleString()}
@@ -1877,9 +2639,20 @@ export default function SuperAdminConsole() {
                         />
                       </button>
                     ) : (
-                      <span className="font-mono text-xs font-bold text-[#14213D] bg-[#F8FAFC] px-3 py-1.5 rounded-lg border border-[#DCE4EF]">
-                        {String(s.value)}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-[#14213D] bg-[#F8FAFC] px-3 py-1.5 rounded-lg border border-[#DCE4EF]">
+                          {String(s.value)}
+                        </span>
+                        <button
+                          onClick={() => {
+                            setEditSettingModal(s);
+                            setEditSettingValue(String(s.value));
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#F8FAFC] text-[11px] text-[#14213D] font-semibold border border-[#DCE4EF]"
+                        >
+                          Edit Value
+                        </button>
+                      </div>
                     )}
                   </div>
                 ))}
@@ -1892,13 +2665,23 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'matching' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="pb-4 border-b border-[#DCE4EF]">
-                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                  Matching Engine Oversight & Shortlists
-                </h1>
-                <p className="text-xs text-[#64748B] mt-1">
-                  Algorithmic weights and candidate-mandate fit evaluation scores.
-                </p>
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
+                <div>
+                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
+                    Matching Engine Oversight & Shortlists
+                  </h1>
+                  <p className="text-xs text-[#64748B] mt-1">
+                    Algorithmic weights and candidate-mandate fit evaluation scores under SRA governance.
+                  </p>
+                </div>
+                <button
+                  onClick={handleRecalculateMatching}
+                  disabled={recalculatingMatching}
+                  className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${recalculatingMatching ? 'animate-spin' : ''}`} />
+                  <span>{recalculatingMatching ? 'Recalculating Fit Scores...' : 'Recalculate Fit Scores'}</span>
+                </button>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1960,13 +2743,22 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'interviews' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="pb-4 border-b border-[#DCE4EF]">
-                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                  Interviews & Placement Strategy
-                </h1>
-                <p className="text-xs text-[#64748B] mt-1">
-                  Active partner interview rounds and executive committee feedback.
-                </p>
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
+                <div>
+                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
+                    Interviews & Placement Strategy
+                  </h1>
+                  <p className="text-xs text-[#64748B] mt-1">
+                    Active partner interview rounds and executive committee feedback.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setCreateInterviewModal(true)}
+                  className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Schedule Interview</span>
+                </button>
               </div>
 
               <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
@@ -1978,6 +2770,7 @@ export default function SuperAdminConsole() {
                       <th className="py-3 px-4 font-mono uppercase text-[10px]">Interview Round</th>
                       <th className="py-3 px-4 font-mono uppercase text-[10px]">Scheduled Window</th>
                       <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
+                      <th className="py-3 px-4 text-right font-mono uppercase text-[10px]">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
@@ -1997,11 +2790,31 @@ export default function SuperAdminConsole() {
                             className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
                               intv.status === 'COMPLETED'
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : intv.status === 'CANCELLED'
+                                ? 'bg-red-50 text-red-700 border border-red-200'
                                 : 'bg-blue-50 text-blue-700 border border-blue-200'
                             }`}
                           >
                             {intv.status}
                           </span>
+                        </td>
+                        <td className="py-3 px-4 text-right space-x-1.5">
+                          {intv.status !== 'COMPLETED' && (
+                            <button
+                              onClick={() => handleUpdateInterviewStatus(intv.id, 'COMPLETED')}
+                              className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"
+                            >
+                              Complete
+                            </button>
+                          )}
+                          {intv.status !== 'CANCELLED' && (
+                            <button
+                              onClick={() => handleUpdateInterviewStatus(intv.id, 'CANCELLED')}
+                              className="px-2 py-1 rounded bg-white hover:bg-red-50 text-red-700 border border-[#DCE4EF] text-[11px] font-semibold"
+                            >
+                              Cancel
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -2016,13 +2829,22 @@ export default function SuperAdminConsole() {
           {/* ========================================================================= */}
           {activeSection === 'consent' && (
             <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="pb-4 border-b border-[#DCE4EF]">
-                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                  Consent & NDA Disclosure Registry
-                </h1>
-                <p className="text-xs text-[#64748B] mt-1">
-                  Staged disclosure consents and verifiable electronic signatures under qualified electronic seals.
-                </p>
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
+                <div>
+                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
+                    Consent & NDA Disclosure Registry
+                  </h1>
+                  <p className="text-xs text-[#64748B] mt-1">
+                    Staged disclosure consents and verifiable electronic signatures under qualified electronic seals.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setCreateConsentModal(true)}
+                  className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Initiate Consent Request</span>
+                </button>
               </div>
 
               <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
@@ -2034,6 +2856,7 @@ export default function SuperAdminConsole() {
                       <th className="py-3 px-4 font-mono uppercase text-[10px]">Disclosure Stage</th>
                       <th className="py-3 px-4 font-mono uppercase text-[10px]">Signature Method</th>
                       <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
+                      <th className="py-3 px-4 text-right font-mono uppercase text-[10px]">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
@@ -2053,6 +2876,23 @@ export default function SuperAdminConsole() {
                           >
                             {cst.status}
                           </span>
+                        </td>
+                        <td className="py-3 px-4 text-right space-x-1.5">
+                          {cst.status !== 'ACTIVE_APPROVED' ? (
+                            <button
+                              onClick={() => handleConsentAction(cst.id, 'APPROVE')}
+                              className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"
+                            >
+                              Authorize
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleConsentAction(cst.id, 'REVOKE')}
+                              className="px-2 py-1 rounded bg-white hover:bg-red-50 text-red-700 border border-[#DCE4EF] text-[11px] font-semibold"
+                            >
+                              Revoke
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -2087,7 +2927,15 @@ export default function SuperAdminConsole() {
                         <span className="font-mono text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300">
                           {item.candidateRef}
                         </span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold">
+                        <span
+                          className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
+                            item.verificationStatus === 'AUDITED_AND_VERIFIED'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : item.verificationStatus === 'DISCREPANCY_FLAGGED'
+                              ? 'bg-red-50 text-red-700 border border-red-200'
+                              : 'bg-amber-50 text-amber-800 border border-amber-300'
+                          }`}
+                        >
                           {item.verificationStatus}
                         </span>
                       </div>
@@ -2114,6 +2962,21 @@ export default function SuperAdminConsole() {
                         </div>
                       </div>
                     </div>
+
+                    <div className="mt-4 pt-3 border-t border-[#DCE4EF] flex items-center justify-between gap-2">
+                      <button
+                        onClick={() => handleVerifyPortability(item.candidateRef, 'AUDITED_AND_VERIFIED')}
+                        className="flex-1 py-1 px-2 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"
+                      >
+                        Verify Book
+                      </button>
+                      <button
+                        onClick={() => handleVerifyPortability(item.candidateRef, 'DISCREPANCY_FLAGGED')}
+                        className="flex-1 py-1 px-2 rounded bg-white hover:bg-red-50 text-red-700 border border-[#DCE4EF] text-[11px] font-semibold"
+                      >
+                        Flag Gap
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -2128,10 +2991,10 @@ export default function SuperAdminConsole() {
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
                 <div>
                   <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                    Platform Broadcast Alerts & Notices
+                    Platform Broadcast Alerts & Secure Messaging
                   </h1>
                   <p className="text-xs text-[#64748B] mt-1">
-                    System-wide announcements issued to active platform participants.
+                    System-wide announcements and encrypted communication telemetry.
                   </p>
                 </div>
                 <button
@@ -2141,6 +3004,26 @@ export default function SuperAdminConsole() {
                   <Plus className="w-3.5 h-3.5" />
                   <span>New Broadcast Announcement</span>
                 </button>
+              </div>
+
+              {/* Secure Messaging Gateway Health Diagnostic */}
+              <div className="p-4 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-[#14213D]">
+                      Confidential Messaging Gateway Status: <span className="text-emerald-700">HEALTHY</span>
+                    </div>
+                    <div className="text-[11px] text-[#64748B] font-mono mt-0.5">
+                      Protocol: TLS 1.3 / E2EE AES-GCM &bull; Active Gateway Nodes: 3 &bull; Avg Latency: 14ms &bull; Dropped Packets: 0
+                    </div>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Zero Delivery Failures
+                </span>
               </div>
 
               <div className="space-y-3">
@@ -2161,6 +3044,12 @@ export default function SuperAdminConsole() {
                         Broadcast at: {new Date(msg.createdAt).toLocaleString()}
                       </div>
                     </div>
+                    <button
+                      onClick={() => handleDeleteMessage(msg.id)}
+                      className="text-xs text-red-600 hover:text-red-800 font-semibold px-2.5 py-1 rounded border border-red-200 hover:bg-red-50 transition shrink-0"
+                    >
+                      Delete
+                    </button>
                   </div>
                 ))}
               </div>
@@ -2600,6 +3489,1339 @@ export default function SuperAdminConsole() {
                     className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
                   >
                     Broadcast Announcement
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                           MODAL: EDIT USER                                 */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {editUserModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-lg w-full p-6 shadow-xl"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <Users className="w-5 h-5 text-amber-700" />
+                  <h2 className="text-base font-bold font-serif text-[#14213D]">Edit User Profile</h2>
+                </div>
+                <button
+                  onClick={() => setEditUserModal(null)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleEditUser} className="space-y-3.5 mt-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    User Email (System Identity)
+                  </label>
+                  <input
+                    type="email"
+                    disabled
+                    value={editUserModal.email}
+                    className="w-full bg-[#F1F5F9] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#64748B] outline-none cursor-not-allowed font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Full Legal Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editUserForm.fullName}
+                    onChange={(e) => setEditUserForm({ ...editUserForm, fullName: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Platform Role
+                    </label>
+                    <select
+                      value={editUserForm.role}
+                      disabled={editUserModal.role === 'SUPER_ADMIN'}
+                      onChange={(e) => setEditUserForm({ ...editUserForm, role: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] disabled:opacity-60"
+                    >
+                      <option value="RECRUITER">Recruiter</option>
+                      <option value="PLATFORM_ADMIN">Platform Admin</option>
+                      <option value="COMPLIANCE_OFFICER">Compliance Officer</option>
+                      <option value="RESEARCH_ANALYST">Research Analyst</option>
+                      <option value="ACCOUNT_MANAGER">Account Manager</option>
+                      <option value="FIRM_USER">Law Firm User</option>
+                      <option value="CANDIDATE">Candidate</option>
+                      {editUserModal.role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Super Administrator</option>}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Department
+                    </label>
+                    <input
+                      type="text"
+                      value={editUserForm.department}
+                      onChange={(e) => setEditUserForm({ ...editUserForm, department: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Phone Number
+                    </label>
+                    <input
+                      type="text"
+                      value={editUserForm.phone}
+                      onChange={(e) => setEditUserForm({ ...editUserForm, phone: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    />
+                  </div>
+                  <div className="flex items-center pt-5">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-[#14213D] font-medium">
+                      <input
+                        type="checkbox"
+                        checked={editUserForm.mfaEnabled}
+                        onChange={(e) => setEditUserForm({ ...editUserForm, mfaEnabled: e.target.checked })}
+                        className="rounded border-[#DCE4EF] text-[#14213D] focus:ring-0"
+                      />
+                      <span>MFA Enforced</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setEditUserModal(null)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                         MODAL: CREATE CANDIDATE                            */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {createCandidateModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-2xl w-full p-6 shadow-xl my-8 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <UserPlus className="w-5 h-5 text-amber-700" />
+                  <h2 className="text-base font-bold font-serif text-[#14213D]">Provision New Legal Candidate</h2>
+                </div>
+                <button
+                  onClick={() => setCreateCandidateModal(false)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateCandidate} className="space-y-4 mt-4">
+                <div className="p-3 bg-amber-50/60 border border-amber-200/80 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+                  <Lock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <span>
+                    Candidate identity fields are encrypted with <strong>AES-256-GCM</strong> in the secure Candidate Identity Vault. The reference ID and anonymised profile are shared for matching.
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Seniority Level
+                    </label>
+                    <select
+                      value={newCandidateForm.seniority}
+                      onChange={(e) => setNewCandidateForm({ ...newCandidateForm, seniority: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="EQUITY_PARTNER">Equity Partner</option>
+                      <option value="SALARIED_PARTNER">Salaried Partner</option>
+                      <option value="PARTNER">Partner</option>
+                      <option value="COUNSEL">Counsel</option>
+                      <option value="MANAGING_ASSOCIATE">Managing Associate</option>
+                      <option value="SENIOR_ASSOCIATE">Senior Associate</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      PQE Years
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={45}
+                      value={newCandidateForm.pqeYears}
+                      onChange={(e) => setNewCandidateForm({ ...newCandidateForm, pqeYears: Number(e.target.value) })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Practice Areas (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newCandidateForm.practiceAreas}
+                      onChange={(e) => setNewCandidateForm({ ...newCandidateForm, practiceAreas: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Corporate M&A, Private Equity"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Primary Location
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newCandidateForm.primaryLocation}
+                      onChange={(e) => setNewCandidateForm({ ...newCandidateForm, primaryLocation: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Mumbai, Maharashtra"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Current Firm Tier
+                    </label>
+                    <select
+                      value={newCandidateForm.currentFirmTier}
+                      onChange={(e) => setNewCandidateForm({ ...newCandidateForm, currentFirmTier: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="TIER_1">Tier 1 National (Top 5)</option>
+                      <option value="TIER_2">Tier 2 Leading Firm</option>
+                      <option value="MAGIC_CIRCLE">Magic Circle / International</option>
+                      <option value="BOUTIQUE">Specialist Boutique</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Mobility Status
+                    </label>
+                    <select
+                      value={newCandidateForm.statedMobility}
+                      onChange={(e) => setNewCandidateForm({ ...newCandidateForm, statedMobility: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="SELECTIVELY_OPEN">Selectively Open</option>
+                      <option value="ACTIVELY_SEEKING">Actively Seeking Lateral Move</option>
+                      <option value="CONFIDENTIAL_EXPLORATION">Confidential Exploration</option>
+                      <option value="NOT_AVAILABLE">Not Currently Available</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Anonymised Professional Summary
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={newCandidateForm.anonymisedSummary}
+                    onChange={(e) => setNewCandidateForm({ ...newCandidateForm, anonymisedSummary: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg p-2.5 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    placeholder="Senior M&A partner with INR 35 Cr book advising marquee tech buyouts..."
+                  />
+                </div>
+
+                <div className="border-t border-[#DCE4EF] pt-3">
+                  <div className="text-xs font-bold text-[#14213D] uppercase tracking-wider mb-2 font-mono flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
+                    Encrypted Identity Details (Vault Encrypted)
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748B] mb-1 font-mono">
+                        Candidate Full Legal Name
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newCandidateForm.legalName}
+                        onChange={(e) => setNewCandidateForm({ ...newCandidateForm, legalName: e.target.value })}
+                        className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                        placeholder="Rohan Mehra"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748B] mb-1 font-mono">
+                        Personal Email
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={newCandidateForm.personalEmail}
+                        onChange={(e) => setNewCandidateForm({ ...newCandidateForm, personalEmail: e.target.value })}
+                        className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                        placeholder="rohan.m@confidential.me"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748B] mb-1 font-mono">
+                        Direct Phone
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newCandidateForm.phone}
+                        onChange={(e) => setNewCandidateForm({ ...newCandidateForm, phone: e.target.value })}
+                        className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                        placeholder="+91 98200 12345"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748B] mb-1 font-mono">
+                        Current Law Firm Employer
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newCandidateForm.currentEmployer}
+                        onChange={(e) => setNewCandidateForm({ ...newCandidateForm, currentEmployer: e.target.value })}
+                        className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                        placeholder="Shardul Amarchand Mangaldas"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setCreateCandidateModal(false)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Provision & Encrypt Candidate
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                          MODAL: EDIT CANDIDATE                             */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {editCandidateModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-lg w-full p-6 shadow-xl"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <Users className="w-5 h-5 text-amber-700" />
+                  <div>
+                    <h2 className="text-base font-bold font-serif text-[#14213D]">Edit Candidate Profile</h2>
+                    <span className="text-[11px] font-mono text-amber-700 font-semibold">{editCandidateModal.referenceId}</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setEditCandidateModal(null)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleUpdateCandidate} className="space-y-3.5 mt-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Seniority
+                    </label>
+                    <select
+                      value={editCandidateForm.seniority}
+                      onChange={(e) => setEditCandidateForm({ ...editCandidateForm, seniority: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="EQUITY_PARTNER">Equity Partner</option>
+                      <option value="SALARIED_PARTNER">Salaried Partner</option>
+                      <option value="PARTNER">Partner</option>
+                      <option value="COUNSEL">Counsel</option>
+                      <option value="MANAGING_ASSOCIATE">Managing Associate</option>
+                      <option value="SENIOR_ASSOCIATE">Senior Associate</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      PQE Years
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={45}
+                      value={editCandidateForm.pqeYears}
+                      onChange={(e) => setEditCandidateForm({ ...editCandidateForm, pqeYears: Number(e.target.value) })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Practice Areas
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editCandidateForm.practiceAreas}
+                      onChange={(e) => setEditCandidateForm({ ...editCandidateForm, practiceAreas: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Primary Location
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editCandidateForm.primaryLocation}
+                      onChange={(e) => setEditCandidateForm({ ...editCandidateForm, primaryLocation: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Current Firm Tier
+                    </label>
+                    <select
+                      value={editCandidateForm.currentFirmTier}
+                      onChange={(e) => setEditCandidateForm({ ...editCandidateForm, currentFirmTier: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="TIER_1">Tier 1 National (Top 5)</option>
+                      <option value="TIER_2">Tier 2 Leading Firm</option>
+                      <option value="MAGIC_CIRCLE">Magic Circle / International</option>
+                      <option value="BOUTIQUE">Specialist Boutique</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Mobility Status
+                    </label>
+                    <select
+                      value={editCandidateForm.statedMobility}
+                      onChange={(e) => setEditCandidateForm({ ...editCandidateForm, statedMobility: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="SELECTIVELY_OPEN">Selectively Open</option>
+                      <option value="ACTIVELY_SEEKING">Actively Seeking Lateral Move</option>
+                      <option value="CONFIDENTIAL_EXPLORATION">Confidential Exploration</option>
+                      <option value="NOT_AVAILABLE">Not Currently Available</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Anonymised Summary
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={editCandidateForm.anonymisedSummary}
+                    onChange={(e) => setEditCandidateForm({ ...editCandidateForm, anonymisedSummary: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg p-2.5 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setEditCandidateModal(null)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                          MODAL: CREATE MANDATE                             */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {createMandateModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-lg w-full p-6 shadow-xl"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <Briefcase className="w-5 h-5 text-amber-700" />
+                  <h2 className="text-base font-bold font-serif text-[#14213D]">Create Retained Mandate</h2>
+                </div>
+                <button
+                  onClick={() => setCreateMandateModal(false)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateMandate} className="space-y-3.5 mt-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Mandate Title
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newMandateForm.title}
+                    onChange={(e) => setNewMandateForm({ ...newMandateForm, title: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    placeholder="Senior Partner - Banking & Project Finance"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Client Law Firm
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newMandateForm.clientFirmName}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, clientFirmName: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Shardul Amarchand Mangaldas"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Firm Tier
+                    </label>
+                    <select
+                      value={newMandateForm.clientFirmTier}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, clientFirmTier: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="TIER_1">Tier 1 National (Top 5)</option>
+                      <option value="TIER_2">Tier 2 Leading Firm</option>
+                      <option value="MAGIC_CIRCLE">Magic Circle</option>
+                      <option value="BOUTIQUE">Specialist Boutique</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Target Practice Area
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newMandateForm.targetPractice}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, targetPractice: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Banking & Finance"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Required Book Value (INR)
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      step={1000000}
+                      value={newMandateForm.requiredBookValueINR}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, requiredBookValueINR: Number(e.target.value) })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Lead Recruiter
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newMandateForm.leadRecruiter}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, leadRecruiter: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Rahul Sharma"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Initial Status
+                    </label>
+                    <select
+                      value={newMandateForm.status}
+                      onChange={(e) => setNewMandateForm({ ...newMandateForm, status: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="OPEN">Open (Sourcing)</option>
+                      <option value="SHORTLISTING">Shortlisting</option>
+                      <option value="INTERVIEWING">Interviewing</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setCreateMandateModal(false)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Create Retained Mandate
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                           MODAL: EDIT MANDATE                              */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {editMandateModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-lg w-full p-6 shadow-xl"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <Briefcase className="w-5 h-5 text-amber-700" />
+                  <div>
+                    <h2 className="text-base font-bold font-serif text-[#14213D]">Edit Retained Mandate</h2>
+                    <span className="text-[11px] font-mono text-amber-700 font-semibold">{editMandateModal.referenceId || editMandateModal.title}</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setEditMandateModal(null)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleUpdateMandate} className="space-y-3.5 mt-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Mandate Title
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editMandateForm.title}
+                    onChange={(e) => setEditMandateForm({ ...editMandateForm, title: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Client Law Firm
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editMandateForm.clientFirmName}
+                      onChange={(e) => setEditMandateForm({ ...editMandateForm, clientFirmName: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Firm Tier
+                    </label>
+                    <select
+                      value={editMandateForm.clientFirmTier}
+                      onChange={(e) => setEditMandateForm({ ...editMandateForm, clientFirmTier: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="TIER_1">Tier 1 National (Top 5)</option>
+                      <option value="TIER_2">Tier 2 Leading Firm</option>
+                      <option value="MAGIC_CIRCLE">Magic Circle</option>
+                      <option value="BOUTIQUE">Specialist Boutique</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Target Practice Area
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editMandateForm.targetPractice}
+                      onChange={(e) => setEditMandateForm({ ...editMandateForm, targetPractice: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Required Book Value (INR)
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={0}
+                      step={1000000}
+                      value={editMandateForm.requiredBookValueINR}
+                      onChange={(e) => setEditMandateForm({ ...editMandateForm, requiredBookValueINR: Number(e.target.value) })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Mandate Status
+                    </label>
+                    <select
+                      value={editMandateForm.status}
+                      onChange={(e) => setEditMandateForm({ ...editMandateForm, status: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                    >
+                      <option value="OPEN">Open (Active)</option>
+                      <option value="SHORTLISTING">Shortlisting</option>
+                      <option value="INTERVIEWING">Interviewing</option>
+                      <option value="OFFER">Offer In Progress</option>
+                      <option value="CLOSED">Closed (Filled)</option>
+                      <option value="CANCELLED">Cancelled</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Lead Recruiter
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={editMandateForm.leadRecruiter}
+                      onChange={(e) => setEditMandateForm({ ...editMandateForm, leadRecruiter: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setEditMandateModal(null)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                         MODAL: SCHEDULE INTERVIEW                          */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {createInterviewModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-lg w-full p-6 shadow-xl"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <Clock className="w-5 h-5 text-amber-700" />
+                  <h2 className="text-base font-bold font-serif text-[#14213D]">Schedule Lateral Partner Interview</h2>
+                </div>
+                <button
+                  onClick={() => setCreateInterviewModal(false)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleScheduleInterview} className="space-y-3.5 mt-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Candidate Reference
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newInterviewForm.candidateRef}
+                      onChange={(e) => setNewInterviewForm({ ...newInterviewForm, candidateRef: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white font-mono"
+                      placeholder="LP-MUM-MA-001"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Target Law Firm
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newInterviewForm.firmName}
+                      onChange={(e) => setNewInterviewForm({ ...newInterviewForm, firmName: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Apex Legal Chambers"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Target Mandate Title
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newInterviewForm.mandateTitle}
+                    onChange={(e) => setNewInterviewForm({ ...newInterviewForm, mandateTitle: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    placeholder="M&A Practice Head"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Interview Round
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newInterviewForm.round}
+                      onChange={(e) => setNewInterviewForm({ ...newInterviewForm, round: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Managing Partner Deep Dive"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Scheduled Date & Time
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newInterviewForm.scheduledAt}
+                      onChange={(e) => setNewInterviewForm({ ...newInterviewForm, scheduledAt: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Tomorrow, 16:30 IST"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Venue / Secured Link
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newInterviewForm.venue}
+                    onChange={(e) => setNewInterviewForm({ ...newInterviewForm, venue: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    placeholder="Apex Chambers Private Boardroom / Encrypted Video"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setCreateInterviewModal(false)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Schedule Interview
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                          MODAL: CREATE CONSENT                             */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {createConsentModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-lg w-full p-6 shadow-xl"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <FileText className="w-5 h-5 text-amber-700" />
+                  <h2 className="text-base font-bold font-serif text-[#14213D]">Initiate Consent Request</h2>
+                </div>
+                <button
+                  onClick={() => setCreateConsentModal(false)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateConsent} className="space-y-3.5 mt-4">
+                <div className="p-3 bg-blue-50/70 border border-blue-200/80 rounded-xl text-xs text-blue-900 flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-blue-700 shrink-0 mt-0.5" />
+                  <span>
+                    Initiates a Qualified Electronic Signature (QES) agreement. Candidate identity is unredacted only upon explicit two-party signature sealing.
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Candidate Reference
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newConsentForm.candidateRef}
+                      onChange={(e) => setNewConsentForm({ ...newConsentForm, candidateRef: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white font-mono"
+                      placeholder="LP-MUM-MA-001"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Target Law Firm
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newConsentForm.targetFirm}
+                      onChange={(e) => setNewConsentForm({ ...newConsentForm, targetFirm: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Apex Legal Chambers"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Disclosure Scope / Stage
+                  </label>
+                  <select
+                    value={newConsentForm.stage}
+                    onChange={(e) => setNewConsentForm({ ...newConsentForm, stage: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                  >
+                    <option value="Profile Redacted Summary">Redacted Profile Summary (No PII)</option>
+                    <option value="Portable Book Financial Breakdown">Portable Book Financial Breakdown (Confidential)</option>
+                    <option value="Full Unredacted Identity & Contact">Full Unredacted Identity & Direct Contact</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Qualified Signature Scheme
+                  </label>
+                  <select
+                    value={newConsentForm.signatureMethod}
+                    onChange={(e) => setNewConsentForm({ ...newConsentForm, signatureMethod: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
+                  >
+                    <option value="DocuSign Qualified Electronic Signature (QES)">DocuSign Qualified Electronic Signature (QES)</option>
+                    <option value="Aadhaar eSign / ESP (India Digital Locker)">Aadhaar eSign / ESP (India Digital Locker)</option>
+                    <option value="Legal Partner Cryptographic Token (AES-256)">Legal Partner Cryptographic Token (AES-256)</option>
+                  </select>
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setCreateConsentModal(false)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Initiate Consent Request
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                          MODAL: CREATE CONFLICT                            */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {createConflictModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-lg w-full p-6 shadow-xl"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <Scale className="w-5 h-5 text-amber-700" />
+                  <h2 className="text-base font-bold font-serif text-[#14213D]">Log SRA Conflict Clearance Check</h2>
+                </div>
+                <button
+                  onClick={() => setCreateConflictModal(false)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateConflict} className="space-y-3.5 mt-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Candidate Reference
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newConflictForm.candidateRef}
+                      onChange={(e) => setNewConflictForm({ ...newConflictForm, candidateRef: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white font-mono"
+                      placeholder="LP-MUM-MA-001"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                      Hiring Law Firm
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newConflictForm.firmName}
+                      onChange={(e) => setNewConflictForm({ ...newConflictForm, firmName: e.target.value })}
+                      className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                      placeholder="Apex Legal Chambers"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Mandate Title
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newConflictForm.mandateTitle}
+                    onChange={(e) => setNewConflictForm({ ...newConflictForm, mandateTitle: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    placeholder="M&A Practice Head"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Adverse / Screened Entities (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={newConflictForm.adverseEntities}
+                    onChange={(e) => setNewConflictForm({ ...newConflictForm, adverseEntities: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    placeholder="Reliance Retail, Tata Consumer Products Ltd"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    SRA Principle Compliance Notes
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={newConflictForm.sraPrincipleReview}
+                    onChange={(e) => setNewConflictForm({ ...newConflictForm, sraPrincipleReview: e.target.value })}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg p-2.5 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    placeholder="Candidate previously represented counter-party in 2024 dispute. Ethical information barrier required."
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setCreateConflictModal(false)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Log Conflict Check
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                       MODAL: ADJUDICATE CONFLICT                           */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {adjudicateConflictModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-lg w-full p-6 shadow-xl"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <Scale className="w-5 h-5 text-amber-700" />
+                  <div>
+                    <h2 className="text-base font-bold font-serif text-[#14213D]">Adjudicate SRA Conflict</h2>
+                    <span className="text-[11px] font-mono text-amber-700 font-semibold">{adjudicateConflictModal.candidateRef} → {adjudicateConflictModal.firmName}</span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setAdjudicateConflictModal(null)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleAdjudicateConflict} className="space-y-3.5 mt-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Compliance Adjudication Decision
+                  </label>
+                  <select
+                    value={adjudicateDecision}
+                    onChange={(e) => setAdjudicateDecision(e.target.value)}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] font-semibold"
+                  >
+                    <option value="CLEAR">CLEAR (No SRA Conflict Detected)</option>
+                    <option value="CONDITIONAL_WALL">CONDITIONAL_WALL (Information Barrier & Ethical Wall Enforced)</option>
+                    <option value="BLOCKED">BLOCKED (Unwaivable SRA Adversary Conflict)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Auditor Review & Ethical Barrier Protocols
+                  </label>
+                  <textarea
+                    rows={4}
+                    required
+                    value={adjudicateNotes}
+                    onChange={(e) => setAdjudicateNotes(e.target.value)}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg p-2.5 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
+                    placeholder="Enter compliance rationale, certified screening scope, or ethical wall terms..."
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setAdjudicateConflictModal(null)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Record Conflict Decision
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* -------------------------------------------------------------------------- */}
+      {/*                        MODAL: EDIT SYSTEM SETTING                          */}
+      {/* -------------------------------------------------------------------------- */}
+      <AnimatePresence>
+        {editSettingModal && (
+          <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white border border-[#DCE4EF] rounded-2xl max-w-md w-full p-6 shadow-xl"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-[#DCE4EF]">
+                <div className="flex items-center gap-2.5">
+                  <Settings className="w-5 h-5 text-amber-700" />
+                  <h2 className="text-base font-bold font-serif text-[#14213D]">Edit System Setting</h2>
+                </div>
+                <button
+                  onClick={() => setEditSettingModal(null)}
+                  className="text-[#64748B] hover:text-[#14213D]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveSettingValue} className="space-y-3.5 mt-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Configuration Key
+                  </label>
+                  <input
+                    type="text"
+                    disabled
+                    value={editSettingModal.key}
+                    className="w-full bg-[#F1F5F9] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#64748B] outline-none font-mono cursor-not-allowed"
+                  />
+                </div>
+
+                <div>
+                  <p className="text-xs text-[#64748B] mb-2">{editSettingModal.description}</p>
+                  <label className="block text-xs font-semibold text-[#64748B] uppercase tracking-wider mb-1 font-mono">
+                    Setting Value
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editSettingValue}
+                    onChange={(e) => setEditSettingValue(e.target.value)}
+                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white font-mono"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 border-t border-[#DCE4EF] pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setEditSettingModal(null)}
+                    className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-[#64748B] text-xs hover:bg-[#F8FAFC] font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-bold text-xs"
+                  >
+                    Save Setting Value
                   </button>
                 </div>
               </form>

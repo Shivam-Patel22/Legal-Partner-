@@ -38,6 +38,12 @@ export async function apiClient<T>(
     credentials: 'include', // Automatically send and receive httpOnly auth cookies
   });
 
+  const contentType = response.headers.get('content-type');
+  if (contentType && (contentType.includes('text/csv') || contentType.includes('text/plain'))) {
+    const textData = await response.text();
+    return { success: response.ok, data: textData as unknown as T };
+  }
+
   const json = (await response.json()) as ApiResponse<T>;
   return json;
 }

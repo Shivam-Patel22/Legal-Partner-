@@ -315,6 +315,7 @@ export default function SuperAdminConsole() {
   const [auditPage, setAuditPage] = useState(1);
   const [selectedAuditLog, setSelectedAuditLog] = useState<any | null>(null);
   const [copiedAuditHash, setCopiedAuditHash] = useState(false);
+  const [retryingAudit, setRetryingAudit] = useState(false);
   const AUDIT_LOGS_PER_PAGE = 10;
 
   // Verify Authentication & Role Clearance on mount
@@ -401,6 +402,30 @@ export default function SuperAdminConsole() {
       console.error('Error fetching admin data:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Dedicated Retry handler for Privileged Audit Stream
+  const handleRetryAuditStream = async () => {
+    if (retryingAudit) return;
+    setRetryingAudit(true);
+    setAuditLogsError(null);
+    try {
+      const res = await apiClient<{ logs: any[] }>('/admin/audit-logs');
+      if (res.success && res.data?.logs) {
+        setAuditLogs(res.data.logs);
+        setAuditLogsError(null);
+      } else {
+        const errorMsg =
+          typeof res.error === 'object' && res.error?.message
+            ? res.error.message
+            : 'Audit log stream could not be loaded.';
+        setAuditLogsError(errorMsg);
+      }
+    } catch (err: unknown) {
+      setAuditLogsError(String(err));
+    } finally {
+      setRetryingAudit(false);
     }
   };
 
@@ -1980,13 +2005,25 @@ export default function SuperAdminConsole() {
                     <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-center">
                       <AlertTriangle className="w-5 h-5 text-red-600 mx-auto mb-1.5" />
                       <p className="text-xs font-bold text-red-900">Audit Stream Disconnected</p>
-                      <p className="text-[11px] text-red-700 mt-0.5 font-mono">{auditLogsError}</p>
-                      <button
-                        onClick={loadData}
-                        className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 cursor-pointer shadow-xs transition"
-                      >
-                        <RefreshCw className="w-3 h-3" /> Retry Connection
-                      </button>
+                      <p className="text-[11px] text-red-700 mt-0.5 font-mono break-all">{auditLogsError}</p>
+                      <div className="mt-3 flex items-center justify-center gap-2">
+                        <button
+                          onClick={handleRetryAuditStream}
+                          disabled={retryingAudit}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50 cursor-pointer shadow-xs transition"
+                        >
+                          <RefreshCw className={`w-3 h-3 ${retryingAudit ? 'animate-spin' : ''}`} />
+                          <span>{retryingAudit ? 'Retrying...' : 'Retry Connection'}</span>
+                        </button>
+                        {auditLogsError.toLowerCase().includes('auth') || auditLogsError.toLowerCase().includes('unauthorized') || auditLogsError.toLowerCase().includes('session') ? (
+                          <Link
+                            href="/admin/login"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#14213D] text-white text-xs font-semibold hover:bg-[#1E293B] shadow-xs transition"
+                          >
+                            <KeyRound className="w-3 h-3" /> Re-authenticate
+                          </Link>
+                        ) : null}
+                      </div>
                     </div>
                   )}
 

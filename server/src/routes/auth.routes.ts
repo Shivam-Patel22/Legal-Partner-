@@ -51,6 +51,27 @@ const SYNTHETIC_USERS: Array<{
     fullName: 'Admin User (Synthetic)',
   },
   {
+    id: 'user_superadmin_root',
+    email: 'superadmin@legalpartner.local',
+    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    role: 'SUPER_ADMIN',
+    fullName: 'Master Super Administrator (Root Governance)',
+  },
+  {
+    id: 'user_superadmin_com',
+    email: 'superadmin@legalpartner.com',
+    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    role: 'SUPER_ADMIN',
+    fullName: 'Master Super Administrator (Root Governance)',
+  },
+  {
+    id: 'user_admin_com',
+    email: 'admin@legalpartner.com',
+    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    role: 'PLATFORM_ADMIN',
+    fullName: 'Platform Administrator',
+  },
+  {
     id: 'user_analyst_01',
     email: 'analyst@synthetic.legalpartner.local',
     passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),

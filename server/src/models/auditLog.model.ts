@@ -204,6 +204,8 @@ export function verifyAuditEntriesIntegrity(logs: any[]): IAuditVerificationResu
   };
 }
 
+let chainLock: Promise<void> = Promise.resolve();
+
 AuditLogSchema.statics.createAuditEntry = async function (data: {
   userId: string;
   userEmail: string;
@@ -216,30 +218,38 @@ AuditLogSchema.statics.createAuditEntry = async function (data: {
   ipAddress?: string;
   userAgent?: string;
 }): Promise<IAuditLog> {
-  const latest = await this.findOne().sort({ createdAt: -1 });
-  const previousHash = latest ? latest.hash : '0000000000000000000000000000000000000000000000000000000000000000';
-  const timestamp = new Date();
+  return new Promise((resolve, reject) => {
+    chainLock = chainLock
+      .then(async () => {
+        const latest = await this.findOne().sort({ createdAt: -1, _id: -1 });
+        const previousHash = latest ? latest.hash : '0000000000000000000000000000000000000000000000000000000000000000';
+        const timestamp = new Date();
 
-  const hash = calculateHash(
-    previousHash,
-    {
-      userId: data.userId,
-      userEmail: data.userEmail,
-      action: data.action,
-      resource: data.resource,
-      resourceId: data.resourceId,
-      status: data.status || 'SUCCESS',
-      details: data.details,
-    },
-    timestamp
-  );
+        const hash = calculateHash(
+          previousHash,
+          {
+            userId: data.userId,
+            userEmail: data.userEmail,
+            action: data.action,
+            resource: data.resource,
+            resourceId: data.resourceId,
+            status: data.status || 'SUCCESS',
+            details: data.details,
+          },
+          timestamp
+        );
 
-  return this.create({
-    ...data,
-    timestamp,
-    status: data.status || 'SUCCESS',
-    previousHash,
-    hash,
+        const entry = await this.create({
+          ...data,
+          timestamp,
+          status: data.status || 'SUCCESS',
+          previousHash,
+          hash,
+        });
+
+        resolve(entry);
+      })
+      .catch(reject);
   });
 };
 

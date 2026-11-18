@@ -1,4 +1,20 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+export function getApiBaseUrl(): string {
+  const envUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (typeof window !== 'undefined') {
+    const isLocalhost =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1';
+    if (!isLocalhost) {
+      if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
+        return envUrl.replace(/\/+$/, '');
+      }
+      return 'https://legal-partner-api.vercel.app/api/v1';
+    }
+  }
+  return (envUrl || 'http://localhost:5000/api/v1').replace(/\/+$/, '');
+}
+
+export const API_BASE_URL = getApiBaseUrl();
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -14,7 +30,9 @@ export async function apiClient<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<ApiResponse<T>> {
-  const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const baseUrl = getApiBaseUrl();
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const url = `${baseUrl}${cleanEndpoint}`;
 
   let token: string | null = null;
   if (typeof window !== 'undefined') {
@@ -29,21 +47,37 @@ export async function apiClient<T>(
     defaultHeaders['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers: {
-      ...defaultHeaders,
-      ...options.headers,
-    },
-    credentials: 'include', // Automatically send and receive httpOnly auth cookies
-  });
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        ...defaultHeaders,
+        ...options.headers,
+      },
+      credentials: 'include', // Automatically send and receive httpOnly auth cookies
+    });
 
-  const contentType = response.headers.get('content-type');
-  if (contentType && (contentType.includes('text/csv') || contentType.includes('text/plain'))) {
-    const textData = await response.text();
-    return { success: response.ok, data: textData as unknown as T };
+    const contentType = response.headers.get('content-type');
+    if (contentType && (contentType.includes('text/csv') || contentType.includes('text/plain'))) {
+      const textData = await response.text();
+      return { success: response.ok, data: textData as unknown as T };
+    }
+
+    const json = (await response.json()) as ApiResponse<T>;
+    return json;
+  } catch (err: unknown) {
+    const errorStr = String(err);
+    let userMsg = 'Network connection failure or CORS restriction connecting to API.';
+    if (errorStr.includes('Failed to fetch') || errorStr.includes('NetworkError')) {
+      userMsg = `Unable to reach API server at ${baseUrl}. Please check network or CORS policy.`;
+    }
+    return {
+      success: false,
+      error: {
+        code: 'NETWORK_ERROR',
+        message: userMsg,
+        details: { url, error: errorStr },
+      },
+    };
   }
-
-  const json = (await response.json()) as ApiResponse<T>;
-  return json;
 }

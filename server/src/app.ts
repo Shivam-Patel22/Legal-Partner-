@@ -37,18 +37,55 @@ app.use(async (_req: Request, _res: Response, next: NextFunction) => {
   }
 });
 
-// Security HTTP headers
-app.use(helmet());
+// Security HTTP headers with cross-origin resource policy enabled for web client
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
+
+// Explicitly permitted client origins
+const configuredOrigins = env.CLIENT_ORIGIN
+  ? env.CLIENT_ORIGIN.split(',').map((o) => o.trim())
+  : [];
+
+const allowedOrigins = Array.from(
+  new Set([
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+    'https://legal-partner-frontend.vercel.app',
+    'https://legal-partner.vercel.app',
+    ...configuredOrigins,
+  ])
+).filter(Boolean);
+
+export const isAllowedOrigin = (origin: string | undefined): boolean => {
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+  // Allow official Legal Partner Vercel frontend deployments (production and preview branches)
+  if (/^https:\/\/legal-partner(-frontend)?(-[a-z0-9-]+)?\.vercel\.app$/.test(origin)) {
+    return true;
+  }
+  return false;
+};
 
 // CORS configuration
 app.use(
   cors({
-    origin: [env.CLIENT_ORIGIN],
+    origin: (origin, callback) => {
+      if (isAllowedOrigin(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+    exposedHeaders: ['X-Request-Id'],
   })
 );
+
+app.options('*', cors());
 
 // Body and cookie parsing with strict size limits
 app.use(express.json({ limit: '1mb' }));

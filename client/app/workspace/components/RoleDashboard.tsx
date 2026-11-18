@@ -611,7 +611,7 @@ export function RoleDashboard({
         {/* -------------------------------------------------------------------- */}
         {/* ADMIN SHORTCUT BANNER (FOR PLATFORM_ADMIN OR SUPER_ADMIN)            */}
         {/* -------------------------------------------------------------------- */}
-        {(activeRole === 'PLATFORM_ADMIN' || activeRole === 'SUPER_ADMIN') && (
+        {(user?.role === 'PLATFORM_ADMIN' || user?.role === 'SUPER_ADMIN' || activeRole === 'PLATFORM_ADMIN' || activeRole === 'SUPER_ADMIN') && (
           <div className="w-full bg-[#14213D] text-white rounded-lg p-4 sm:p-5 border border-[#233554] shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
               <div className="p-2.5 bg-white/10 rounded text-amber-300 shrink-0">

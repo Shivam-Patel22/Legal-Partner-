@@ -753,7 +753,11 @@ export default function WorkspacePage() {
         const res = await apiClient<{ user: UserSession }>('/auth/me');
         if (res.success && res.data?.user) {
           setUser(res.data.user);
-          setActiveRole(res.data.user.role);
+          const initialRole =
+            res.data.user.role === 'PLATFORM_ADMIN' || res.data.user.role === 'SUPER_ADMIN'
+              ? 'RECRUITER'
+              : res.data.user.role;
+          setActiveRole(initialRole);
           setLoading(false);
           return;
         }
@@ -766,7 +770,11 @@ export default function WorkspacePage() {
         try {
           const parsed = JSON.parse(stored) as UserSession;
           setUser(parsed);
-          setActiveRole(parsed.role);
+          const initialRole =
+            parsed.role === 'PLATFORM_ADMIN' || parsed.role === 'SUPER_ADMIN'
+              ? 'RECRUITER'
+              : parsed.role;
+          setActiveRole(initialRole);
           setLoading(false);
           return;
         } catch {
@@ -1541,8 +1549,6 @@ export default function WorkspacePage() {
                   <option value="RECRUITER">Recruiter</option>
                   <option value="SENIOR_CONSULTANT">Senior Consultant</option>
                   <option value="CONSULTANT">Consultant</option>
-                  <option value="PLATFORM_ADMIN">Platform Administrator</option>
-                  <option value="SUPER_ADMIN">Super Administrator</option>
                   <option value="FIRM_USER">Law Firm Hiring Committee</option>
                   <option value="CANDIDATE">Candidate Confidential Portal</option>
                   <option value="COMPLIANCE_OFFICER">Compliance &amp; Ethics Officer</option>

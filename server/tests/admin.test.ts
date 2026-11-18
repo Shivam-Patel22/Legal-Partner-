@@ -115,16 +115,100 @@ describe('Super Admin Endpoints', () => {
       });
       const data = (await res.json()) as {
         success: boolean;
-        data: { verified: boolean; chainState: string };
+        data: {
+          verified: boolean;
+          chainState: string;
+          merkleRoot: string;
+          treeDepth: number;
+          entriesScanned: number;
+        };
       };
 
       expect(res.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.data.verified).toBe(true);
       expect(data.data.chainState).toBe('CRYPTO_UNBROKEN');
+      expect(data.data.merkleRoot).toBeDefined();
+      expect(typeof data.data.merkleRoot).toBe('string');
+      expect(data.data.merkleRoot.length).toBe(64);
+      expect(data.data.treeDepth).toBeGreaterThanOrEqual(0);
+      expect(data.data.entriesScanned).toBeGreaterThanOrEqual(0);
     } finally {
       server.close();
     }
+  });
+
+  it('should detect cryptographic discrepancies when audit entries are modified', async () => {
+    const { calculateHash, verifyAuditEntriesIntegrity } = await import('../src/models/auditLog.model.js');
+    const timestamp1 = new Date('2026-01-01T10:00:00.000Z');
+    const timestamp2 = new Date('2026-01-01T10:05:00.000Z');
+
+    const entry1 = {
+      _id: 'mock_audit_01',
+      userId: 'usr_admin',
+      userEmail: 'admin@legalpartner.local',
+      action: 'USER_CREATED',
+      resource: 'USERS',
+      status: 'SUCCESS',
+      previousHash: '0000000000000000000000000000000000000000000000000000000000000000',
+      timestamp: timestamp1,
+      hash: calculateHash(
+        '0000000000000000000000000000000000000000000000000000000000000000',
+        {
+          userId: 'usr_admin',
+          userEmail: 'admin@legalpartner.local',
+          action: 'USER_CREATED',
+          resource: 'USERS',
+          resourceId: undefined,
+          status: 'SUCCESS',
+          details: undefined,
+        },
+        timestamp1
+      ),
+    };
+
+    const entry2 = {
+      _id: 'mock_audit_02',
+      userId: 'usr_admin',
+      userEmail: 'admin@legalpartner.local',
+      action: 'MANDATE_CREATED',
+      resource: 'MANDATES',
+      status: 'SUCCESS',
+      previousHash: entry1.hash,
+      timestamp: timestamp2,
+      hash: calculateHash(
+        entry1.hash,
+        {
+          userId: 'usr_admin',
+          userEmail: 'admin@legalpartner.local',
+          action: 'MANDATE_CREATED',
+          resource: 'MANDATES',
+          resourceId: undefined,
+          status: 'SUCCESS',
+          details: undefined,
+        },
+        timestamp2
+      ),
+    };
+
+    // Valid chain test
+    const validResult = verifyAuditEntriesIntegrity([entry1, entry2]);
+    expect(validResult.valid).toBe(true);
+    expect(validResult.chainState).toBe('CRYPTO_UNBROKEN');
+    expect(validResult.discrepancies.length).toBe(0);
+    expect(validResult.merkleRoot.length).toBe(64);
+
+    // Tampered entry test (payload modified without re-hashing)
+    const tamperedEntry2 = {
+      ...entry2,
+      action: 'UNAUTHORIZED_DATA_ACCESS',
+    };
+
+    const invalidResult = verifyAuditEntriesIntegrity([entry1, tamperedEntry2]);
+    expect(invalidResult.valid).toBe(false);
+    expect(invalidResult.chainState).toBe('INTEGRITY_VIOLATION_DETECTED');
+    expect(invalidResult.discrepancies.length).toBeGreaterThan(0);
+    expect(invalidResult.brokenAt).toBe('mock_audit_02');
   });
 
   it('should export reports in JSON and CSV formats', async () => {

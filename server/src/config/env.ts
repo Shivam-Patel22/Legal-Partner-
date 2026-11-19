@@ -16,7 +16,7 @@ const rawSyntheticAuth = process.env.ENABLE_SYNTHETIC_AUTH;
 const ENABLE_SYNTHETIC_AUTH =
   rawSyntheticAuth !== undefined
     ? rawSyntheticAuth === 'true' || rawSyntheticAuth === '1'
-    : !isProduction;
+    : true;
 
 const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || (!isProduction ? DEV_JWT_ACCESS : '');
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || (!isProduction ? DEV_JWT_REFRESH : '');

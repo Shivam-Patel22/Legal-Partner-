@@ -97,3 +97,35 @@ export async function apiClient<T>(
     };
   }
 }
+
+apiClient.get = function <T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  return apiClient<T>(endpoint, { ...options, method: 'GET' });
+};
+
+apiClient.post = function <T>(
+  endpoint: string,
+  data?: unknown,
+  options: RequestInit = {}
+): Promise<ApiResponse<T>> {
+  return apiClient<T>(endpoint, {
+    ...options,
+    method: 'POST',
+    body: data !== undefined ? JSON.stringify(data) : undefined,
+  });
+};
+
+apiClient.patch = function <T>(
+  endpoint: string,
+  data?: unknown,
+  options: RequestInit = {}
+): Promise<ApiResponse<T>> {
+  return apiClient<T>(endpoint, {
+    ...options,
+    method: 'PATCH',
+    body: data !== undefined ? JSON.stringify(data) : undefined,
+  });
+};
+
+apiClient.delete = function <T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+  return apiClient<T>(endpoint, { ...options, method: 'DELETE' });
+};

@@ -28,9 +28,11 @@ const features = {
   AUDIT_CERTIFICATE: parseFeatureFlag('FEATURE_AUDIT_CERTIFICATE'),
   DPDP_CONSENT_LEDGER: parseFeatureFlag('FEATURE_DPDP_CONSENT_LEDGER'),
   CANDIDATE_VALUE: parseFeatureFlag('FEATURE_CANDIDATE_VALUE'),
-  TEAM_LIFTOUT: parseFeatureFlag('FEATURE_TEAM_LIFTOUT'),
+  TEAM_LIFTOUT: parseFeatureFlag('FEATURE_TEAM_LIFTOUT') || parseFeatureFlag('FEATURE_TEAM_LIFT_OUT'),
+  TEAM_LIFT_OUT: parseFeatureFlag('FEATURE_TEAM_LIFT_OUT') || parseFeatureFlag('FEATURE_TEAM_LIFTOUT'),
   BENCH_MAP: parseFeatureFlag('FEATURE_BENCH_MAP'),
-  AI_READINESS: parseFeatureFlag('FEATURE_AI_READINESS'),
+  AI_READINESS: parseFeatureFlag('FEATURE_AI_READINESS') || parseFeatureFlag('FEATURE_AI_READINESS_TAGS'),
+  AI_READINESS_TAGS: parseFeatureFlag('FEATURE_AI_READINESS_TAGS') || parseFeatureFlag('FEATURE_AI_READINESS'),
 };
 
 const rawSyntheticAuth = process.env.ENABLE_SYNTHETIC_AUTH;

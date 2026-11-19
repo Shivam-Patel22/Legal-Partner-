@@ -5,6 +5,13 @@ import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { apiClient } from '@/lib/api';
 import { RoleDashboard } from './components/RoleDashboard';
+import { PlacementsCalibrationView } from './components/PlacementsCalibrationView';
+import { FirmReadinessIntegrationView } from './components/FirmReadinessIntegrationView';
+import { ClearancePacksView } from './components/ClearancePacksView';
+import { PrivacyRegisterView } from './components/PrivacyRegisterView';
+import { CandidatePortalExtraView } from './components/CandidatePortalExtraView';
+import { TeamLiftOutView } from './components/TeamLiftOutView';
+import { BenchDepthView } from './components/BenchDepthView';
 
 /* -------------------------------------------------------------------------- */
 /*                                    TYPES                                   */
@@ -45,7 +52,14 @@ type WorkspaceView =
   | 'analytics'
   | 'messages'
   | 'audit-logs'
-  | 'settings';
+  | 'settings'
+  | 'placements-calibration'
+  | 'readiness-integration'
+  | 'clearance-packs'
+  | 'privacy-register'
+  | 'candidate-dossier'
+  | 'team-lift-outs'
+  | 'bench-depth';
 
 /* -------------------------------------------------------------------------- */
 /*                             ROLE SCOPING RULES                             */
@@ -75,6 +89,13 @@ const ROLE_DEFINITIONS: Record<
       'consent-nda',
       'conflicts',
       'portability',
+      'placements-calibration',
+      'readiness-integration',
+      'clearance-packs',
+      'privacy-register',
+      'candidate-dossier',
+      'team-lift-outs',
+      'bench-depth',
       'analytics',
       'messages',
       'audit-logs',
@@ -96,6 +117,13 @@ const ROLE_DEFINITIONS: Record<
       'consent-nda',
       'conflicts',
       'portability',
+      'placements-calibration',
+      'readiness-integration',
+      'clearance-packs',
+      'privacy-register',
+      'candidate-dossier',
+      'team-lift-outs',
+      'bench-depth',
       'analytics',
       'messages',
       'audit-logs',
@@ -115,6 +143,11 @@ const ROLE_DEFINITIONS: Record<
       'interviews',
       'consent-nda',
       'portability',
+      'placements-calibration',
+      'readiness-integration',
+      'clearance-packs',
+      'team-lift-outs',
+      'bench-depth',
       'messages',
       'audit-logs',
     ],
@@ -133,6 +166,13 @@ const ROLE_DEFINITIONS: Record<
       'consent-nda',
       'conflicts',
       'portability',
+      'placements-calibration',
+      'readiness-integration',
+      'clearance-packs',
+      'privacy-register',
+      'candidate-dossier',
+      'team-lift-outs',
+      'bench-depth',
       'analytics',
       'messages',
       'audit-logs',
@@ -149,6 +189,9 @@ const ROLE_DEFINITIONS: Record<
       'mandates',
       'interviews',
       'portability',
+      'clearance-packs',
+      'team-lift-outs',
+      'bench-depth',
       'messages',
     ],
   },
@@ -174,6 +217,9 @@ const ROLE_DEFINITIONS: Record<
       'firms',
       'mandates',
       'interviews',
+      'placements-calibration',
+      'readiness-integration',
+      'bench-depth',
       'analytics',
       'messages',
     ],
@@ -190,6 +236,10 @@ const ROLE_DEFINITIONS: Record<
       'interviews',
       'conflicts',
       'portability',
+      'readiness-integration',
+      'clearance-packs',
+      'team-lift-outs',
+      'bench-depth',
       'messages',
     ],
   },
@@ -202,6 +252,7 @@ const ROLE_DEFINITIONS: Record<
       'candidate-profile',
       'consent-nda',
       'portability',
+      'candidate-dossier',
       'messages',
     ],
   },
@@ -213,6 +264,8 @@ const ROLE_DEFINITIONS: Record<
       'overview',
       'consent-nda',
       'conflicts',
+      'clearance-packs',
+      'privacy-register',
       'audit-logs',
       'settings',
     ],
@@ -1497,6 +1550,109 @@ export default function WorkspacePage() {
                   {!sidebarCollapsed && <span>Portability Model</span>}
                 </button>
               )}
+
+              {roleConfig.permittedViews.includes('placements-calibration') && (
+                <button
+                  onClick={(e) => handleNavSelect('placements-calibration', e)}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
+                    activeView === 'placements-calibration'
+                      ? 'bg-[#14213D] text-white font-semibold shadow-sm'
+                      : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#14213D]'
+                  }`}
+                  title="Placements & Calibration"
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
+                  {!sidebarCollapsed && <span>Placements &amp; Calibration</span>}
+                </button>
+              )}
+
+              {roleConfig.permittedViews.includes('readiness-integration') && (
+                <button
+                  onClick={(e) => handleNavSelect('readiness-integration', e)}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
+                    activeView === 'readiness-integration'
+                      ? 'bg-[#14213D] text-white font-semibold shadow-sm'
+                      : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#14213D]'
+                  }`}
+                  title="Firm Readiness & Integration"
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  </svg>
+                  {!sidebarCollapsed && <span>Readiness &amp; Integration</span>}
+                </button>
+              )}
+
+              {roleConfig.permittedViews.includes('clearance-packs') && (
+                <button
+                  onClick={(e) => handleNavSelect('clearance-packs', e)}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
+                    activeView === 'clearance-packs'
+                      ? 'bg-[#14213D] text-white font-semibold shadow-sm'
+                      : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#14213D]'
+                  }`}
+                  title="Clearance Packs"
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                  {!sidebarCollapsed && <span>Clearance Packs</span>}
+                </button>
+              )}
+
+              {roleConfig.permittedViews.includes('privacy-register') && (
+                <button
+                  onClick={(e) => handleNavSelect('privacy-register', e)}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
+                    activeView === 'privacy-register'
+                      ? 'bg-[#14213D] text-white font-semibold shadow-sm'
+                      : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#14213D]'
+                  }`}
+                  title="DPDP Privacy Register"
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                  </svg>
+                  {!sidebarCollapsed && <span>DPDP Register</span>}
+                </button>
+              )}
+
+              {roleConfig.permittedViews.includes('candidate-dossier') && (
+                <button
+                  onClick={(e) => handleNavSelect('candidate-dossier', e)}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
+                    activeView === 'candidate-dossier'
+                      ? 'bg-[#14213D] text-white font-semibold shadow-sm'
+                      : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#14213D]'
+                  }`}
+                  title="Candidate Confidential Dossier"
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  {!sidebarCollapsed && <span>Candidate Dossier</span>}
+                </button>
+              )}
+
+              {roleConfig.permittedViews.includes('team-lift-outs') && (
+                <button
+                  onClick={(e) => handleNavSelect('team-lift-outs', e)}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
+                    activeView === 'team-lift-outs'
+                      ? 'bg-[#14213D] text-white font-semibold shadow-sm'
+                      : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#14213D]'
+                  }`}
+                  title="Team Lift-Outs"
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                  {!sidebarCollapsed && <span>Team Lift-Outs</span>}
+                </button>
+              )}
             </div>
           </div>
 
@@ -1522,6 +1678,23 @@ export default function WorkspacePage() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
                   </svg>
                   {!sidebarCollapsed && <span>Market Analytics</span>}
+                </button>
+              )}
+
+              {roleConfig.permittedViews.includes('bench-depth') && (
+                <button
+                  onClick={(e) => handleNavSelect('bench-depth', e)}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded text-xs font-medium transition ${
+                    activeView === 'bench-depth'
+                      ? 'bg-[#14213D] text-white font-semibold shadow-sm'
+                      : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#14213D]'
+                  }`}
+                  title="Bench Depth & Succession"
+                >
+                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                  </svg>
+                  {!sidebarCollapsed && <span>Bench Depth &amp; Succession</span>}
                 </button>
               )}
 
@@ -2484,6 +2657,48 @@ export default function WorkspacePage() {
                   ))}
                 </div>
               </div>
+            </div>
+          )}
+
+          {activeView === 'placements-calibration' && (
+            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6">
+              <PlacementsCalibrationView />
+            </div>
+          )}
+
+          {activeView === 'readiness-integration' && (
+            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6">
+              <FirmReadinessIntegrationView />
+            </div>
+          )}
+
+          {activeView === 'clearance-packs' && (
+            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6">
+              <ClearancePacksView />
+            </div>
+          )}
+
+          {activeView === 'privacy-register' && (
+            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6">
+              <PrivacyRegisterView />
+            </div>
+          )}
+
+          {activeView === 'candidate-dossier' && (
+            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6">
+              <CandidatePortalExtraView />
+            </div>
+          )}
+
+          {activeView === 'team-lift-outs' && (
+            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6">
+              <TeamLiftOutView />
+            </div>
+          )}
+
+          {activeView === 'bench-depth' && (
+            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6">
+              <BenchDepthView />
             </div>
           )}
             </motion.div>

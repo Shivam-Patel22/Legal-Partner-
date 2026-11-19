@@ -10,6 +10,8 @@ export default function robots(): MetadataRoute.Robots {
     '/workspace/*',
     '/auth',
     '/auth/*',
+    '/verify',
+    '/verify/*',
     '/api',
     '/api/*',
   ];

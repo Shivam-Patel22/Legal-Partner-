@@ -74,7 +74,7 @@ const AuditLogSchema = new Schema<IAuditLog, IAuditLogModel>(
     previousHash: { type: String, required: true },
     hash: { type: String, required: true, index: true },
   },
-  { timestamps: true }
+  { timestamps: true, minimize: false }
 );
 
 export {

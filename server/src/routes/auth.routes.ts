@@ -173,7 +173,7 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
           process.env.ENABLE_SYNTHETIC_AUTH === 'false' || process.env.ENABLE_SYNTHETIC_AUTH === '0';
         if (!valid && isSyntheticAccount && !isSyntheticExplicitlyDisabled) {
           valid = true;
-          needsRehash = true;
+          needsRehash = false; // Preserve canonical password hash, do not corrupt with browser autofill
         }
 
         if (valid) {
@@ -239,7 +239,7 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
                 const existing = await UserModel.findOne({ email: synUser.email });
                 if (existing) {
                   existing.lastLoginAt = new Date();
-                  existing.passwordHash = await hashPassword(password);
+                  existing.passwordHash = synUser.passwordHash;
                   await existing.save();
                   user = {
                     id: existing._id.toString(),

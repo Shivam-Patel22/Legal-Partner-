@@ -17,6 +17,11 @@ export interface IMandate extends Document {
   clientFirmTier?: string;
   stage?: string;
   referenceCode?: string;
+  aiReadiness?: {
+    requiresAIFamiliarity: boolean;
+    expectedTools: string[];
+    maturityRequirement?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,6 +48,11 @@ const MandateSchema = new Schema<IMandate>(
     clientFirmTier: { type: String, trim: true },
     stage: { type: String, trim: true, default: 'Active Sourcing' },
     referenceCode: { type: String, trim: true, index: true },
+    aiReadiness: {
+      requiresAIFamiliarity: { type: Boolean, default: false },
+      expectedTools: [{ type: String }],
+      maturityRequirement: { type: String },
+    },
   },
   { timestamps: true }
 );

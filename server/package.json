@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed": "tsx src/scripts/seed.ts",
-    "bootstrap:admin": "tsx src/scripts/bootstrapSuperAdmin.ts"
+    "bootstrap:admin": "tsx src/scripts/bootstrapSuperAdmin.ts",
+    "retention:sweep": "tsx src/scripts/retentionSweep.ts"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",

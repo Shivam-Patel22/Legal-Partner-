@@ -9,6 +9,11 @@ export interface IFirm extends Document {
   partnerCompensationModel: 'LOCKSTEP' | 'MODIFIED_LOCKSTEP' | 'EAT_WHAT_YOU_KILL' | 'MERIT_BASED';
   cultureNotes?: string;
   isActive: boolean;
+  aiReadiness?: {
+    legalTechStack: string[];
+    workflowMaturity: 'EXPLORATORY' | 'PILOT' | 'SCALED' | 'NATIVE';
+    genAIPoliciesInPlace: boolean;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,6 +33,15 @@ const FirmSchema = new Schema<IFirm>(
     },
     cultureNotes: { type: String },
     isActive: { type: Boolean, default: true },
+    aiReadiness: {
+      legalTechStack: [{ type: String }],
+      workflowMaturity: {
+        type: String,
+        enum: ['EXPLORATORY', 'PILOT', 'SCALED', 'NATIVE'],
+        default: 'PILOT',
+      },
+      genAIPoliciesInPlace: { type: Boolean, default: false },
+    },
   },
   { timestamps: true }
 );

@@ -47,7 +47,8 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
   next();
 }
 
-export function requireRole(...allowedRoles: string[]) {
+export function requireRole(...allowedRoles: (string | string[])[]) {
+  const flatRoles = allowedRoles.flat();
   return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.user) {
       return next(new AppError('Authentication required.', 401, 'UNAUTHORIZED'));
@@ -58,10 +59,10 @@ export function requireRole(...allowedRoles: string[]) {
       return next();
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    if (!flatRoles.includes(req.user.role)) {
       return next(
         new AppError(
-          `Access denied for role '${req.user.role}'. Required: ${allowedRoles.join(', ')}`,
+          `Access denied for role '${req.user.role}'. Required: ${flatRoles.join(', ')}`,
           403,
           'FORBIDDEN'
         )

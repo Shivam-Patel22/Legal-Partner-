@@ -6,6 +6,16 @@ import { mandateRouter } from './mandate.routes.js';
 import { complianceRouter } from './compliance.routes.js';
 import { adminRouter } from './admin.routes.js';
 import { workspaceRouter } from './workspace.routes.js';
+import { placementRouter } from './placement.routes.js';
+import { calibrationRouter } from './calibration.routes.js';
+import { readinessRouter, integrationPlanRouter } from './readiness.routes.js';
+import { certificateRouter } from './certificate.routes.js';
+import { clearancePackRouter, clearanceTimingRouter } from './clearancePack.routes.js';
+import { dpdpRouter } from './dpdp.routes.js';
+import { candidatePortalRouter } from './candidatePortal.routes.js';
+import { liftOutRouter } from './liftOut.routes.js';
+import { benchMapRouter } from './benchMap.routes.js';
+import { aiReadinessRouter } from './aiReadiness.routes.js';
 
 export const v1Router = Router();
 
@@ -25,7 +35,35 @@ v1Router.use('/decision-packs', decisionPackRouter);
 v1Router.use('/mandates', mandateRouter);
 
 // Compliance & SRA Governance endpoints (Audit Pack Export, Lateral Conflict Checks)
+v1Router.use('/compliance', certificateRouter);
 v1Router.use('/compliance', complianceRouter);
+
+// Phase 1 Differentiating Features: Placements & Calibration
+v1Router.use('/placements', placementRouter);
+v1Router.use('/analytics/calibration', calibrationRouter);
+
+// Phase 1 Differentiating Features: Firm Readiness & Integration Plans
+v1Router.use('/readiness', readinessRouter);
+v1Router.use('/integration-plans', integrationPlanRouter);
+
+// Phase 2 Differentiating Features: Clearance Packs & Timing
+v1Router.use('/clearance-packs', clearancePackRouter);
+v1Router.use('/analytics/clearance-timing', clearanceTimingRouter);
+
+// Phase 2 Differentiating Features: DPDP Consent Ledger & Workflows
+v1Router.use('/dpdp', dpdpRouter);
+
+// Phase 2 Differentiating Features: Candidate-Side Value
+v1Router.use('/candidate', candidatePortalRouter);
+
+// Phase 3 Differentiating Features: Team Lift-Out Support
+v1Router.use('/lift-outs', liftOutRouter);
+
+// Phase 3 Differentiating Features: Succession & Bench-Depth Map
+v1Router.use('/bench-maps', benchMapRouter);
+
+// Phase 3 Differentiating Features: AI-Readiness Tags
+v1Router.use('/ai-readiness', aiReadinessRouter);
 
 // Centralized Super Admin Panel endpoints
 v1Router.use('/admin', adminRouter);

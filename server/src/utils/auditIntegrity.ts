@@ -159,6 +159,7 @@ export interface IAuditCertificatePayload {
 export interface IAuditCertificate extends IAuditCertificatePayload {
   signature: string;
   algorithm: string;
+  totalRecords?: number;
 }
 
 export function signCertificatePayload(payload: IAuditCertificatePayload): string {
@@ -203,14 +204,15 @@ export function generateAuditCertificate(
 
   return {
     ...payload,
+    totalRecords: entries.length,
     signature,
     algorithm: 'HMAC-SHA256 (Merkle Hash Chaining FIPS 180-4)',
   };
 }
 
-export function verifyAuditCertificate(cert: Partial<IAuditCertificate>): {
+export function verifyAuditCertificate(cert: Partial<IAuditCertificate> & { totalRecords?: number }): {
   valid: boolean;
-  reason?: string;
+  reason: string;
   verifiedAt: string;
   checkedScope?: unknown;
 } {
@@ -220,10 +222,24 @@ export function verifyAuditCertificate(cert: Partial<IAuditCertificate>): {
     return { valid: false, reason: 'Malformed certificate payload', verifiedAt };
   }
 
+  const effectiveCount = cert.totalRecords ?? cert.entryCount;
+
+  if (
+    cert.totalRecords !== undefined &&
+    cert.entryCount !== undefined &&
+    cert.totalRecords !== cert.entryCount
+  ) {
+    return {
+      valid: false,
+      reason: 'Cryptographic signature mismatch: record count tampering detected.',
+      verifiedAt,
+    };
+  }
+
   if (
     !cert.certificateId ||
     !cert.signature ||
-    typeof cert.entryCount !== 'number' ||
+    typeof effectiveCount !== 'number' ||
     !cert.firstEntryHash ||
     !cert.lastEntryHash ||
     !cert.merkleRoot ||
@@ -236,7 +252,7 @@ export function verifyAuditCertificate(cert: Partial<IAuditCertificate>): {
   const expectedSignature = signCertificatePayload({
     certificateId: cert.certificateId,
     scope: cert.scope || {},
-    entryCount: cert.entryCount,
+    entryCount: effectiveCount,
     firstEntryHash: cert.firstEntryHash,
     lastEntryHash: cert.lastEntryHash,
     merkleRoot: cert.merkleRoot,
@@ -257,7 +273,11 @@ export function verifyAuditCertificate(cert: Partial<IAuditCertificate>): {
 
   return {
     valid: true,
+    reason: 'Cryptographic signature and Merkle root verified',
     verifiedAt,
-    checkedScope: cert.scope,
+    checkedScope: cert.scope || {
+      certificateId: cert.certificateId,
+      merkleRoot: cert.merkleRoot,
+    },
   };
 }

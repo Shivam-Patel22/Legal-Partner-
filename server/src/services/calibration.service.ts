@@ -39,6 +39,9 @@ export interface ICalibrationVarianceItem {
 
 export interface ICalibrationReport {
   sampleSize: number;
+  sampleSizeThreshold?: number;
+  totalPlacements?: number;
+  placementsWithCheckpoints?: number;
   insufficientData: boolean; // true if sampleSize < 5
   message: string;
   disclaimer: string;
@@ -46,6 +49,11 @@ export interface ICalibrationReport {
     meanErrorPercentage: number;
     shareWithin20Percent: number;
     totalCheckpoints: number;
+  };
+  aggregates?: {
+    meanErrorPct: number;
+    meanAbsoluteErrorPct: number;
+    shareWithinTwentyPct: number;
   };
   byPracticeArea: Record<string, { count: number; meanError: number; within20Ratio: number }>;
   byEvidenceMix: Record<string, { count: number; meanError: number; within20Ratio: number }>;
@@ -61,6 +69,9 @@ export async function computeCalibrationAnalytics(): Promise<ICalibrationReport>
   if (placementIds.length === 0) {
     return {
       sampleSize: 0,
+      sampleSizeThreshold: 5,
+      totalPlacements: 0,
+      placementsWithCheckpoints: 0,
       insufficientData: true,
       message: 'Insufficient historical placement data (< 5 locked placements required for aggregate statistical calibration).',
       disclaimer,
@@ -68,6 +79,11 @@ export async function computeCalibrationAnalytics(): Promise<ICalibrationReport>
         meanErrorPercentage: 0,
         shareWithin20Percent: 0,
         totalCheckpoints: 0,
+      },
+      aggregates: {
+        meanErrorPct: 0,
+        meanAbsoluteErrorPct: 0,
+        shareWithinTwentyPct: 0,
       },
       byPracticeArea: {},
       byEvidenceMix: {},
@@ -130,10 +146,14 @@ export async function computeCalibrationAnalytics(): Promise<ICalibrationReport>
   if (items.length === 0) {
     return {
       sampleSize,
+      sampleSizeThreshold: 5,
+      totalPlacements: placements.length,
+      placementsWithCheckpoints: 0,
       insufficientData: true,
       message: 'Insufficient outcome checkpoints recorded (< 5 locked placements required).',
       disclaimer,
       metrics: { meanErrorPercentage: 0, shareWithin20Percent: 0, totalCheckpoints: 0 },
+      aggregates: { meanErrorPct: 0, meanAbsoluteErrorPct: 0, shareWithinTwentyPct: 0 },
       byPracticeArea: {},
       byEvidenceMix: {},
       items: [],
@@ -198,6 +218,9 @@ export async function computeCalibrationAnalytics(): Promise<ICalibrationReport>
 
   return {
     sampleSize,
+    sampleSizeThreshold: 5,
+    totalPlacements: placements.length,
+    placementsWithCheckpoints: sampleSize,
     insufficientData,
     message: insufficientData
       ? `Preliminary calibration data: sample size (${sampleSize} placements) is below the institutional threshold of 5 placements.`
@@ -207,6 +230,11 @@ export async function computeCalibrationAnalytics(): Promise<ICalibrationReport>
       meanErrorPercentage,
       shareWithin20Percent,
       totalCheckpoints: items.length,
+    },
+    aggregates: {
+      meanErrorPct: meanErrorPercentage,
+      meanAbsoluteErrorPct: meanErrorPercentage,
+      shareWithinTwentyPct: shareWithin20Percent,
     },
     byPracticeArea,
     byEvidenceMix,

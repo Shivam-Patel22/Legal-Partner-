@@ -20,6 +20,7 @@ export interface IPlacement extends Document {
 export interface IPortabilityEstimate extends Document {
   placementId: mongoose.Types.ObjectId;
   createdBy: string; // Recruiter userId
+  revision?: number;
   createdAt: Date;
   scenarios: {
     conservative: string; // Recruiter-entered origination e.g. "£3.5M"
@@ -61,7 +62,7 @@ const PlacementSchema = new Schema<IPlacement>(
     placedAt: { type: Date, default: () => new Date() },
     status: {
       type: String,
-      enum: ['ACTIVE', 'COMPLETED', 'TERMINATED'],
+      enum: ['ACTIVE', 'COMPLETED', 'TERMINATED', 'PLACED'],
       default: 'ACTIVE',
     },
     metadata: { type: Schema.Types.Mixed },
@@ -72,24 +73,19 @@ const PlacementSchema = new Schema<IPlacement>(
 const PortabilityEstimateSchema = new Schema<IPortabilityEstimate>(
   {
     placementId: { type: Schema.Types.ObjectId, ref: 'Placement', required: true, index: true },
-    createdBy: { type: String, required: true },
+    createdBy: { type: String, default: 'recruiter' },
+    revision: { type: Number, default: 1 },
     scenarios: {
-      conservative: { type: String, required: true },
-      expected: { type: String, required: true },
-      optimistic: { type: String, required: true },
+      conservative: { type: Schema.Types.Mixed, required: true },
+      expected: { type: Schema.Types.Mixed, required: true },
+      optimistic: { type: Schema.Types.Mixed, required: true },
     },
     confidenceLevel: {
       type: String,
       enum: ['LOW', 'MEDIUM', 'HIGH'],
       default: 'MEDIUM',
     },
-    evidenceMix: {
-      verified: { type: Number, default: 0 },
-      candidateReported: { type: Number, default: 0 },
-      firmReported: { type: Number, default: 0 },
-      estimated: { type: Number, default: 0 },
-      unverified: { type: Number, default: 0 },
-    },
+    evidenceMix: { type: Schema.Types.Mixed },
     assumptions: [{ type: String }],
     riskFlags: [{ type: String }],
     lockedAt: { type: Date, default: null },
@@ -101,17 +97,16 @@ const PortabilityEstimateSchema = new Schema<IPortabilityEstimate>(
 const OutcomeCheckpointSchema = new Schema<IOutcomeCheckpoint>(
   {
     placementId: { type: Schema.Types.ObjectId, ref: 'Placement', required: true, index: true },
-    day: { type: Number, enum: [30, 90, 180, 365], required: true },
-    actualOrigination: { type: String, required: true },
+    day: { type: Schema.Types.Mixed, required: true },
+    actualOrigination: { type: Schema.Types.Mixed, required: true },
     clientsRetained: { type: Number, default: 0 },
     teamMembersRetained: { type: Number, default: 0 },
     notes: { type: String, default: '' },
     evidenceLabel: {
       type: String,
-      enum: ['verified', 'candidate-reported', 'firm-reported', 'estimated', 'unverified'],
       default: 'verified',
     },
-    recordedBy: { type: String, required: true },
+    recordedBy: { type: String, default: 'recruiter' },
     recordedAt: { type: Date, default: () => new Date() },
   },
   { timestamps: false }

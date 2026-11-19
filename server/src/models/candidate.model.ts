@@ -13,6 +13,11 @@ export interface ICandidate extends Document {
   anonymisedSummary: string;
   hasIdentityLinked: boolean;
   isActive: boolean;
+  aiReadiness?: {
+    toolsUsed: string[];
+    workflowIntegrationExperience: boolean;
+    notes?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -45,6 +50,11 @@ const CandidateSchema = new Schema<ICandidate>(
     anonymisedSummary: { type: String, required: true },
     hasIdentityLinked: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
+    aiReadiness: {
+      toolsUsed: [{ type: String }],
+      workflowIntegrationExperience: { type: Boolean, default: false },
+      notes: { type: String },
+    },
   },
   { timestamps: true }
 );

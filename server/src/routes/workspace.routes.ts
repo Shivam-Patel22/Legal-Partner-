@@ -605,7 +605,7 @@ workspaceRouter.get(
 
       if (effectiveRole === 'PLATFORM_ADMIN') {
         let totalUsers = totalUsersCount;
-        let newUsersThisMonth = 3;
+        const newUsersThisMonth = 3;
         let activeAccounts = Math.max(1, totalUsersCount - 1);
         let inactiveAccounts = 1;
         let totalFirms = 2;
@@ -710,7 +710,6 @@ workspaceRouter.get(
         let totalFirms = 2;
         let totalCandidates = totalCandidatesCount;
         let firmsAwaitingResearch = 1;
-        let candidateResearchAssignments = 4;
         let practiceAreaDistribution = [
           { practice: 'Corporate M&A / Private Equity', count: 8, sharePct: 40 },
           { practice: 'Banking & Finance / Restructuring', count: 5, sharePct: 25 },
@@ -718,25 +717,25 @@ workspaceRouter.get(
           { practice: 'Capital Markets & Securities', count: 2, sharePct: 10 },
           { practice: 'IP, Tech & AI Governance', count: 2, sharePct: 10 },
         ];
-        let sectorInsights = [
+        const sectorInsights = [
           { sector: 'Financial Services & PE', candidateCount: 7, firmDemand: 'Very High' },
           { sector: 'Technology & Digital Infrastructure', candidateCount: 4, firmDemand: 'High' },
           { sector: 'Energy & Infrastructure', candidateCount: 3, firmDemand: 'Moderate' },
           { sector: 'Healthcare & Pharma', candidateCount: 2, firmDemand: 'Steady' },
         ];
-        let geographicCoverage = [
+        const geographicCoverage = [
           { region: 'Mumbai (Corporate Center)', firmCount: 2, talentDensity: 'High' },
           { region: 'Delhi NCR (Litigation & Regulatory)', firmCount: 2, talentDensity: 'High' },
           { region: 'Bengaluru (Tech Transactions)', firmCount: 1, talentDensity: 'Growing' },
           { region: 'London (Cross-Border Desk)', firmCount: 1, talentDensity: 'Established' },
         ];
-        let pendingResearchTasks = [
+        const pendingResearchTasks = [
           { id: 'res-tsk-1', title: 'Map Tier-1 PE Partner moves in Mumbai Q3-Q4 2026', priority: 'HIGH', targetEntity: 'Tier-1 Law Firms', deadline: 'Today, 18:00', completed: taskOverrides.get('res-tsk-1') ?? false },
           { id: 'res-tsk-2', title: 'Enrich compensation structure tags for Indus Juris Associates', priority: 'HIGH', targetEntity: 'Indus Juris', deadline: 'Tomorrow', completed: taskOverrides.get('res-tsk-2') ?? false },
           { id: 'res-tsk-3', title: 'Verify PQE and Bar Council admission years for newly registered candidates', priority: 'MEDIUM', targetEntity: 'Candidate Pool', deadline: 'Thu, 15:00', completed: taskOverrides.get('res-tsk-3') ?? false },
           { id: 'res-tsk-4', title: 'Update AI-Readiness tech stack taxonomy (Harvey AI, Luminance, CoCounsel)', priority: 'LOW', targetEntity: 'Taxonomy System', deadline: 'Fri, 12:00', completed: taskOverrides.get('res-tsk-4') ?? true },
         ];
-        let recentResearchUpdates = [
+        const recentResearchUpdates = [
           { id: 'res-up-1', title: 'Added 4 lateral partner benchmark indicators for Corporate M&A', type: 'MARKET_BENCHMARK', timestamp: '1 hour ago', badge: 'Benchmark Added' },
           { id: 'res-up-2', title: 'Updated compensation model profile for Apex Legal Chambers', type: 'FIRM_UPDATE', timestamp: '3 hours ago', badge: 'Firm Profile' },
           { id: 'res-up-3', title: 'Tagged candidates with verified AI-Readiness proficiency credentials', type: 'CANDIDATE_TAG', timestamp: 'Yesterday', badge: 'AI Readiness' },
@@ -804,9 +803,9 @@ workspaceRouter.get(
 
       if (effectiveRole === 'ACCOUNT_MANAGER') {
         let managedFirmsCount = 2;
-        let activeClientMandatesCount = openMandatesCount;
+        const activeClientMandatesCount = openMandatesCount;
         let pendingMilestonesCount = 2;
-        let completedPlacementsCount = 5;
+        const completedPlacementsCount = 5;
         let clientAccounts: Array<{ id: string; firmName: string; tier: string; activeMandates: number; placedPartners: number; healthStatus: string; compensationModel: string }> = [
           { id: 'firm-1', firmName: 'Apex Legal Chambers', tier: 'TIER_1', activeMandates: 3, placedPartners: 4, healthStatus: 'EXCELLENT', compensationModel: 'MODIFIED_LOCKSTEP' },
           { id: 'firm-2', firmName: 'Indus Juris Associates', tier: 'TIER_2', activeMandates: 2, placedPartners: 2, healthStatus: 'ATTENTION_NEEDED', compensationModel: 'EAT_WHAT_YOU_KILL' },
@@ -816,11 +815,11 @@ workspaceRouter.get(
           { id: 'ms-2', candidateRef: 'LP-LON-PE-091', firmName: 'Clifford Chance LLP', milestone: 'Day 90 Portability Audit', status: 'ON_TRACK', scheduledDate: 'In 24 days', runRate: '£4.2M Run-Rate' },
           { id: 'ms-3', candidateRef: 'LP-LON-FIN-008', firmName: 'Allen & Overy LLP', milestone: 'Day 365 Retention Review', status: 'COMPLETED', scheduledDate: 'Completed', runRate: '£3.8M Run-Rate' },
         ];
-        let upcomingMeetings = [
+        const upcomingMeetings = [
           { id: 'mtg-1', firmName: 'Apex Legal Chambers', title: 'Quarterly Lateral Strategy & Hiring Review', date: 'Tomorrow, 11:30 IST', attendees: 'Managing Partner & Practice Heads' },
           { id: 'mtg-2', firmName: 'Indus Juris Associates', title: 'Banking Mandate Shortlist Debrief', date: 'Thursday, 15:00 IST', attendees: 'Hiring Committee Lead' },
         ];
-        let pendingFollowUps = [
+        const pendingFollowUps = [
           { id: 'fol-1', firmName: 'Indus Juris Associates', reason: 'Send revised candidate brief for Stressed Assets mandate', priority: 'HIGH', dueDate: 'Today' },
           { id: 'fol-2', firmName: 'Apex Legal Chambers', reason: 'Finalize bilateral fee schedule for incoming Competition partner', priority: 'MEDIUM', dueDate: 'Friday' },
         ];
@@ -849,15 +848,18 @@ workspaceRouter.get(
 
             const checkpoints = await OutcomeCheckpointModel.find().populate('placementId').limit(4).lean();
             if (checkpoints.length > 0) {
-              postPlacementMilestones = checkpoints.map((cp: any, idx) => ({
-                id: cp._id ? cp._id.toString() : `ms-${idx}`,
-                candidateRef: (cp.placementId as any)?.candidateRef || `LP-PARTNER-00${idx + 1}`,
-                firmName: 'Apex Legal Chambers',
-                milestone: `Day ${cp.day} Milestone Review`,
-                status: cp.actualOrigination ? 'ON_TRACK' : 'DUE_SOON',
-                scheduledDate: cp.recordedAt ? new Date(cp.recordedAt).toLocaleDateString() : 'Upcoming',
-                runRate: cp.actualOrigination || '£2.0M Run-Rate',
-              }));
+              postPlacementMilestones = checkpoints.map((rawCp, idx) => {
+                const cp = rawCp as { _id?: unknown; placementId?: { candidateRef?: string }; day?: number; actualOrigination?: string; recordedAt?: Date };
+                return {
+                  id: cp._id ? String(cp._id) : `ms-${idx}`,
+                  candidateRef: cp.placementId?.candidateRef || `LP-PARTNER-00${idx + 1}`,
+                  firmName: 'Apex Legal Chambers',
+                  milestone: `Day ${cp.day} Milestone Review`,
+                  status: cp.actualOrigination ? 'ON_TRACK' : 'DUE_SOON',
+                  scheduledDate: cp.recordedAt ? new Date(cp.recordedAt).toLocaleDateString() : 'Upcoming',
+                  runRate: cp.actualOrigination || '£2.0M Run-Rate',
+                };
+              });
               pendingMilestonesCount = postPlacementMilestones.length;
             }
           } catch {
@@ -1080,7 +1082,7 @@ workspaceRouter.get(
         let secondaryLocations = ['Delhi NCR'];
         let currentFirmTier = 'TIER_1';
         let anonymisedSummary = '15-year PQE Tier-1 Corporate/M&A Equity Partner leading cross-border PE acquisitions ($50M-$400M ticket size).';
-        let candidateDbId = user.candidateId;
+        const candidateDbId = user.candidateId;
 
         // Data isolation: strictly resolve candidate's own record
         if (isDbConnected) {

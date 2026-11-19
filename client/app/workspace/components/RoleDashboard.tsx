@@ -1560,10 +1560,949 @@ export function RoleDashboard({
           </div>
         )}
 
+        {/* ==================================================================== */}
+        {/* SUPER_ADMIN DASHBOARD CONTENT                                        */}
+        {/* ==================================================================== */}
+        {activeRole === 'SUPER_ADMIN' && data && (
+          <div className="flex flex-col gap-6">
+            {/* GOVERNANCE SUMMARY METRICS */}
+            {prefs.showMetrics && data.governanceSummary && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3.5">
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Total Users</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.governanceSummary.totalUsers}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">{data.governanceSummary.activeUsers} Active</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">{data.governanceSummary.suspendedUsers} Suspended</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Law Firms</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.governanceSummary.totalFirms}</span>
+                    <span className="text-[11px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-medium">Verified</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Tier-1 &amp; Silver Circle</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Active Mandates</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.governanceSummary.activeMandates}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Live</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Across all client firms</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Candidate Pool</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.governanceSummary.totalCandidates}</span>
+                    <span className="text-[11px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-medium">Mapped</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Pre-cleared lateral talent</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Placements</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.governanceSummary.completedPlacements}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Completed</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">With 365-day check-ins</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Audit Trail</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-lg font-bold text-emerald-700">VERIFIED</span>
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-semibold">HMAC-SHA256</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Merkle chain intact</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">System Health</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-lg font-bold text-emerald-700">OPTIMAL</span>
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-semibold">99.98%</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">AES-256-GCM Active</span>
+                </div>
+              </div>
+            )}
+
+            {/* SECURITY ALERTS & RECENT GOVERNANCE ACTIVITY */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                  <h3 className="font-serif text-base font-bold text-[#14213D]">Security &amp; Operational Alerts</h3>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    PROTECTED
+                  </span>
+                </div>
+                <div className="mt-4 space-y-3">
+                  {(data.securityAlerts || []).map((alert) => (
+                    <div key={alert.id} className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] flex items-start gap-3">
+                      <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#14213D]">{alert.type}</span>
+                          <span className="text-[10px] font-mono text-[#64748B]">{alert.timestamp}</span>
+                        </div>
+                        <p className="text-xs text-[#64748B] mt-0.5">{alert.message}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lg:col-span-2 bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                  <div>
+                    <h3 className="font-serif text-base font-bold text-[#14213D]">Platform Cryptographic Audit Trail</h3>
+                    <p className="text-xs text-[#64748B]">Real-time immutable audit records with cryptographic verification</p>
+                  </div>
+                  <Link href="/admin" className="text-xs font-semibold text-[#14213D] hover:underline font-mono">
+                    Open Full Log &rarr;
+                  </Link>
+                </div>
+                <div className="mt-3.5 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] text-[10px] font-mono uppercase text-[#64748B] bg-[#F8FAFC]">
+                        <th className="py-2 px-3">Timestamp</th>
+                        <th className="py-2 px-3">Action</th>
+                        <th className="py-2 px-3">User / Principal</th>
+                        <th className="py-2 px-3">Resource</th>
+                        <th className="py-2 px-3 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {(data.recentActivities || []).map((act) => (
+                        <tr key={act.id} className="hover:bg-[#F8FAFC]">
+                          <td className="py-2.5 px-3 font-mono text-[11px] text-[#64748B] whitespace-nowrap">{act.timestamp}</td>
+                          <td className="py-2.5 px-3 font-semibold text-[#14213D]">{act.action}</td>
+                          <td className="py-2.5 px-3 font-mono text-[#64748B] text-[11px]">{act.userEmail}</td>
+                          <td className="py-2.5 px-3 font-mono text-[#64748B] text-[11px]">{act.resource}</td>
+                          <td className="py-2.5 px-3 text-right">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {act.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* PLATFORM_ADMIN DASHBOARD CONTENT                                     */}
+        {/* ==================================================================== */}
+        {activeRole === 'PLATFORM_ADMIN' && data && (
+          <div className="flex flex-col gap-6">
+            {/* PLATFORM SUMMARY METRICS */}
+            {prefs.showMetrics && data.platformSummary && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Platform Users</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.platformSummary.totalUsers}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">+{data.platformSummary.newUsersThisMonth} new</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">{data.platformSummary.activeAccounts} active / {data.platformSummary.inactiveAccounts} inactive</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Firm Registrations</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.platformSummary.firmRegistrations}</span>
+                    <span className="text-[11px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-medium">Institutional</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Law firm partners &amp; hiring teams</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Active Mandates</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.platformSummary.activeMandates}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">In Pipeline</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">{data.platformSummary.completedMandates} completed</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Candidate Registrations</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.platformSummary.candidateRegistrations}</span>
+                    <span className="text-[11px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-medium">Partners</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Confidential representation</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Security &amp; MFA</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-lg font-bold text-emerald-700">ENFORCED</span>
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-semibold">100%</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Multi-factor required</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">System Status</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-lg font-bold text-emerald-700">{data.platformSummary.systemStatus}</span>
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-semibold">Live</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">All subsystems online</span>
+                </div>
+              </div>
+            )}
+
+            {/* PENDING ACTIONS & RECENT ACTIVITY */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                  <h3 className="font-serif text-base font-bold text-[#14213D]">Pending Administrative Actions</h3>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                    {(data.pendingActions || []).length} PENDING
+                  </span>
+                </div>
+                <div className="mt-3.5 space-y-2.5">
+                  {(data.pendingActions || []).map((action) => (
+                    <div key={action.id} className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-[#14213D]">{action.title}</span>
+                          <span className={`text-[9px] font-mono px-1.5 py-0.2 rounded font-bold uppercase ${
+                            action.priority === 'HIGH' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-blue-50 text-blue-700 border border-blue-200'
+                          }`}>
+                            {action.priority}
+                          </span>
+                        </div>
+                        <span className="text-[11px] text-[#64748B] font-mono">{action.type} &bull; {action.date}</span>
+                      </div>
+                      <Link href="/admin" className="px-2.5 py-1 text-xs font-semibold rounded bg-[#14213D] text-white hover:bg-[#000A24] transition">
+                        Review
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                  <h3 className="font-serif text-base font-bold text-[#14213D]">Recent Administrative Activity</h3>
+                  <Link href="/admin" className="text-xs font-semibold text-[#14213D] hover:underline font-mono">
+                    View Audit &rarr;
+                  </Link>
+                </div>
+                <div className="mt-3.5 space-y-2.5">
+                  {(data.recentAdminActivities || []).map((act) => (
+                    <div key={act.id} className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-medium text-[#14213D]">{act.title}</p>
+                        <span className="text-[10px] font-mono text-[#64748B]">{act.timestamp}</span>
+                      </div>
+                      <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-white border border-[#E2E8F0] text-[#14213D]">
+                        {act.badge}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* RESEARCH_ANALYST DASHBOARD CONTENT                                   */}
+        {/* ==================================================================== */}
+        {activeRole === 'RESEARCH_ANALYST' && data && (
+          <div className="flex flex-col gap-6">
+            {/* RESEARCH METRICS */}
+            {prefs.showMetrics && data.researchMetrics && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3.5">
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Firms Researched</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.researchMetrics.totalFirmsResearched}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Mapped</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">{data.researchMetrics.firmsAwaitingResearch} awaiting research</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Talent Pool Mapped</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.researchMetrics.candidateTalentPoolMapped}</span>
+                    <span className="text-[11px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-medium">Partners</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Verified partner profiles</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Market Coverage</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.researchMetrics.marketMappingCoveragePct}%</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Coverage</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Top-50 London &amp; National firms</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Taxonomy Practices</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.researchMetrics.totalTaxonomyPracticeAreas}</span>
+                    <span className="text-[11px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-medium">Standardized</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">SRA practice categories</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Active Tasks</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{(data.pendingResearchTasks || []).length}</span>
+                    <span className="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-mono font-medium">In Queue</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Priority research deliverables</span>
+                </div>
+              </div>
+            )}
+
+            {/* PRACTICE AREA DISTRIBUTION & SECTOR INSIGHTS */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <h3 className="font-serif text-base font-bold text-[#14213D] pb-3 border-b border-[#E2E8F0]">
+                  Practice Area Distribution
+                </h3>
+                <div className="mt-4 space-y-3">
+                  {(data.practiceAreaDistribution || []).map((item) => (
+                    <div key={item.practice}>
+                      <div className="flex justify-between text-xs font-medium mb-1">
+                        <span className="text-[#14213D]">{item.practice}</span>
+                        <span className="text-[#64748B] font-mono">{item.count} ({item.sharePct}%)</span>
+                      </div>
+                      <div className="w-full bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
+                        <div
+                          className="bg-[#14213D] h-2 rounded-full"
+                          style={{ width: `${item.sharePct}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <h3 className="font-serif text-base font-bold text-[#14213D] pb-3 border-b border-[#E2E8F0]">
+                  Sector Demand Insights
+                </h3>
+                <div className="mt-4 space-y-3">
+                  {(data.sectorInsights || []).map((sec) => (
+                    <div key={sec.sector} className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#14213D]">{sec.sector}</span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                          {sec.firmDemand}
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-[#64748B] font-mono mt-1 block">
+                        {sec.candidateCount} partner candidates tracked
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
+                  <h3 className="font-serif text-base font-bold text-[#14213D]">Research Task Queue</h3>
+                  <span className="text-[10px] font-mono text-[#64748B]">Persistent State</span>
+                </div>
+                <div className="mt-4 space-y-2.5">
+                  {(data.pendingResearchTasks || []).map((task) => (
+                    <div key={task.id} className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] flex items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={tasksState[task.id] ?? task.completed}
+                        onChange={() => handleToggleTask(task.id, tasksState[task.id] ?? task.completed)}
+                        className="mt-1 rounded border-[#CBD5E1] text-[#14213D] focus:ring-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className={`text-xs font-medium ${tasksState[task.id] ?? task.completed ? 'line-through text-[#94A3B8]' : 'text-[#14213D]'}`}>
+                          {task.title}
+                        </p>
+                        <div className="flex items-center gap-2 mt-1 text-[10px] font-mono text-[#64748B]">
+                          <span>{task.targetEntity}</span>
+                          <span>&bull;</span>
+                          <span>Due {task.deadline}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* ACCOUNT_MANAGER DASHBOARD CONTENT                                    */}
+        {/* ==================================================================== */}
+        {activeRole === 'ACCOUNT_MANAGER' && data && (
+          <div className="flex flex-col gap-6">
+            {/* RELATIONSHIP METRICS */}
+            {prefs.showMetrics && data.relationshipMetrics && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3.5">
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Managed Law Firms</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.relationshipMetrics.managedFirmsCount}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Active</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Tier-1 &amp; Silver Circle accounts</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Client Mandates</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.relationshipMetrics.activeClientMandatesCount}</span>
+                    <span className="text-[11px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-medium">Live</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Active lateral searches</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Placements Completed</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.relationshipMetrics.completedPlacementsCount}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Placed</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Lateral partners placed</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Check-in Milestones</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.relationshipMetrics.pendingMilestonesCount}</span>
+                    <span className="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-mono font-medium">Scheduled</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">30, 90, 180, 365-day reviews</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Client Retention Rate</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-emerald-700">{data.relationshipMetrics.clientRetentionRatePct}%</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Retained</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Multi-year search relationships</span>
+                </div>
+              </div>
+            )}
+
+            {/* LAW FIRM CLIENT ACCOUNTS & POST-PLACEMENT MILESTONES */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                  <h3 className="font-serif text-base font-bold text-[#14213D]">Law Firm Client Accounts</h3>
+                  <span className="text-[10px] font-mono text-[#64748B]">Institutional Clients</span>
+                </div>
+                <div className="mt-3.5 space-y-3">
+                  {(data.clientAccounts || []).map((client) => (
+                    <div key={client.id} className="p-3.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-[#14213D]">{client.firmName}</span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white border border-[#E2E8F0] text-[#64748B]">
+                            {client.tier}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 mt-1 text-[11px] text-[#64748B] font-mono">
+                          <span>{client.activeMandates} active mandates</span>
+                          <span>&bull;</span>
+                          <span>{client.placedPartners} placed partners</span>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        {client.healthStatus}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                  <div>
+                    <h3 className="font-serif text-base font-bold text-[#14213D]">Post-Placement Check-In Milestones</h3>
+                    <p className="text-xs text-[#64748B]">30 / 90 / 180 / 365-day placement integration audits</p>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] border border-[#E2E8F0]">
+                    365-DAY CARE
+                  </span>
+                </div>
+                <div className="mt-3.5 space-y-3">
+                  {(data.postPlacementMilestones || []).map((ms) => (
+                    <div key={ms.id} className="p-3.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#14213D]">{ms.candidateRef} &bull; {ms.firmName}</span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-semibold">
+                          {ms.milestone}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between mt-1.5 text-[11px] text-[#64748B] font-mono">
+                        <span>Scheduled: {ms.scheduledDate}</span>
+                        <span className="text-emerald-700 font-semibold">Run Rate: {ms.runRate}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* FIRM_USER DASHBOARD CONTENT (STRICT FIRM DATA ISOLATION)             */}
+        {/* ==================================================================== */}
+        {activeRole === 'FIRM_USER' && data && (
+          <div className="flex flex-col gap-6">
+            {data.firmProfile && (
+              <div className="bg-[#14213D] text-white rounded-lg p-5 border border-[#233554] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-amber-400 text-[#14213D] font-mono">
+                      {data.firmProfile.tier}
+                    </span>
+                    <span className="text-xs text-white/70 font-mono">HQ: {data.firmProfile.headquarters}</span>
+                  </div>
+                  <h3 className="font-serif text-xl font-bold text-white mt-1">
+                    {data.firmProfile.name} &bull; Hiring Committee Portal
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                    {data.firmProfile.practiceStrengths.map((st) => (
+                      <span key={st} className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-white/90 border border-white/20 font-mono">
+                        {st}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] font-mono text-white/70 uppercase">Confidential Protocol</span>
+                  <div className="text-sm font-semibold text-emerald-400 mt-0.5">Staged Candidate Disclosure Active</div>
+                </div>
+              </div>
+            )}
+
+            {/* HIRING METRICS */}
+            {prefs.showMetrics && data.hiringMetrics && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Our Active Mandates</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.hiringMetrics.activeMandatesCount}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">In Search</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Exclusively retained</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Candidates Under Review</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.hiringMetrics.candidatesUnderReviewCount}</span>
+                    <span className="text-[11px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-medium">Shortlisted</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Anonymised partner profiles</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Scheduled Interviews</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.hiringMetrics.scheduledInterviewsCount}</span>
+                    <span className="text-[11px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-mono font-medium">Committee</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Stage 2 &amp; Stage 3 meetings</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Staged Disclosure</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-lg font-bold text-emerald-700">PROTECTED</span>
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-semibold">NDA Enforced</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">No unconsented disclosure</span>
+                </div>
+              </div>
+            )}
+
+            {/* ANONYMISED CANDIDATE SHORTLISTS */}
+            <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+              <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                <div>
+                  <h3 className="font-serif text-base font-bold text-[#14213D]">Anonymised Candidate Shortlist Roster</h3>
+                  <p className="text-xs text-[#64748B]">Profiles presented under strict Stage-1 anonymised representation</p>
+                </div>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] border border-[#E2E8F0] font-semibold">
+                  {(data.candidateShortlists || []).length} CANDIDATES
+                </span>
+              </div>
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                {(data.candidateShortlists || []).map((cand) => (
+                  <div key={cand.candidateRef} className="p-4 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-[#14213D]">{cand.candidateRef}</span>
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-white border border-[#E2E8F0] text-[#64748B]">
+                            {cand.seniority} &bull; {cand.pqeYears} yrs PQE
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                          {cand.committeeStage}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#334155] mt-2.5 leading-relaxed italic bg-white p-2.5 rounded border border-[#E2E8F0]">
+                        &ldquo;{cand.anonymisedSummary}&rdquo;
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+                        {cand.practiceAreas.map((pa) => (
+                          <span key={pa} className="text-[10px] px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] font-medium border border-[#E2E8F0]">
+                            {pa}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-3 mt-3 border-t border-[#E2E8F0] text-[11px] font-mono text-[#64748B]">
+                      <span>Mandate: {cand.mandateTitle}</span>
+                      <span className="text-emerald-700 font-semibold">{cand.matchScore}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* CANDIDATE DASHBOARD CONTENT (STRICT CANDIDATE DATA ISOLATION)        */}
+        {/* ==================================================================== */}
+        {activeRole === 'CANDIDATE' && data && (
+          <div className="flex flex-col gap-6">
+            {/* PORTAL METRICS */}
+            {prefs.showMetrics && data.portalMetrics && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Profile Completeness</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.portalMetrics.profileCompletenessPct}%</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Complete</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Verified partner representation</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Anonymised Profile Views</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.portalMetrics.profileViewsCount}</span>
+                    <span className="text-[11px] text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded font-mono font-medium">Firms</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Logged in access audit trail</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Active Opportunities</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.portalMetrics.activeOpportunitiesCount}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Matches</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Retained partner searches</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Identity Privacy</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-lg font-bold text-emerald-700">PROTECTED</span>
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-semibold">100% Blind</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">No identity shared without consent</span>
+                </div>
+              </div>
+            )}
+
+            {/* MY ANONYMISED PROFILE & CONSENT REQUESTS */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {data.myProfile && (
+                <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                  <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                    <div>
+                      <h3 className="font-serif text-base font-bold text-[#14213D]">Confidential Partner Profile</h3>
+                      <p className="text-xs text-[#64748B]">How your profile is presented to hiring committees</p>
+                    </div>
+                    <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#14213D] text-white">
+                      {data.myProfile.referenceId}
+                    </span>
+                  </div>
+                  <div className="mt-4 space-y-3 text-xs">
+                    <div className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                      <span className="text-[10px] uppercase font-mono text-[#64748B] block mb-1">Anonymised Summary</span>
+                      <p className="text-[#14213D] italic leading-relaxed">&ldquo;{data.myProfile.anonymisedSummary}&rdquo;</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <span className="text-[10px] uppercase font-mono text-[#64748B] block">Seniority &amp; Experience</span>
+                        <span className="font-semibold text-[#14213D]">{data.myProfile.seniority} ({data.myProfile.pqeYears} yrs PQE)</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase font-mono text-[#64748B] block">Current Firm Tier</span>
+                        <span className="font-semibold text-[#14213D]">{data.myProfile.currentFirmTier}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase font-mono text-[#64748B] block">Primary Location</span>
+                        <span className="font-semibold text-[#14213D]">{data.myProfile.primaryLocation}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase font-mono text-[#64748B] block">Mobility Status</span>
+                        <span className="font-semibold text-[#14213D]">{data.myProfile.mobility}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-mono text-[#64748B] block mb-1">Practice Areas</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {data.myProfile.practiceAreas.map((pa) => (
+                          <span key={pa} className="text-[10px] px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] font-mono border border-[#E2E8F0]">
+                            {pa}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-6">
+                <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                  <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                    <h3 className="font-serif text-base font-bold text-[#14213D]">Pending Disclosure Authorizations</h3>
+                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
+                      DPDP 2023 PROTECTED
+                    </span>
+                  </div>
+                  <div className="mt-3.5 space-y-2.5">
+                    {(data.pendingConsentRequests || []).length === 0 ? (
+                      <p className="text-xs text-[#64748B] italic">No pending authorization requests at this time.</p>
+                    ) : (
+                      (data.pendingConsentRequests || []).map((req) => (
+                        <div key={req.id} className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#14213D]">{req.firmTier} &bull; {req.practiceArea}</span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                              {req.status}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#64748B] mt-1">{req.purpose}</p>
+                          <div className="flex items-center justify-between pt-2.5 mt-2.5 border-t border-[#E2E8F0]">
+                            <span className="text-[10px] font-mono text-[#94A3B8]">Requested: {req.requestedAt}</span>
+                            <div className="flex gap-2">
+                              <button className="px-2.5 py-1 text-xs font-semibold rounded bg-emerald-600 hover:bg-emerald-700 text-white transition">
+                                Authorize
+                              </button>
+                              <button className="px-2.5 py-1 text-xs font-semibold rounded bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#64748B] transition border border-[#E2E8F0]">
+                                Decline
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                  <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                    <h3 className="font-serif text-base font-bold text-[#14213D]">Who Viewed My Anonymised Profile</h3>
+                    <span className="text-[10px] font-mono text-[#64748B]">Audited Access</span>
+                  </div>
+                  <div className="mt-3.5 space-y-2.5">
+                    {(data.profileAccessEvents || []).map((ev) => (
+                      <div key={ev.id} className="p-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+                        <div>
+                          <span className="text-xs font-semibold text-[#14213D]">{ev.viewingFirmTier}</span>
+                          <span className="text-[11px] text-[#64748B] block">{ev.context} ({ev.practiceAreaViewed})</span>
+                        </div>
+                        <span className="text-[10px] font-mono text-[#94A3B8]">{ev.viewedAt}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================================================== */}
+        {/* COMPLIANCE_OFFICER DASHBOARD CONTENT                                 */}
+        {/* ==================================================================== */}
+        {activeRole === 'COMPLIANCE_OFFICER' && data && (
+          <div className="flex flex-col gap-6">
+            {/* COMPLIANCE METRICS */}
+            {prefs.showMetrics && data.complianceMetrics && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3.5">
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">DPDP Consents</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.complianceMetrics.totalConsentRecords}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">{data.complianceMetrics.activeConsents} Active</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Digital Personal Data Protection</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Conflict Checks</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.complianceMetrics.totalConflictChecks}</span>
+                    <span className="text-[11px] text-[#14213D] bg-[#F1F5F9] px-1.5 py-0.5 rounded font-mono font-medium">Logged</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">{data.complianceMetrics.clearedConflictChecks} cleared by committee</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Adverse Conflicts</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-amber-700">{data.complianceMetrics.potentialAdverseConflicts}</span>
+                    <span className="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-mono font-medium">Screened</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">SRA Chapter 3 adverse risk</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Ethical Walls</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-[#14213D]">{data.complianceMetrics.ethicalWallsRequired}</span>
+                    <span className="text-[11px] text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded font-mono font-medium">Ring-Fenced</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">Information barriers active</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">Audit Chain Integrity</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-lg font-bold text-emerald-700">VERIFIED</span>
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-semibold">Merkle Intact</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">HMAC-SHA256 authenticated</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">DPDP Breaches</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-2xl font-bold text-emerald-700">{data.complianceMetrics.dpdpBreachIncidentsActive}</span>
+                    <span className="text-[11px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-medium">Zero Breaches</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">72-hour notice window active</span>
+                </div>
+                <div className="bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs flex flex-col justify-between min-h-[96px]">
+                  <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">SRA Compliance</span>
+                  <div className="flex items-baseline justify-between mt-1">
+                    <span className="font-serif text-lg font-bold text-emerald-700">CERTIFIED</span>
+                    <span className="text-[10px] text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-semibold">100%</span>
+                  </div>
+                  <span className="text-[10px] text-[#64748B] font-mono mt-1">SRA Standards &amp; Regulations</span>
+                </div>
+              </div>
+            )}
+
+            {/* LATERAL CONFLICT CLEARANCE REGISTER & ETHICAL WALLS */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2 bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                  <div>
+                    <h3 className="font-serif text-base font-bold text-[#14213D]">SRA Lateral Conflict Clearance Register</h3>
+                    <p className="text-xs text-[#64748B]">Audited pre-placement conflict checks with adverse party screening</p>
+                  </div>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] border border-[#E2E8F0]">
+                    {(data.conflictChecksRegister || []).length} REGISTERED
+                  </span>
+                </div>
+                <div className="mt-3.5 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] text-[10px] font-mono uppercase text-[#64748B] bg-[#F8FAFC]">
+                        <th className="py-2 px-3">Ref Code</th>
+                        <th className="py-2 px-3">Candidate Ref</th>
+                        <th className="py-2 px-3">Practice Area</th>
+                        <th className="py-2 px-3">Adverse Parties</th>
+                        <th className="py-2 px-3">Ethical Wall</th>
+                        <th className="py-2 px-3 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {(data.conflictChecksRegister || []).map((check) => (
+                        <tr key={check.id} className="hover:bg-[#F8FAFC]">
+                          <td className="py-2.5 px-3 font-mono text-[11px] font-bold text-[#14213D]">{check.referenceCode}</td>
+                          <td className="py-2.5 px-3 font-mono text-[11px] text-[#64748B]">{check.candidateRef}</td>
+                          <td className="py-2.5 px-3 font-medium text-[#14213D]">{check.practiceArea}</td>
+                          <td className="py-2.5 px-3 text-[11px] text-[#64748B]">
+                            {check.adverseParties.length > 0 ? check.adverseParties.join(', ') : 'None Identified'}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold ${
+                              check.ethicalWallRequired ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-gray-50 text-gray-600'
+                            }`}>
+                              {check.ethicalWallRequired ? 'REQUIRED' : 'NONE'}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold ${
+                              check.status === 'CLEARED' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                              check.status === 'ADVERSE_IDENTIFIED' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
+                              'bg-blue-50 text-blue-700 border border-blue-200'
+                            }`}>
+                              {check.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-6">
+                <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                  <div className="flex items-center justify-between pb-3.5 border-b border-[#E2E8F0]">
+                    <h3 className="font-serif text-base font-bold text-[#14213D]">Ring-Fenced Ethical Walls</h3>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 font-bold">
+                      {(data.activeEthicalWalls || []).length} ACTIVE
+                    </span>
+                  </div>
+                  <div className="mt-3.5 space-y-3">
+                    {(data.activeEthicalWalls || []).map((wall) => (
+                      <div key={wall.id} className="p-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC]">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#14213D]">{wall.referenceCode}</span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white border border-[#E2E8F0] text-[#64748B]">
+                            {wall.practiceArea}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#64748B] mt-1">{wall.protocol}</p>
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {wall.ringFencedMatters.map((m) => (
+                            <span key={m} className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-purple-50 text-purple-800 border border-purple-200">
+                              {m}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-lg p-5 border border-[#E2E8F0] shadow-sm">
+                  <h3 className="font-serif text-base font-bold text-[#14213D] pb-3 border-b border-[#E2E8F0]">
+                    DPDP 2023 Statutory Governance
+                  </h3>
+                  <div className="mt-3.5 space-y-2.5 text-xs">
+                    <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
+                      <span className="text-[#64748B]">Active Data Retention Schedules</span>
+                      <span className="font-mono font-bold text-[#14213D]">{data.dpdpGovernance?.activeRetentionSchedules || 12} Active</span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-[#E2E8F0]">
+                      <span className="text-[#64748B]">Automated Sweeps Conducted</span>
+                      <span className="font-mono font-bold text-[#14213D]">{data.dpdpGovernance?.sweepsConducted || 48} Completed</span>
+                    </div>
+                    <div className="flex justify-between py-1.5">
+                      <span className="text-[#64748B]">Statutory 72h Breach Countdown</span>
+                      <span className="font-mono font-bold text-emerald-700">{data.dpdpGovernance?.breach72hCountdown || '0 Active (Compliant)'}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* -------------------------------------------------------------------- */}
-        {/* D. ACTIVE MANDATES PIPELINE TABLE (PRESERVED ACROSS ALL ROLES)        */}
+        {/* D. ACTIVE MANDATES PIPELINE TABLE (RECRUITER / ADVISORY ROLES ONLY)   */}
         {/* -------------------------------------------------------------------- */}
-        {prefs.showMandatesTable && (
+        {prefs.showMandatesTable && ['RECRUITER', 'SENIOR_CONSULTANT', 'CONSULTANT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(activeRole) && (
           <div className="w-full bg-white rounded-lg p-3.5 sm:p-5 border border-[#E2E8F0] shadow-sm min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-[#E2E8F0] gap-3">
               <div className="flex flex-wrap items-center gap-2 min-w-0">

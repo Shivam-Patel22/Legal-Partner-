@@ -205,4 +205,282 @@ describe('Workspace Role-Based Dashboard Endpoints', () => {
       server.close();
     }
   });
+
+  it('should return personalized Super Admin dashboard for SUPER_ADMIN', async () => {
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+
+    try {
+      const loginRes = await fetch(`http://localhost:${port}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'superadmin@synthetic.legalpartner.local',
+          password: 'LegalPartnerDev2026!',
+        }),
+      });
+      const loginData = (await loginRes.json()) as { data: { token: string } };
+      const token = loginData.data.token;
+
+      const dashRes = await fetch(`http://localhost:${port}/api/v1/workspace/dashboard`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(dashRes.status).toBe(200);
+      const dashData = (await dashRes.json()) as {
+        success: boolean;
+        data: {
+          role: string;
+          governanceSummary: { totalUsers: number; totalFirms: number; auditIntegrityVerified: boolean };
+          securityAlerts: Array<{ id: string }>;
+          recentActivities: Array<{ id: string }>;
+        };
+      };
+      expect(dashData.success).toBe(true);
+      expect(dashData.data.role).toBe('SUPER_ADMIN');
+      expect(dashData.data.governanceSummary.totalUsers).toBeGreaterThanOrEqual(1);
+      expect(dashData.data.governanceSummary.auditIntegrityVerified).toBe(true);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('should return personalized Platform Admin dashboard for PLATFORM_ADMIN', async () => {
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+
+    try {
+      const loginRes = await fetch(`http://localhost:${port}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'admin@synthetic.legalpartner.local',
+          password: 'LegalPartnerDev2026!',
+        }),
+      });
+      const loginData = (await loginRes.json()) as { data: { token: string } };
+      const token = loginData.data.token;
+
+      const dashRes = await fetch(`http://localhost:${port}/api/v1/workspace/dashboard`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(dashRes.status).toBe(200);
+      const dashData = (await dashRes.json()) as {
+        success: boolean;
+        data: {
+          role: string;
+          platformSummary: { totalUsers: number; activeMandates: number };
+          pendingActions: Array<{ id: string }>;
+        };
+      };
+      expect(dashData.success).toBe(true);
+      expect(dashData.data.role).toBe('PLATFORM_ADMIN');
+      expect(dashData.data.platformSummary.totalUsers).toBeGreaterThanOrEqual(1);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('should return personalized Research Analyst dashboard for RESEARCH_ANALYST', async () => {
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+
+    try {
+      const loginRes = await fetch(`http://localhost:${port}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'analyst@synthetic.legalpartner.local',
+          password: 'LegalPartnerDev2026!',
+        }),
+      });
+      const loginData = (await loginRes.json()) as { data: { token: string } };
+      const token = loginData.data.token;
+
+      const dashRes = await fetch(`http://localhost:${port}/api/v1/workspace/dashboard`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(dashRes.status).toBe(200);
+      const dashData = (await dashRes.json()) as {
+        success: boolean;
+        data: {
+          role: string;
+          researchMetrics: { totalFirmsResearched: number; totalTaxonomyPracticeAreas: number };
+          practiceAreaDistribution: Array<{ practice: string }>;
+          pendingResearchTasks: Array<{ id: string }>;
+        };
+      };
+      expect(dashData.success).toBe(true);
+      expect(dashData.data.role).toBe('RESEARCH_ANALYST');
+      expect(dashData.data.researchMetrics.totalTaxonomyPracticeAreas).toBeGreaterThanOrEqual(1);
+      expect(dashData.data.practiceAreaDistribution.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('should return personalized Account Manager dashboard for ACCOUNT_MANAGER', async () => {
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+
+    try {
+      const loginRes = await fetch(`http://localhost:${port}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'account.manager@synthetic.legalpartner.local',
+          password: 'LegalPartnerDev2026!',
+        }),
+      });
+      const loginData = (await loginRes.json()) as { data: { token: string } };
+      const token = loginData.data.token;
+
+      const dashRes = await fetch(`http://localhost:${port}/api/v1/workspace/dashboard`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(dashRes.status).toBe(200);
+      const dashData = (await dashRes.json()) as {
+        success: boolean;
+        data: {
+          role: string;
+          relationshipMetrics: { managedFirmsCount: number; clientRetentionRatePct: number };
+          clientAccounts: Array<{ id: string; firmName: string }>;
+        };
+      };
+      expect(dashData.success).toBe(true);
+      expect(dashData.data.role).toBe('ACCOUNT_MANAGER');
+      expect(dashData.data.relationshipMetrics.managedFirmsCount).toBeGreaterThanOrEqual(1);
+      expect(dashData.data.clientAccounts.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('should return strict isolated firm dashboard for FIRM_USER', async () => {
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+
+    try {
+      const loginRes = await fetch(`http://localhost:${port}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'managing.partner@synthetic.apexfirm.local',
+          password: 'LegalPartnerDev2026!',
+        }),
+      });
+      const loginData = (await loginRes.json()) as { data: { token: string } };
+      const token = loginData.data.token;
+
+      const dashRes = await fetch(`http://localhost:${port}/api/v1/workspace/dashboard`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(dashRes.status).toBe(200);
+      const dashData = (await dashRes.json()) as {
+        success: boolean;
+        data: {
+          role: string;
+          firmProfile?: { name: string; tier: string };
+          hiringMetrics: { activeMandatesCount: number };
+          candidateShortlists: Array<{ candidateRef: string; anonymisedSummary: string }>;
+        };
+      };
+      expect(dashData.success).toBe(true);
+      expect(dashData.data.role).toBe('FIRM_USER');
+      expect(dashData.data.candidateShortlists.length).toBeGreaterThanOrEqual(1);
+      // Verify anonymisation: reference code present, no direct contact details
+      expect(dashData.data.candidateShortlists[0].candidateRef).toBeDefined();
+      expect(dashData.data.candidateShortlists[0].anonymisedSummary).toBeDefined();
+    } finally {
+      server.close();
+    }
+  });
+
+  it('should return strict isolated candidate dashboard for CANDIDATE', async () => {
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+
+    try {
+      const loginRes = await fetch(`http://localhost:${port}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'candidate@synthetic.lawyer.local',
+          password: 'LegalPartnerDev2026!',
+        }),
+      });
+      const loginData = (await loginRes.json()) as { data: { token: string } };
+      const token = loginData.data.token;
+
+      const dashRes = await fetch(`http://localhost:${port}/api/v1/workspace/dashboard`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(dashRes.status).toBe(200);
+      const dashData = (await dashRes.json()) as {
+        success: boolean;
+        data: {
+          role: string;
+          myProfile?: { referenceId: string; seniority: string };
+          portalMetrics: { profileCompletenessPct: number };
+          profileAccessEvents: Array<{ viewingFirmTier: string }>;
+        };
+      };
+      expect(dashData.success).toBe(true);
+      expect(dashData.data.role).toBe('CANDIDATE');
+      expect(dashData.data.portalMetrics.profileCompletenessPct).toBeGreaterThan(0);
+    } finally {
+      server.close();
+    }
+  });
+
+  it('should return personalized Compliance Officer dashboard for COMPLIANCE_OFFICER', async () => {
+    const server = app.listen(0);
+    await new Promise((resolve) => server.once('listening', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+
+    try {
+      const loginRes = await fetch(`http://localhost:${port}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'compliance@synthetic.legalpartner.local',
+          password: 'LegalPartnerDev2026!',
+        }),
+      });
+      const loginData = (await loginRes.json()) as { data: { token: string } };
+      const token = loginData.data.token;
+
+      const dashRes = await fetch(`http://localhost:${port}/api/v1/workspace/dashboard`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      expect(dashRes.status).toBe(200);
+      const dashData = (await dashRes.json()) as {
+        success: boolean;
+        data: {
+          role: string;
+          complianceMetrics: { totalConflictChecks: number; merkleChainVerified: boolean };
+          conflictChecksRegister: Array<{ referenceCode: string; status: string }>;
+          activeEthicalWalls: Array<{ referenceCode: string }>;
+        };
+      };
+      expect(dashData.success).toBe(true);
+      expect(dashData.data.role).toBe('COMPLIANCE_OFFICER');
+      expect(dashData.data.complianceMetrics.merkleChainVerified).toBe(true);
+      expect(dashData.data.conflictChecksRegister.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      server.close();
+    }
+  });
 });

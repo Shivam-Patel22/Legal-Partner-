@@ -4,5 +4,6 @@ export default defineConfig({
   test: {
     testTimeout: 12000,
     hookTimeout: 12000,
+    fileParallelism: false,
   },
 });

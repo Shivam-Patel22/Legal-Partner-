@@ -63,10 +63,42 @@ export async function runSeed(): Promise<void> {
 
     await UserModel.create([
       {
+        email: 'superadmin@synthetic.legalpartner.local',
+        passwordHash: defaultPasswordHash,
+        role: 'SUPER_ADMIN',
+        fullName: 'Master Super Administrator (Root Governance)',
+        mfaEnabled: true,
+        isActive: true,
+      },
+      {
         email: 'admin@synthetic.legalpartner.local',
         passwordHash: defaultPasswordHash,
         role: 'PLATFORM_ADMIN',
         fullName: 'Admin User (Synthetic)',
+        mfaEnabled: true,
+        isActive: true,
+      },
+      {
+        email: 'senior.consultant@synthetic.legalpartner.local',
+        passwordHash: defaultPasswordHash,
+        role: 'SENIOR_CONSULTANT',
+        fullName: 'Alistair Finch (Senior Consultant)',
+        mfaEnabled: true,
+        isActive: true,
+      },
+      {
+        email: 'consultant@synthetic.legalpartner.local',
+        passwordHash: defaultPasswordHash,
+        role: 'CONSULTANT',
+        fullName: 'Devika Rao (Consultant)',
+        mfaEnabled: true,
+        isActive: true,
+      },
+      {
+        email: 'candidate@synthetic.lawyer.local',
+        passwordHash: defaultPasswordHash,
+        role: 'CANDIDATE',
+        fullName: 'Corporate Partner Candidate (Synthetic)',
         mfaEnabled: true,
         isActive: true,
       },

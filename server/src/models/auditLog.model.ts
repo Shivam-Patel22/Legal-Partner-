@@ -1,5 +1,4 @@
 import mongoose, { Schema, Document, Model } from 'mongoose';
-import crypto from 'node:crypto';
 
 export type AuditStatus = 'SUCCESS' | 'FAILURE' | 'WARNING';
 

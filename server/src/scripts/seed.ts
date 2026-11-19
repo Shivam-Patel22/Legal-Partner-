@@ -6,6 +6,10 @@ import { UserModel } from '../models/user.model.js';
 import { CandidateModel } from '../models/candidate.model.js';
 import { CandidateIdentityModel } from '../models/candidateIdentity.model.js';
 import { MandateModel } from '../models/mandate.model.js';
+import { ConflictCheckModel } from '../models/conflictCheck.model.js';
+import { ConsentRecordModel } from '../models/dpdp.model.js';
+import { PlacementModel, OutcomeCheckpointModel } from '../models/placement.model.js';
+import { ProfileAccessEventModel } from '../models/profileAccessEvent.model.js';
 import { encryptIdentity, hashPasswordSync } from '../utils/crypto.js';
 
 export async function runSeed(): Promise<void> {
@@ -230,6 +234,118 @@ export async function runSeed(): Promise<void> {
         assignedRecruiterId: recruiterUser._id,
         description:
           'Seeking a senior practitioner to spearhead resolution processes, stressed asset financing, and corporate insolvency matters.',
+      },
+    ]);
+
+    // 5. Link Candidate User to Candidate Profile
+    await UserModel.updateOne(
+      { email: 'candidate@synthetic.lawyer.local' },
+      { $set: { candidateId: cand1._id } }
+    );
+
+    // 6. Seed Lateral Conflict Checks (for Compliance Officer & Audits)
+    logger.info('Seeding synthetic conflict checks...');
+    await ConflictCheckModel.deleteMany({});
+    await ConflictCheckModel.create([
+      {
+        referenceCode: 'CC-2026-MUM-001',
+        mandateId: 'MND-8492',
+        candidateRef: cand1.referenceId,
+        practiceArea: 'Corporate M&A',
+        adverseParties: ['Global Telecom Holdings Ltd', 'Alpha Capital Partners'],
+        screeningScope: 'FULL_LATERAL_CLEARANCE',
+        status: 'CLEARED',
+        loggedByName: 'Pooja Iyer (Synthetic Compliance)',
+        loggedByRole: 'COMPLIANCE_OFFICER',
+        ethicalWallRequired: false,
+        auditHash: 'sha256-mock-hash-cleared-001',
+      },
+      {
+        referenceCode: 'CC-2026-DEL-002',
+        mandateId: 'MND-8104',
+        candidateRef: cand2.referenceId,
+        practiceArea: 'Banking & Finance',
+        adverseParties: ['National Infrastructure Consortium', 'Stressed Assets Trust'],
+        screeningScope: 'ETHICAL_WALL_SCREENING',
+        status: 'ETHICAL_WALL_REQUIRED',
+        notes: 'Ring-fenced confidentiality protocol required for ongoing NBFC debt restructuring.',
+        loggedByName: 'Pooja Iyer (Synthetic Compliance)',
+        loggedByRole: 'COMPLIANCE_OFFICER',
+        ethicalWallRequired: true,
+        auditHash: 'sha256-mock-hash-wall-002',
+      },
+    ]);
+
+    // 7. Seed Consent Records (DPDP / GDPR)
+    logger.info('Seeding DPDP consent records...');
+    await ConsentRecordModel.deleteMany({});
+    const retentionDate = new Date();
+    retentionDate.setFullYear(retentionDate.getFullYear() + 2);
+
+    await ConsentRecordModel.create({
+      candidateId: cand1.referenceId,
+      purpose: 'Lateral Placement & Representation Evaluation',
+      unbundledConsentFlags: {
+        lateralRepresentation: true,
+        conflictReview: true,
+        portabilityVerification: true,
+      },
+      status: 'ACTIVE',
+      grantedAt: new Date(),
+      retentionExpiryDate: retentionDate,
+    });
+
+    // 8. Seed Placements & Checkpoints (for Account Manager & Calibration)
+    logger.info('Seeding historical placement records...');
+    await PlacementModel.deleteMany({});
+    await OutcomeCheckpointModel.deleteMany({});
+    const seedPlacement = await PlacementModel.create({
+      candidateRef: cand1.referenceId,
+      mandateRef: 'MND-8492',
+      firmId: apexFirm._id.toString(),
+      practiceArea: 'Corporate M&A',
+      placedAt: new Date('2025-06-01'),
+      status: 'COMPLETED',
+    });
+
+    await OutcomeCheckpointModel.create([
+      {
+        placementId: seedPlacement._id,
+        day: 30,
+        actualOrigination: '£2.4M',
+        clientsRetained: 4,
+        teamMembersRetained: 2,
+        notes: '30-day initial onboarding and key sponsor client transition on track.',
+        recordedAt: new Date('2025-07-01'),
+      },
+      {
+        placementId: seedPlacement._id,
+        day: 90,
+        actualOrigination: '£2.3M',
+        clientsRetained: 5,
+        teamMembersRetained: 2,
+        notes: '90-day integration confirmed, first 2 private equity mandates originated.',
+        recordedAt: new Date('2025-09-01'),
+      },
+    ]);
+
+    // 9. Seed Profile Access Events (for Candidate Portal)
+    logger.info('Seeding profile access events...');
+    await ProfileAccessEventModel.deleteMany({});
+    await ProfileAccessEventModel.create([
+      {
+        candidateId: cand1.referenceId,
+        viewerFirmTier: 'TIER_1',
+        viewerRole: 'FIRM_USER',
+        practiceAreaViewed: 'Corporate M&A',
+        context: 'Anonymised Committee Review',
+      },
+      {
+        candidateId: cand1.referenceId,
+        viewerFirmTier: 'MAGIC_CIRCLE',
+        viewerRole: 'FIRM_USER',
+        practiceAreaViewed: 'Private Equity',
+        context: 'Cross-Border Lateral Search',
       },
     ]);
 

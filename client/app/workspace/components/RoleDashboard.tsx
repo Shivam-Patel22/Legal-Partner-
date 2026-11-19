@@ -188,6 +188,164 @@ interface DashboardData {
     merkleChainVerified: boolean;
     adminConsoleUrl: string;
   };
+
+  // Super Admin
+  governanceSummary?: {
+    totalUsers: number;
+    activeUsers: number;
+    suspendedUsers: number;
+    totalFirms: number;
+    activeMandates: number;
+    totalCandidates: number;
+    completedPlacements: number;
+    platformHealth: string;
+    auditIntegrityVerified: boolean;
+    activeSessions: number;
+    encryptionStatus: string;
+  };
+  securityAlerts?: Array<{ id: string; severity: string; type: string; message: string; timestamp: string }>;
+  recentActivities?: Array<{ id: string; action: string; userEmail: string; timestamp: string; status: string; resource: string }>;
+  shortcuts?: Array<{ title: string; desc: string; link: string; badge: string }>;
+
+  // Platform Admin
+  platformSummary?: {
+    totalUsers: number;
+    newUsersThisMonth: number;
+    activeAccounts: number;
+    inactiveAccounts: number;
+    firmRegistrations: number;
+    activeMandates: number;
+    completedMandates: number;
+    candidateRegistrations: number;
+    systemStatus: string;
+  };
+  pendingActions?: Array<{ id: string; title: string; type: string; priority: string; date: string }>;
+  recentAdminActivities?: Array<{ id: string; type: string; title: string; timestamp: string; badge: string }>;
+  quickActions?: Array<{ title: string; desc: string; link: string; icon: string }>;
+
+  // Research Analyst
+  researchMetrics?: {
+    totalFirmsResearched: number;
+    firmsAwaitingResearch: number;
+    candidateTalentPoolMapped: number;
+    marketMappingCoveragePct: number;
+    totalTaxonomyPracticeAreas: number;
+  };
+  practiceAreaDistribution?: Array<{ practice: string; count: number; sharePct: number }>;
+  sectorInsights?: Array<{ sector: string; candidateCount: number; firmDemand: string }>;
+  geographicCoverage?: Array<{ region: string; firmCount: number; talentDensity: string }>;
+  pendingResearchTasks?: Array<{ id: string; title: string; priority: string; targetEntity: string; deadline: string; completed: boolean }>;
+  recentResearchUpdates?: Array<{ id: string; title: string; type: string; timestamp: string; badge: string }>;
+
+  // Account Manager
+  relationshipMetrics?: {
+    managedFirmsCount: number;
+    activeClientMandatesCount: number;
+    pendingMilestonesCount: number;
+    clientRetentionRatePct: number;
+    completedPlacementsCount: number;
+  };
+  clientAccounts?: Array<{ id: string; firmName: string; tier: string; activeMandates: number; placedPartners: number; healthStatus: string; compensationModel: string }>;
+  postPlacementMilestones?: Array<{ id: string; candidateRef: string; firmName: string; milestone: string; status: string; scheduledDate: string; runRate: string }>;
+  upcomingMeetings?: Array<{ id: string; firmName: string; title: string; date: string; attendees: string }>;
+  pendingFollowUps?: Array<{ id: string; firmName: string; reason: string; priority: string; dueDate: string }>;
+
+  // Firm User
+  firmProfile?: {
+    name: string;
+    tier: string;
+    headquarters: string;
+    practiceStrengths: string[];
+    compensationModel: string;
+  };
+  hiringMetrics?: {
+    activeMandatesCount: number;
+    candidatesUnderReviewCount: number;
+    scheduledInterviewsCount: number;
+    shortlistsCount: number;
+  };
+  myActiveMandates?: Array<{ id: string; referenceCode: string; title: string; practiceArea: string; location: string; targetSeniority: string; stage: string; candidatesCount: number }>;
+  candidateShortlists?: Array<{
+    candidateRef: string;
+    seniority: string;
+    practiceAreas: string[];
+    pqeYears: number;
+    currentFirmTier: string;
+    statedMobility: string;
+    anonymisedSummary: string;
+    mandateTitle: string;
+    committeeStage: string;
+    matchScore: string;
+  }>;
+  stagedDisclosureStatus?: {
+    stage1AnonymisedProfiles: number;
+    stage2BilateralNDAsActive: number;
+    stage3MutualDisclosures: number;
+  };
+  committeeActivities?: Array<{ id: string; title: string; time: string; badge: string }>;
+
+  // Candidate
+  myProfile?: {
+    referenceId: string;
+    seniority: string;
+    pqeYears: number;
+    practiceAreas: string[];
+    sectors: string[];
+    primaryLocation: string;
+    secondaryLocations: string[];
+    currentFirmTier: string;
+    mobility: string;
+    anonymisedSummary: string;
+  };
+  portalMetrics?: {
+    profileCompletenessPct: number;
+    profileViewsCount: number;
+    activeOpportunitiesCount: number;
+    ndaProtected: boolean;
+  };
+  profileVisibility?: {
+    isAnonymous: boolean;
+    restrictedFirms: string[];
+    autoConsentRequired: boolean;
+  };
+  pendingConsentRequests?: Array<{ id: string; firmTier: string; practiceArea: string; purpose: string; requestedAt: string; status: string }>;
+  profileAccessEvents?: Array<{ id: string; viewingFirmTier: string; practiceAreaViewed: string; context: string; viewedAt: string }>;
+  recentUpdates?: Array<{ id: string; title: string; time: string; badge: string }>;
+
+  // Compliance Officer
+  complianceMetrics?: {
+    totalConsentRecords: number;
+    activeConsents: number;
+    totalConflictChecks: number;
+    pendingConflictChecks: number;
+    clearedConflictChecks: number;
+    potentialAdverseConflicts: number;
+    ethicalWallsRequired: number;
+    merkleChainVerified: boolean;
+    dpdpBreachIncidentsActive: number;
+  };
+  conflictChecksRegister?: Array<{
+    id: string;
+    referenceCode: string;
+    mandateId: string;
+    candidateRef: string;
+    practiceArea: string;
+    adverseParties: string[];
+    status: string;
+    screeningScope: string;
+    ethicalWallRequired: boolean;
+    loggedByName: string;
+    loggedAt: string;
+  }>;
+  activeEthicalWalls?: Array<{ id: string; referenceCode: string; practiceArea: string; protocol: string; status: string; ringFencedMatters: string[] }>;
+  dpdpGovernance?: {
+    totalPrincipals: number;
+    activeRetentionSchedules: number;
+    sweepsConducted: number;
+    breach72hCountdown: string;
+  };
+  recentComplianceReviews?: Array<{ id: string; title: string; time: string; status: string; reviewer: string }>;
+  complianceDeadlines?: Array<{ id: string; title: string; category: string; dueDate: string; urgency: string }>;
 }
 
 interface RoleDashboardProps {
@@ -357,15 +515,26 @@ export function RoleDashboard({
   // Role subtitle
   const roleSubtitle = useMemo(() => {
     switch (activeRole) {
+      case 'SUPER_ADMIN':
+        return 'Platform governance, security audit oversight, and system health monitoring.';
+      case 'PLATFORM_ADMIN':
+        return 'Platform administration, user provisioning, and institutional onboarding.';
       case 'RECRUITER':
         return 'Personal placement pipeline, active shortlists, and priority tasks.';
       case 'SENIOR_CONSULTANT':
         return 'Operational oversight, team workload balance, and review & approval center.';
       case 'CONSULTANT':
         return 'Personal productivity workspace, candidate reviews, and daily coordination.';
-      case 'PLATFORM_ADMIN':
-      case 'SUPER_ADMIN':
-        return 'Platform governance, security audit oversight, and system health monitoring.';
+      case 'RESEARCH_ANALYST':
+        return 'Market intelligence, practice taxonomy, and law firm talent mapping.';
+      case 'ACCOUNT_MANAGER':
+        return 'Law firm client relationships, placement health, and post-placement milestones.';
+      case 'FIRM_USER':
+        return 'Confidential hiring committee portal, anonymised shortlists, and interview reviews.';
+      case 'CANDIDATE':
+        return 'Confidential partner portal, representation preferences, and disclosure authorization.';
+      case 'COMPLIANCE_OFFICER':
+        return 'Regulatory compliance, lateral conflict clearance, and immutable audit integrity.';
       default:
         return 'Confidential lateral placement operations and advisory workspace.';
     }
@@ -556,15 +725,17 @@ export function RoleDashboard({
                     </label>
                   </>
                 )}
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={prefs.showMandatesTable}
-                    onChange={(e) => updatePref('showMandatesTable', e.target.checked)}
-                    className="rounded border-[#CBD5E1] text-[#14213D] focus:ring-0"
-                  />
-                  <span>Mandates Pipeline Table</span>
-                </label>
+                {['RECRUITER', 'SENIOR_CONSULTANT', 'CONSULTANT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(activeRole) && (
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={prefs.showMandatesTable}
+                      onChange={(e) => updatePref('showMandatesTable', e.target.checked)}
+                      className="rounded border-[#CBD5E1] text-[#14213D] focus:ring-0"
+                    />
+                    <span>Mandates Pipeline Table</span>
+                  </label>
+                )}
               </div>
             </motion.div>
           )}

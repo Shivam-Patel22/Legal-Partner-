@@ -8,6 +8,7 @@ export interface AuthenticatedUser {
   role: string;
   fullName: string;
   firmId?: string;
+  candidateId?: string;
 }
 
 declare global {

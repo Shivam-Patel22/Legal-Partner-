@@ -42,3 +42,5 @@ coverage/
 # Environment files
 .env.*
 !.env.example
+
+scratch.zip

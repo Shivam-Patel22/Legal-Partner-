@@ -11,6 +11,27 @@ const isTest = NODE_ENV === 'test';
 const DEV_JWT_ACCESS = 'dev_jwt_access_secret_minimum_32_characters_long_for_security';
 const DEV_JWT_REFRESH = 'dev_jwt_refresh_secret_minimum_32_characters_long_for_security';
 const DEV_ENCRYPTION_KEY = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+const DEV_AUDIT_CERT_SECRET = 'dev_audit_certificate_secret_key_minimum_32_chars';
+
+function parseFeatureFlag(name: string): boolean {
+  const val = process.env[name];
+  if (val !== undefined) {
+    return val === 'true' || val === '1';
+  }
+  return !isProduction; // default ON in dev & test, default OFF in production
+}
+
+const features = {
+  PORTABILITY_CALIBRATION: parseFeatureFlag('FEATURE_PORTABILITY_CALIBRATION'),
+  FIRM_READINESS: parseFeatureFlag('FEATURE_FIRM_READINESS'),
+  CLEARANCE_PACK: parseFeatureFlag('FEATURE_CLEARANCE_PACK'),
+  AUDIT_CERTIFICATE: parseFeatureFlag('FEATURE_AUDIT_CERTIFICATE'),
+  DPDP_CONSENT_LEDGER: parseFeatureFlag('FEATURE_DPDP_CONSENT_LEDGER'),
+  CANDIDATE_VALUE: parseFeatureFlag('FEATURE_CANDIDATE_VALUE'),
+  TEAM_LIFTOUT: parseFeatureFlag('FEATURE_TEAM_LIFTOUT'),
+  BENCH_MAP: parseFeatureFlag('FEATURE_BENCH_MAP'),
+  AI_READINESS: parseFeatureFlag('FEATURE_AI_READINESS'),
+};
 
 const rawSyntheticAuth = process.env.ENABLE_SYNTHETIC_AUTH;
 const ENABLE_SYNTHETIC_AUTH =
@@ -21,6 +42,7 @@ const ENABLE_SYNTHETIC_AUTH =
 const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || (!isProduction ? DEV_JWT_ACCESS : '');
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || (!isProduction ? DEV_JWT_REFRESH : '');
 const IDENTITY_ENCRYPTION_KEY = process.env.IDENTITY_ENCRYPTION_KEY || (!isProduction ? DEV_ENCRYPTION_KEY : '');
+const AUDIT_CERT_SECRET = process.env.AUDIT_CERT_SECRET || (!isProduction ? DEV_AUDIT_CERT_SECRET : '');
 
 if (isProduction) {
   if (!JWT_ACCESS_SECRET || JWT_ACCESS_SECRET === DEV_JWT_ACCESS) {
@@ -32,6 +54,9 @@ if (isProduction) {
   if (!IDENTITY_ENCRYPTION_KEY || IDENTITY_ENCRYPTION_KEY === DEV_ENCRYPTION_KEY) {
     throw new Error('FATAL: IDENTITY_ENCRYPTION_KEY is required in production and cannot match the dev default key.');
   }
+  if (features.AUDIT_CERTIFICATE && (!AUDIT_CERT_SECRET || AUDIT_CERT_SECRET === DEV_AUDIT_CERT_SECRET)) {
+    throw new Error('FATAL: AUDIT_CERT_SECRET is required in production when FEATURE_AUDIT_CERTIFICATE is enabled.');
+  }
 }
 
 export const env = {
@@ -42,7 +67,9 @@ export const env = {
   JWT_ACCESS_SECRET,
   JWT_REFRESH_SECRET,
   IDENTITY_ENCRYPTION_KEY,
+  AUDIT_CERT_SECRET,
   ENABLE_SYNTHETIC_AUTH,
+  features,
   isProduction,
   isTest,
 };

@@ -78,147 +78,17 @@ const AuditLogSchema = new Schema<IAuditLog, IAuditLogModel>(
   { timestamps: true }
 );
 
-export function calculateHash(previousHash: string, data: Record<string, unknown>, timestamp: Date): string {
-  const payload = JSON.stringify({
-    previousHash,
-    data,
-    timestamp: timestamp.toISOString(),
-  });
-  return crypto.createHash('sha256').update(payload).digest('hex');
-}
+export {
+  calculateHash,
+  computeMerkleRoot,
+  verifyAuditEntriesIntegrity,
+  IAuditEntryLike,
+} from '../utils/auditIntegrity.js';
 
-export function computeMerkleRoot(hashes: string[]): { root: string; depth: number } {
-  if (hashes.length === 0) {
-    return {
-      root: '0000000000000000000000000000000000000000000000000000000000000000',
-      depth: 0,
-    };
-  }
-
-  let currentLevel = [...hashes];
-  let depth = 0;
-
-  while (currentLevel.length > 1) {
-    depth++;
-    const nextLevel: string[] = [];
-    for (let i = 0; i < currentLevel.length; i += 2) {
-      const left = currentLevel[i];
-      const right = i + 1 < currentLevel.length ? currentLevel[i + 1] : left;
-      const combined = crypto
-        .createHash('sha256')
-        .update(left + right)
-        .digest('hex');
-      nextLevel.push(combined);
-    }
-    currentLevel = nextLevel;
-  }
-
-  return {
-    root: currentLevel[0],
-    depth,
-  };
-}
-
-export interface IAuditEntryLike {
-  _id?: unknown;
-  id?: string;
-  timestamp: Date | string;
-  userId: string;
-  userEmail: string;
-  userRole?: string;
-  action: string;
-  resource: string;
-  resourceId?: string;
-  details?: Record<string, unknown>;
-  status: AuditStatus;
-  previousHash: string;
-  hash: string;
-}
-
-export function verifyAuditEntriesIntegrity(logs: Array<IAuditLog | IAuditEntryLike>): IAuditVerificationResult {
-  const verifiedAt = new Date().toISOString();
-  const algorithm = 'SHA-256 Merkle Hash Chaining (FIPS 180-4)';
-
-  if (!logs || logs.length === 0) {
-    return {
-      valid: true,
-      totalChecked: 0,
-      merkleRoot: '0000000000000000000000000000000000000000000000000000000000000000',
-      treeDepth: 0,
-      chainState: 'CRYPTO_UNBROKEN',
-      discrepancies: [],
-      verifiedAt,
-      algorithm,
-    };
-  }
-
-  let prevHash = '0000000000000000000000000000000000000000000000000000000000000000';
-  const leafHashes: string[] = [];
-  const discrepancies: IAuditDiscrepancy[] = [];
-
-  for (let i = 0; i < logs.length; i++) {
-    const entry = logs[i];
-    leafHashes.push(entry.hash);
-
-    // 1. Verify previous hash chaining link
-    if (entry.previousHash !== prevHash) {
-      discrepancies.push({
-        recordId: (entry._id ? entry._id.toString() : entry.id) || `entry_${i}`,
-        index: i,
-        action: entry.action,
-        resource: entry.resource,
-        reason: `Cryptographic link broken: expected previousHash '${prevHash.slice(0, 16)}...', got '${entry.previousHash?.slice(0, 16)}...'`,
-        expectedHash: prevHash,
-        actualHash: entry.previousHash,
-      });
-    }
-
-    // 2. Canonical recalculation of the record's payload SHA-256 hash
-    const entryDate = entry.timestamp instanceof Date ? entry.timestamp : new Date(entry.timestamp);
-    const computed = calculateHash(
-      entry.previousHash,
-      {
-        userId: entry.userId,
-        userEmail: entry.userEmail,
-        action: entry.action,
-        resource: entry.resource,
-        resourceId: entry.resourceId,
-        status: entry.status,
-        details: entry.details,
-      },
-      entryDate
-    );
-
-    if (computed !== entry.hash) {
-      discrepancies.push({
-        recordId: (entry._id ? entry._id.toString() : entry.id) || `entry_${i}`,
-        index: i,
-        action: entry.action,
-        resource: entry.resource,
-        reason: `Record content tampering detected: computed SHA-256 '${computed.slice(0, 16)}...' does not match stored hash '${entry.hash?.slice(0, 16)}...'`,
-        expectedHash: computed,
-        actualHash: entry.hash,
-      });
-    }
-
-    prevHash = entry.hash;
-  }
-
-  const { root: merkleRoot, depth: treeDepth } = computeMerkleRoot(leafHashes);
-  const isValid = discrepancies.length === 0;
-
-  return {
-    valid: isValid,
-    totalChecked: logs.length,
-    merkleRoot,
-    treeDepth,
-    chainState: isValid ? 'CRYPTO_UNBROKEN' : 'INTEGRITY_VIOLATION_DETECTED',
-    brokenAt: discrepancies.length > 0 ? discrepancies[0].recordId : undefined,
-    discrepancies,
-    verifiedAt,
-    algorithm,
-  };
-}
+import {
+  calculateHash,
+  verifyAuditEntriesIntegrity,
+} from '../utils/auditIntegrity.js';
 
 let chainLock: Promise<void> = Promise.resolve();
 

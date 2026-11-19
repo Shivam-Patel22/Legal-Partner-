@@ -318,28 +318,27 @@ export default function SuperAdminConsole() {
   const [retryingAudit, setRetryingAudit] = useState(false);
   const AUDIT_LOGS_PER_PAGE = 10;
 
-  // Verify Authentication & Role Clearance on mount
+  // Verify Authentication & Role Clearance on mount via server /auth/me
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hostname.includes('i597y574o')) {
-      window.location.replace(`https://legal-partner-frontend.vercel.app${window.location.pathname}${window.location.search}`);
-      return;
-    }
-    try {
-      const stored = localStorage.getItem('lp_user');
-      if (!stored) {
+    async function verifyAdminAuth() {
+      try {
+        const res = await apiClient<{
+          user: { id: string; email: string; role: string; fullName: string };
+        }>('/auth/me');
+
+        if (res.success && res.data?.user) {
+          if (res.data.user.role === 'SUPER_ADMIN' || res.data.user.role === 'PLATFORM_ADMIN') {
+            setCurrentUser(res.data.user as any);
+            setAuthChecked(true);
+            return;
+          }
+        }
         router.push('/admin/login');
-        return;
-      }
-      const user = JSON.parse(stored);
-      if (user.role !== 'SUPER_ADMIN' && user.role !== 'PLATFORM_ADMIN') {
+      } catch {
         router.push('/admin/login');
-        return;
       }
-      setCurrentUser(user);
-      setAuthChecked(true);
-    } catch {
-      router.push('/admin/login');
     }
+    verifyAdminAuth();
   }, [router]);
 
   // Load section data
@@ -453,13 +452,8 @@ export default function SuperAdminConsole() {
 
     // Dynamic origin-aware redirect: always stays on the current active deployment or host,
     // ensuring the user never gets sent to an obsolete historical preview deployment hash.
-    const origin =
-      typeof window !== 'undefined' && window.location.origin && !window.location.origin.includes('i597y574o')
-        ? window.location.origin
-        : 'https://legal-partner-frontend.vercel.app';
-
-    const destination = `${origin}/auth/login?redirect=/workspace`;
-
+    const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : '';
+    const destination = origin ? `${origin}/auth/login?redirect=/workspace` : '/auth/login?redirect=/workspace';
     window.location.replace(destination);
   };
 

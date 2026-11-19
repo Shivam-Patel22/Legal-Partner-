@@ -1,11 +1,11 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { UserModel, UserRole } from '../models/user.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { createSessionToken } from '../utils/token.js';
+import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 
@@ -15,10 +15,6 @@ const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
 });
-
-function hashSyntheticPassword(password: string): string {
-  return crypto.createHash('sha256').update(`synthetic_salt_${password}`).digest('hex');
-}
 
 // Fallback synthetic credentials if MongoDB is not running in local development
 const SYNTHETIC_USERS: Array<{
@@ -32,77 +28,77 @@ const SYNTHETIC_USERS: Array<{
   {
     id: 'user_super_admin_01',
     email: 'superadmin@synthetic.legalpartner.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'SUPER_ADMIN',
     fullName: 'Master Super Administrator (Root Governance)',
   },
   {
     id: 'user_recruiter_01',
     email: 'recruiter@synthetic.legalpartner.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'RECRUITER',
     fullName: 'Rahul Sharma (Synthetic Recruiter)',
   },
   {
     id: 'user_senior_consultant_01',
     email: 'senior.consultant@synthetic.legalpartner.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'SENIOR_CONSULTANT',
     fullName: 'Alistair Finch (Senior Consultant)',
   },
   {
     id: 'user_consultant_01',
     email: 'consultant@synthetic.legalpartner.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'CONSULTANT',
     fullName: 'Devika Rao (Consultant)',
   },
   {
     id: 'user_admin_01',
     email: 'admin@synthetic.legalpartner.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'PLATFORM_ADMIN',
     fullName: 'Admin User (Synthetic)',
   },
   {
     id: 'user_superadmin_root',
     email: 'superadmin@legalpartner.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'SUPER_ADMIN',
     fullName: 'Master Super Administrator (Root Governance)',
   },
   {
     id: 'user_superadmin_com',
     email: 'superadmin@legalpartner.com',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'SUPER_ADMIN',
     fullName: 'Master Super Administrator (Root Governance)',
   },
   {
     id: 'user_admin_com',
     email: 'admin@legalpartner.com',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'PLATFORM_ADMIN',
     fullName: 'Platform Administrator',
   },
   {
     id: 'user_analyst_01',
     email: 'analyst@synthetic.legalpartner.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'RESEARCH_ANALYST',
     fullName: 'Ananya Roy (Synthetic Analyst)',
   },
   {
     id: 'user_account_manager_01',
     email: 'account.manager@synthetic.legalpartner.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'ACCOUNT_MANAGER',
     fullName: 'Vikram Mehta (Synthetic AM)',
   },
   {
     id: 'user_firm_01',
     email: 'managing.partner@synthetic.apexfirm.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'FIRM_USER',
     fullName: 'Suresh Singhania (Synthetic Partner)',
     firmId: 'firm_apex_01',
@@ -110,14 +106,14 @@ const SYNTHETIC_USERS: Array<{
   {
     id: 'user_candidate_01',
     email: 'candidate@synthetic.lawyer.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'CANDIDATE',
     fullName: 'Corporate Partner Candidate (Synthetic)',
   },
   {
     id: 'user_compliance_01',
     email: 'compliance@synthetic.legalpartner.local',
-    passwordHash: hashSyntheticPassword('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
     role: 'COMPLIANCE_OFFICER',
     fullName: 'Pooja Iyer (Synthetic Compliance)',
   },
@@ -133,7 +129,6 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
 
     const { email, password } = parseResult.data;
     const normalizedEmail = email.toLowerCase().trim();
-    const passwordHash = hashSyntheticPassword(password);
 
     let user: {
       id: string;
@@ -159,8 +154,13 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
             )
           );
         }
-        if (dbUser.passwordHash === passwordHash) {
+
+        const { valid, needsRehash } = await verifyPassword(password, dbUser.passwordHash);
+        if (valid) {
           dbUser.lastLoginAt = new Date();
+          if (needsRehash) {
+            dbUser.passwordHash = await hashPassword(password);
+          }
           await dbUser.save();
 
           user = {
@@ -191,19 +191,22 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
       }
     }
 
-    // Fallback to synthetic user fixtures if DB is disconnected or seeded user match
-    if (!user) {
-      const synUser = SYNTHETIC_USERS.find(
-        (u) => u.email === normalizedEmail && u.passwordHash === passwordHash
-      );
-      if (synUser) {
-        user = {
-          id: synUser.id,
-          email: synUser.email,
-          role: synUser.role,
-          fullName: synUser.fullName,
-          firmId: synUser.firmId,
-        };
+    // Fallback to synthetic user fixtures if DB is disconnected or seeded user match, ONLY when synthetic auth is enabled
+    if (!user && env.ENABLE_SYNTHETIC_AUTH) {
+      for (const synUser of SYNTHETIC_USERS) {
+        if (synUser.email === normalizedEmail) {
+          const { valid } = await verifyPassword(password, synUser.passwordHash);
+          if (valid) {
+            user = {
+              id: synUser.id,
+              email: synUser.email,
+              role: synUser.role,
+              fullName: synUser.fullName,
+              firmId: synUser.firmId,
+            };
+            break;
+          }
+        }
       }
     }
 
@@ -213,11 +216,11 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
 
     const token = createSessionToken(user);
 
-    // Set secure httpOnly cookie
+    // Set secure httpOnly cookie with cross-site support in production
     res.cookie('lp_session', token, {
       httpOnly: true,
       secure: env.isProduction,
-      sameSite: 'lax',
+      sameSite: env.isProduction ? 'none' : 'lax',
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       path: '/',
     });
@@ -255,7 +258,7 @@ authRouter.post('/logout', (_req: Request, res: Response) => {
   res.clearCookie('lp_session', {
     httpOnly: true,
     secure: env.isProduction,
-    sameSite: 'lax',
+    sameSite: env.isProduction ? 'none' : 'lax',
     path: '/',
   });
 

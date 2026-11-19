@@ -9,9 +9,9 @@ import { apiClient } from '@/lib/api';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('superadmin@synthetic.legalpartner.local');
-  const [password, setPassword] = useState('LegalPartnerDev2026!');
-  const [mfaCode, setMfaCode] = useState('849201');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -50,23 +50,9 @@ export default function AdminLoginPage() {
 
       router.push('/admin');
       router.refresh();
-    } catch {
-      // Offline fallback for testing
-      if (email.includes('superadmin') || email.includes('admin')) {
-        const syntheticAdmin = {
-          id: 'user_super_admin_01',
-          email,
-          role: 'SUPER_ADMIN',
-          fullName: 'Master Super Administrator (Root Governance)',
-        };
-        localStorage.setItem('lp_user', JSON.stringify(syntheticAdmin));
-        localStorage.setItem('lp_token', 'synthetic_superadmin_offline_token');
-        router.push('/admin');
-        router.refresh();
-        return;
-      }
-
-      setError('Connection refused. Please ensure backend services are active.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to connect to authentication server.');
+    } finally {
       setLoading(false);
     }
   };

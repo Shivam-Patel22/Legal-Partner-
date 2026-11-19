@@ -6,8 +6,8 @@ import { logger } from './utils/logger.js';
 export { app };
 export default app;
 
-// Local development only: Vercel handles requests through the exported app.
-if (!env.isProduction) {
+// Start server when executed directly, skip listening when running in Vercel serverless environment
+if (!process.env.VERCEL) {
   app.listen(env.PORT, () => {
     logger.info('Legal Partner API server started', {
       context: {

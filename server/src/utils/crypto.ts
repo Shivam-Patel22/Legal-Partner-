@@ -49,3 +49,60 @@ export function decryptIdentity(payload: EncryptedPayload): Record<string, unkno
 
   return JSON.parse(plaintext);
 }
+
+const SCRYPT_KEY_LEN = 64;
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, SCRYPT_KEY_LEN, (err, derivedKey) => {
+      if (err) return reject(err);
+      resolve(`${salt}:${derivedKey.toString('hex')}`);
+    });
+  });
+}
+
+export function hashPasswordSync(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derivedKey = crypto.scryptSync(password, salt, SCRYPT_KEY_LEN);
+  return `${salt}:${derivedKey.toString('hex')}`;
+}
+
+export async function verifyPassword(
+  password: string,
+  storedHash: string
+): Promise<{ valid: boolean; needsRehash: boolean }> {
+  if (!storedHash) {
+    return { valid: false, needsRehash: false };
+  }
+
+  // Support legacy static-salt SHA-256 format for seamless migration
+  if (!storedHash.includes(':')) {
+    const legacyHash = crypto
+      .createHash('sha256')
+      .update(`synthetic_salt_${password}`)
+      .digest('hex');
+    const legacyBuffer = Buffer.from(legacyHash, 'utf8');
+    const storedBuffer = Buffer.from(storedHash, 'utf8');
+    const valid =
+      legacyBuffer.length === storedBuffer.length &&
+      crypto.timingSafeEqual(legacyBuffer, storedBuffer);
+    return { valid, needsRehash: valid };
+  }
+
+  const [salt, hash] = storedHash.split(':');
+  if (!salt || !hash) {
+    return { valid: false, needsRehash: false };
+  }
+
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, SCRYPT_KEY_LEN, (err, derivedKey) => {
+      if (err) return reject(err);
+      const hashBuffer = Buffer.from(hash, 'hex');
+      const valid =
+        hashBuffer.length === derivedKey.length &&
+        crypto.timingSafeEqual(hashBuffer, derivedKey);
+      resolve({ valid, needsRehash: false });
+    });
+  });
+}

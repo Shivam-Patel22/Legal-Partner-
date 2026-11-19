@@ -7,7 +7,7 @@ let connectionListenersRegistered = false;
 export async function connectDB(): Promise<typeof mongoose> {
   try {
     const conn = await mongoose.connect(env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 3000,
       autoIndex: !env.isProduction,
     });
 

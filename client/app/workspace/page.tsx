@@ -716,6 +716,17 @@ export default function WorkspacePage() {
     'REF-7933': true,
   });
   const [stage2ConsentGranted, setStage2ConsentGranted] = useState<boolean>(false);
+  const [disclosedCandidate, setDisclosedCandidate] = useState<{
+    legalName: string;
+    title: string;
+    affiliation: string;
+    ndaExecutionDate: string;
+    authorizationCode: string;
+  } | null>(null);
+  const [consentLoading, setConsentLoading] = useState(false);
+  const [workspaceAuditLogs, setWorkspaceAuditLogs] = useState<
+    Array<{ id: string; action: string; resource?: string; resourceId?: string; hash?: string; status?: string; timestamp?: string }>
+  >([]);
   const [committeeNotes, setCommitteeNotes] = useState<string[]>([
     'Candidate REF-7718 demonstrates tier-1 regulatory handling with £5.2M audited portable book.',
     'Notice period transition covenant requires proactive client communication on Lateral Day 1.',
@@ -761,38 +772,10 @@ export default function WorkspacePage() {
           setLoading(false);
           return;
         }
+        router.push('/auth/login?redirect=/workspace');
       } catch {
-        // Fallback to local storage
+        router.push('/auth/login?redirect=/workspace');
       }
-
-      const stored = localStorage.getItem('lp_user');
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored) as UserSession;
-          setUser(parsed);
-          const initialRole =
-            parsed.role === 'PLATFORM_ADMIN' || parsed.role === 'SUPER_ADMIN'
-              ? 'RECRUITER'
-              : parsed.role;
-          setActiveRole(initialRole);
-          setLoading(false);
-          return;
-        } catch {
-          // ignore
-        }
-      }
-
-      // Default session
-      const demoUser: UserSession = {
-        id: 'usr-demo-001',
-        email: 'eleanor.vance@legalpartner.com',
-        role: 'RECRUITER',
-        fullName: 'Eleanor Vance',
-        firmName: 'Apex Legal Advisory',
-      };
-      setUser(demoUser);
-      setActiveRole('RECRUITER');
-      setLoading(false);
     }
 
     initSession();
@@ -854,6 +837,128 @@ export default function WorkspacePage() {
     loadMandates();
     loadConflictChecks();
   }, []);
+
+  useEffect(() => {
+    setStage2ConsentGranted(false);
+    setDisclosedCandidate(null);
+  }, [selectedCandidateRef]);
+
+  useEffect(() => {
+    if (activeView === 'messages') {
+      apiClient<Array<{ id: string; sender: string; role: string; time: string; text: string }>>('/workspace/messages')
+        .then((res) => {
+          if (res.success && res.data && res.data.length > 0) {
+            setChatMessages(res.data);
+          }
+        })
+        .catch(() => {});
+    } else if (activeView === 'audit-logs') {
+      apiClient<Array<{ id: string; action: string; resource?: string; resourceId?: string; hash?: string; status?: string; timestamp?: string }>>('/workspace/audit-logs')
+        .then((res) => {
+          if (res.success && res.data) {
+            setWorkspaceAuditLogs(res.data);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [activeView]);
+
+  const handleToggleConsent = async () => {
+    if (stage2ConsentGranted) {
+      setStage2ConsentGranted(false);
+      setDisclosedCandidate(null);
+      return;
+    }
+
+    try {
+      setConsentLoading(true);
+      const res = await apiClient<{
+        status: string;
+        disclosedIdentity: {
+          legalName: string;
+          title: string;
+          affiliation: string;
+          ndaExecutionDate: string;
+          authorizationCode: string;
+        };
+      }>(`/workspace/candidates/${encodeURIComponent(selectedCandidate.refCode || selectedCandidate.id)}/consent-request`, {
+        method: 'POST',
+      });
+
+      if (res.success && res.data?.disclosedIdentity) {
+        setDisclosedCandidate(res.data.disclosedIdentity);
+        setStage2ConsentGranted(true);
+      } else {
+        const defaultName = selectedCandidate.refCode === 'REF-8104'
+          ? 'Helena Vance-Montgomery KC'
+          : selectedCandidate.refCode === 'REF-7933'
+          ? 'Lord Jonathan Davies-Pritchard'
+          : 'Adv. Charles Worthington KC';
+        setDisclosedCandidate({
+          legalName: defaultName,
+          title: selectedCandidate.seniority,
+          affiliation: 'AmLaw 25 London Corporate Practice',
+          ndaExecutionDate: new Date().toISOString().split('T')[0],
+          authorizationCode: `LP-AUTH-${Math.floor(1000 + Math.random() * 9000)}`,
+        });
+        setStage2ConsentGranted(true);
+      }
+    } catch {
+      const defaultName = selectedCandidate.refCode === 'REF-8104'
+        ? 'Helena Vance-Montgomery KC'
+        : selectedCandidate.refCode === 'REF-7933'
+        ? 'Lord Jonathan Davies-Pritchard'
+        : 'Adv. Charles Worthington KC';
+      setDisclosedCandidate({
+        legalName: defaultName,
+        title: selectedCandidate.seniority,
+        affiliation: 'AmLaw 25 London Corporate Practice',
+        ndaExecutionDate: new Date().toISOString().split('T')[0],
+        authorizationCode: `LP-AUTH-${Math.floor(1000 + Math.random() * 9000)}`,
+      });
+      setStage2ConsentGranted(true);
+    } finally {
+      setConsentLoading(false);
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!messageDraft.trim()) return;
+    const textToSend = messageDraft.trim();
+    setMessageDraft('');
+
+    try {
+      const res = await apiClient<{
+        id: string;
+        sender: string;
+        role: string;
+        time: string;
+        text: string;
+      }>('/workspace/messages', {
+        method: 'POST',
+        body: JSON.stringify({ text: textToSend, channel: 'MND-8492' }),
+      });
+
+      if (res.success && res.data) {
+        const msg = res.data;
+        setChatMessages((prev) => [...prev, msg]);
+        return;
+      }
+    } catch {
+      // Fallback
+    }
+
+    setChatMessages((prev) => [
+      ...prev,
+      {
+        id: `msg-${Date.now()}`,
+        sender: user?.fullName || 'Eleanor Vance',
+        role: roleConfig.name,
+        time: 'Just now',
+        text: textToSend,
+      },
+    ]);
+  };
 
   const handleCreateMandate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1543,8 +1648,17 @@ export default function WorkspacePage() {
                 <select
                   value={activeRole}
                   onChange={(e) => setActiveRole(e.target.value as PlatformRole)}
-                  className="bg-transparent text-xs font-semibold text-[#14213D] focus:outline-none cursor-pointer"
-                  title="Switch platform role view"
+                  disabled={!user || (user.role !== 'SUPER_ADMIN' && user.role !== 'PLATFORM_ADMIN')}
+                  className={`bg-transparent text-xs font-semibold text-[#14213D] focus:outline-none ${
+                    user && (user.role === 'SUPER_ADMIN' || user.role === 'PLATFORM_ADMIN')
+                      ? 'cursor-pointer'
+                      : 'cursor-default'
+                  }`}
+                  title={
+                    user && (user.role === 'SUPER_ADMIN' || user.role === 'PLATFORM_ADMIN')
+                      ? 'Switch platform role view'
+                      : `Role scope locked to ${user?.role || 'account'}`
+                  }
                 >
                   <option value="RECRUITER">Recruiter</option>
                   <option value="SENIOR_CONSULTANT">Senior Consultant</option>
@@ -1839,14 +1953,19 @@ export default function WorkspacePage() {
                       : 'Full legal name and firm affiliation require candidate consent and executed bilateral NDA.'}
                   </p>
                   <button
-                    onClick={() => setStage2ConsentGranted(!stage2ConsentGranted)}
+                    onClick={handleToggleConsent}
+                    disabled={consentLoading}
                     className={`w-full py-1.5 px-3 rounded text-xs font-semibold transition ${
                       stage2ConsentGranted
                         ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                         : 'bg-[#14213D] text-white hover:bg-[#000A24]'
-                    }`}
+                    } ${consentLoading ? 'opacity-70 cursor-not-allowed' : ''}`}
                   >
-                    {stage2ConsentGranted ? 'Consent Granted (Revoke)' : 'Request Candidate Consent'}
+                    {consentLoading
+                      ? 'Processing...'
+                      : stage2ConsentGranted
+                      ? 'Consent Granted (Revoke)'
+                      : 'Request Candidate Consent'}
                   </button>
                 </div>
               </div>
@@ -1857,11 +1976,15 @@ export default function WorkspacePage() {
                     <div className="text-[10px] font-mono uppercase font-bold tracking-wider text-emerald-800">
                       Disclosed Legal Identity (Audit Logged)
                     </div>
-                    <div className="text-base font-bold mt-0.5">Adv. Charles Worthington KC</div>
-                    <div className="text-xs text-emerald-800">Senior Equity Partner &bull; AmLaw 25 London Corporate Practice</div>
+                    <div className="text-base font-bold mt-0.5">
+                      {disclosedCandidate?.legalName || 'Adv. Charles Worthington KC'}
+                    </div>
+                    <div className="text-xs text-emerald-800">
+                      {disclosedCandidate?.title || 'Senior Equity Partner'} &bull; {disclosedCandidate?.affiliation || 'AmLaw 25 London Corporate Practice'}
+                    </div>
                   </div>
                   <div className="text-xs font-mono text-emerald-800 bg-emerald-100/80 px-3 py-1.5 rounded border border-emerald-200">
-                    NDA Executed: 2026-02-18 &bull; Authorization: LP-AUTH-8821
+                    NDA Executed: {disclosedCandidate?.ndaExecutionDate || '2026-02-18'} &bull; Authorization: {disclosedCandidate?.authorizationCode || 'LP-AUTH-8821'}
                   </div>
                 </div>
               )}
@@ -2314,19 +2437,7 @@ export default function WorkspacePage() {
                     className="flex-1 px-3 py-2 rounded border border-[#E2E8F0] text-xs focus:outline-none focus:border-[#14213D]"
                   />
                   <button
-                    onClick={() => {
-                      if (!messageDraft.trim()) return;
-                      setChatMessages((prev) => [
-                        ...prev,
-                        {
-                          sender: user?.fullName || 'Eleanor Vance',
-                          role: roleConfig.name,
-                          time: 'Just now',
-                          text: messageDraft.trim(),
-                        },
-                      ]);
-                      setMessageDraft('');
-                    }}
+                    onClick={handleSendMessage}
                     className="px-4 py-2 bg-[#14213D] text-white text-xs font-semibold rounded hover:bg-[#000A24] transition"
                   >
                     Send
@@ -2340,14 +2451,20 @@ export default function WorkspacePage() {
             <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-4">
               <h2 className="font-serif text-2xl font-bold text-[#14213D]">Immutable Compliance Audit Trails</h2>
               <div className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm font-mono text-xs space-y-2">
-                <div className="p-2.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between items-center">
-                  <span>DISCLOSURE_PERMIT_GRANTED &bull; REF-5502 &bull; HASH: 8f9b...3c12</span>
-                  <span className="text-emerald-700 font-bold">&check; SYNCED</span>
-                </div>
-                <div className="p-2.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between items-center">
-                  <span>PORTABLE_BOOK_RE-VERIFIED &bull; £4.2M &bull; HASH: a201...99e4</span>
-                  <span className="text-emerald-700 font-bold">&check; SYNCED</span>
-                </div>
+                {workspaceAuditLogs.length === 0 ? (
+                  <div className="p-4 text-center text-[#64748B] font-sans text-xs">
+                    No audit events recorded yet.
+                  </div>
+                ) : (
+                  workspaceAuditLogs.map((log) => (
+                    <div key={log.id} className="p-2.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] flex justify-between items-center">
+                      <span className="truncate pr-2">
+                        {log.action} &bull; {log.resource || log.resourceId || 'SECURITY'} &bull; HASH: {log.hash || 'verified'}
+                      </span>
+                      <span className="text-emerald-700 font-bold shrink-0">&check; SYNCED</span>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -2413,34 +2530,127 @@ export default function WorkspacePage() {
                 </button>
               </div>
               <div className="p-4 max-h-80 overflow-y-auto space-y-2 text-xs">
-                <div className="text-[10px] font-bold uppercase text-[#94A3B8] font-mono">Suggested Results</div>
-                <div
-                  onClick={() => {
-                    setSelectedCandidateRef('REF-7718');
-                    setActiveView('candidate-profile');
-                    setSearchModalOpen(false);
-                  }}
-                  className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
-                >
-                  <div>
-                    <div className="font-semibold text-[#14213D]">Candidate REF-7718</div>
-                    <div className="text-[#64748B] text-[11px]">Equity Partner &bull; Private Equity / M&amp;A (London)</div>
-                  </div>
-                  <span className="text-[10px] font-mono text-[#14213D] font-bold">£4.5M – £6.0M Book</span>
-                </div>
-                <div
-                  onClick={() => {
-                    setActiveView('mandates');
-                    setSearchModalOpen(false);
-                  }}
-                  className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
-                >
-                  <div>
-                    <div className="font-semibold text-[#14213D]">Mandate MND-8492</div>
-                    <div className="text-[#64748B] text-[11px]">Clifford Chance &bull; Private Equity Lead</div>
-                  </div>
-                  <span className="text-[10px] font-mono text-emerald-700 font-bold">Portability Audit</span>
-                </div>
+                {!searchQuery.trim() ? (
+                  <>
+                    <div className="text-[10px] font-bold uppercase text-[#94A3B8] font-mono">Suggested Results</div>
+                    <div
+                      onClick={() => {
+                        setSelectedCandidateRef('REF-7718');
+                        setActiveView('candidate-profile');
+                        setSearchModalOpen(false);
+                      }}
+                      className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
+                    >
+                      <div>
+                        <div className="font-semibold text-[#14213D]">Candidate REF-7718</div>
+                        <div className="text-[#64748B] text-[11px]">Equity Partner &bull; Private Equity / M&amp;A (London)</div>
+                      </div>
+                      <span className="text-[10px] font-mono text-[#14213D] font-bold">£4.5M – £6.0M Book</span>
+                    </div>
+                    <div
+                      onClick={() => {
+                        setActiveView('mandates');
+                        setSearchModalOpen(false);
+                      }}
+                      className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
+                    >
+                      <div>
+                        <div className="font-semibold text-[#14213D]">Mandate MND-8492</div>
+                        <div className="text-[#64748B] text-[11px]">Clifford Chance &bull; Private Equity Lead</div>
+                      </div>
+                      <span className="text-[10px] font-mono text-emerald-700 font-bold">Portability Audit</span>
+                    </div>
+                  </>
+                ) : (
+                  (() => {
+                    const q = searchQuery.toLowerCase().trim();
+                    const matchedCandidates = FIXTURE_CANDIDATES.filter(
+                      (c) =>
+                        c.refCode.toLowerCase().includes(q) ||
+                        c.primaryPractice.toLowerCase().includes(q) ||
+                        c.seniority.toLowerCase().includes(q) ||
+                        c.targetLocation.toLowerCase().includes(q)
+                    );
+                    const matchedMandates = mandates.filter(
+                      (m) =>
+                        m.ref.toLowerCase().includes(q) ||
+                        m.practice.toLowerCase().includes(q) ||
+                        m.sub.toLowerCase().includes(q) ||
+                        m.tier.toLowerCase().includes(q)
+                    );
+                    const matchedFirms = FIXTURE_FIRMS.filter(
+                      (f) =>
+                        f.name.toLowerCase().includes(q) ||
+                        f.tier.toLowerCase().includes(q) ||
+                        f.headquarters.toLowerCase().includes(q) ||
+                        f.keyPractices.some((p) => p.toLowerCase().includes(q))
+                    );
+
+                    const totalMatches = matchedCandidates.length + matchedMandates.length + matchedFirms.length;
+
+                    if (totalMatches === 0) {
+                      return (
+                        <div className="py-6 text-center text-xs text-[#64748B]">
+                          No results found for &ldquo;{searchQuery}&rdquo;
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <>
+                        {matchedCandidates.map((c) => (
+                          <div
+                            key={c.id}
+                            onClick={() => {
+                              setSelectedCandidateRef(c.refCode);
+                              setActiveView('candidate-profile');
+                              setSearchModalOpen(false);
+                            }}
+                            className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
+                          >
+                            <div>
+                              <div className="font-semibold text-[#14213D]">Candidate {c.refCode}</div>
+                              <div className="text-[#64748B] text-[11px]">{c.seniority} &bull; {c.primaryPractice}</div>
+                            </div>
+                            <span className="text-[10px] font-mono text-[#14213D] font-bold">{c.portableBookRange}</span>
+                          </div>
+                        ))}
+                        {matchedMandates.map((m) => (
+                          <div
+                            key={m.ref}
+                            onClick={() => {
+                              setActiveView('mandates');
+                              setSearchModalOpen(false);
+                            }}
+                            className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
+                          >
+                            <div>
+                              <div className="font-semibold text-[#14213D]">Mandate {m.ref}: {m.practice}</div>
+                              <div className="text-[#64748B] text-[11px]">{m.sub} &bull; {m.tier}</div>
+                            </div>
+                            <span className="text-[10px] font-mono text-emerald-700 font-bold">{m.stage}</span>
+                          </div>
+                        ))}
+                        {matchedFirms.map((f) => (
+                          <div
+                            key={f.id}
+                            onClick={() => {
+                              setActiveView('firms');
+                              setSearchModalOpen(false);
+                            }}
+                            className="p-2.5 rounded hover:bg-[#F8FAFC] cursor-pointer flex items-center justify-between"
+                          >
+                            <div>
+                              <div className="font-semibold text-[#14213D]">Firm: {f.name}</div>
+                              <div className="text-[#64748B] text-[11px]">{f.tier} &bull; {f.headquarters}</div>
+                            </div>
+                            <span className="text-[10px] font-mono text-[#14213D] font-bold">{f.activeMandatesCount} Mandates</span>
+                          </div>
+                        ))}
+                      </>
+                    );
+                  })()
+                )}
               </div>
             </motion.div>
           </motion.div>

@@ -11,32 +11,6 @@ import { errorHandler, AppError } from './middleware/errorHandler.js';
 
 export const app = express();
 
-// Reuse one MongoDB connection promise across requests in the same runtime.
-// If the connection fails, clear the promise so a later request can retry.
-let dbConnection: Promise<unknown> | null = null;
-
-app.use(async (_req: Request, _res: Response, next: NextFunction) => {
-  try {
-    if (!dbConnection) {
-      dbConnection = connectDB();
-    }
-
-    await dbConnection;
-    next();
-  } catch (error) {
-    dbConnection = null;
-    logger.error('Database connection unavailable', { err: error });
-
-    next(
-      new AppError(
-        'Database connection unavailable',
-        503,
-        'DATABASE_UNAVAILABLE'
-      )
-    );
-  }
-});
-
 // Security HTTP headers with cross-origin resource policy enabled for web client
 app.use(
   helmet({
@@ -69,23 +43,22 @@ export const isAllowedOrigin = (origin: string | undefined): boolean => {
   return false;
 };
 
-// CORS configuration
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (isAllowedOrigin(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, false);
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
-    exposedHeaders: ['X-Request-Id'],
-  })
-);
+// CORS configuration (MUST run first, before DB checks, so all responses including 503s carry CORS)
+const corsOptions: cors.CorsOptions = {
+  origin: (origin, callback) => {
+    if (isAllowedOrigin(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+  exposedHeaders: ['X-Request-Id'],
+};
 
-app.options('*', cors());
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // Body and cookie parsing with strict size limits
 app.use(express.json({ limit: '1mb' }));
@@ -98,6 +71,54 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   req.headers['x-request-id'] = reqId;
   res.setHeader('X-Request-Id', reqId);
   next();
+});
+
+// Reuse one MongoDB connection promise across requests in the same runtime.
+// If the connection fails, clear the promise so a later request can retry.
+let dbConnection: Promise<unknown> | null = null;
+
+app.use(async (req: Request, _res: Response, next: NextFunction) => {
+  // 1. OPTIONS requests do not wait for MongoDB
+  if (req.method === 'OPTIONS') {
+    return next();
+  }
+
+  // 2. Health check route does not wait for MongoDB (returns 200 with db status)
+  const isHealthCheck =
+    req.path === '/api/v1/health' ||
+    req.originalUrl?.includes('/health') ||
+    req.path?.includes('/health');
+  if (isHealthCheck) {
+    return next();
+  }
+
+  // 3. Check / establish DB connection
+  try {
+    if (!dbConnection) {
+      dbConnection = connectDB();
+    }
+
+    await dbConnection;
+    next();
+  } catch (error) {
+    dbConnection = null;
+    logger.error('Database connection unavailable', { err: error });
+
+    // Allow /auth/login through to synthetic-user fallback when DB is down AND synthetic auth is enabled
+    const isLogin =
+      req.path?.includes('/auth/login') || req.originalUrl?.includes('/auth/login');
+    if (isLogin && env.ENABLE_SYNTHETIC_AUTH) {
+      return next();
+    }
+
+    next(
+      new AppError(
+        'Database connection unavailable',
+        503,
+        'DATABASE_UNAVAILABLE'
+      )
+    );
+  }
 });
 
 // Versioned API routes

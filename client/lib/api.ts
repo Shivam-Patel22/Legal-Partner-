@@ -8,7 +8,10 @@ export function getApiBaseUrl(): string {
       if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
         return envUrl.replace(/\/+$/, '');
       }
-      return 'https://legal-partner-api.vercel.app/api/v1';
+      console.error(
+        'Configuration Error: NEXT_PUBLIC_API_URL is missing or improperly configured in production environment.'
+      );
+      return (envUrl || '').replace(/\/+$/, '');
     }
   }
   return (envUrl || 'http://localhost:5000/api/v1').replace(/\/+$/, '');
@@ -56,6 +59,19 @@ export async function apiClient<T>(
       },
       credentials: 'include', // Automatically send and receive httpOnly auth cookies
     });
+
+    if (response.status === 401) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('lp_user');
+        localStorage.removeItem('lp_token');
+        if (!window.location.pathname.includes('/login')) {
+          const redirect = encodeURIComponent(window.location.pathname + window.location.search);
+          const isCurrentAdmin = window.location.pathname.startsWith('/admin');
+          const loginTarget = isCurrentAdmin ? '/admin/login' : `/auth/login?redirect=${redirect}`;
+          window.location.href = loginTarget;
+        }
+      }
+    }
 
     const contentType = response.headers.get('content-type');
     if (contentType && (contentType.includes('text/csv') || contentType.includes('text/plain'))) {

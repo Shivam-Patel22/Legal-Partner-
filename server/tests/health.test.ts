@@ -21,8 +21,12 @@ describe('Health Check API', () => {
     });
 
     const isConnected = mongoose.connection.readyState === 1;
-    expect(res.status).toBe(isConnected ? 200 : 503);
+    expect(res.status).toBe(200);
     expect(res.body.data).toBeDefined();
-    expect((res.body.data as { service: string }).service).toBe('legal-partner-api');
+    const data = res.body.data as { service: string; database: string; status: string; uptimeSeconds: number };
+    expect(data.service).toBe('legal-partner-api');
+    expect(data.database).toBe(isConnected ? 'connected' : 'disconnected');
+    expect(data.status).toBe(isConnected ? 'healthy' : 'degraded');
+    expect(typeof data.uptimeSeconds).toBe('number');
   });
 });

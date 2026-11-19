@@ -7,22 +7,19 @@ import { AppError } from '../middleware/errorHandler.js';
 import { UserModel, UserRole } from '../models/user.model.js';
 import { CandidateModel } from '../models/candidate.model.js';
 import { CandidateIdentityModel } from '../models/candidateIdentity.model.js';
-import { MandateModel } from '../models/mandate.model.js';
+import { MandateModel, MandateStatus } from '../models/mandate.model.js';
 import { FirmModel } from '../models/firm.model.js';
-import { ConflictCheckModel } from '../models/conflictCheck.model.js';
-import { AuditLogModel, calculateHash, computeMerkleRoot, verifyAuditEntriesIntegrity } from '../models/auditLog.model.js';
+import { ConflictCheckModel, ConflictStatus } from '../models/conflictCheck.model.js';
+import { AuditLogModel } from '../models/auditLog.model.js';
 import { SystemSettingModel } from '../models/systemSetting.model.js';
-import { encryptIdentity, decryptIdentity } from '../utils/crypto.js';
+import { encryptIdentity, decryptIdentity, hashPassword } from '../utils/crypto.js';
+import { logger } from '../utils/logger.js';
 
 export const adminRouter = Router();
 
 // Protect all admin routes with authentication and Admin role
 adminRouter.use(authenticate);
 adminRouter.use(requireAdmin);
-
-function hashSyntheticPassword(password: string): string {
-  return crypto.createHash('sha256').update(`synthetic_salt_${password}`).digest('hex');
-}
 
 // In-memory fallback stores when MongoDB is disconnected in mock/test environments
 const MOCK_SYSTEM_SETTINGS = [
@@ -279,7 +276,7 @@ adminRouter.post('/users', async (req: Request, res: Response, next: NextFunctio
         return next(new AppError('A user with this email address already exists', 409, 'USER_EXISTS'));
       }
 
-      const passwordHash = hashSyntheticPassword(password);
+      const passwordHash = await hashPassword(password);
       const newUser = await UserModel.create({
         email: normalizedEmail,
         passwordHash,
@@ -451,7 +448,7 @@ adminRouter.post('/users/:id/reset-password', async (req: Request, res: Response
         return next(new AppError('User not found', 404, 'NOT_FOUND'));
       }
 
-      user.passwordHash = hashSyntheticPassword(newPassword);
+      user.passwordHash = await hashPassword(newPassword);
       await user.save();
 
       try {
@@ -986,7 +983,7 @@ adminRouter.post('/mandates', async (req: Request, res: Response, next: NextFunc
         sectors: ['Financial Services', 'Technology'],
         targetSeniority: 'EQUITY_PARTNER',
         location: 'Mumbai',
-        status: status as any,
+        status: status as MandateStatus,
         description: description || `Executive Retained Search for ${title}`,
         minPqeYears,
         assignedRecruiterId: recruiter ? recruiter._id : undefined,
@@ -1061,7 +1058,7 @@ adminRouter.put('/mandates/:id', async (req: Request, res: Response, next: NextF
 
       if (title) mandate.title = title;
       if (targetPractice) mandate.practiceArea = targetPractice;
-      if (status) mandate.status = status as any;
+      if (status) mandate.status = status as MandateStatus;
       if (stage) mandate.stage = stage;
       if (clientFirmTier) mandate.clientFirmTier = clientFirmTier;
       if (requiredBookValueINR) mandate.bookRequirement = `₹${(requiredBookValueINR / 10000000).toFixed(1)} Cr`;
@@ -1076,7 +1073,7 @@ adminRouter.put('/mandates/:id', async (req: Request, res: Response, next: NextF
           action: 'MANDATE_UPDATED',
           resource: 'MANDATES',
           resourceId: mandate._id.toString(),
-          details: { title: mandate.title, status: mandate.status },
+          details: { title: mandate.title, status: mandate.status, clientFirmName, leadRecruiter },
           status: 'SUCCESS',
         });
       } catch {
@@ -1334,7 +1331,7 @@ adminRouter.patch('/interviews/:id/status', async (req: Request, res: Response, 
     }
 
     if (status) interview.status = status;
-    if (feedbackRating) (interview as any).feedbackRating = feedbackRating;
+    if (feedbackRating) (interview as unknown as Record<string, unknown>).feedbackRating = feedbackRating;
 
     try {
       await AuditLogModel.createAuditEntry({
@@ -1552,7 +1549,7 @@ adminRouter.post('/conflicts', async (req: Request, res: Response, next: NextFun
         candidateRef,
         practiceArea: 'Corporate & Regulatory',
         adverseParties: adverseArray,
-        status: status as any,
+        status: status as ConflictStatus,
         notes: sraPrincipleReview || 'Submitted via Super Admin Console',
         loggedByName: req.user!.email,
         loggedByRole: req.user!.role,
@@ -1911,7 +1908,7 @@ adminRouter.post('/audit-logs/verify', async (req: Request, res: Response, next:
           userAgent: req.headers['user-agent'],
         });
       } catch (err) {
-        console.error('Failed to log verification operation audit entry:', err);
+        logger.error('Failed to log verification operation audit entry', { err });
       }
     } else {
       // In-memory verification for mock/offline environment

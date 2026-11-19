@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import crypto from 'node:crypto';
 import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 import { FirmModel } from '../models/firm.model.js';
@@ -7,12 +6,7 @@ import { UserModel } from '../models/user.model.js';
 import { CandidateModel } from '../models/candidate.model.js';
 import { CandidateIdentityModel } from '../models/candidateIdentity.model.js';
 import { MandateModel } from '../models/mandate.model.js';
-import { encryptIdentity } from '../utils/crypto.js';
-
-// Simple deterministic hash for synthetic seed passwords
-function hashSyntheticPassword(password: string): string {
-  return crypto.createHash('sha256').update(`synthetic_salt_${password}`).digest('hex');
-}
+import { encryptIdentity, hashPasswordSync } from '../utils/crypto.js';
 
 export async function runSeed(): Promise<void> {
   try {
@@ -56,7 +50,7 @@ export async function runSeed(): Promise<void> {
 
     // 2. Seed Users across all 7 Roles
     logger.info('Seeding synthetic users across all 7 platform roles...');
-    const defaultPasswordHash = hashSyntheticPassword('LegalPartnerDev2026!');
+    const defaultPasswordHash = hashPasswordSync('LegalPartnerDev2026!');
 
     const recruiterUser = await UserModel.create({
       email: 'recruiter@synthetic.legalpartner.local',

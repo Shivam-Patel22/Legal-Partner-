@@ -119,7 +119,23 @@ export function computeMerkleRoot(hashes: string[]): { root: string; depth: numb
   };
 }
 
-export function verifyAuditEntriesIntegrity(logs: any[]): IAuditVerificationResult {
+export interface IAuditEntryLike {
+  _id?: unknown;
+  id?: string;
+  timestamp: Date | string;
+  userId: string;
+  userEmail: string;
+  userRole?: string;
+  action: string;
+  resource: string;
+  resourceId?: string;
+  details?: Record<string, unknown>;
+  status: AuditStatus;
+  previousHash: string;
+  hash: string;
+}
+
+export function verifyAuditEntriesIntegrity(logs: Array<IAuditLog | IAuditEntryLike>): IAuditVerificationResult {
   const verifiedAt = new Date().toISOString();
   const algorithm = 'SHA-256 Merkle Hash Chaining (FIPS 180-4)';
 

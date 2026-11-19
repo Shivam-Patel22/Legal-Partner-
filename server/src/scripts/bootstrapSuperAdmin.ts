@@ -1,13 +1,9 @@
 import mongoose from 'mongoose';
-import crypto from 'node:crypto';
 import { env } from '../config/env.js';
 import { UserModel } from '../models/user.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { logger } from '../utils/logger.js';
-
-function hashSyntheticPassword(password: string): string {
-  return crypto.createHash('sha256').update(`synthetic_salt_${password}`).digest('hex');
-}
+import { hashPassword } from '../utils/crypto.js';
 
 export async function bootstrapSuperAdmin(): Promise<void> {
   const args = process.argv.slice(2);
@@ -29,7 +25,7 @@ export async function bootstrapSuperAdmin(): Promise<void> {
   }
 
   const normalizedEmail = email.toLowerCase().trim();
-  const passwordHash = hashSyntheticPassword(password);
+  const passwordHash = await hashPassword(password);
 
   try {
     logger.info('Connecting to MongoDB for Super Admin bootstrap...', {

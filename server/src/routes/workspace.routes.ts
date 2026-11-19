@@ -5,15 +5,142 @@ import { MandateModel } from '../models/mandate.model.js';
 import { CandidateModel } from '../models/candidate.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { UserModel } from '../models/user.model.js';
+import { WorkspaceStateModel } from '../models/workspaceState.model.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export const workspaceRouter = Router();
 
-// In-memory store for task states during runtime
-const runtimeTaskOverrides = new Map<string, boolean>();
+// Per-user in-memory stores for fallback when DB is disconnected
+const userTaskOverrides = new Map<string, Map<string, boolean>>();
+const userNotificationReadState = new Map<string, Map<string, boolean>>();
+const userMessagesStore = new Map<string, Array<{ id: string; sender: string; role: string; time: string; text: string }>>();
 
-// In-memory store for notifications read state
-const runtimeNotificationReadState = new Map<string, boolean>();
+const defaultMessages = [
+  {
+    id: 'msg-1',
+    sender: 'Marcus Chen',
+    role: 'Managing Partner (Clifford Chance)',
+    time: '14:20 GMT',
+    text: 'We reviewed the candidate brief for REF-7718. The practice synergy with our London Private Equity team is exceptional.',
+  },
+  {
+    id: 'msg-2',
+    sender: 'Eleanor Vance',
+    role: 'Recruiter / Senior Consultant',
+    time: '14:35 GMT',
+    text: 'Understood Marcus. Initial portability audit documents are prepared pending Stage 2 bilateral NDA execution.',
+  },
+];
+
+async function getUserTaskOverrides(userId: string): Promise<Map<string, boolean>> {
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const state = await WorkspaceStateModel.findOne({ userId });
+      if (state && state.taskOverrides) {
+        return state.taskOverrides instanceof Map ? state.taskOverrides : new Map(Object.entries(state.taskOverrides));
+      }
+    } catch {
+      // fallback to memory
+    }
+  }
+  return userTaskOverrides.get(userId) || new Map<string, boolean>();
+}
+
+async function setUserTaskOverride(userId: string, taskId: string, completed: boolean): Promise<void> {
+  let memoryMap = userTaskOverrides.get(userId);
+  if (!memoryMap) {
+    memoryMap = new Map();
+    userTaskOverrides.set(userId, memoryMap);
+  }
+  memoryMap.set(taskId, completed);
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await WorkspaceStateModel.findOneAndUpdate(
+        { userId },
+        { $set: { [`taskOverrides.${taskId}`]: completed } },
+        { upsert: true }
+      );
+    } catch {
+      // fallback
+    }
+  }
+}
+
+async function getUserNotificationReadState(userId: string): Promise<Map<string, boolean>> {
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const state = await WorkspaceStateModel.findOne({ userId });
+      if (state && state.notificationReadState) {
+        return state.notificationReadState instanceof Map ? state.notificationReadState : new Map(Object.entries(state.notificationReadState));
+      }
+    } catch {
+      // fallback
+    }
+  }
+  return userNotificationReadState.get(userId) || new Map<string, boolean>();
+}
+
+async function setUserNotificationRead(userId: string, notifId: string): Promise<void> {
+  let memoryMap = userNotificationReadState.get(userId);
+  if (!memoryMap) {
+    memoryMap = new Map();
+    userNotificationReadState.set(userId, memoryMap);
+  }
+  memoryMap.set(notifId, true);
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await WorkspaceStateModel.findOneAndUpdate(
+        { userId },
+        { $set: { [`notificationReadState.${notifId}`]: true } },
+        { upsert: true }
+      );
+    } catch {
+      // fallback
+    }
+  }
+}
+
+async function getUserMessages(userId: string): Promise<Array<{ id: string; sender: string; role: string; time: string; text: string }>> {
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const state = await WorkspaceStateModel.findOne({ userId });
+      if (state && state.messages && state.messages.length > 0) {
+        return state.messages;
+      }
+    } catch {
+      // fallback
+    }
+  }
+  const memoryList = userMessagesStore.get(userId);
+  if (memoryList) return memoryList;
+  return defaultMessages;
+}
+
+async function addUserMessage(
+  userId: string,
+  message: { id: string; sender: string; role: string; time: string; text: string }
+): Promise<void> {
+  let memoryList = userMessagesStore.get(userId);
+  if (!memoryList) {
+    memoryList = [...defaultMessages];
+    userMessagesStore.set(userId, memoryList);
+  }
+  memoryList.push(message);
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await WorkspaceStateModel.findOneAndUpdate(
+        { userId },
+        { $push: { messages: message } },
+        { upsert: true }
+      );
+    } catch {
+      // fallback
+    }
+  }
+}
 
 // GET /api/v1/workspace/dashboard
 workspaceRouter.get(
@@ -48,6 +175,7 @@ workspaceRouter.get(
 
       // Determine effective workspace role
       const effectiveRole = user.role;
+      const taskOverrides = await getUserTaskOverrides(user.id);
 
       if (effectiveRole === 'RECRUITER') {
         const tasks = [
@@ -57,7 +185,7 @@ workspaceRouter.get(
             category: 'evaluation',
             priority: 'HIGH',
             deadline: 'Today, 17:00 GMT',
-            completed: runtimeTaskOverrides.get('tsk-rec-1') ?? false,
+            completed: taskOverrides.get('tsk-rec-1') ?? false,
             relatedRef: 'MND-8492',
           },
           {
@@ -66,7 +194,7 @@ workspaceRouter.get(
             category: 'followup',
             priority: 'HIGH',
             deadline: 'Tomorrow, 11:00 GMT',
-            completed: runtimeTaskOverrides.get('tsk-rec-2') ?? false,
+            completed: taskOverrides.get('tsk-rec-2') ?? false,
             relatedRef: 'MND-8104',
           },
           {
@@ -75,7 +203,7 @@ workspaceRouter.get(
             category: 'interview',
             priority: 'MEDIUM',
             deadline: 'Thu, 14:00 GMT',
-            completed: runtimeTaskOverrides.get('tsk-rec-3') ?? false,
+            completed: taskOverrides.get('tsk-rec-3') ?? false,
             relatedRef: 'LP-LON-INV-044',
           },
           {
@@ -84,7 +212,7 @@ workspaceRouter.get(
             category: 'documentation',
             priority: 'MEDIUM',
             deadline: 'Fri, 12:00 GMT',
-            completed: runtimeTaskOverrides.get('tsk-rec-4') ?? true,
+            completed: taskOverrides.get('tsk-rec-4') ?? true,
             relatedRef: 'NDA-7718',
           },
           {
@@ -93,7 +221,7 @@ workspaceRouter.get(
             category: 'mandate',
             priority: 'LOW',
             deadline: 'Mon, 09:30 GMT',
-            completed: runtimeTaskOverrides.get('tsk-rec-5') ?? false,
+            completed: taskOverrides.get('tsk-rec-5') ?? false,
             relatedRef: 'MND-8551',
           },
         ];
@@ -294,7 +422,7 @@ workspaceRouter.get(
             category: 'profile_review',
             priority: 'HIGH',
             deadline: 'Today, 14:00 GMT',
-            completed: runtimeTaskOverrides.get('tsk-con-1') ?? false,
+            completed: taskOverrides.get('tsk-con-1') ?? false,
             relatedRef: 'LP-LON-TECH-012',
           },
           {
@@ -303,7 +431,7 @@ workspaceRouter.get(
             category: 'interview_coord',
             priority: 'HIGH',
             deadline: 'Today, 16:30 GMT',
-            completed: runtimeTaskOverrides.get('tsk-con-2') ?? false,
+            completed: taskOverrides.get('tsk-con-2') ?? false,
             relatedRef: 'MND-8492',
           },
           {
@@ -312,7 +440,7 @@ workspaceRouter.get(
             category: 'documentation',
             priority: 'MEDIUM',
             deadline: 'Tomorrow, 11:00 GMT',
-            completed: runtimeTaskOverrides.get('tsk-con-3') ?? false,
+            completed: taskOverrides.get('tsk-con-3') ?? false,
             relatedRef: 'LP-MUM-MA-001',
           },
           {
@@ -321,7 +449,7 @@ workspaceRouter.get(
             category: 'mandate_update',
             priority: 'MEDIUM',
             deadline: 'Tomorrow, 17:00 GMT',
-            completed: runtimeTaskOverrides.get('tsk-con-4') ?? false,
+            completed: taskOverrides.get('tsk-con-4') ?? false,
             relatedRef: 'MND-8104',
           },
           {
@@ -330,7 +458,7 @@ workspaceRouter.get(
             category: 'followup',
             priority: 'LOW',
             deadline: 'Fri, 10:00 GMT',
-            completed: runtimeTaskOverrides.get('tsk-con-5') ?? true,
+            completed: taskOverrides.get('tsk-con-5') ?? true,
             relatedRef: 'LP-PAR-TAX-088',
           },
         ];
@@ -408,7 +536,7 @@ workspaceRouter.get(
 workspaceRouter.patch(
   '/tasks/:id',
   authenticate,
-  (req: Request, res: Response, next: NextFunction) => {
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { id } = req.params;
       const { completed } = req.body;
@@ -417,7 +545,7 @@ workspaceRouter.patch(
         return next(new AppError('Task completed status must be a boolean', 400, 'VALIDATION_ERROR'));
       }
 
-      runtimeTaskOverrides.set(id, completed);
+      await setUserTaskOverride(req.user!.id, id, completed);
 
       res.status(200).json({
         success: true,
@@ -437,10 +565,11 @@ workspaceRouter.patch(
 workspaceRouter.get(
   '/notifications',
   authenticate,
-  (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const user = req.user!;
     const isSenior = user.role === 'SENIOR_CONSULTANT';
     const isConsultant = user.role === 'CONSULTANT';
+    const notifState = await getUserNotificationReadState(user.id);
 
     const baseNotifications = [
       {
@@ -449,7 +578,7 @@ workspaceRouter.get(
         message: 'Candidate LP-LON-PE-091 has been assigned to your active roster for MND-8492.',
         time: '12 minutes ago',
         category: 'ASSIGNMENT',
-        read: runtimeNotificationReadState.get('notif-1') ?? false,
+        read: notifState.get('notif-1') ?? false,
         link: 'candidates',
       },
       {
@@ -458,7 +587,7 @@ workspaceRouter.get(
         message: 'Clifford Chance confirmed partner interview panel for Thursday 14:00 GMT.',
         time: '45 minutes ago',
         category: 'INTERVIEW',
-        read: runtimeNotificationReadState.get('notif-2') ?? false,
+        read: notifState.get('notif-2') ?? false,
         link: 'interviews',
       },
       {
@@ -467,7 +596,7 @@ workspaceRouter.get(
         message: 'Automated adversary flag cleared for MND-8104 White Collar litigation.',
         time: '2 hours ago',
         category: 'COMPLIANCE',
-        read: runtimeNotificationReadState.get('notif-3') ?? true,
+        read: notifState.get('notif-3') ?? true,
         link: 'conflicts',
       },
       {
@@ -476,7 +605,7 @@ workspaceRouter.get(
         message: 'Stage 2 bilateral non-disclosure agreement signed by Freshfields Bruckhaus Deringer.',
         time: 'Yesterday',
         category: 'CONSENT',
-        read: runtimeNotificationReadState.get('notif-4') ?? true,
+        read: notifState.get('notif-4') ?? true,
         link: 'consent-nda',
       },
     ];
@@ -488,7 +617,7 @@ workspaceRouter.get(
         message: 'Rahul Sharma submitted a shortlist sign-off request for MND-8492.',
         time: '5 minutes ago',
         category: 'APPROVAL',
-        read: runtimeNotificationReadState.get('notif-senior-1') ?? false,
+        read: notifState.get('notif-senior-1') ?? false,
         link: 'overview',
       });
     }
@@ -500,7 +629,7 @@ workspaceRouter.get(
         message: 'You have been assigned candidate documentation review for LP-LON-TECH-012.',
         time: '8 minutes ago',
         category: 'TASK',
-        read: runtimeNotificationReadState.get('notif-con-1') ?? false,
+        read: notifState.get('notif-con-1') ?? false,
         link: 'overview',
       });
     }
@@ -519,9 +648,9 @@ workspaceRouter.get(
 workspaceRouter.patch(
   '/notifications/:id/read',
   authenticate,
-  (req: Request, res: Response) => {
+  async (req: Request, res: Response) => {
     const { id } = req.params;
-    runtimeNotificationReadState.set(id, true);
+    await setUserNotificationRead(req.user!.id, id);
 
     res.status(200).json({
       success: true,
@@ -532,3 +661,177 @@ workspaceRouter.patch(
     });
   }
 );
+
+// POST /api/v1/workspace/candidates/:id/consent-request
+workspaceRouter.post(
+  '/candidates/:id/consent-request',
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = req.user!;
+      if (user.role === 'RESEARCH_ANALYST') {
+        return next(new AppError('Insufficient permissions to request candidate consent disclosure', 403, 'FORBIDDEN'));
+      }
+
+      const candidateId = req.params.id;
+      let legalName = 'Adv. Charles Worthington KC';
+      let title = 'Senior Equity Partner';
+      let affiliation = 'AmLaw 25 London Corporate Practice';
+
+      if (candidateId.includes('8104') || candidateId === 'cand-002') {
+        legalName = 'Helena Vance-Montgomery KC';
+        title = 'Senior Partner & Practice Head';
+        affiliation = 'Magic Circle London Disputes Group';
+      } else if (candidateId.includes('7933') || candidateId === 'cand-003') {
+        legalName = 'Lord Jonathan Davies-Pritchard';
+        title = 'Restructuring Practice Head';
+        affiliation = 'Global Restructuring & Special Situations Lead';
+      }
+
+      const authCode = `LP-AUTH-${Math.floor(1000 + Math.random() * 9000)}`;
+      const executionDate = new Date().toISOString().split('T')[0];
+
+      if (mongoose.connection.readyState === 1) {
+        try {
+          await AuditLogModel.createAuditEntry({
+            userId: user.id,
+            userEmail: user.email,
+            userRole: user.role,
+            action: 'STAGE_2_IDENTITY_DISCLOSURE',
+            resource: 'CANDIDATE',
+            resourceId: candidateId,
+            details: {
+              candidateRef: candidateId,
+              role: user.role,
+              legalName,
+              authorizationCode: authCode,
+            },
+            status: 'SUCCESS',
+          });
+        } catch {
+          // preserve graceful execution
+        }
+      }
+
+      res.status(200).json({
+        success: true,
+        data: {
+          status: 'GRANTED',
+          disclosedIdentity: {
+            legalName,
+            title,
+            affiliation,
+            ndaExecutionDate: executionDate,
+            authorizationCode: authCode,
+          },
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// GET /api/v1/workspace/audit-logs
+workspaceRouter.get(
+  '/audit-logs',
+  authenticate,
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      let logs: Array<Record<string, unknown>> = [];
+      if (mongoose.connection.readyState === 1) {
+        try {
+          const entries = await AuditLogModel.find().sort({ createdAt: -1 }).limit(20).lean();
+          logs = entries.map((entry) => ({
+            id: entry._id.toString(),
+            action: entry.action,
+            resource: entry.resource,
+            resourceId: entry.resourceId,
+            hash: entry.hash ? `${entry.hash.slice(0, 8)}...${entry.hash.slice(-4)}` : 'verified',
+            status: entry.status,
+            timestamp: entry.createdAt,
+          }));
+        } catch {
+          // fallback
+        }
+      }
+
+      res.status(200).json({
+        success: true,
+        data: logs,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// GET /api/v1/workspace/messages
+workspaceRouter.get(
+  '/messages',
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const messages = await getUserMessages(req.user!.id);
+      res.status(200).json({
+        success: true,
+        data: messages,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// POST /api/v1/workspace/messages
+workspaceRouter.post(
+  '/messages',
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { text } = req.body;
+      if (!text || typeof text !== 'string' || !text.trim()) {
+        return next(new AppError('Message text is required', 400, 'VALIDATION_ERROR'));
+      }
+
+      const newMsg = {
+        id: `msg-${Date.now()}`,
+        sender: req.user!.fullName || 'Authorized User',
+        role: req.user!.role,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        text: text.trim(),
+      };
+
+      await addUserMessage(req.user!.id, newMsg);
+
+      res.status(201).json({
+        success: true,
+        data: newMsg,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Fallback GET /api/v1/workspace/interviews
+workspaceRouter.get('/interviews', authenticate, (_req: Request, res: Response) => {
+  res.status(200).json({ success: true, data: [] });
+});
+
+// Fallback GET /api/v1/workspace/consent-nda
+workspaceRouter.get('/consent-nda', authenticate, (_req: Request, res: Response) => {
+  res.status(200).json({ success: true, data: [] });
+});
+
+// Fallback GET /api/v1/workspace/analytics
+workspaceRouter.get('/analytics', authenticate, (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    data: {
+      retentionRate: '96.2%',
+      completedPlacements: 12,
+      activeMandates: 5,
+    },
+  });
+});

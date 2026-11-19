@@ -36,14 +36,8 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const redirectPath = searchParams.get('redirect') || '/workspace';
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hostname.includes('i597y574o')) {
-      window.location.replace(`https://legal-partner-frontend.vercel.app${window.location.pathname}${window.location.search}`);
-    }
-  }, []);
-
-  const [email, setEmail] = useState('recruiter@synthetic.legalpartner.local');
-  const [password, setPassword] = useState('LegalPartnerDev2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -85,49 +79,9 @@ function LoginContent() {
 
       router.push(targetRoute);
       router.refresh();
-    } catch {
-      // Allow synthetic session fallback
-      let matched = PRESET_ACCOUNTS.find((p) => p.email === email);
-      if (!matched && email === 'superadmin@synthetic.legalpartner.local') {
-        matched = { id: 'superadmin', role: 'Super Administrator', email, desc: '', isAdmin: true };
-      }
-      if (matched && password.length > 0) {
-        const syntheticUser = {
-          id: `syn_${matched.role.toLowerCase().slice(0, 10)}`,
-          email: matched.email,
-          role: matched.role.includes('Super')
-            ? 'SUPER_ADMIN'
-            : matched.role.includes('Senior Consultant')
-            ? 'SENIOR_CONSULTANT'
-            : matched.role === 'Consultant'
-            ? 'CONSULTANT'
-            : matched.role.includes('Recruiter')
-            ? 'RECRUITER'
-            : matched.role.includes('Firm')
-            ? 'FIRM_USER'
-            : matched.role.includes('Candidate')
-            ? 'CANDIDATE'
-            : matched.role.includes('Compliance')
-            ? 'COMPLIANCE_OFFICER'
-            : matched.role.includes('Admin')
-            ? 'PLATFORM_ADMIN'
-            : matched.role.includes('Analyst')
-            ? 'RESEARCH_ANALYST'
-            : 'ACCOUNT_MANAGER',
-          fullName: `${matched.role} (Synthetic Session)`,
-        };
-        localStorage.removeItem('lp_user');
-        localStorage.setItem('lp_user', JSON.stringify(syntheticUser));
-        const destination =
-          (syntheticUser.role === 'SUPER_ADMIN' || syntheticUser.role === 'PLATFORM_ADMIN') &&
-          redirectPath === '/workspace'
-            ? '/admin'
-            : redirectPath;
-        router.push(destination);
-        router.refresh();
-        return;
-      }
-      setError('Unable to reach server. Please ensure backend is running.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to reach authentication server.');
+    } finally {
       setLoading(false);
     }
   };

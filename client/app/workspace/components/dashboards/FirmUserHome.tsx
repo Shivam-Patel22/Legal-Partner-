@@ -92,7 +92,8 @@ export function FirmUserHome({
     try {
       setLoading(true);
       setError(null);
-      const res = await apiClient.get<BaseDashboardData<FirmUserSectionsData>>('/workspace/dashboard');
+      const query = activeRole ? `?viewAs=${activeRole}` : '';
+      const res = await apiClient.get<BaseDashboardData<FirmUserSectionsData>>(`/workspace/dashboard${query}`);
       if (res.data) {
         setData(res.data);
       } else {
@@ -104,7 +105,7 @@ export function FirmUserHome({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeRole]);
 
   useEffect(() => {
     fetchDashboard();

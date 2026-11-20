@@ -433,7 +433,8 @@ export function RoleDashboard({
   const fetchDashboard = useCallback(async () => {
     setError(null);
     try {
-      const res = await apiClient<DashboardData>('/workspace/dashboard');
+      const query = activeRole ? `?viewAs=${activeRole}` : '';
+      const res = await apiClient<DashboardData>(`/workspace/dashboard${query}`);
       if (res.success && res.data) {
         setData(res.data);
         // Initialize tasks state
@@ -459,7 +460,7 @@ export function RoleDashboard({
       setLoading(false);
       setRetrying(false);
     }
-  }, []);
+  }, [activeRole]);
 
   useEffect(() => {
     setLoading(true);

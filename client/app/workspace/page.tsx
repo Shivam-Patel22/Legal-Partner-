@@ -12,6 +12,7 @@ import { PrivacyRegisterView } from './components/PrivacyRegisterView';
 import { CandidatePortalExtraView } from './components/CandidatePortalExtraView';
 import { TeamLiftOutView } from './components/TeamLiftOutView';
 import { BenchDepthView } from './components/BenchDepthView';
+import { ActiveRoleScopeDropdown } from './components/ActiveRoleScopeDropdown';
 
 /* -------------------------------------------------------------------------- */
 /*                                    TYPES                                   */
@@ -816,11 +817,20 @@ export default function WorkspacePage() {
       try {
         const res = await apiClient<{ user: UserSession }>('/auth/me');
         if (res.success && res.data?.user) {
-          setUser(res.data.user);
-          const initialRole =
-            res.data.user.role === 'PLATFORM_ADMIN' || res.data.user.role === 'SUPER_ADMIN'
-              ? 'RECRUITER'
-              : res.data.user.role;
+          const authenticatedUser = res.data.user;
+          setUser(authenticatedUser);
+
+          const isPrivileged =
+            authenticatedUser.role === 'PLATFORM_ADMIN' || authenticatedUser.role === 'SUPER_ADMIN';
+
+          let initialRole = authenticatedUser.role;
+          if (isPrivileged && typeof window !== 'undefined') {
+            const savedRole = localStorage.getItem('lp_active_role');
+            if (savedRole && savedRole in ROLE_DEFINITIONS) {
+              initialRole = savedRole as PlatformRole;
+            }
+          }
+
           setActiveRole(initialRole);
           setLoading(false);
           return;
@@ -833,6 +843,13 @@ export default function WorkspacePage() {
 
     initSession();
   }, [router]);
+
+  const handleRoleChange = (newRole: PlatformRole) => {
+    setActiveRole(newRole);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('lp_active_role', newRole);
+    }
+  };
 
   /* -------------------------------------------------------------------------- */
   /*                               ROLE PERMISSIONS                             */
@@ -854,6 +871,7 @@ export default function WorkspacePage() {
     }
     localStorage.removeItem('lp_user');
     localStorage.removeItem('lp_token');
+    localStorage.removeItem('lp_active_role');
     sessionStorage.clear();
     router.push('/');
   };
@@ -1018,7 +1036,7 @@ export default function WorkspacePage() {
     setMandateFormError(null);
     setMandateFormSuccess(null);
 
-    const isAuthorized = ['PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(activeRole);
+    const isAuthorized = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(activeRole);
     if (!isAuthorized) {
       setMandateFormError(`Access denied: Role '${activeRole}' does not have permission to create retained mandates.`);
       return;
@@ -1096,7 +1114,7 @@ export default function WorkspacePage() {
   const handleExportAuditPack = async () => {
     if (exportingAuditPack) return;
 
-    const isAuthorized = ['PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(activeRole);
+    const isAuthorized = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(activeRole);
     if (!isAuthorized) {
       setAuditFeedback({
         type: 'error',
@@ -1169,7 +1187,7 @@ export default function WorkspacePage() {
     setConflictError(null);
     setConflictSuccess(null);
 
-    const isAuthorized = ['PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(activeRole);
+    const isAuthorized = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(activeRole);
     if (!isAuthorized) {
       setConflictError(`Access denied: Role '${activeRole}' does not have permission to log lateral conflict checks.`);
       return;
@@ -1815,35 +1833,11 @@ export default function WorkspacePage() {
           {/* Right: Role Switcher, Notifications & Profile */}
           <div className="flex items-center gap-3">
             {/* Live Role Switcher Dropdown */}
-            <div className="hidden md:flex items-center gap-2 pl-3 pr-2 py-1 bg-[#F8FAFC] rounded border border-[#E2E8F0]">
-              <div className="flex flex-col text-right">
-                <span className="text-[10px] uppercase font-semibold text-[#64748B]">Active Role Scope</span>
-                <select
-                  value={activeRole}
-                  onChange={(e) => setActiveRole(e.target.value as PlatformRole)}
-                  disabled={!user || (user.role !== 'SUPER_ADMIN' && user.role !== 'PLATFORM_ADMIN')}
-                  className={`bg-transparent text-xs font-semibold text-[#14213D] focus:outline-none ${
-                    user && (user.role === 'SUPER_ADMIN' || user.role === 'PLATFORM_ADMIN')
-                      ? 'cursor-pointer'
-                      : 'cursor-default'
-                  }`}
-                  title={
-                    user && (user.role === 'SUPER_ADMIN' || user.role === 'PLATFORM_ADMIN')
-                      ? 'Switch platform role view'
-                      : `Role scope locked to ${user?.role || 'account'}`
-                  }
-                >
-                  <option value="RECRUITER">Recruiter</option>
-                  <option value="SENIOR_CONSULTANT">Senior Consultant</option>
-                  <option value="CONSULTANT">Consultant</option>
-                  <option value="FIRM_USER">Law Firm Hiring Committee</option>
-                  <option value="CANDIDATE">Candidate Confidential Portal</option>
-                  <option value="COMPLIANCE_OFFICER">Compliance &amp; Ethics Officer</option>
-                  <option value="RESEARCH_ANALYST">Research Analyst</option>
-                  <option value="ACCOUNT_MANAGER">Client Account Manager</option>
-                </select>
-              </div>
-            </div>
+            <ActiveRoleScopeDropdown
+              activeRole={activeRole}
+              user={user}
+              onRoleChange={handleRoleChange}
+            />
 
             {/* Notification Bell */}
             <div className="relative">
@@ -2226,7 +2220,7 @@ export default function WorkspacePage() {
                 </div>
                 <button
                   onClick={() => {
-                    if (!['PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(activeRole)) {
+                    if (!['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(activeRole)) {
                       alert(`Access restricted: Role '${activeRole}' does not have permission to create retained mandates.`);
                       return;
                     }

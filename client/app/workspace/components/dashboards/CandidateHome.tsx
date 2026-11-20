@@ -72,7 +72,8 @@ export function CandidateHome({
     try {
       setLoading(true);
       setError(null);
-      const res = await apiClient.get<BaseDashboardData<CandidateSectionsData>>('/workspace/dashboard');
+      const query = activeRole ? `?viewAs=${activeRole}` : '';
+      const res = await apiClient.get<BaseDashboardData<CandidateSectionsData>>(`/workspace/dashboard${query}`);
       if (res.data) {
         setData(res.data);
       } else {
@@ -84,7 +85,7 @@ export function CandidateHome({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeRole]);
 
   useEffect(() => {
     fetchDashboard();

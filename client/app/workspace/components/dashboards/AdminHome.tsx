@@ -63,7 +63,8 @@ export function AdminHome({
     try {
       setLoading(true);
       setError(null);
-      const res = await apiClient.get<BaseDashboardData<AdminSectionsData>>('/workspace/dashboard');
+      const query = activeRole ? `?viewAs=${activeRole}` : '';
+      const res = await apiClient.get<BaseDashboardData<AdminSectionsData>>(`/workspace/dashboard${query}`);
       if (res.data) {
         setData(res.data);
       } else {
@@ -75,7 +76,7 @@ export function AdminHome({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeRole]);
 
   useEffect(() => {
     fetchDashboard();

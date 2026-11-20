@@ -80,7 +80,8 @@ export function ComplianceHome({
     try {
       setLoading(true);
       setError(null);
-      const res = await apiClient.get<BaseDashboardData<ComplianceSectionsData>>('/workspace/dashboard');
+      const query = activeRole ? `?viewAs=${activeRole}` : '';
+      const res = await apiClient.get<BaseDashboardData<ComplianceSectionsData>>(`/workspace/dashboard${query}`);
       if (res.data) {
         setData(res.data);
       } else {
@@ -92,7 +93,7 @@ export function ComplianceHome({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeRole]);
 
   useEffect(() => {
     fetchDashboard();

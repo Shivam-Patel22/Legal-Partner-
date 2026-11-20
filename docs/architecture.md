@@ -218,3 +218,29 @@ mandates 1─* interviews 1─* offers 1─1 placements 1─* checkins
 - Major architecture changes are **discussed with the team before implementation**.
 - Record each approved decision in `/docs/decisions/NNN-title.md` with context, decision and consequences.
 - The tech stack in section 1 may only change through an approved exception.
+
+## 17. Role-Specific Workspace Dashboards (Role Homes)
+
+Every platform role receives a tailored workspace home view built to match that role's responsibilities and strictly enforced server-side scoping. The feature is controlled by `FEATURE_ROLE_HOMES` (server) and `NEXT_PUBLIC_FEATURE_ROLE_HOMES` (client), default ON. When disabled, the platform gracefully reverts to the legacy dashboard.
+
+### Role to Home to Endpoint to Data Sources
+
+| Role | Home Component | Backend Builder | Endpoint | Primary Data Sources & Enforced Scoping |
+| --- | --- | --- | --- | --- |
+| `PLATFORM_ADMIN` / `SUPER_ADMIN` | `AdminHome.tsx` | `buildAdminDashboard` (`admin.ts`) | `GET /api/v1/workspace/dashboard` | `UserModel`, `FirmModel`, `MandateModel`, `AuditLogModel` (HMAC-SHA256 Merkle integrity validation) |
+| `RECRUITER` | `RoleDashboard.tsx` | Native recruiter branch in `workspace.routes.ts` | `GET /api/v1/workspace/dashboard` | Personal pipeline stages, assigned candidates, recruiter tasks |
+| `SENIOR_CONSULTANT` | `RoleDashboard.tsx` | Native senior consultant branch in `workspace.routes.ts` | `GET /api/v1/workspace/dashboard` | Team workload balance, mandate progression, review & approval center |
+| `CONSULTANT` | `RoleDashboard.tsx` | Native consultant branch in `workspace.routes.ts` | `GET /api/v1/workspace/dashboard` | Daily tasks, candidate assessments, coordination activities |
+| `RESEARCH_ANALYST` | `ResearchAnalystHome.tsx` | `buildResearchAnalystDashboard` (`researchAnalyst.ts`) | `GET /api/v1/workspace/dashboard` | `FirmModel`, `CandidateModel` (anonymised macro distribution, practice taxonomy, data quality flags) |
+| `ACCOUNT_MANAGER` | `AccountManagerHome.tsx` | `buildAccountManagerDashboard` (`accountManager.ts`) | `GET /api/v1/workspace/dashboard` | `FirmModel`, `MandateModel`, `OutcomeCheckpointModel`, `WorkspaceStateModel` |
+| `FIRM_USER` | `FirmUserHome.tsx` | `buildFirmUserDashboard` (`firmUser.ts`) | `GET /api/v1/workspace/dashboard` | Strictly scoped to `user.firmId`; queries `MandateModel` for own firm, anonymised `CandidateModel` shortlists (no PII), and firm-specific `ConflictCheckModel` |
+| `CANDIDATE` | `CandidateHome.tsx` | `buildCandidateDashboard` (`candidate.ts`) | `GET /api/v1/workspace/dashboard` | Strictly scoped to candidate's own record via `user.candidateId` or `user.candidateRef`; `ConsentRecordModel`, `WorkspaceStateModel` (no firm pipeline or platform metrics) |
+| `COMPLIANCE_OFFICER` | `ComplianceHome.tsx` | `buildComplianceDashboard` (`compliance.ts`) | `GET /api/v1/workspace/dashboard` | `ConsentRecordModel`, `ConflictCheckModel`, `ClearanceTimelineModel`, `AuditLogModel` |
+
+### Key Scoping & Security Invariants
+- **Firm Isolation:** `FIRM_USER` queries are strictly bounded to `user.firmId`. Mandates, interviews, shortlists, and conflict checks from other firms are strictly omitted.
+- **Candidate Isolation:** `CANDIDATE` queries only resolve the authenticated user's own profile and consent ledger. When absent or unlinked, an empty state is returned instead of unauthorized candidate documents.
+- **Admin Preview Mode (`?viewAs=ROLE`):** Only honored for `PLATFORM_ADMIN` and `SUPER_ADMIN`. Previews of personal roles (`FIRM_USER`, `CANDIDATE`) return platform-aggregate, non-personal data with `preview: true`. Ignored for all non-admin roles.
+- **SRA Regulatory Notice:** All compliance and conflict panels carry the mandatory disclaimer: *"Indicative only. Final conflict clearance and legal review rest with the hiring firm's authorised legal team."*
+- **Database Availability (503):** When MongoDB connection is down (`readyState !== 1`) and `FEATURE_ROLE_HOMES` is enabled, `/workspace/dashboard` returns HTTP 503 (`SERVICE_UNAVAILABLE`) with retry capabilities instead of synthetic fixtures.
+

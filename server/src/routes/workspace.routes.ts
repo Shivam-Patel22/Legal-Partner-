@@ -12,6 +12,13 @@ import { ConsentRecordModel } from '../models/dpdp.model.js';
 import { PlacementModel, OutcomeCheckpointModel } from '../models/placement.model.js';
 import { ProfileAccessEventModel } from '../models/profileAccessEvent.model.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { env } from '../config/env.js';
+import { buildAdminDashboard } from '../services/dashboards/admin.js';
+import { buildResearchAnalystDashboard } from '../services/dashboards/researchAnalyst.js';
+import { buildAccountManagerDashboard } from '../services/dashboards/accountManager.js';
+import { buildFirmUserDashboard } from '../services/dashboards/firmUser.js';
+import { buildCandidateDashboard } from '../services/dashboards/candidate.js';
+import { buildComplianceDashboard } from '../services/dashboards/compliance.js';
 
 export const workspaceRouter = Router();
 
@@ -178,8 +185,22 @@ workspaceRouter.get(
         }
       }
 
-      // Determine effective workspace role
-      const effectiveRole = user.role;
+      // If DB is disconnected and FEATURE_ROLE_HOMES is enabled, return 503
+      if (env.features.ROLE_HOMES && !isDbConnected) {
+        return res.status(503).json({
+          success: false,
+          error: {
+            message: 'Database service unavailable. Please retry.',
+            code: 'SERVICE_UNAVAILABLE',
+          },
+        });
+      }
+
+      // Determine effective workspace role (honor viewAs only for PLATFORM_ADMIN and SUPER_ADMIN)
+      const isAdmin = user.role === 'PLATFORM_ADMIN' || user.role === 'SUPER_ADMIN';
+      const viewAsQuery = typeof req.query.viewAs === 'string' ? req.query.viewAs : undefined;
+      const effectiveRole = (isAdmin && viewAsQuery) ? viewAsQuery : user.role;
+      const isPreview = Boolean(isAdmin && viewAsQuery && viewAsQuery !== user.role);
       const taskOverrides = await getUserTaskOverrides(user.id);
 
       if (effectiveRole === 'RECRUITER') {
@@ -497,6 +518,34 @@ workspaceRouter.get(
             ],
           },
         });
+      }
+
+      // When FEATURE_ROLE_HOMES is enabled, dispatch other roles to dedicated typed builders
+      if (env.features.ROLE_HOMES) {
+        if (effectiveRole === 'SUPER_ADMIN' || effectiveRole === 'PLATFORM_ADMIN') {
+          const data = await buildAdminDashboard(user, effectiveRole as 'PLATFORM_ADMIN' | 'SUPER_ADMIN');
+          return res.status(200).json({ success: true, data });
+        }
+        if (effectiveRole === 'RESEARCH_ANALYST') {
+          const data = await buildResearchAnalystDashboard(user);
+          return res.status(200).json({ success: true, data });
+        }
+        if (effectiveRole === 'ACCOUNT_MANAGER') {
+          const data = await buildAccountManagerDashboard(user);
+          return res.status(200).json({ success: true, data });
+        }
+        if (effectiveRole === 'FIRM_USER') {
+          const data = await buildFirmUserDashboard(user, isPreview);
+          return res.status(200).json({ success: true, data });
+        }
+        if (effectiveRole === 'CANDIDATE') {
+          const data = await buildCandidateDashboard(user, isPreview);
+          return res.status(200).json({ success: true, data });
+        }
+        if (effectiveRole === 'COMPLIANCE_OFFICER') {
+          const data = await buildComplianceDashboard(user);
+          return res.status(200).json({ success: true, data });
+        }
       }
 
       if (effectiveRole === 'SUPER_ADMIN') {

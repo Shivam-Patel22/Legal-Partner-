@@ -19,6 +19,7 @@ export interface IUser extends Document {
   fullName: string;
   firmId?: mongoose.Types.ObjectId;
   candidateId?: mongoose.Types.ObjectId;
+  candidateRef?: string;
   department?: string;
   phone?: string;
   mfaEnabled: boolean;
@@ -54,6 +55,7 @@ const UserSchema = new Schema<IUser>(
     fullName: { type: String, required: true, trim: true },
     firmId: { type: Schema.Types.ObjectId, ref: 'Firm' },
     candidateId: { type: Schema.Types.ObjectId, ref: 'Candidate' },
+    candidateRef: { type: String, trim: true },
     department: { type: String, trim: true },
     phone: { type: String, trim: true },
     mfaEnabled: { type: Boolean, default: false },

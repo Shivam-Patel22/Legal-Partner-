@@ -33,6 +33,9 @@ const features = {
   BENCH_MAP: parseFeatureFlag('FEATURE_BENCH_MAP'),
   AI_READINESS: parseFeatureFlag('FEATURE_AI_READINESS') || parseFeatureFlag('FEATURE_AI_READINESS_TAGS'),
   AI_READINESS_TAGS: parseFeatureFlag('FEATURE_AI_READINESS_TAGS') || parseFeatureFlag('FEATURE_AI_READINESS'),
+  get ROLE_HOMES(): boolean {
+    return process.env.FEATURE_ROLE_HOMES !== 'false' && process.env.FEATURE_ROLE_HOMES !== '0';
+  },
 };
 
 const rawSyntheticAuth = process.env.ENABLE_SYNTHETIC_AUTH;

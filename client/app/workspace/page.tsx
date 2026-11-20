@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import { apiClient } from '@/lib/api';
-import { RoleDashboard } from './components/RoleDashboard';
+import { RoleHome } from './components/RoleHome';
 import { PlacementsCalibrationView } from './components/PlacementsCalibrationView';
 import { FirmReadinessIntegrationView } from './components/FirmReadinessIntegrationView';
 import { ClearancePacksView } from './components/ClearancePacksView';
@@ -1936,7 +1936,7 @@ export default function WorkspacePage() {
             >
               {/* VIEW: OVERVIEW (Role-Based Personal Dashboard System) */}
               {activeView === 'overview' && (
-                <RoleDashboard
+                <RoleHome
                   activeRole={activeRole}
                   user={user}
                   mandates={mandates}

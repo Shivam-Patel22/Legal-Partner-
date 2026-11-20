@@ -51,6 +51,9 @@ jobs:
       - name: Lint check
         run: npm run lint
 
+      - name: Seed test database
+        run: npm run seed
+
       - name: Run tests
         run: npm run test
 

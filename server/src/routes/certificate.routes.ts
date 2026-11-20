@@ -54,7 +54,7 @@ certificateRouter.get(
         if (toDate) (query.timestamp as Record<string, unknown>).$lte = toDate;
       }
 
-      const entries = await AuditLogModel.find(query).sort({ createdAt: 1 }).lean();
+      const entries = await AuditLogModel.find(query).sort({ createdAt: 1, _id: 1 }).lean();
 
       const certificate = generateAuditCertificate(
         entries,

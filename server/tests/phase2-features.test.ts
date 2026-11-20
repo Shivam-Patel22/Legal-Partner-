@@ -51,7 +51,12 @@ describe('Phase 2 Differentiating Features Test Suite', () => {
         firm = await FirmModel.create({
           name: 'Freshfields Bruckhaus Deringer',
           tier: 'Magic Circle',
-          status: 'ACTIVE',
+          headquarters: 'London',
+          locations: ['London', 'New York'],
+          practiceStrengths: ['Private Equity & M&A', 'Corporate Governance'],
+          partnerCompensationModel: 'LOCKSTEP',
+          cultureNotes: 'Elite global transactional firm',
+          isActive: true,
         });
       }
       testFirmId = firm._id.toString();

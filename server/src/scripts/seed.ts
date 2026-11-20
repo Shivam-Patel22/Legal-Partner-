@@ -10,6 +10,7 @@ import { ConflictCheckModel } from '../models/conflictCheck.model.js';
 import { ConsentRecordModel } from '../models/dpdp.model.js';
 import { PlacementModel, OutcomeCheckpointModel } from '../models/placement.model.js';
 import { ProfileAccessEventModel } from '../models/profileAccessEvent.model.js';
+import { AuditLogModel } from '../models/auditLog.model.js';
 import { encryptIdentity, hashPasswordSync } from '../utils/crypto.js';
 
 export async function runSeed(): Promise<void> {
@@ -26,7 +27,19 @@ export async function runSeed(): Promise<void> {
       CandidateModel.deleteMany({}),
       CandidateIdentityModel.deleteMany({}),
       MandateModel.deleteMany({}),
+      AuditLogModel.deleteMany({}),
     ]);
+
+    logger.info('Creating genesis cryptographic audit entry...');
+    await AuditLogModel.createAuditEntry({
+      userId: 'system_genesis',
+      userEmail: 'system@legalpartner.local',
+      userRole: 'SUPER_ADMIN',
+      action: 'SYSTEM_INITIALIZATION',
+      resource: 'AUDIT_LOG_CHAIN',
+      details: { environment: 'synthetic_seed', version: '1.0.0' },
+      status: 'SUCCESS',
+    });
 
     // 1. Seed Law Firms
     logger.info('Seeding synthetic law firms...');
@@ -174,6 +187,11 @@ export async function runSeed(): Promise<void> {
       iv: encIdentity1.iv,
       authTag: encIdentity1.authTag,
     });
+
+    await UserModel.updateOne(
+      { email: 'candidate@synthetic.lawyer.local' },
+      { candidateId: cand1._id.toString(), candidateRef: cand1.referenceId }
+    );
 
     // Candidate 2: Banking & Finance Counsel
     const cand2 = await CandidateModel.create({
@@ -360,4 +378,8 @@ export async function runSeed(): Promise<void> {
 }
 
 // Execute directly if run as CLI script
-runSeed();
+const isDirectCliRun =
+  process.argv[1]?.endsWith('seed.ts') || process.argv[1]?.endsWith('seed.js');
+if (isDirectCliRun) {
+  runSeed();
+}

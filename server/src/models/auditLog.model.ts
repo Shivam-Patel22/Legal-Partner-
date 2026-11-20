@@ -87,6 +87,7 @@ export {
 import {
   calculateHash,
   verifyAuditEntriesIntegrity,
+  IAuditEntryLike,
 } from '../utils/auditIntegrity.js';
 
 let chainLock: Promise<void> = Promise.resolve();
@@ -139,8 +140,43 @@ AuditLogSchema.statics.createAuditEntry = async function (data: {
 };
 
 AuditLogSchema.statics.verifyIntegrity = async function (): Promise<IAuditVerificationResult> {
-  const logs = await this.find().sort({ createdAt: 1 });
-  return verifyAuditEntriesIntegrity(logs);
+  const logs = await this.find().lean();
+  if (!logs || logs.length === 0) {
+    return verifyAuditEntriesIntegrity([]);
+  }
+
+  // Build lookup by previousHash to traverse chain in true cryptographic link order
+  const zeroHash = '0000000000000000000000000000000000000000000000000000000000000000';
+  const byPrev = new Map<string, IAuditEntryLike>();
+  let head: IAuditEntryLike | undefined;
+
+  for (const log of logs) {
+    const entry = log as unknown as IAuditEntryLike;
+    byPrev.set(entry.previousHash, entry);
+    if (entry.previousHash === zeroHash) {
+      head = entry;
+    }
+  }
+
+  const orderedLogs: IAuditEntryLike[] = [];
+  const visited = new Set<string>();
+  let current: IAuditEntryLike | undefined = head;
+
+  while (current && !visited.has(current.hash)) {
+    visited.add(current.hash);
+    orderedLogs.push(current);
+    current = byPrev.get(current.hash);
+  }
+
+  // Include any remaining unchained logs so discrepancies are properly detected
+  for (const log of logs) {
+    const entry = log as unknown as IAuditEntryLike;
+    if (!visited.has(entry.hash)) {
+      orderedLogs.push(entry);
+    }
+  }
+
+  return verifyAuditEntriesIntegrity(orderedLogs);
 };
 
 export const AuditLogModel = mongoose.model<IAuditLog, IAuditLogModel>('AuditLog', AuditLogSchema);

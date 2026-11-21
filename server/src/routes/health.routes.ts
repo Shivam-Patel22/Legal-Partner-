@@ -1,10 +1,19 @@
 import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
+import { connectDB } from '../config/db.js';
 
 export const healthRouter = Router();
 
 // GET / - Root API status
-healthRouter.get('/', (_req: Request, res: Response) => {
+healthRouter.get('/', async (_req: Request, res: Response) => {
+  if (mongoose.connection.readyState !== 1) {
+    try {
+      await connectDB();
+    } catch {
+      // Ignored: reported accurately as disconnected below
+    }
+  }
+
   const isConnected = mongoose.connection.readyState === 1;
 
   res.status(200).json({
@@ -17,7 +26,15 @@ healthRouter.get('/', (_req: Request, res: Response) => {
 });
 
 // GET /health - Dedicated Health Check
-healthRouter.get('/health', (_req: Request, res: Response) => {
+healthRouter.get('/health', async (_req: Request, res: Response) => {
+  if (mongoose.connection.readyState !== 1) {
+    try {
+      await connectDB();
+    } catch {
+      // Ignored: reported accurately as disconnected below
+    }
+  }
+
   const dbStateNumber = mongoose.connection.readyState;
   const isHealthy = dbStateNumber === 1;
 

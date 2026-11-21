@@ -2,6 +2,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
@@ -94,28 +95,34 @@ app.use(async (req: Request, _res: Response, next: NextFunction) => {
     req.originalUrl?.includes('/health') ||
     req.path?.includes('/health');
   if (isBypassingDbWait) {
-    if (!dbConnection) {
-      dbConnection = connectDB().catch((err) => {
-        dbConnection = null;
-        logger.error('Database connection unavailable', { err });
-        throw err;
-      });
-    }
-    try {
-      await Promise.race([dbConnection, new Promise((r) => setTimeout(r, 200))]);
-    } catch {
-      // Reported gracefully in status body
+    if (mongoose.connection.readyState !== 1) {
+      if (!dbConnection) {
+        dbConnection = connectDB().catch((err) => {
+          dbConnection = null;
+          logger.error('Database connection unavailable', { err });
+          throw err;
+        });
+      }
+      try {
+        await Promise.race([dbConnection, new Promise((r) => setTimeout(r, 2500))]);
+      } catch {
+        // Reported gracefully in status body
+      }
     }
     return next();
   }
 
   // 3. Check / establish DB connection
   try {
-    if (!dbConnection) {
-      dbConnection = connectDB();
+    if (mongoose.connection.readyState !== 1) {
+      if (!dbConnection) {
+        dbConnection = connectDB().catch((err) => {
+          dbConnection = null;
+          throw err;
+        });
+      }
+      await dbConnection;
     }
-
-    await dbConnection;
     next();
   } catch (error) {
     dbConnection = null;

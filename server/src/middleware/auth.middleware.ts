@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { verifySessionToken } from '../utils/token.js';
 import { AppError } from './errorHandler.js';
+import { UserRole } from '../models/user.model.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -9,6 +10,7 @@ export interface AuthenticatedUser {
   fullName: string;
   firmId?: string;
   candidateId?: string;
+  candidateRef?: string;
 }
 
 declare global {
@@ -16,6 +18,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: AuthenticatedUser;
+      activeRole?: UserRole;
     }
   }
 }

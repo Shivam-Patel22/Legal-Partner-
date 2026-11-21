@@ -54,6 +54,7 @@ export async function buildResearchAnalystDashboard(
     CandidateModel.aggregate([
       { $unwind: '$practiceAreas' },
       { $group: { _id: { practice: '$practiceAreas', seniority: '$seniority' }, count: { $sum: 1 } } },
+      { $match: { count: { $gte: 3 } } }, // Cell suppression: small cells < 3 are suppressed for privacy
       { $sort: { count: -1 } },
       { $limit: 10 },
     ]),

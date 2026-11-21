@@ -12,7 +12,11 @@ import { PrivacyRegisterView } from './components/PrivacyRegisterView';
 import { CandidatePortalExtraView } from './components/CandidatePortalExtraView';
 import { TeamLiftOutView } from './components/TeamLiftOutView';
 import { BenchDepthView } from './components/BenchDepthView';
-import { ActiveRoleScopeDropdown } from './components/ActiveRoleScopeDropdown';
+import { FirmsView } from './components/views/FirmsView';
+import { InterviewsView } from './components/views/InterviewsView';
+import { MarketAnalysisView } from './components/views/MarketAnalysisView';
+import { MessagesView } from './components/views/MessagesView';
+import { useActiveRoleScope } from './hooks/useActiveRoleScope';
 
 /* -------------------------------------------------------------------------- */
 /*                                    TYPES                                   */
@@ -525,9 +529,17 @@ export default function WorkspacePage() {
   const router = useRouter();
 
   // Authentication & Session
-  const [user, setUser] = useState<UserSession | null>(null);
-  const [activeRole, setActiveRole] = useState<PlatformRole>('RECRUITER');
-  const [loading, setLoading] = useState(true);
+  const {
+    actualRole,
+    activeRole,
+    allowedScopes,
+    canSwitch,
+    isPreview,
+    switchScope,
+    loadingScope,
+    user,
+  } = useActiveRoleScope();
+  const loading = loadingScope;
 
   // Layout & Navigation State: Automatic Hover Expansion & Manual Pinning
   const [sidebarPinned, setSidebarPinned] = useState(false);
@@ -813,41 +825,24 @@ export default function WorkspacePage() {
   /* -------------------------------------------------------------------------- */
 
   useEffect(() => {
-    async function initSession() {
-      try {
-        const res = await apiClient<{ user: UserSession }>('/auth/me');
-        if (res.success && res.data?.user) {
-          const authenticatedUser = res.data.user;
-          setUser(authenticatedUser);
-
-          const isPrivileged =
-            authenticatedUser.role === 'PLATFORM_ADMIN' || authenticatedUser.role === 'SUPER_ADMIN';
-
-          let initialRole = authenticatedUser.role;
-          if (isPrivileged && typeof window !== 'undefined') {
-            const savedRole = localStorage.getItem('lp_active_role');
-            if (savedRole && savedRole in ROLE_DEFINITIONS) {
-              initialRole = savedRole as PlatformRole;
-            }
-          }
-
-          setActiveRole(initialRole);
-          setLoading(false);
-          return;
-        }
-        router.push('/auth/login?redirect=/workspace');
-      } catch {
-        router.push('/auth/login?redirect=/workspace');
-      }
+    if (!loadingScope && !user) {
+      router.push('/auth/login?redirect=/workspace');
     }
+  }, [loadingScope, user, router]);
 
-    initSession();
-  }, [router]);
+  const handleScopeChange = async (targetRole: PlatformRole) => {
+    setMandateModalOpen(false);
+    setSearchModalOpen(false);
+    setConflictModalOpen(false);
+    setNotificationsOpen(false);
 
-  const handleRoleChange = (newRole: PlatformRole) => {
-    setActiveRole(newRole);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('lp_active_role', newRole);
+    const res = await switchScope(targetRole);
+    if (!res.success) {
+      setAuditFeedback({
+        type: 'error',
+        message: res.error || 'Failed to switch role scope.',
+      });
+      setTimeout(() => setAuditFeedback(null), 4000);
     }
   };
 
@@ -1036,9 +1031,9 @@ export default function WorkspacePage() {
     setMandateFormError(null);
     setMandateFormSuccess(null);
 
-    const isAuthorized = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(activeRole);
+    const isAuthorized = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(actualRole);
     if (!isAuthorized) {
-      setMandateFormError(`Access denied: Role '${activeRole}' does not have permission to create retained mandates.`);
+      setMandateFormError(`Access denied: Role '${actualRole}' does not have permission to create retained mandates.`);
       return;
     }
 
@@ -1114,11 +1109,11 @@ export default function WorkspacePage() {
   const handleExportAuditPack = async () => {
     if (exportingAuditPack) return;
 
-    const isAuthorized = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(activeRole);
+    const isAuthorized = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(actualRole);
     if (!isAuthorized) {
       setAuditFeedback({
         type: 'error',
-        message: `Access denied: Role '${activeRole}' does not have SRA audit pack export authorization.`,
+        message: `Access denied: Role '${actualRole}' does not have SRA audit pack export authorization.`,
       });
       setTimeout(() => setAuditFeedback(null), 4000);
       return;
@@ -1187,9 +1182,9 @@ export default function WorkspacePage() {
     setConflictError(null);
     setConflictSuccess(null);
 
-    const isAuthorized = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(activeRole);
+    const isAuthorized = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'].includes(actualRole);
     if (!isAuthorized) {
-      setConflictError(`Access denied: Role '${activeRole}' does not have permission to log lateral conflict checks.`);
+      setConflictError(`Access denied: Role '${actualRole}' does not have permission to log lateral conflict checks.`);
       return;
     }
 
@@ -1832,12 +1827,60 @@ export default function WorkspacePage() {
 
           {/* Right: Role Switcher, Notifications & Profile */}
           <div className="flex items-center gap-3">
-            {/* Live Role Switcher Dropdown */}
-            <ActiveRoleScopeDropdown
-              activeRole={activeRole}
-              user={user}
-              onRoleChange={handleRoleChange}
-            />
+            {/* Live Role Switcher Dropdown (Desktop) */}
+            <div className="hidden md:flex items-center gap-2 pl-3 pr-2 py-1 bg-[#F8FAFC] rounded border border-[#E2E8F0]">
+              <div className="flex flex-col text-right">
+                <span className="text-[10px] uppercase font-semibold text-[#64748B]">Active Role Scope</span>
+                <select
+                  value={activeRole}
+                  onChange={(e) => handleScopeChange(e.target.value as PlatformRole)}
+                  disabled={!canSwitch}
+                  className={`bg-transparent text-xs font-semibold text-[#14213D] focus:outline-none ${
+                    canSwitch ? 'cursor-pointer' : 'cursor-default'
+                  }`}
+                  title={canSwitch ? 'Switch platform role view' : 'Your role scope is fixed to your account'}
+                >
+                  {canSwitch ? (
+                    <>
+                      <option value="RECRUITER">Recruiter</option>
+                      <option value="SENIOR_CONSULTANT">Senior Consultant</option>
+                      <option value="CONSULTANT">Consultant</option>
+                      <option value="FIRM_USER">Law Firm Hiring Committee</option>
+                      <option value="CANDIDATE">Candidate Confidential Portal</option>
+                      <option value="COMPLIANCE_OFFICER">Compliance &amp; Ethics Officer</option>
+                      <option value="RESEARCH_ANALYST">Research Analyst</option>
+                      <option value="ACCOUNT_MANAGER">Client Account Manager</option>
+                    </>
+                  ) : (
+                    <option value={actualRole}>{roleConfig.name}</option>
+                  )}
+                </select>
+              </div>
+            </div>
+
+            {/* Mobile Role Switcher for Admins Only (below md) */}
+            {canSwitch && (
+              <div className="flex md:hidden items-center gap-1.5 pl-2 pr-1.5 py-0.5 bg-[#F8FAFC] rounded border border-[#E2E8F0]">
+                <div className="flex flex-col text-right">
+                  <span className="text-[9px] uppercase font-semibold text-[#64748B]">Scope</span>
+                  <select
+                    value={activeRole}
+                    onChange={(e) => handleScopeChange(e.target.value as PlatformRole)}
+                    className="bg-transparent text-[11px] font-semibold text-[#14213D] focus:outline-none cursor-pointer max-w-[110px] truncate"
+                    title="Switch platform role view"
+                  >
+                    <option value="RECRUITER">Recruiter</option>
+                    <option value="SENIOR_CONSULTANT">Senior Consultant</option>
+                    <option value="CONSULTANT">Consultant</option>
+                    <option value="FIRM_USER">Law Firm Hiring Committee</option>
+                    <option value="CANDIDATE">Candidate Confidential Portal</option>
+                    <option value="COMPLIANCE_OFFICER">Compliance &amp; Ethics Officer</option>
+                    <option value="RESEARCH_ANALYST">Research Analyst</option>
+                    <option value="ACCOUNT_MANAGER">Client Account Manager</option>
+                  </select>
+                </div>
+              </div>
+            )}
 
             {/* Notification Bell */}
             <div className="relative">
@@ -1931,6 +1974,7 @@ export default function WorkspacePage() {
               {/* VIEW: OVERVIEW (Role-Based Personal Dashboard System) */}
               {activeView === 'overview' && (
                 <RoleHome
+                  key={activeRole}
                   activeRole={activeRole}
                   user={user}
                   mandates={mandates}
@@ -1950,65 +1994,10 @@ export default function WorkspacePage() {
 
           {/* VIEW: FIRMS */}
           {activeView === 'firms' && (
-            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-6">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h2 className="font-serif text-2xl font-bold text-[#14213D]">Enrolled Law Firms</h2>
-                  <p className="text-xs text-[#64748B]">AmLaw 50 and Magic Circle partner retaining agreements.</p>
-                </div>
-                <button className="px-4 py-2 bg-[#14213D] text-white rounded text-xs font-semibold hover:bg-[#000A24] transition">
-                  + Register Law Firm
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {FIXTURE_FIRMS.map((firm) => (
-                  <div key={firm.id} className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#14213D] text-white">
-                          {firm.tier}
-                        </span>
-                        <h3 className="text-base font-bold text-[#14213D] mt-2">{firm.name}</h3>
-                        <div className="text-xs text-[#64748B]">{firm.headquarters}</div>
-                      </div>
-                      <span className="text-xs font-mono font-bold text-[#FF6B5B]">{firm.activeMandatesCount} Mandates</span>
-                    </div>
-
-                    <div className="pt-3 border-t border-[#E2E8F0] space-y-2 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-[#64748B]">Partnership Size:</span>
-                        <span className="font-semibold text-[#14213D]">{firm.partnerCount} Equity &amp; Salaried</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-[#64748B]">Model:</span>
-                        <span className="font-semibold text-[#14213D] text-right">{firm.compensationModel}</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2">
-                      <div className="text-[10px] uppercase font-bold text-[#94A3B8] mb-1.5">Key Practice Strengths</div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {firm.keyPractices.map((prac, i) => (
-                          <span key={i} className="px-2 py-0.5 rounded text-[11px] bg-[#F1F5F9] border border-[#E2E8F0] text-[#14213D] font-medium">
-                            {prac}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-[#E2E8F0]">
-                      <button
-                        onClick={() => setActiveView('mandates')}
-                        className="w-full py-2 rounded border border-[#E2E8F0] hover:border-[#14213D] text-xs font-semibold text-[#14213D] transition"
-                      >
-                        View Active Firm Mandates
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <FirmsView
+              onNavigateView={(v) => setActiveView(v as WorkspaceView)}
+              userRole={actualRole || user?.role}
+            />
           )}
 
           {/* VIEW: CANDIDATES */}
@@ -2220,8 +2209,8 @@ export default function WorkspacePage() {
                 </div>
                 <button
                   onClick={() => {
-                    if (!['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(activeRole)) {
-                      alert(`Access restricted: Role '${activeRole}' does not have permission to create retained mandates.`);
+                    if (!['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(actualRole)) {
+                      alert(`Access restricted: Role '${actualRole}' does not have permission to create retained mandates.`);
                       return;
                     }
                     setMandateFormError(null);
@@ -2457,18 +2446,10 @@ export default function WorkspacePage() {
 
           {/* VIEW: INTERVIEWS, CONSENT, CONFLICTS, ANALYTICS, MESSAGES, AUDIT-LOGS, SETTINGS */}
           {activeView === 'interviews' && (
-            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-4">
-              <h2 className="font-serif text-2xl font-bold text-[#14213D]">Lateral Interview Pipeline</h2>
-              <p className="text-xs text-[#64748B]">Multi-stage partner screening and committee dinners.</p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white p-5 rounded-lg border border-[#E2E8F0] shadow-sm space-y-2">
-                  <span className="text-[10px] font-mono font-bold bg-[#14213D] text-white px-2 py-0.5 rounded">DINNER</span>
-                  <div className="font-bold text-sm text-[#14213D]">Candidate REF-7718 &times; Clifford Chance</div>
-                  <div className="text-xs text-[#64748B]">Private Dining Room, The Ned (London)</div>
-                  <div className="text-[11px] text-emerald-700 font-semibold pt-2 border-t border-[#E2E8F0]">&check; Bilateral NDAs Sealed</div>
-                </div>
-              </div>
-            </div>
+            <InterviewsView
+              onNavigateView={(v) => setActiveView(v as WorkspaceView)}
+              userRole={actualRole || user?.role}
+            />
           )}
 
           {activeView === 'consent-nda' && (
@@ -2558,60 +2539,21 @@ export default function WorkspacePage() {
             </div>
           )}
 
+          {/* VIEW: ANALYTICS */}
           {activeView === 'analytics' && (
-            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-4">
-              <h2 className="font-serif text-2xl font-bold text-[#14213D]">Lateral Placement Market Intelligence</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm">
-                  <div className="text-xs font-semibold text-[#64748B] uppercase">Average Time to Hire</div>
-                  <div className="font-mono text-3xl font-bold text-[#14213D] mt-1">64 Days</div>
-                </div>
-                <div className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm">
-                  <div className="text-xs font-semibold text-[#64748B] uppercase">365-Day Retention Rate</div>
-                  <div className="font-mono text-3xl font-bold text-emerald-700 mt-1">96.2%</div>
-                </div>
-              </div>
-            </div>
+            <MarketAnalysisView
+              onNavigateView={(v) => setActiveView(v as WorkspaceView)}
+              userRole={actualRole || user?.role}
+            />
           )}
 
+          {/* VIEW: MESSAGES */}
           {activeView === 'messages' && (
-            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-4">
-              <h2 className="font-serif text-2xl font-bold text-[#14213D]">Confidential Encrypted Communications</h2>
-              <div className="bg-white rounded-lg border border-[#E2E8F0] shadow-sm flex flex-col h-[520px]">
-                <div className="p-4 border-b border-[#E2E8F0] flex justify-between items-center bg-[#F1F5F9]">
-                  <span className="text-xs font-bold text-[#14213D]">Mandate #MND-8492 &bull; Clifford Chance</span>
-                  <span className="text-[10px] font-mono uppercase bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">
-                    ENCRYPTED CHANNEL
-                  </span>
-                </div>
-                <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                  {chatMessages.map((msg, idx) => (
-                    <div key={idx} className="p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0] max-w-xl text-xs space-y-1">
-                      <div className="flex justify-between text-[#64748B]">
-                        <span className="font-bold text-[#14213D]">{msg.sender}</span>
-                        <span className="text-[10px] font-mono">{msg.time}</span>
-                      </div>
-                      <p className="text-[#334155]">{msg.text}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="p-4 border-t border-[#E2E8F0] flex gap-2">
-                  <input
-                    type="text"
-                    value={messageDraft}
-                    onChange={(e) => setMessageDraft(e.target.value)}
-                    placeholder="Type secure message to committee..."
-                    className="flex-1 px-3 py-2 rounded border border-[#E2E8F0] text-xs focus:outline-none focus:border-[#14213D]"
-                  />
-                  <button
-                    onClick={handleSendMessage}
-                    className="px-4 py-2 bg-[#14213D] text-white text-xs font-semibold rounded hover:bg-[#000A24] transition"
-                  >
-                    Send
-                  </button>
-                </div>
-              </div>
-            </div>
+            <MessagesView
+              onNavigateView={(v) => setActiveView(v as WorkspaceView)}
+              userRole={actualRole || user?.role}
+              userName={user?.fullName || user?.email}
+            />
           )}
 
           {activeView === 'audit-logs' && (
@@ -2640,7 +2582,15 @@ export default function WorkspacePage() {
             <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-4">
               <h2 className="font-serif text-2xl font-bold text-[#14213D]">Security Governance &amp; Role Scoping</h2>
               <div className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm">
-                <div className="text-xs font-bold text-[#14213D] mb-1">Active Role: {roleConfig.name}</div>
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                  <span className="text-xs font-bold text-[#14213D]">Active Role: {roleConfig.name}</span>
+                  <span className="text-xs text-[#64748B]">Signed in as: {ROLE_DEFINITIONS[actualRole]?.name || actualRole}</span>
+                  {isPreview && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                      Preview mode
+                    </span>
+                  )}
+                </div>
                 <p className="text-xs text-[#64748B] mb-4">{roleConfig.description}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {roleConfig.permittedViews.map((v, i) => (

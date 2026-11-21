@@ -60,6 +60,7 @@ Applies to: every team member, every pull request.
 7. Use environment variables for configuration; never hard-code secrets, URLs or keys.
 8. Add rate limiting, `helmet` and a CORS allow-list.
 9. Long-running work (reminders, exports, notifications) goes to background jobs, not request handlers.
+10. **Role Scoping vs Permissions**: Authorization checks must always verify the authenticated user's actual role (`req.user.role`). Active role scope (`req.activeRole` / `X-Active-Role`) is strictly a presentation lens and must NEVER elevate, grant, or alter write/execution permissions.
 
 ## 6. Database Rules (MongoDB)
 

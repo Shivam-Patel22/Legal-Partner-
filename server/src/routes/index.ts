@@ -16,6 +16,10 @@ import { candidatePortalRouter } from './candidatePortal.routes.js';
 import { liftOutRouter } from './liftOut.routes.js';
 import { benchMapRouter } from './benchMap.routes.js';
 import { aiReadinessRouter } from './aiReadiness.routes.js';
+import { firmRouter } from './firm.routes.js';
+import { interviewRouter } from './interview.routes.js';
+import { messageRouter } from './message.routes.js';
+import { analyticsRouter } from './analytics.routes.js';
 
 export const v1Router = Router();
 
@@ -34,6 +38,15 @@ v1Router.use('/decision-packs', decisionPackRouter);
 // Mandates endpoints
 v1Router.use('/mandates', mandateRouter);
 
+// Law Firms endpoints
+v1Router.use('/firms', firmRouter);
+
+// Lateral Interviews endpoints
+v1Router.use('/interviews', interviewRouter);
+
+// Secure Encrypted Messages endpoints
+v1Router.use('/messages', messageRouter);
+
 // Compliance & SRA Governance endpoints (Audit Pack Export, Lateral Conflict Checks)
 v1Router.use('/compliance', certificateRouter);
 v1Router.use('/compliance', complianceRouter);
@@ -41,6 +54,7 @@ v1Router.use('/compliance', complianceRouter);
 // Phase 1 Differentiating Features: Placements & Calibration
 v1Router.use('/placements', placementRouter);
 v1Router.use('/analytics/calibration', calibrationRouter);
+v1Router.use('/analytics', analyticsRouter);
 
 // Phase 1 Differentiating Features: Firm Readiness & Integration Plans
 v1Router.use('/readiness', readinessRouter);

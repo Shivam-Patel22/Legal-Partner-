@@ -100,7 +100,7 @@ const createConflictCheckSchema = z.object({
 complianceRouter.get(
   '/sra-audit-pack',
   authenticate,
-  requireRole('PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'),
+  requireRole('PLATFORM_ADMIN', 'SUPER_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'COMPLIANCE_OFFICER', 'FIRM_USER'),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const isMongoConnected = mongoose.connection.readyState === 1;
@@ -163,9 +163,20 @@ complianceRouter.get(
         .update(JSON.stringify({ generatedAt, user: req.user?.email, conflictsCount: conflicts.length }))
         .digest('hex');
 
+      const isAnalyst = req.user?.role === 'RESEARCH_ANALYST';
+      const outputConflicts = isAnalyst
+        ? conflicts.map((c) => ({
+            ...c,
+            adverseParties: ['[CONFIDENTIAL_REDACTED]'],
+            notes: '[REDACTED]',
+            loggedByName: '[REDACTED]',
+          }))
+        : conflicts;
+
       const auditPackPayload = {
         auditPackId: `SRA-AUDIT-${new Date().getFullYear()}-Q3-${exportHash.slice(0, 8).toUpperCase()}`,
         generatedAt,
+        redacted: isAnalyst,
         environment: process.env.NODE_ENV || 'production',
         regulatoryStandards: {
           governingBody: 'Solicitors Regulation Authority (SRA)',
@@ -195,7 +206,7 @@ complianceRouter.get(
           cryptographicAuditTrailSynced: true,
         },
         mandatesPipelineAudit: mandatesData,
-        lateralConflictCheckRegister: conflicts,
+        lateralConflictCheckRegister: outputConflicts,
         immutableAuditTrailFeed: [
           {
             timestamp: '2024-09-10T11:42:08Z',
@@ -234,6 +245,7 @@ complianceRouter.get(
 
       return res.status(200).json({
         success: true,
+        redacted: isAnalyst,
         data: auditPackPayload,
       });
     } catch (error) {

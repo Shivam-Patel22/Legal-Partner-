@@ -240,7 +240,13 @@ Every platform role receives a tailored workspace home view built to match that 
 ### Key Scoping & Security Invariants
 - **Firm Isolation:** `FIRM_USER` queries are strictly bounded to `user.firmId`. Mandates, interviews, shortlists, and conflict checks from other firms are strictly omitted.
 - **Candidate Isolation:** `CANDIDATE` queries only resolve the authenticated user's own profile and consent ledger. When absent or unlinked, an empty state is returned instead of unauthorized candidate documents.
-- **Admin Preview Mode (`?viewAs=ROLE`):** Only honored for `PLATFORM_ADMIN` and `SUPER_ADMIN`. Previews of personal roles (`FIRM_USER`, `CANDIDATE`) return platform-aggregate, non-personal data with `preview: true`. Ignored for all non-admin roles.
+- **Admin Preview Mode & Active Role Scope (`X-Active-Role` / `?viewAs=ROLE`):**
+  - Architecture cleanly decouples `actualRole` (immutable server-verified session role, `req.user.role`) from `activeRole` (view lens scope, `req.activeRole`).
+  - Active role scope only alters presentation/dashboard projection (`req.activeRole`); authorization and permission guards (`requireRole`, write operations, exports) strictly evaluate `actualRole`.
+  - Non-administrators cannot switch scope (`activeRole` is forced to `actualRole`).
+  - Scope switching is sent via the `X-Active-Role` HTTP header (or `viewAs` query param) and confirmed via `X-Effective-Role` response header.
+  - Scope changes by admins are audited via `POST /api/v1/auth/active-role` recording `ROLE_SCOPE_SWITCHED` events.
+  - Previews of personal roles (`FIRM_USER`, `CANDIDATE`) for admins return platform-aggregate, non-personal data with `preview: true`.
 - **SRA Regulatory Notice:** All compliance and conflict panels carry the mandatory disclaimer: *"Indicative only. Final conflict clearance and legal review rest with the hiring firm's authorised legal team."*
 - **Database Availability (503):** When MongoDB connection is down (`readyState !== 1`) and `FEATURE_ROLE_HOMES` is enabled, `/workspace/dashboard` returns HTTP 503 (`SERVICE_UNAVAILABLE`) with retry capabilities instead of synthetic fixtures.
 

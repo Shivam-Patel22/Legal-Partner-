@@ -8,6 +8,9 @@ export interface IFirm extends Document {
   practiceStrengths: string[];
   partnerCompensationModel: 'LOCKSTEP' | 'MODIFIED_LOCKSTEP' | 'EAT_WHAT_YOU_KILL' | 'MERIT_BASED';
   cultureNotes?: string;
+  partnerCount?: number;
+  contactEmail?: string;
+  website?: string;
   isActive: boolean;
   aiReadiness?: {
     legalTechStack: string[];
@@ -32,6 +35,9 @@ const FirmSchema = new Schema<IFirm>(
       default: 'MODIFIED_LOCKSTEP',
     },
     cultureNotes: { type: String },
+    partnerCount: { type: Number, min: 0 },
+    contactEmail: { type: String, trim: true },
+    website: { type: String, trim: true },
     isActive: { type: Boolean, default: true },
     aiReadiness: {
       legalTechStack: [{ type: String }],

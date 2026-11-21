@@ -266,7 +266,7 @@ export function HomePageClient() {
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-20px' }}
+            viewport={{ once: false, margin: '-20px' }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             whileHover={{ y: -4, borderColor: '#CBD5E1' }}
             className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-xs flex flex-col justify-between transition-colors group"
@@ -286,7 +286,7 @@ export function HomePageClient() {
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-20px' }}
+            viewport={{ once: false, margin: '-20px' }}
             transition={{ duration: 0.45, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
             whileHover={{ y: -4, borderColor: '#CBD5E1' }}
             className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-xs flex flex-col justify-between transition-colors group"
@@ -306,7 +306,7 @@ export function HomePageClient() {
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-20px' }}
+            viewport={{ once: false, margin: '-20px' }}
             transition={{ duration: 0.45, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
             whileHover={{ y: -4, borderColor: '#CBD5E1' }}
             className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-xs flex flex-col justify-between transition-colors group"
@@ -326,7 +326,7 @@ export function HomePageClient() {
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-20px' }}
+            viewport={{ once: false, margin: '-20px' }}
             transition={{ duration: 0.45, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
             whileHover={{ y: -4, borderColor: '#CBD5E1' }}
             className="bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-lg shadow-xs flex flex-col justify-between transition-colors group"
@@ -369,7 +369,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={{ once: false, margin: '-40px' }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between transition-colors group"
@@ -430,7 +430,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={{ once: false, margin: '-40px' }}
               transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between transition-colors group"
@@ -484,7 +484,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={{ once: false, margin: '-40px' }}
               transition={{ duration: 0.5, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between transition-colors group"
@@ -536,7 +536,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
+              viewport={{ once: false, margin: '-40px' }}
               transition={{ duration: 0.5, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-6 sm:p-7 rounded-lg shadow-xs flex flex-col justify-between transition-colors group"
@@ -604,7 +604,7 @@ export function HomePageClient() {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
+          viewport={{ once: false, margin: '-50px' }}
           transition={{ duration: 0.4, ease: 'easeOut' }}
           className="max-w-7xl mx-auto bg-white border border-[#E2E8F0] p-6 sm:p-8 md:p-10 rounded-lg shadow-sm flex flex-col md:flex-row items-center justify-between gap-6"
         >
@@ -667,7 +667,7 @@ export function HomePageClient() {
                 strokeWidth="2"
                 initial={shouldReduceMotion ? false : { pathLength: 0 }}
                 whileInView={{ pathLength: 1 }}
-                viewport={{ once: true, margin: '-60px' }}
+                viewport={{ once: false, margin: '-60px' }}
                 transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
               />
             </svg>
@@ -679,7 +679,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-30px' }}
+              viewport={{ once: false, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
@@ -707,7 +707,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-30px' }}
+              viewport={{ once: false, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
@@ -735,7 +735,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-30px' }}
+              viewport={{ once: false, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
@@ -763,7 +763,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-30px' }}
+              viewport={{ once: false, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
@@ -791,7 +791,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-30px' }}
+              viewport={{ once: false, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#CBD5E1' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
@@ -819,7 +819,7 @@ export function HomePageClient() {
             <motion.div
               initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-30px' }}
+              viewport={{ once: false, margin: '-30px' }}
               transition={{ duration: 0.45, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4, borderColor: '#10B981' }}
               className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 sm:p-5 rounded-lg flex flex-col justify-between transition-colors group tracking-normal [font-kerning:normal]"
@@ -970,7 +970,7 @@ export function HomePageClient() {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
+          viewport={{ once: false, margin: '-50px' }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           className="max-w-7xl mx-auto bg-[#14213D] text-white p-8 sm:p-12 md:p-14 rounded-lg shadow-md relative overflow-hidden"
         >

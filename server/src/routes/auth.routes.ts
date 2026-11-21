@@ -331,14 +331,117 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
   }
 });
 
+// In-memory rate limiting map for role scope switches
+const scopeSwitchLimits = new Map<string, { count: number; resetAt: number }>();
+function checkScopeRateLimit(key: string, limit = 30, windowMs = 60000): boolean {
+  const now = Date.now();
+  const entry = scopeSwitchLimits.get(key);
+  if (!entry || now > entry.resetAt) {
+    scopeSwitchLimits.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= limit) {
+    return false;
+  }
+  entry.count++;
+  return true;
+}
+
+const activeRoleSchema = z.object({
+  role: z.enum([
+    'SUPER_ADMIN',
+    'PLATFORM_ADMIN',
+    'RECRUITER',
+    'SENIOR_CONSULTANT',
+    'CONSULTANT',
+    'RESEARCH_ANALYST',
+    'ACCOUNT_MANAGER',
+    'FIRM_USER',
+    'CANDIDATE',
+    'COMPLIANCE_OFFICER',
+  ]),
+});
+
 // GET /api/v1/auth/me
 authRouter.get('/me', authenticate, (req: Request, res: Response) => {
+  const actualRole = req.user!.role;
+  const isAdmin = actualRole === 'SUPER_ADMIN' || actualRole === 'PLATFORM_ADMIN';
+  const allowedRoleScopes: UserRole[] = isAdmin
+    ? [
+        'SUPER_ADMIN',
+        'PLATFORM_ADMIN',
+        'RECRUITER',
+        'SENIOR_CONSULTANT',
+        'CONSULTANT',
+        'RESEARCH_ANALYST',
+        'ACCOUNT_MANAGER',
+        'FIRM_USER',
+        'CANDIDATE',
+        'COMPLIANCE_OFFICER',
+      ]
+    : [actualRole as UserRole];
+
   res.status(200).json({
     success: true,
     data: {
       user: req.user,
+      actualRole,
+      allowedRoleScopes,
     },
   });
+});
+
+// POST /api/v1/auth/active-role
+authRouter.post('/active-role', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user!;
+    const isAdmin = user.role === 'SUPER_ADMIN' || user.role === 'PLATFORM_ADMIN';
+
+    if (!isAdmin) {
+      return next(new AppError('Forbidden: only administrators may switch role scopes.', 403, 'FORBIDDEN'));
+    }
+
+    const rateKey = user.id || req.ip || 'admin';
+    if (!checkScopeRateLimit(rateKey)) {
+      return next(new AppError('Rate limit exceeded for role scope switching. Please try again later.', 429, 'RATE_LIMIT_EXCEEDED'));
+    }
+
+    const parsed = activeRoleSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid role scope provided.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const targetRole = parsed.data.role;
+
+    // Log the scope switch in the audit chain
+    try {
+      await AuditLogModel.createAuditEntry({
+        userId: user.id.toString(),
+        userEmail: user.email,
+        userRole: user.role,
+        action: 'ROLE_SCOPE_SWITCHED',
+        resource: 'AUTH',
+        details: {
+          from: user.role,
+          to: targetRole,
+        },
+        ipAddress: req.ip || req.socket?.remoteAddress,
+        userAgent: req.get('user-agent'),
+        status: 'SUCCESS',
+      });
+    } catch {
+      // In-memory fallback if DB is not connected
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        activeRole: targetRole,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // POST /api/v1/auth/logout

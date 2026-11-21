@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { ShieldAlert, ShieldCheck, Lock, KeyRound, AlertTriangle, ArrowRight, ArrowLeft } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, Lock, KeyRound, AlertTriangle, ArrowRight, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [mfaCode, setMfaCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -145,13 +146,21 @@ export default function AdminLoginPage() {
               </label>
               <div className="relative">
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-white border border-[#DCE4EF] focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] rounded-lg px-3.5 py-2.5 text-xs text-[#14213D] placeholder-slate-400 transition outline-none"
+                  className="w-full bg-white border border-[#DCE4EF] focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] rounded-lg pl-3.5 pr-10 py-2.5 text-xs text-[#14213D] placeholder-slate-400 transition outline-none"
                   placeholder="••••••••••••••••"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#14213D] transition p-0.5 focus:outline-none"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
 

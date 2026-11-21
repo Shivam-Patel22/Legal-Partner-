@@ -13,6 +13,7 @@ import { PlacementModel, OutcomeCheckpointModel } from '../models/placement.mode
 import { ProfileAccessEventModel } from '../models/profileAccessEvent.model.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { env } from '../config/env.js';
+import { activeRoleMiddleware } from '../middleware/activeRole.middleware.js';
 import { buildAdminDashboard } from '../services/dashboards/admin.js';
 import { buildResearchAnalystDashboard } from '../services/dashboards/researchAnalyst.js';
 import { buildAccountManagerDashboard } from '../services/dashboards/accountManager.js';
@@ -21,6 +22,7 @@ import { buildCandidateDashboard } from '../services/dashboards/candidate.js';
 import { buildComplianceDashboard } from '../services/dashboards/compliance.js';
 
 export const workspaceRouter = Router();
+workspaceRouter.use(authenticate, activeRoleMiddleware);
 
 // Per-user in-memory stores for fallback when DB is disconnected
 const userTaskOverrides = new Map<string, Map<string, boolean>>();
@@ -196,11 +198,10 @@ workspaceRouter.get(
         });
       }
 
-      // Determine effective workspace role (honor viewAs only for PLATFORM_ADMIN and SUPER_ADMIN)
+      // Determine effective workspace role (resolved by activeRoleMiddleware)
       const isAdmin = user.role === 'PLATFORM_ADMIN' || user.role === 'SUPER_ADMIN';
-      const viewAsQuery = typeof req.query.viewAs === 'string' ? req.query.viewAs : undefined;
-      const effectiveRole = (isAdmin && viewAsQuery) ? viewAsQuery : user.role;
-      const isPreview = Boolean(isAdmin && viewAsQuery && viewAsQuery !== user.role);
+      const effectiveRole = (isAdmin && req.activeRole) ? req.activeRole : user.role;
+      const isPreview = Boolean(isAdmin && effectiveRole !== user.role);
       const taskOverrides = await getUserTaskOverrides(user.id);
 
       if (effectiveRole === 'RECRUITER') {
@@ -1459,8 +1460,9 @@ workspaceRouter.get(
   authenticate,
   async (req: Request, res: Response) => {
     const user = req.user!;
-    const isSenior = user.role === 'SENIOR_CONSULTANT';
-    const isConsultant = user.role === 'CONSULTANT';
+    const effectiveRole = req.activeRole || user.role;
+    const isSenior = effectiveRole === 'SENIOR_CONSULTANT';
+    const isConsultant = effectiveRole === 'CONSULTANT';
     const notifState = await getUserNotificationReadState(user.id);
 
     const baseNotifications = [

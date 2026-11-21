@@ -50,6 +50,36 @@ export function decryptIdentity(payload: EncryptedPayload): Record<string, unkno
   return JSON.parse(plaintext);
 }
 
+export function encryptString(text: string): EncryptedPayload {
+  const key = getEncryptionKey();
+  const iv = crypto.randomBytes(IV_LENGTH);
+  const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+
+  let ciphertext = cipher.update(text, 'utf8', 'base64');
+  ciphertext += cipher.final('base64');
+  const authTag = cipher.getAuthTag();
+
+  return {
+    encryptedData: ciphertext,
+    iv: iv.toString('hex'),
+    authTag: authTag.toString('hex'),
+  };
+}
+
+export function decryptString(payload: EncryptedPayload): string {
+  const key = getEncryptionKey();
+  const iv = Buffer.from(payload.iv, 'hex');
+  const authTag = Buffer.from(payload.authTag, 'hex');
+
+  const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+  decipher.setAuthTag(authTag);
+
+  let plaintext = decipher.update(payload.encryptedData, 'base64', 'utf8');
+  plaintext += decipher.final('utf8');
+
+  return plaintext;
+}
+
 const SCRYPT_KEY_LEN = 64;
 
 export async function hashPassword(password: string): Promise<string> {

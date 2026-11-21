@@ -20,6 +20,9 @@ import { firmRouter } from './firm.routes.js';
 import { interviewRouter } from './interview.routes.js';
 import { messageRouter } from './message.routes.js';
 import { analyticsRouter } from './analytics.routes.js';
+import { consentRouter, ndaRouter } from './consent.routes.js';
+import { portabilityRouter } from './portability.routes.js';
+import { settingsRouter } from './settings.routes.js';
 
 export const v1Router = Router();
 
@@ -78,6 +81,16 @@ v1Router.use('/bench-maps', benchMapRouter);
 
 // Phase 3 Differentiating Features: AI-Readiness Tags
 v1Router.use('/ai-readiness', aiReadinessRouter);
+
+// Statutory Consent & Bilateral NDA Governance
+v1Router.use('/consents', consentRouter);
+v1Router.use('/ndas', ndaRouter);
+
+// 10-Dimension Partner Portability Model
+v1Router.use('/portability', portabilityRouter);
+
+// Statutory Compliance Settings
+v1Router.use('/settings', settingsRouter);
 
 // Centralized Super Admin Panel endpoints
 v1Router.use('/admin', adminRouter);

@@ -16,6 +16,9 @@ import { FirmsView } from './components/views/FirmsView';
 import { InterviewsView } from './components/views/InterviewsView';
 import { MarketAnalysisView } from './components/views/MarketAnalysisView';
 import { MessagesView } from './components/views/MessagesView';
+import { ConsentRegisterView } from './components/views/ConsentRegisterView';
+import { PortabilityView } from './components/views/PortabilityView';
+import { SettingsAccessView } from './components/views/SettingsAccessView';
 import { useActiveRoleScope } from './hooks/useActiveRoleScope';
 
 /* -------------------------------------------------------------------------- */
@@ -267,8 +270,10 @@ const ROLE_DEFINITIONS: Record<
     description: 'Independent oversight of consent registers, bilateral NDAs, conflict checks, and audit logs.',
     permittedViews: [
       'overview',
+      'mandates',
       'consent-nda',
       'conflicts',
+      'portability',
       'clearance-packs',
       'privacy-register',
       'audit-logs',
@@ -644,6 +649,7 @@ export default function WorkspacePage() {
 
   // Mandates State & Creation Modal
   const [mandates, setMandates] = useState<Array<typeof STITCH_MANDATES[0]>>(STITCH_MANDATES);
+  const [mandatesTotal, setMandatesTotal] = useState<number | undefined>(undefined);
   const [mandateModalOpen, setMandateModalOpen] = useState(false);
   const [mandateSubmitting, setMandateSubmitting] = useState(false);
   const [mandateFormError, setMandateFormError] = useState<string | null>(null);
@@ -878,8 +884,13 @@ export default function WorkspacePage() {
   useEffect(() => {
     async function loadMandates() {
       try {
-        const res = await apiClient<Array<typeof STITCH_MANDATES[0]>>('/mandates');
+        const res = await apiClient<Array<typeof STITCH_MANDATES[0]> & { total?: number }>('/mandates');
         if (res.success && res.data && res.data.length > 0) {
+          if (typeof (res as any).total === 'number') {
+            setMandatesTotal((res as any).total);
+          } else {
+            setMandatesTotal(res.data.length);
+          }
           setMandates((prev) => {
             const apiRefs = new Set(res.data!.map((m) => m.ref));
             const remaining = prev.filter((m) => !apiRefs.has(m.ref));
@@ -1978,6 +1989,7 @@ export default function WorkspacePage() {
                   activeRole={activeRole}
                   user={user}
                   mandates={mandates}
+                  mandatesTotal={mandatesTotal}
                   onNavigateView={(v) => setActiveView(v)}
                   onOpenMandateModal={() => setMandateModalOpen(true)}
                   onOpenConflictModal={() => {
@@ -2207,20 +2219,26 @@ export default function WorkspacePage() {
                   <h2 className="font-serif text-2xl font-bold text-[#14213D]">Active Partner Mandates</h2>
                   <p className="text-xs text-[#64748B]">Executive search briefs from retained law firm clients.</p>
                 </div>
-                <button
-                  onClick={() => {
-                    if (!['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(actualRole)) {
-                      alert(`Access restricted: Role '${actualRole}' does not have permission to create retained mandates.`);
-                      return;
-                    }
-                    setMandateFormError(null);
-                    setMandateFormSuccess(null);
-                    setMandateModalOpen(true);
-                  }}
-                  className="px-4 py-2 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition"
-                >
-                  + New Retained Mandate
-                </button>
+                {(actualRole || user?.role) === 'COMPLIANCE_OFFICER' ? (
+                  <span className="px-3 py-1.5 bg-[#F1F5F9] border border-[#E2E8F0] text-[#64748B] text-xs font-semibold rounded">
+                    Read-only compliance oversight
+                  </span>
+                ) : (
+                  <button
+                    onClick={() => {
+                      if (!['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'FIRM_USER'].includes(actualRole)) {
+                        alert(`Access restricted: Role '${actualRole}' does not have permission to create retained mandates.`);
+                        return;
+                      }
+                      setMandateFormError(null);
+                      setMandateFormSuccess(null);
+                      setMandateModalOpen(true);
+                    }}
+                    className="px-4 py-2 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition"
+                  >
+                    + New Retained Mandate
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -2343,105 +2361,7 @@ export default function WorkspacePage() {
 
           {/* VIEW: PORTABILITY */}
           {activeView === 'portability' && (
-            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-6">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <div>
-                  <h2 className="font-serif text-2xl font-bold text-[#14213D]">10-Dimension Partner Portability Model</h2>
-                  <p className="text-xs text-[#64748B]">
-                    Rigorous evidence-labeled methodology evaluating real portable revenue, team following, and transition risks.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-1 bg-white p-1 rounded border border-[#E2E8F0]">
-                  <button
-                    onClick={() => setPortabilityScenario('conservative')}
-                    className={`px-3 py-1.5 rounded text-xs font-semibold transition ${
-                      portabilityScenario === 'conservative'
-                        ? 'bg-[#14213D] text-white'
-                        : 'text-[#64748B] hover:text-[#14213D]'
-                    }`}
-                  >
-                    Conservative (75%)
-                  </button>
-                  <button
-                    onClick={() => setPortabilityScenario('expected')}
-                    className={`px-3 py-1.5 rounded text-xs font-semibold transition ${
-                      portabilityScenario === 'expected'
-                        ? 'bg-[#14213D] text-white'
-                        : 'text-[#64748B] hover:text-[#14213D]'
-                    }`}
-                  >
-                    Expected (100%)
-                  </button>
-                  <button
-                    onClick={() => setPortabilityScenario('optimistic')}
-                    className={`px-3 py-1.5 rounded text-xs font-semibold transition ${
-                      portabilityScenario === 'optimistic'
-                        ? 'bg-[#14213D] text-white'
-                        : 'text-[#64748B] hover:text-[#14213D]'
-                    }`}
-                  >
-                    Optimistic (115%)
-                  </button>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div>
-                    <div className="text-xs text-[#64748B] uppercase font-semibold">Evaluated Candidate</div>
-                    <div className="font-serif text-lg font-bold text-[#14213D] mt-1">
-                      {selectedCandidate.refCode} ({selectedCandidate.seniority})
-                    </div>
-                    <div className="text-xs text-[#64748B] mt-0.5">{selectedCandidate.primaryPractice}</div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-[#64748B] uppercase font-semibold">Scenario Realization Target</div>
-                    <div className="font-mono text-2xl font-bold text-[#14213D] mt-1">
-                      £{(5.2 * getScenarioMultiplier()).toFixed(2)}M Projected
-                    </div>
-                    <div className="text-xs text-[#64748B] mt-0.5">Base audited range: £4.5M – £6.0M</div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-[#64748B] uppercase font-semibold">Evidence Confidence Index</div>
-                    <div className="font-mono text-2xl font-bold text-emerald-700 mt-1 whitespace-nowrap">91.2 / 100</div>
-                    <div className="text-xs text-[#64748B] mt-0.5">6 Dimensions certified by audit</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-lg border border-[#E2E8F0] overflow-hidden shadow-sm">
-                <div className="p-4 bg-[#F1F5F9] border-b border-[#E2E8F0] flex justify-between items-center text-xs">
-                  <span className="font-bold text-[#14213D]">10 Comprehensive Portability Dimensions</span>
-                  <span className="text-[#64748B] font-mono">5 Evidence Tiers: Verified &bull; Candidate &bull; Firm &bull; Estimated &bull; Unverified</span>
-                </div>
-                <div className="divide-y divide-[#E2E8F0]">
-                  {selectedCandidate.portabilityMetrics.map((item, idx) => (
-                    <div key={idx} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition">
-                      <div className="space-y-1 max-w-lg">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-[#94A3B8]">0{idx + 1}</span>
-                          <span className="text-xs font-bold text-[#14213D]">{item.dimension}</span>
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold border ${getEvidenceBadge(item.evidence)}`}>
-                            {item.evidence}
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#64748B]">{item.notes}</p>
-                      </div>
-
-                      <div className="flex items-center gap-4 shrink-0">
-                        <div className="w-32 bg-[#F1F5F9] h-2 rounded-full overflow-hidden">
-                          <div className="bg-[#14213D] h-full" style={{ width: `${item.score}%` }} />
-                        </div>
-                        <span className="font-mono font-bold text-xs text-[#14213D] w-20 text-right whitespace-nowrap shrink-0">
-                          {item.score} / 100
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <PortabilityView userRole={actualRole || user?.role} />
           )}
 
           {/* VIEW: INTERVIEWS, CONSENT, CONFLICTS, ANALYTICS, MESSAGES, AUDIT-LOGS, SETTINGS */}
@@ -2453,16 +2373,7 @@ export default function WorkspacePage() {
           )}
 
           {activeView === 'consent-nda' && (
-            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-4">
-              <h2 className="font-serif text-2xl font-bold text-[#14213D]">Consent &amp; NDA Governance Register</h2>
-              <p className="text-xs text-[#64748B]">DPDP Act 2023 &amp; SRA compliance tracking.</p>
-              <div className="bg-white rounded-lg border border-[#E2E8F0] p-4 shadow-sm text-xs">
-                <div className="flex justify-between items-center py-2 border-b border-[#E2E8F0]">
-                  <span className="font-mono font-bold text-[#14213D]">AUTH-2026-091 &bull; REF-7718</span>
-                  <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold font-mono text-[10px]">EXECUTED &amp; SEALED</span>
-                </div>
-              </div>
-            </div>
+            <ConsentRegisterView userRole={actualRole || user?.role} />
           )}
 
           {activeView === 'conflicts' && (
@@ -2579,29 +2490,13 @@ export default function WorkspacePage() {
           )}
 
           {activeView === 'settings' && (
-            <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-4">
-              <h2 className="font-serif text-2xl font-bold text-[#14213D]">Security Governance &amp; Role Scoping</h2>
-              <div className="bg-white rounded-lg border border-[#E2E8F0] p-6 shadow-sm">
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="text-xs font-bold text-[#14213D]">Active Role: {roleConfig.name}</span>
-                  <span className="text-xs text-[#64748B]">Signed in as: {ROLE_DEFINITIONS[actualRole]?.name || actualRole}</span>
-                  {isPreview && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                      Preview mode
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-[#64748B] mb-4">{roleConfig.description}</p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {roleConfig.permittedViews.map((v, i) => (
-                    <div key={i} className="p-2.5 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-xs">
-                      <div className="font-bold text-[#14213D] capitalize">{v.replace('-', ' ')}</div>
-                      <div className="text-[10px] text-emerald-700 font-mono mt-0.5">&check; AUTHORIZED</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <SettingsAccessView
+              user={user}
+              actualRole={actualRole}
+              activeRole={activeRole}
+              roleName={roleConfig.name}
+              roleDescription={roleConfig.description}
+            />
           )}
 
           {activeView === 'placements-calibration' && (

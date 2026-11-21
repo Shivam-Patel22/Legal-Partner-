@@ -12,7 +12,9 @@ import { FirmModel } from '../models/firm.model.js';
 import { ConflictCheckModel, ConflictStatus } from '../models/conflictCheck.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { SystemSettingModel } from '../models/systemSetting.model.js';
+import { ConsentRecordModel } from '../models/consent.model.js';
 import { encryptIdentity, decryptIdentity, hashPassword } from '../utils/crypto.js';
+import { ROLE_PERMISSIONS_MATRIX } from '../utils/permissions.js';
 import { logger } from '../utils/logger.js';
 
 export const adminRouter = Router();
@@ -35,70 +37,7 @@ const MOCK_BROADCAST_MESSAGES = [
   { id: 'msg_02', title: 'Security Patch Applied', message: 'Cryptographic hash chaining verification completed successfully across all audit journals.', priority: 'SUCCESS', createdAt: new Date(Date.now() - 86400000).toISOString() },
 ];
 
-const ROLE_PERMISSIONS_MATRIX: Record<string, string[]> = {
-  SUPER_ADMIN: [
-    'users.create', 'users.read', 'users.update', 'users.delete', 'users.suspend', 'users.resetPassword',
-    'roles.manage',
-    'candidates.read', 'candidates.create', 'candidates.update', 'candidates.archive', 'candidates.decryptIdentity',
-    'mandates.read', 'mandates.create', 'mandates.update', 'mandates.reassign', 'mandates.delete',
-    'matching.view', 'matching.recalculate',
-    'interviews.manage',
-    'consent.review', 'consent.approve',
-    'conflicts.view', 'conflicts.adjudicate',
-    'portability.manage',
-    'auditLogs.view', 'auditLogs.verifyIntegrity', 'auditLogs.export',
-    'reports.export',
-    'settings.manage',
-  ],
-  PLATFORM_ADMIN: [
-    'users.create', 'users.read', 'users.update', 'users.suspend', 'users.resetPassword',
-    'candidates.read', 'candidates.create', 'candidates.update', 'candidates.archive',
-    'mandates.read', 'mandates.create', 'mandates.update', 'mandates.reassign',
-    'matching.view',
-    'interviews.manage',
-    'consent.review',
-    'conflicts.view', 'conflicts.adjudicate',
-    'portability.manage',
-    'auditLogs.view', 'auditLogs.verifyIntegrity',
-    'reports.export',
-    'settings.manage',
-  ],
-  RECRUITER: [
-    'candidates.read', 'candidates.create', 'candidates.update',
-    'mandates.read', 'mandates.update',
-    'matching.view',
-    'interviews.manage',
-    'consent.review',
-    'conflicts.view',
-  ],
-  RESEARCH_ANALYST: [
-    'candidates.read', 'candidates.create',
-    'mandates.read',
-    'matching.view',
-  ],
-  ACCOUNT_MANAGER: [
-    'candidates.read',
-    'mandates.read',
-    'interviews.manage',
-    'conflicts.view',
-  ],
-  FIRM_USER: [
-    'candidates.readAnonymised',
-    'mandates.readOwn',
-    'interviews.view',
-    'consent.viewSigned',
-  ],
-  CANDIDATE: [
-    'profile.readOwn', 'profile.updateOwn',
-    'consent.manageOwn',
-  ],
-  COMPLIANCE_OFFICER: [
-    'conflicts.view', 'conflicts.adjudicate',
-    'consent.review', 'consent.approve',
-    'auditLogs.view', 'auditLogs.verifyIntegrity',
-    'reports.export',
-  ],
-};
+
 
 /* -------------------------------------------------------------------------- */
 /*                                1. OVERVIEW & STATS                         */
@@ -1394,8 +1333,29 @@ const ADMIN_CONSENTS = [
   },
 ];
 
-adminRouter.get('/consent', (_req: Request, res: Response) => {
-  res.status(200).json({ success: true, data: { consents: ADMIN_CONSENTS, count: ADMIN_CONSENTS.length } });
+adminRouter.get('/consent', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (mongoose.connection.readyState === 1) {
+      const records = await ConsentRecordModel.find().sort({ createdAt: -1 });
+      if (records.length > 0) {
+        const formatted = records.map((r) => ({
+          id: r._id.toString(),
+          candidateRef: r.candidateRef,
+          targetFirm: r.targetFirm,
+          stage: r.stage,
+          signedAt: r.signedAt ? r.signedAt.toISOString() : r.createdAt.toISOString(),
+          expiresAt: r.expiresAt ? r.expiresAt.toISOString() : undefined,
+          ndaHash: r.recordHash,
+          status: r.status === 'APPROVED' || r.status === 'EXECUTED_SEALED' ? 'ACTIVE_APPROVED' : r.status,
+          signatureMethod: r.signatureMethod,
+        }));
+        return res.status(200).json({ success: true, data: { consents: formatted, count: formatted.length } });
+      }
+    }
+    res.status(200).json({ success: true, data: { consents: ADMIN_CONSENTS, count: ADMIN_CONSENTS.length } });
+  } catch (error) {
+    next(error);
+  }
 });
 
 adminRouter.post('/consent', async (req: Request, res: Response, next: NextFunction) => {
@@ -1419,6 +1379,36 @@ adminRouter.post('/consent', async (req: Request, res: Response, next: NextFunct
     };
 
     ADMIN_CONSENTS.unshift(newConsent);
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        await ConsentRecordModel.create({
+          referenceCode: `AUTH-${Date.now().toString().slice(-4)}`,
+          candidateRef,
+          targetFirm,
+          stage: stage || 'Staged Anonymized Disclosure',
+          purpose: 'Admin authorized candidate consent disclosure',
+          status: 'APPROVED',
+          signatureMethod: signatureMethod || 'Qualified Electronic Seal (QES)',
+          signedAt: new Date(),
+          expiresAt: new Date(Date.now() + 180 * 86400000),
+          recordHash: ndaHash,
+          previousHash: '0000000000000000000000000000000000000000000000000000000000000000',
+          auditEntries: [
+            {
+              action: 'ADMIN_CONSENT_CREATED',
+              performedBy: req.user?.email || 'admin',
+              performedByRole: req.user?.role || 'SUPER_ADMIN',
+              timestamp: new Date(),
+              notes: 'Created via centralized admin governance panel',
+              hash: ndaHash,
+            },
+          ],
+        });
+      } catch {
+        // continue
+      }
+    }
 
     try {
       await AuditLogModel.createAuditEntry({
@@ -1449,6 +1439,26 @@ adminRouter.post('/consent/:id/action', async (req: Request, res: Response, next
     const consent = ADMIN_CONSENTS.find((c) => c.id === id);
     if (consent) {
       consent.status = action === 'APPROVE' ? 'ACTIVE_APPROVED' : 'REVOKED';
+    }
+
+    if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(id)) {
+      try {
+        await ConsentRecordModel.findByIdAndUpdate(id, {
+          status: action === 'APPROVE' ? 'APPROVED' : 'REJECTED',
+          $push: {
+            auditEntries: {
+              action: action === 'APPROVE' ? 'CONSENT_APPROVED' : 'CONSENT_REVOKED',
+              performedBy: req.user?.email || 'admin',
+              performedByRole: req.user?.role || 'SUPER_ADMIN',
+              timestamp: new Date(),
+              notes: notes || `Admin action: ${action}`,
+              hash: crypto.createHash('sha256').update(`action_${id}_${action}_${Date.now()}`).digest('hex'),
+            },
+          },
+        });
+      } catch {
+        // continue
+      }
     }
 
     try {

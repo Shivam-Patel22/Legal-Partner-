@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import { authenticate, requireRole } from '../middleware/auth.middleware.js';
 import { MandateModel } from '../models/mandate.model.js';
 import { ConflictCheckModel, ConflictStatus, ScreeningScope } from '../models/conflictCheck.model.js';
+import { UserModel } from '../models/user.model.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export const complianceRouter = Router();
@@ -405,6 +406,105 @@ complianceRouter.post(
       return res.status(201).json({
         success: true,
         data: memRecord,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
+// GET /api/v1/compliance/access-review (Periodic SRA & ISO 27001 Access Governance Review)
+complianceRouter.get(
+  '/access-review',
+  authenticate,
+  requireRole('COMPLIANCE_OFFICER', 'SUPER_ADMIN', 'PLATFORM_ADMIN'),
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (mongoose.connection.readyState === 1) {
+        const users = await UserModel.find({}, 'email role fullName mfaEnabled isActive lastLoginAt createdAt').sort({
+          role: 1,
+          createdAt: -1,
+        });
+
+        const accounts = users.map((u) => {
+          let privilegeTier = 'Standard';
+          if (['SUPER_ADMIN', 'PLATFORM_ADMIN'].includes(u.role)) privilegeTier = 'Executive / Privileged';
+          else if (['COMPLIANCE_OFFICER'].includes(u.role)) privilegeTier = 'Statutory Oversight';
+          else if (['RECRUITER', 'SENIOR_CONSULTANT', 'CONSULTANT'].includes(u.role)) privilegeTier = 'Operational Placement';
+
+          return {
+            id: u._id.toString(),
+            email: u.email,
+            fullName: u.fullName,
+            role: u.role,
+            privilegeTier,
+            mfaEnabled: !!u.mfaEnabled,
+            isActive: u.isActive,
+            lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
+            createdAt: u.createdAt.toISOString(),
+          };
+        });
+
+        return res.status(200).json({
+          success: true,
+          data: {
+            accounts,
+            totalAccounts: accounts.length,
+            privilegedAccounts: accounts.filter((a) => a.privilegeTier !== 'Standard').length,
+            mfaEnforcedRate: Math.round((accounts.filter((a) => a.mfaEnabled).length / Math.max(1, accounts.length)) * 100),
+            reviewedAt: new Date().toISOString(),
+            standard: 'SRA Standards & Regulations 2019 / ISO 27001 Control A.9',
+          },
+        });
+      }
+
+      // Offline fallback accounts
+      const fallbackAccounts = [
+        {
+          id: 'acc-1',
+          email: 'compliance@legalpartner.internal',
+          fullName: 'Eleanor Vance',
+          role: 'COMPLIANCE_OFFICER',
+          privilegeTier: 'Statutory Oversight',
+          mfaEnabled: true,
+          isActive: true,
+          lastLoginAt: new Date().toISOString(),
+          createdAt: new Date('2025-01-01').toISOString(),
+        },
+        {
+          id: 'acc-2',
+          email: 'superadmin@synthetic.legalpartner.local',
+          fullName: 'Alexander Wright',
+          role: 'SUPER_ADMIN',
+          privilegeTier: 'Executive / Privileged',
+          mfaEnabled: true,
+          isActive: true,
+          lastLoginAt: new Date().toISOString(),
+          createdAt: new Date('2025-01-01').toISOString(),
+        },
+        {
+          id: 'acc-3',
+          email: 'recruiter@synthetic.legalpartner.local',
+          fullName: 'Marcus Sterling',
+          role: 'RECRUITER',
+          privilegeTier: 'Operational Placement',
+          mfaEnabled: true,
+          isActive: true,
+          lastLoginAt: new Date().toISOString(),
+          createdAt: new Date('2025-01-01').toISOString(),
+        },
+      ];
+
+      res.status(200).json({
+        success: true,
+        data: {
+          accounts: fallbackAccounts,
+          totalAccounts: fallbackAccounts.length,
+          privilegedAccounts: 2,
+          mfaEnforcedRate: 100,
+          reviewedAt: new Date().toISOString(),
+          standard: 'SRA Standards & Regulations 2019 / ISO 27001 Control A.9',
+        },
       });
     } catch (error) {
       next(error);

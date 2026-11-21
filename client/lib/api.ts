@@ -127,6 +127,18 @@ apiClient.post = function <T>(
   });
 };
 
+apiClient.put = function <T>(
+  endpoint: string,
+  data?: unknown,
+  options: RequestInit = {}
+): Promise<ApiResponse<T>> {
+  return apiClient<T>(endpoint, {
+    ...options,
+    method: 'PUT',
+    body: data !== undefined ? JSON.stringify(data) : undefined,
+  });
+};
+
 apiClient.patch = function <T>(
   endpoint: string,
   data?: unknown,

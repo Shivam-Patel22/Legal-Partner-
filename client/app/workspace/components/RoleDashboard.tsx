@@ -352,6 +352,7 @@ interface RoleDashboardProps {
   activeRole: PlatformRole;
   user: UserSession | null;
   mandates: MandateItem[];
+  mandatesTotal?: number;
   onNavigateView: (view: WorkspaceView) => void;
   onOpenMandateModal: () => void;
   onOpenConflictModal: () => void;
@@ -363,6 +364,7 @@ export function RoleDashboard({
   activeRole,
   user,
   mandates,
+  mandatesTotal,
   onNavigateView,
   onOpenMandateModal,
   onOpenConflictModal,
@@ -2503,7 +2505,7 @@ export function RoleDashboard({
         {/* -------------------------------------------------------------------- */}
         {/* D. ACTIVE MANDATES PIPELINE TABLE (RECRUITER / ADVISORY ROLES ONLY)   */}
         {/* -------------------------------------------------------------------- */}
-        {prefs.showMandatesTable && ['RECRUITER', 'SENIOR_CONSULTANT', 'CONSULTANT', 'PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(activeRole) && (
+        {prefs.showMandatesTable && ['RECRUITER', 'SENIOR_CONSULTANT', 'CONSULTANT', 'PLATFORM_ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER'].includes(activeRole) && (
           <div className="w-full bg-white rounded-lg p-3.5 sm:p-5 border border-[#E2E8F0] shadow-sm min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-[#E2E8F0] gap-3">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -2511,7 +2513,7 @@ export function RoleDashboard({
                   Active Partner Mandates Pipeline
                 </h2>
                 <span className="text-[11px] font-mono text-[#64748B] bg-[#F1F5F9] px-2 py-0.5 rounded border border-[#E2E8F0]/60 whitespace-nowrap shrink-0">
-                  {mandates.length} Shown / 24 Total
+                  {mandatesTotal !== undefined ? `${mandates.length} Shown / ${mandatesTotal} Total` : `${mandates.length} Shown`}
                 </span>
               </div>
               <div className="flex items-center self-start sm:self-auto shrink-0 w-full sm:w-auto">

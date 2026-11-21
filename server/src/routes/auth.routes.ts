@@ -8,6 +8,7 @@ import { createSessionToken } from '../utils/token.js';
 import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { getPermissionsForRole } from '../utils/permissions.js';
 
 export const authRouter = Router();
 
@@ -389,6 +390,83 @@ authRouter.get('/me', authenticate, (req: Request, res: Response) => {
       allowedRoleScopes,
     },
   });
+});
+
+// GET /api/v1/auth/permissions
+authRouter.get('/permissions', authenticate, (req: Request, res: Response) => {
+  const user = req.user!;
+  const isAdmin = user.role === 'SUPER_ADMIN' || user.role === 'PLATFORM_ADMIN';
+  const requestedRole = (req.query.role as string) || user.role;
+  const targetRole = isAdmin ? requestedRole : user.role;
+
+  const permissions = getPermissionsForRole(targetRole);
+
+  res.status(200).json({
+    success: true,
+    data: {
+      role: targetRole,
+      permissions,
+      isAdmin,
+    },
+  });
+});
+
+// GET /api/v1/auth/preferences
+authRouter.get('/preferences', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user!;
+    const defaultPrefs = {
+      emailAlerts: true,
+      complianceDigest: true,
+      conflictNotification: true,
+      securityAlerts: true,
+    };
+
+    if (mongoose.connection.readyState === 1 && user.id) {
+      const dbUser = await UserModel.findById(user.id).select('preferences');
+      if (dbUser && dbUser.preferences) {
+        return res.status(200).json({
+          success: true,
+          data: { preferences: { ...defaultPrefs, ...dbUser.preferences } },
+        });
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      data: { preferences: defaultPrefs },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// PUT /api/v1/auth/preferences
+authRouter.put('/preferences', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = req.user!;
+    const newPrefs = req.body.preferences || req.body;
+
+    if (mongoose.connection.readyState === 1 && user.id) {
+      const updatedUser = await UserModel.findByIdAndUpdate(
+        user.id,
+        { $set: { preferences: newPrefs } },
+        { new: true }
+      ).select('preferences');
+
+      return res.status(200).json({
+        success: true,
+        data: { preferences: updatedUser?.preferences || newPrefs },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: { preferences: newPrefs },
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // POST /api/v1/auth/active-role

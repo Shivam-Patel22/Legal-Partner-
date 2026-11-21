@@ -26,6 +26,7 @@ describe('Portability Calibration & Cross-Role Secure Messaging Suite', () => {
 
   beforeAll(async () => {
     await connectDB();
+    await UserModel.deleteMany({ email: { $regex: /@test\.local$/ } });
 
     server = app.listen(0);
     await new Promise((resolve) => server.once('listening', resolve));

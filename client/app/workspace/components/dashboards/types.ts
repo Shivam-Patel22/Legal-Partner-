@@ -60,6 +60,7 @@ export interface RoleHomeProps {
   activeRole: PlatformRole;
   user: UserSession | null;
   mandates: MandateItem[];
+  mandatesTotal?: number;
   onNavigateView: (view: WorkspaceView) => void;
   onOpenMandateModal: () => void;
   onOpenConflictModal: () => void;

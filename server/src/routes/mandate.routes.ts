@@ -120,9 +120,11 @@ mandateRouter.get(
           };
         });
 
+        const resultData = formatted.length > 0 ? formatted : IN_MEMORY_MANDATES;
         return res.status(200).json({
           success: true,
-          data: formatted.length > 0 ? formatted : IN_MEMORY_MANDATES,
+          data: resultData,
+          total: resultData.length,
         });
       }
 
@@ -130,6 +132,7 @@ mandateRouter.get(
       res.status(200).json({
         success: true,
         data: IN_MEMORY_MANDATES,
+        total: IN_MEMORY_MANDATES.length,
       });
     } catch (error) {
       next(error);

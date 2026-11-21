@@ -119,7 +119,7 @@ export async function buildComplianceDashboard(
 
   const consentRegister = rawConsents.map((c) => ({
     id: c._id.toString(),
-    candidateRef: c.candidateId,
+    candidateRef: c.candidateRef || c.candidateId || 'REF-CANDIDATE',
     purpose: c.purpose,
     status: c.status,
     grantedAt: c.grantedAt ? new Date(c.grantedAt).toLocaleDateString() : 'Active',

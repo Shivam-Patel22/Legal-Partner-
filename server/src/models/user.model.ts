@@ -28,6 +28,13 @@ export interface IUser extends Document {
   suspendedReason?: string;
   lastLoginAt?: Date;
   permissions?: string[];
+  preferences?: {
+    emailAlerts?: boolean;
+    complianceDigest?: boolean;
+    conflictNotification?: boolean;
+    securityAlerts?: boolean;
+    [key: string]: unknown;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -64,6 +71,15 @@ const UserSchema = new Schema<IUser>(
     suspendedReason: { type: String, trim: true },
     lastLoginAt: { type: Date },
     permissions: [{ type: String }],
+    preferences: {
+      type: Schema.Types.Mixed,
+      default: () => ({
+        emailAlerts: true,
+        complianceDigest: true,
+        conflictNotification: true,
+        securityAlerts: true,
+      }),
+    },
   },
   { timestamps: true }
 );

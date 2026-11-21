@@ -125,8 +125,8 @@ messageRouter.get('/participants', authenticate, async (req: Request, res: Respo
 
     const users = await UserModel.find(filter)
       .select('_id fullName email role department firmId candidateRef')
-      .sort({ fullName: 1 })
-      .limit(50)
+      .sort({ createdAt: -1, fullName: 1 })
+      .limit(200)
       .lean();
 
     const data = users.map((u) => ({

@@ -11,6 +11,9 @@ import {
   ShieldCheck,
   X,
   Users,
+  UserPlus,
+  Search,
+  Check,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { apiClient } from '@/lib/api';
@@ -57,6 +60,8 @@ export function MessagesView({ onNavigateView, userRole, userName }: MessagesVie
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isNewConvOpen, setIsNewConvOpen] = useState(false);
+  const [isAddParticipantsOpen, setIsAddParticipantsOpen] = useState(false);
+  const [convSearch, setConvSearch] = useState('');
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -177,6 +182,20 @@ export function MessagesView({ onNavigateView, userRole, userName }: MessagesVie
 
   const selectedConv = conversations.find((c) => c.id === selectedConvId);
 
+  const filteredConversations = conversations.filter((c) => {
+    if (!convSearch.trim()) return true;
+    const q = convSearch.toLowerCase();
+    return (
+      c.title.toLowerCase().includes(q) ||
+      c.participants.some(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.email.toLowerCase().includes(q) ||
+          p.role.toLowerCase().includes(q)
+      )
+    );
+  });
+
   return (
     <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-4">
       {/* Header */}
@@ -186,7 +205,7 @@ export function MessagesView({ onNavigateView, userRole, userName }: MessagesVie
             Confidential Encrypted Communications
           </h2>
           <p className="text-xs text-[#64748B]">
-            Zero-knowledge AES-256-GCM encrypted channels for partner candidate dialogues.
+            Zero-knowledge AES-256-GCM encrypted channels for partner candidate dialogues & cross-role advisory.
           </p>
         </div>
 
@@ -204,7 +223,7 @@ export function MessagesView({ onNavigateView, userRole, userName }: MessagesVie
             className="px-4 py-2 bg-[#14213D] text-white rounded text-xs font-semibold hover:bg-[#000A24] transition flex items-center gap-1.5 shadow-sm"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New Conversation</span>
+            <span>New Message</span>
           </button>
         </div>
       </div>
@@ -227,8 +246,30 @@ export function MessagesView({ onNavigateView, userRole, userName }: MessagesVie
         <div className="w-full md:w-80 border-r border-[#E2E8F0] flex flex-col bg-[#F8FAFC]">
           <div className="p-3.5 border-b border-[#E2E8F0] flex justify-between items-center bg-white">
             <span className="text-xs font-semibold text-[#14213D] uppercase font-mono tracking-wider">
-              Conversations ({conversations.length})
+              Conversations ({filteredConversations.length})
             </span>
+          </div>
+
+          {/* Conversation Search Bar */}
+          <div className="p-2 border-b border-[#E2E8F0] bg-white">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-[#94A3B8]" />
+              <input
+                type="text"
+                placeholder="Search conversations or participants..."
+                value={convSearch}
+                onChange={(e) => setConvSearch(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#E2E8F0] rounded focus:outline-none focus:border-[#14213D] bg-[#F8FAFC]"
+              />
+              {convSearch && (
+                <button
+                  onClick={() => setConvSearch('')}
+                  className="absolute right-2 top-2 text-[#94A3B8] hover:text-[#14213D]"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto divide-y divide-[#E2E8F0]">
@@ -243,10 +284,12 @@ export function MessagesView({ onNavigateView, userRole, userName }: MessagesVie
               </div>
             )}
 
-            {!loadingConvs && conversations.length === 0 && (
+            {!loadingConvs && filteredConversations.length === 0 && (
               <div className="p-8 text-center space-y-2">
                 <MessageSquare className="w-8 h-8 text-[#94A3B8] mx-auto" />
-                <p className="text-xs text-[#64748B]">No active encrypted threads.</p>
+                <p className="text-xs text-[#64748B]">
+                  {convSearch ? 'No matching conversations found.' : 'No active encrypted threads.'}
+                </p>
                 <button
                   onClick={() => setIsNewConvOpen(true)}
                   className="text-xs text-[#14213D] font-semibold underline hover:text-[#000A24]"
@@ -256,7 +299,7 @@ export function MessagesView({ onNavigateView, userRole, userName }: MessagesVie
               </div>
             )}
 
-            {conversations.map((conv) => {
+            {filteredConversations.map((conv) => {
               const isSelected = conv.id === selectedConvId;
               const dateObj = new Date(conv.lastMessageAt);
 
@@ -296,17 +339,34 @@ export function MessagesView({ onNavigateView, userRole, userName }: MessagesVie
           {selectedConv ? (
             <>
               {/* Channel Header */}
-              <div className="p-3.5 border-b border-[#E2E8F0] flex justify-between items-center bg-[#F1F5F9]">
+              <div className="p-3.5 border-b border-[#E2E8F0] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-[#F1F5F9]">
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-[#14213D]">{selectedConv.title}</span>
                   </div>
-                  <div className="text-[11px] text-[#64748B]">
-                    Participants: {selectedConv.participants.map((p) => p.name).join(', ')}
+                  <div className="text-[11px] text-[#64748B] flex flex-wrap gap-1 items-center mt-0.5">
+                    <span className="font-semibold">Participants:</span>
+                    {selectedConv.participants.map((p) => (
+                      <span
+                        key={p.userId}
+                        className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] bg-white border border-[#CBD5E1] text-[#14213D]"
+                      >
+                        {p.name}
+                        <span className="ml-1 text-[9px] text-[#64748B]">({formatRoleName(p.role)})</span>
+                      </span>
+                    ))}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => setIsAddParticipantsOpen(true)}
+                    className="px-2.5 py-1 text-[11px] font-semibold border border-[#CBD5E1] bg-white text-[#14213D] rounded hover:bg-slate-50 transition flex items-center gap-1.5 shadow-sm"
+                    title="Add participants to this conversation"
+                  >
+                    <UserPlus className="w-3.5 h-3.5 text-[#14213D]" />
+                    <span>Add Participants</span>
+                  </button>
                   <span className="text-[10px] font-mono uppercase bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3" />
                     <span>AES-256-GCM CHANNEL</span>
@@ -402,17 +462,114 @@ export function MessagesView({ onNavigateView, userRole, userName }: MessagesVie
         isOpen={isNewConvOpen}
         onClose={() => setIsNewConvOpen(false)}
         onSuccess={(newConv) => {
-          setConversations((prev) => [newConv, ...prev]);
+          setConversations((prev) => {
+            const exists = prev.some((c) => c.id === newConv.id);
+            if (exists) {
+              return prev.map((c) => (c.id === newConv.id ? newConv : c));
+            }
+            return [newConv, ...prev];
+          });
           setSelectedConvId(newConv.id);
           setIsNewConvOpen(false);
         }}
       />
+
+      {/* Add Participants Modal */}
+      {selectedConv && (
+        <AddParticipantsModal
+          isOpen={isAddParticipantsOpen}
+          onClose={() => setIsAddParticipantsOpen(false)}
+          convId={selectedConv.id}
+          convTitle={selectedConv.title}
+          currentParticipants={selectedConv.participants}
+          onSuccess={(updatedConv) => {
+            setConversations((prev) =>
+              prev.map((c) =>
+                c.id === updatedConv.id ? { ...c, participants: updatedConv.participants } : c
+              )
+            );
+            setIsAddParticipantsOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }
 
+export interface ParticipantUser {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  department: string;
+}
+
+function formatRoleName(role: string): string {
+  switch (role) {
+    case 'SUPER_ADMIN':
+      return 'Super Admin';
+    case 'PLATFORM_ADMIN':
+      return 'Platform Admin';
+    case 'RECRUITER':
+      return 'Recruiter';
+    case 'SENIOR_CONSULTANT':
+      return 'Senior Consultant';
+    case 'CONSULTANT':
+      return 'Consultant';
+    case 'ACCOUNT_MANAGER':
+      return 'Account Manager';
+    case 'RESEARCH_ANALYST':
+      return 'Research Analyst';
+    case 'COMPLIANCE_OFFICER':
+      return 'Compliance Officer';
+    case 'FIRM_USER':
+      return 'Firm User';
+    case 'CANDIDATE':
+      return 'Candidate';
+    default:
+      return role ? role.replace(/_/g, ' ') : '';
+  }
+}
+
+function getRoleBadgeColor(role: string): string {
+  switch (role) {
+    case 'SUPER_ADMIN':
+    case 'PLATFORM_ADMIN':
+      return 'bg-purple-100 text-purple-800 border-purple-200';
+    case 'RECRUITER':
+    case 'SENIOR_CONSULTANT':
+      return 'bg-blue-100 text-blue-800 border-blue-200';
+    case 'CONSULTANT':
+    case 'RESEARCH_ANALYST':
+      return 'bg-cyan-100 text-cyan-800 border-cyan-200';
+    case 'ACCOUNT_MANAGER':
+      return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+    case 'COMPLIANCE_OFFICER':
+      return 'bg-amber-100 text-amber-800 border-amber-200';
+    case 'FIRM_USER':
+      return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+    case 'CANDIDATE':
+      return 'bg-slate-100 text-slate-800 border-slate-200';
+    default:
+      return 'bg-gray-100 text-gray-800 border-gray-200';
+  }
+}
+
+const ROLE_FILTERS = [
+  'ALL',
+  'RECRUITER',
+  'SENIOR_CONSULTANT',
+  'CONSULTANT',
+  'ACCOUNT_MANAGER',
+  'RESEARCH_ANALYST',
+  'PLATFORM_ADMIN',
+  'SUPER_ADMIN',
+  'FIRM_USER',
+  'CANDIDATE',
+];
+
 // -------------------------------------------------------------
-// New Conversation Modal
+// New Conversation Modal with Participant Search & Selection
 // -------------------------------------------------------------
 function NewConversationModal({
   isOpen,
@@ -423,30 +580,117 @@ function NewConversationModal({
   onClose: () => void;
   onSuccess: (newConv: ConversationItem) => void;
 }) {
+  const [participants, setParticipants] = useState<ParticipantUser[]>([]);
+  const [selectedUsers, setSelectedUsers] = useState<ParticipantUser[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('ALL');
+
   const [title, setTitle] = useState('');
+  const [isTitleManual, setIsTitleManual] = useState(false);
   const [mandateId, setMandateId] = useState('');
   const [initialMessage, setInitialMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Load available participants
+  useEffect(() => {
+    if (isOpen) {
+      setLoadingUsers(true);
+      setError(null);
+      apiClient
+        .get<ParticipantUser[]>('/messages/participants')
+        .then((res) => {
+          if (res.data) {
+            setParticipants(res.data);
+          }
+        })
+        .catch((err) => {
+          setError(err instanceof Error ? err.message : 'Failed to load participants.');
+        })
+        .finally(() => {
+          setLoadingUsers(false);
+        });
+    } else {
+      setSelectedUsers([]);
+      setUserSearch('');
+      setRoleFilter('ALL');
+      setTitle('');
+      setIsTitleManual(false);
+      setMandateId('');
+      setInitialMessage('');
+      setError(null);
+    }
+  }, [isOpen]);
+
+  // Auto-generate title unless user manually typed one
+  const handleToggleUser = (user: ParticipantUser) => {
+    setSelectedUsers((prev) => {
+      const exists = prev.some((u) => u.id === user.id);
+      const next = exists ? prev.filter((u) => u.id !== user.id) : [...prev, user];
+
+      if (!isTitleManual) {
+        if (next.length === 1) {
+          setTitle(`Direct: ${next[0].name}`);
+        } else if (next.length > 1) {
+          const names = next.map((u) => u.name.split(' ')[0]).join(', ');
+          setTitle(`Group: ${names}`);
+        } else {
+          setTitle('');
+        }
+      }
+
+      return next;
+    });
+  };
+
+  const handleRemoveUser = (userId: string) => {
+    setSelectedUsers((prev) => {
+      const next = prev.filter((u) => u.id !== userId);
+      if (!isTitleManual) {
+        if (next.length === 1) {
+          setTitle(`Direct: ${next[0].name}`);
+        } else if (next.length > 1) {
+          const names = next.map((u) => u.name.split(' ')[0]).join(', ');
+          setTitle(`Group: ${names}`);
+        } else {
+          setTitle('');
+        }
+      }
+      return next;
+    });
+  };
+
   if (!isOpen) return null;
+
+  const filteredUsers = participants.filter((u) => {
+    if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+    if (!userSearch.trim()) return true;
+    const q = userSearch.toLowerCase();
+    return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.role.toLowerCase().includes(q);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (selectedUsers.length === 0) {
+      setError('Please select at least one participant.');
+      return;
+    }
     setError(null);
     setLoading(true);
 
     try {
       const res = await apiClient.post<ConversationItem>('/messages/conversations', {
-        title: title.trim(),
+        title: title.trim() || undefined,
         mandateId: mandateId.trim() || undefined,
+        participantUserIds: selectedUsers.map((u) => u.id),
         initialMessage: initialMessage.trim() || undefined,
       });
 
       if (res.data) {
         onSuccess(res.data);
       } else {
-        setError('Server returned empty response.');
+        setError(res.error?.message || 'Server returned empty response.');
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to create conversation channel.');
@@ -462,14 +706,16 @@ function NewConversationModal({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="bg-white rounded-xl border border-[#E2E8F0] shadow-xl w-full max-w-md overflow-hidden my-8"
+          className="bg-white rounded-xl border border-[#E2E8F0] shadow-xl w-full max-w-xl overflow-hidden my-8"
         >
           <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#14213D] text-white">
             <div className="flex items-center gap-2.5">
               <Lock className="w-5 h-5 text-[#FF6B5B]" />
               <div>
-                <h3 className="font-serif text-lg font-bold tracking-tight">New Encrypted Channel</h3>
-                <p className="text-[11px] text-slate-300">Confidential communication thread</p>
+                <h3 className="font-serif text-lg font-bold tracking-tight">New Confidential Message</h3>
+                <p className="text-[11px] text-slate-300">
+                  Select participants for individual or multi-party encrypted dialogue
+                </p>
               </div>
             </div>
             <button onClick={onClose} className="text-slate-300 hover:text-white transition p-1">
@@ -485,20 +731,131 @@ function NewConversationModal({
               </div>
             )}
 
+            {/* Selected Participants Chips */}
             <div>
               <label className="block text-xs font-semibold text-[#14213D] uppercase tracking-wider mb-1 font-mono">
-                Channel Title *
+                Selected Participants ({selectedUsers.length}) *
+              </label>
+              {selectedUsers.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 p-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded min-h-[38px]">
+                  {selectedUsers.map((u) => (
+                    <span
+                      key={u.id}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-white border border-[#CBD5E1] text-[#14213D] font-medium shadow-2xs"
+                    >
+                      <span>{u.name}</span>
+                      <span className="text-[10px] text-[#64748B]">({formatRoleName(u.role)})</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveUser(u.id)}
+                        className="text-slate-400 hover:text-red-600 transition ml-0.5"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-2 bg-[#F8FAFC] border border-dashed border-[#CBD5E1] rounded text-xs text-[#94A3B8] italic">
+                  No participants selected yet. Search and select from the list below.
+                </div>
+              )}
+            </div>
+
+            {/* Participant Selection Panel */}
+            <div className="border border-[#E2E8F0] rounded-lg p-3 bg-white space-y-2">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-[#94A3B8]" />
+                  <input
+                    type="text"
+                    placeholder="Search by name, role or email..."
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#E2E8F0] rounded focus:outline-none focus:border-[#14213D]"
+                  />
+                </div>
+                <select
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded text-[#14213D] bg-white focus:outline-none focus:border-[#14213D]"
+                >
+                  {ROLE_FILTERS.map((r) => (
+                    <option key={r} value={r}>
+                      {r === 'ALL' ? 'All Roles' : formatRoleName(r)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Scrollable User Directory */}
+              <div className="max-h-40 overflow-y-auto divide-y divide-[#F1F5F9] border-t border-[#F1F5F9] pt-1">
+                {loadingUsers && (
+                  <div className="py-4 text-center text-xs text-[#64748B]">
+                    Loading verified directory...
+                  </div>
+                )}
+                {!loadingUsers && filteredUsers.length === 0 && (
+                  <div className="py-4 text-center text-xs text-[#64748B]">
+                    No authorized participants matching your search criteria.
+                  </div>
+                )}
+                {filteredUsers.map((u) => {
+                  const isSelected = selectedUsers.some((sel) => sel.id === u.id);
+                  return (
+                    <div
+                      key={u.id}
+                      onClick={() => handleToggleUser(u)}
+                      className={`flex items-center justify-between p-2 rounded cursor-pointer transition ${
+                        isSelected ? 'bg-slate-100 text-[#14213D]' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-4 h-4 rounded border flex items-center justify-center ${
+                            isSelected
+                              ? 'bg-[#14213D] border-[#14213D] text-white'
+                              : 'border-[#CBD5E1] bg-white'
+                          }`}
+                        >
+                          {isSelected && <Check className="w-3 h-3" />}
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-[#14213D]">{u.name}</div>
+                          <div className="text-[10px] text-[#64748B]">{u.email}</div>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[9px] font-mono font-semibold px-2 py-0.5 rounded border uppercase ${getRoleBadgeColor(
+                          u.role
+                        )}`}
+                      >
+                        {formatRoleName(u.role)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Channel Title */}
+            <div>
+              <label className="block text-xs font-semibold text-[#14213D] uppercase tracking-wider mb-1 font-mono">
+                Channel Title
               </label>
               <input
                 type="text"
-                required
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Mandate #MND-8492 • Clifford Chance"
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setIsTitleManual(true);
+                }}
+                placeholder="e.g. Mandate #MND-8492 • Clifford Chance Committee"
                 className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
               />
             </div>
 
+            {/* Linked Mandate Ref */}
             <div>
               <label className="block text-xs font-semibold text-[#14213D] uppercase tracking-wider mb-1 font-mono">
                 Linked Mandate Ref (Optional)
@@ -512,20 +869,21 @@ function NewConversationModal({
               />
             </div>
 
+            {/* Initial Encrypted Message */}
             <div>
               <label className="block text-xs font-semibold text-[#14213D] uppercase tracking-wider mb-1 font-mono">
                 Initial Encrypted Message (Optional)
               </label>
               <textarea
-                rows={3}
+                rows={2}
                 value={initialMessage}
                 onChange={(e) => setInitialMessage(e.target.value)}
-                placeholder="Opening confidential discussion or introductory screening briefing..."
+                placeholder="Opening confidential discussion or briefing note..."
                 className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
               />
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
+            <div className="flex justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
               <button
                 type="button"
                 onClick={onClose}
@@ -535,10 +893,271 @@ function NewConversationModal({
               </button>
               <button
                 type="submit"
-                disabled={loading}
-                className="px-5 py-2 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition disabled:opacity-50"
+                disabled={loading || selectedUsers.length === 0}
+                className="px-5 py-2 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition disabled:opacity-50 flex items-center gap-1.5"
               >
-                {loading ? 'Creating...' : 'Create Encrypted Channel'}
+                {loading ? 'Starting...' : 'Start Conversation'}
+              </button>
+            </div>
+          </form>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+}
+
+// -------------------------------------------------------------
+// Add Participants Modal (For Existing Channels)
+// -------------------------------------------------------------
+function AddParticipantsModal({
+  isOpen,
+  onClose,
+  convId,
+  convTitle,
+  currentParticipants,
+  onSuccess,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  convId: string;
+  convTitle: string;
+  currentParticipants: Array<{ userId: string; role: string; name: string }>;
+  onSuccess: (updatedConv: ConversationItem) => void;
+}) {
+  const [participants, setParticipants] = useState<ParticipantUser[]>([]);
+  const [selectedUsers, setSelectedUsers] = useState<ParticipantUser[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('ALL');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setLoadingUsers(true);
+      setError(null);
+      apiClient
+        .get<ParticipantUser[]>('/messages/participants')
+        .then((res) => {
+          if (res.data) {
+            setParticipants(res.data);
+          }
+        })
+        .catch((err) => {
+          setError(err instanceof Error ? err.message : 'Failed to load directory.');
+        })
+        .finally(() => {
+          setLoadingUsers(false);
+        });
+    } else {
+      setSelectedUsers([]);
+      setUserSearch('');
+      setRoleFilter('ALL');
+      setError(null);
+    }
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  const currentMemberIds = new Set(currentParticipants.map((p) => p.userId));
+  const availableToAdd = participants.filter((u) => !currentMemberIds.has(u.id));
+
+  const filteredUsers = availableToAdd.filter((u) => {
+    if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
+    if (!userSearch.trim()) return true;
+    const q = userSearch.toLowerCase();
+    return u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.role.toLowerCase().includes(q);
+  });
+
+  const handleToggleUser = (user: ParticipantUser) => {
+    setSelectedUsers((prev) => {
+      const exists = prev.some((u) => u.id === user.id);
+      return exists ? prev.filter((u) => u.id !== user.id) : [...prev, user];
+    });
+  };
+
+  const handleRemoveUser = (userId: string) => {
+    setSelectedUsers((prev) => prev.filter((u) => u.id !== userId));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (selectedUsers.length === 0) {
+      setError('Please select at least one participant to add.');
+      return;
+    }
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      const res = await apiClient.post<ConversationItem>(
+        `/messages/conversations/${convId}/participants`,
+        { participantUserIds: selectedUsers.map((u) => u.id) }
+      );
+
+      if (res.data) {
+        onSuccess(res.data);
+      } else {
+        setError(res.error?.message || 'Failed to add participants.');
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to add participants to conversation.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          className="bg-white rounded-xl border border-[#E2E8F0] shadow-xl w-full max-w-lg overflow-hidden my-8"
+        >
+          <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#14213D] text-white">
+            <div className="flex items-center gap-2.5">
+              <Users className="w-5 h-5 text-[#FF6B5B]" />
+              <div>
+                <h3 className="font-serif text-lg font-bold tracking-tight">Add Participants</h3>
+                <p className="text-[11px] text-slate-300 truncate max-w-xs">{convTitle}</p>
+              </div>
+            </div>
+            <button onClick={onClose} className="text-slate-300 hover:text-white transition p-1">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            {error && (
+              <div className="p-3 rounded bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {/* Selected to Add Chips */}
+            <div>
+              <label className="block text-xs font-semibold text-[#14213D] uppercase tracking-wider mb-1 font-mono">
+                Participants to Add ({selectedUsers.length})
+              </label>
+              {selectedUsers.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 p-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded min-h-[38px]">
+                  {selectedUsers.map((u) => (
+                    <span
+                      key={u.id}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-white border border-[#CBD5E1] text-[#14213D] font-medium shadow-2xs"
+                    >
+                      <span>{u.name}</span>
+                      <span className="text-[10px] text-[#64748B]">({formatRoleName(u.role)})</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveUser(u.id)}
+                        className="text-slate-400 hover:text-red-600 transition ml-0.5"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-2 bg-[#F8FAFC] border border-dashed border-[#CBD5E1] rounded text-xs text-[#94A3B8] italic">
+                  Select colleagues below to grant access to this encrypted channel.
+                </div>
+              )}
+            </div>
+
+            {/* Search & Filter */}
+            <div className="border border-[#E2E8F0] rounded-lg p-3 bg-white space-y-2">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-[#94A3B8]" />
+                  <input
+                    type="text"
+                    placeholder="Search by name, role or email..."
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#E2E8F0] rounded focus:outline-none focus:border-[#14213D]"
+                  />
+                </div>
+                <select
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs border border-[#E2E8F0] rounded text-[#14213D] bg-white focus:outline-none focus:border-[#14213D]"
+                >
+                  {ROLE_FILTERS.map((r) => (
+                    <option key={r} value={r}>
+                      {r === 'ALL' ? 'All Roles' : formatRoleName(r)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Scrollable list */}
+              <div className="max-h-44 overflow-y-auto divide-y divide-[#F1F5F9] border-t border-[#F1F5F9] pt-1">
+                {loadingUsers && (
+                  <div className="py-4 text-center text-xs text-[#64748B]">
+                    Loading directory...
+                  </div>
+                )}
+                {!loadingUsers && filteredUsers.length === 0 && (
+                  <div className="py-4 text-center text-xs text-[#64748B]">
+                    No eligible members available to add.
+                  </div>
+                )}
+                {filteredUsers.map((u) => {
+                  const isSelected = selectedUsers.some((sel) => sel.id === u.id);
+                  return (
+                    <div
+                      key={u.id}
+                      onClick={() => handleToggleUser(u)}
+                      className={`flex items-center justify-between p-2 rounded cursor-pointer transition ${
+                        isSelected ? 'bg-slate-100 text-[#14213D]' : 'hover:bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-4 h-4 rounded border flex items-center justify-center ${
+                            isSelected
+                              ? 'bg-[#14213D] border-[#14213D] text-white'
+                              : 'border-[#CBD5E1] bg-white'
+                          }`}
+                        >
+                          {isSelected && <Check className="w-3 h-3" />}
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-[#14213D]">{u.name}</div>
+                          <div className="text-[10px] text-[#64748B]">{u.email}</div>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[9px] font-mono font-semibold px-2 py-0.5 rounded border uppercase ${getRoleBadgeColor(
+                          u.role
+                        )}`}
+                      >
+                        {formatRoleName(u.role)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded border border-[#E2E8F0] text-xs font-semibold text-[#64748B] hover:text-[#14213D] transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || selectedUsers.length === 0}
+                className="px-5 py-2 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition disabled:opacity-50 flex items-center gap-1.5"
+              >
+                {submitting ? 'Adding...' : 'Add to Channel'}
               </button>
             </div>
           </form>

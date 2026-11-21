@@ -12,6 +12,7 @@ export interface IPlacement extends Document {
   practiceArea?: string;
   placedAt: Date;
   status: PlacementStatus;
+  latestEstimateId?: mongoose.Types.ObjectId;
   metadata?: Record<string, unknown>;
   createdAt: Date;
   updatedAt: Date;
@@ -65,6 +66,7 @@ const PlacementSchema = new Schema<IPlacement>(
       enum: ['ACTIVE', 'COMPLETED', 'TERMINATED', 'PLACED'],
       default: 'ACTIVE',
     },
+    latestEstimateId: { type: Schema.Types.ObjectId, ref: 'PortabilityEstimate' },
     metadata: { type: Schema.Types.Mixed },
   },
   { timestamps: true }

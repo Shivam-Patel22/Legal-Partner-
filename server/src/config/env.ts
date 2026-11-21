@@ -22,7 +22,13 @@ function parseFeatureFlag(name: string): boolean {
 }
 
 const features = {
-  PORTABILITY_CALIBRATION: parseFeatureFlag('FEATURE_PORTABILITY_CALIBRATION'),
+  get PORTABILITY_CALIBRATION(): boolean {
+    const feat = process.env.FEATURE_PORTABILITY_CALIBRATION;
+    const direct = process.env.PORTABILITY_CALIBRATION;
+    if (feat !== undefined) return feat !== 'false' && feat !== '0';
+    if (direct !== undefined) return direct !== 'false' && direct !== '0';
+    return true; // Core platform differentiator enabled by default across all environments
+  },
   FIRM_READINESS: parseFeatureFlag('FEATURE_FIRM_READINESS'),
   CLEARANCE_PACK: parseFeatureFlag('FEATURE_CLEARANCE_PACK'),
   AUDIT_CERTIFICATE: parseFeatureFlag('FEATURE_AUDIT_CERTIFICATE'),

@@ -18,15 +18,129 @@ function safeObjectId(id?: string): mongoose.Types.ObjectId {
   return new mongoose.Types.ObjectId();
 }
 
+function isCommunicationAuthorized(
+  senderRole: string,
+  senderFirmId: unknown,
+  target: { role: string; firmId?: unknown }
+): boolean {
+  const INTERNAL_ROLES = [
+    'SUPER_ADMIN',
+    'PLATFORM_ADMIN',
+    'RECRUITER',
+    'SENIOR_CONSULTANT',
+    'CONSULTANT',
+    'ACCOUNT_MANAGER',
+    'RESEARCH_ANALYST',
+    'COMPLIANCE_OFFICER',
+  ];
+
+  // Internal team can communicate with any other internal team member
+  if (INTERNAL_ROLES.includes(senderRole) && INTERNAL_ROLES.includes(target.role)) {
+    return true;
+  }
+
+  // Internal team can communicate with FIRM_USER or CANDIDATE
+  if (INTERNAL_ROLES.includes(senderRole)) {
+    return true;
+  }
+
+  // FIRM_USER can communicate with internal team or colleagues within their own firm
+  if (senderRole === 'FIRM_USER') {
+    if (INTERNAL_ROLES.includes(target.role)) return true;
+    if (target.role === 'FIRM_USER' && senderFirmId && String(senderFirmId) === String(target.firmId)) {
+      return true;
+    }
+    return false;
+  }
+
+  // CANDIDATE can communicate with internal advisory team
+  if (senderRole === 'CANDIDATE') {
+    if (INTERNAL_ROLES.includes(target.role)) return true;
+    return false;
+  }
+
+  return false;
+}
+
 const createConversationSchema = z.object({
-  title: z.string().min(2, 'Conversation title must be at least 2 characters'),
+  title: z.string().optional(),
   mandateId: z.string().optional(),
   participantUserIds: z.array(z.string()).optional(),
   initialMessage: z.string().optional(),
 });
 
+const addParticipantsSchema = z.object({
+  participantUserIds: z.array(z.string()).min(1, 'At least one participant ID is required'),
+});
+
 const sendMessageSchema = z.object({
   text: z.string().min(1, 'Message text cannot be empty').max(5000),
+});
+
+// GET /api/v1/messages/participants - Query eligible participants for cross-role messaging
+messageRouter.get('/participants', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const isMongoConnected = mongoose.connection.readyState === 1;
+    if (!isMongoConnected) {
+      return res.status(200).json({ success: true, data: [] });
+    }
+
+    const currentUserId = req.user!.id;
+    const currentUserRole = req.user!.role;
+    const { search, role } = req.query as { search?: string; role?: string };
+
+    const filter: Record<string, unknown> = {
+      _id: { $ne: new mongoose.Types.ObjectId(currentUserId) },
+      isActive: { $ne: false },
+      isSuspended: { $ne: true },
+    };
+
+    if (role && typeof role === 'string' && role.toUpperCase() !== 'ALL') {
+      filter.role = role.toUpperCase();
+    }
+
+    if (search && typeof search === 'string' && search.trim()) {
+      const q = search.trim();
+      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.$or = [
+        { fullName: { $regex: escaped, $options: 'i' } },
+        { email: { $regex: escaped, $options: 'i' } },
+      ];
+    }
+
+    // Role-based boundary enforcement:
+    if (currentUserRole === 'FIRM_USER') {
+      const allowedRoles = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'ACCOUNT_MANAGER', 'SENIOR_CONSULTANT', 'CONSULTANT'];
+      const firmFilter: Array<Record<string, unknown>> = [
+        { role: { $in: allowedRoles } },
+      ];
+      if (req.user!.firmId) {
+        firmFilter.push({ role: 'FIRM_USER', firmId: req.user!.firmId });
+      }
+      filter.$and = filter.$and ? [...(filter.$and as Array<unknown>), { $or: firmFilter }] : [{ $or: firmFilter }];
+    } else if (currentUserRole === 'CANDIDATE') {
+      const allowedRoles = ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'SENIOR_CONSULTANT', 'CONSULTANT', 'ACCOUNT_MANAGER'];
+      filter.role = { $in: allowedRoles };
+    }
+
+    const users = await UserModel.find(filter)
+      .select('_id fullName email role department firmId candidateRef')
+      .sort({ fullName: 1 })
+      .limit(50)
+      .lean();
+
+    const data = users.map((u) => ({
+      id: u._id.toString(),
+      name: u.fullName,
+      email: u.email,
+      role: u.role,
+      department: u.department || '',
+    }));
+
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // GET /api/v1/messages/conversations
@@ -38,16 +152,12 @@ messageRouter.get('/conversations', authenticate, async (req: Request, res: Resp
     }
 
     const userId = safeObjectId(req.user!.id);
-    const isAdmin = ['PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(req.user!.role);
-
-    const filter = isAdmin
-      ? {}
-      : {
-          $or: [
-            { 'participants.userId': userId },
-            { createdBy: userId },
-          ],
-        };
+    const filter = {
+      $or: [
+        { 'participants.userId': userId },
+        { createdBy: userId },
+      ],
+    };
 
     const conversations = await ConversationModel.find(filter)
       .sort({ lastMessageAt: -1 })
@@ -93,7 +203,12 @@ messageRouter.post('/conversations', authenticate, async (req: Request, res: Res
     const parsed = createConversationSchema.parse(req.body);
     const currentUserId = safeObjectId(req.user!.id);
 
-    const participants = [
+    const participants: Array<{
+      userId: mongoose.Types.ObjectId;
+      role: string;
+      name: string;
+      email: string;
+    }> = [
       {
         userId: currentUserId,
         role: req.user!.role,
@@ -102,25 +217,102 @@ messageRouter.post('/conversations', authenticate, async (req: Request, res: Res
       },
     ];
 
+    const targetUserIds: mongoose.Types.ObjectId[] = [];
+
     if (parsed.participantUserIds && parsed.participantUserIds.length > 0) {
+      const uniqueIds = Array.from(new Set(parsed.participantUserIds)).filter((id) => id !== req.user!.id);
+
       const otherUsers = await UserModel.find({
-        _id: { $in: parsed.participantUserIds.map((id) => new mongoose.Types.ObjectId(id)) },
+        _id: { $in: uniqueIds.filter((id) => mongoose.Types.ObjectId.isValid(id)).map((id) => new mongoose.Types.ObjectId(id)) },
+        isActive: { $ne: false },
+        isSuspended: { $ne: true },
       }).lean();
 
+      if (otherUsers.length !== uniqueIds.length) {
+        throw new AppError('One or more selected participants were not found or are inactive', 400, 'INVALID_PARTICIPANT');
+      }
+
       for (const u of otherUsers) {
-        if (u._id.toString() !== req.user!.id) {
-          participants.push({
-            userId: u._id,
-            role: u.role,
-            name: u.fullName,
-            email: u.email,
-          });
+        if (!isCommunicationAuthorized(req.user!.role, req.user!.firmId, u)) {
+          throw new AppError(`Communication with ${u.fullName} (${u.role}) is not permitted under policy`, 403, 'FORBIDDEN_PARTICIPANT');
         }
+        participants.push({
+          userId: u._id,
+          role: u.role,
+          name: u.fullName,
+          email: u.email,
+        });
+        targetUserIds.push(u._id);
+      }
+    }
+
+    // Reuse existing 1-on-1 conversation if one already exists between these 2 users (without mandateId)
+    if (targetUserIds.length === 1 && !parsed.mandateId) {
+      const otherUserId = targetUserIds[0];
+      const existingConv = await ConversationModel.findOne({
+        mandateId: { $exists: false },
+        participants: {
+          $all: [
+            { $elemMatch: { userId: currentUserId } },
+            { $elemMatch: { userId: otherUserId } },
+          ],
+          $size: 2,
+        },
+      });
+
+      if (existingConv) {
+        if (parsed.initialMessage && parsed.initialMessage.trim()) {
+          const encrypted = encryptString(parsed.initialMessage.trim());
+          await MessageModel.create({
+            conversationId: existingConv._id,
+            senderId: currentUserId,
+            senderName: req.user!.fullName || req.user!.email,
+            senderRole: req.user!.role,
+            encryptedBody: encrypted,
+            readBy: [{ userId: currentUserId, readAt: new Date() }],
+          });
+          existingConv.lastMessageAt = new Date();
+          existingConv.lastMessagePreview = parsed.initialMessage.trim().slice(0, 60);
+          await existingConv.save();
+        }
+
+        return res.status(200).json({
+          success: true,
+          data: {
+            id: existingConv._id.toString(),
+            title: existingConv.title,
+            mandateId: existingConv.mandateId?.toString(),
+            participants: existingConv.participants.map((p) => ({
+              userId: p.userId.toString(),
+              role: p.role,
+              name: p.name,
+              email: p.email,
+            })),
+            lastMessageAt: existingConv.lastMessageAt?.toISOString() || existingConv.createdAt.toISOString(),
+            lastMessagePreview: existingConv.lastMessagePreview,
+            isEncrypted: existingConv.isEncrypted,
+            unreadCount: 0,
+            createdAt: existingConv.createdAt,
+            isExisting: true,
+          },
+        });
+      }
+    }
+
+    // Default title fallback
+    let channelTitle = parsed.title?.trim();
+    if (!channelTitle) {
+      if (participants.length === 2) {
+        channelTitle = `Direct: ${participants[1].name}`;
+      } else if (participants.length > 2) {
+        channelTitle = `Group: ${participants.slice(1, 3).map((p) => p.name.split(' ')[0]).join(', ')}${participants.length > 3 ? ` +${participants.length - 3}` : ''}`;
+      } else {
+        channelTitle = 'Encrypted Lateral Channel';
       }
     }
 
     const conv = await ConversationModel.create({
-      title: parsed.title.trim(),
+      title: channelTitle,
       mandateId: parsed.mandateId && mongoose.Types.ObjectId.isValid(parsed.mandateId) ? new mongoose.Types.ObjectId(parsed.mandateId) : undefined,
       participants,
       isEncrypted: true,
@@ -129,8 +321,8 @@ messageRouter.post('/conversations', authenticate, async (req: Request, res: Res
       createdBy: currentUserId,
     });
 
-    if (parsed.initialMessage) {
-      const encrypted = encryptString(parsed.initialMessage);
+    if (parsed.initialMessage && parsed.initialMessage.trim()) {
+      const encrypted = encryptString(parsed.initialMessage.trim());
       await MessageModel.create({
         conversationId: conv._id,
         senderId: currentUserId,
@@ -178,6 +370,101 @@ messageRouter.post('/conversations', authenticate, async (req: Request, res: Res
   }
 });
 
+// POST /api/v1/messages/conversations/:id/participants - Add participants to conversation
+messageRouter.post('/conversations/:id/participants', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new AppError('Conversation not found', 404);
+    }
+    const parsed = addParticipantsSchema.parse(req.body);
+
+    const conv = await ConversationModel.findById(id);
+    if (!conv) {
+      throw new AppError('Conversation not found', 404);
+    }
+
+    const currentUserId = req.user!.id;
+    const isMember = conv.participants.some((p) => p.userId.toString() === currentUserId);
+    if (!isMember) {
+      throw new AppError('Unauthorized: Only current participants can add members', 403);
+    }
+
+    const existingUserIds = new Set(conv.participants.map((p) => p.userId.toString()));
+    const newTargetIds = parsed.participantUserIds.filter((pid) => !existingUserIds.has(pid) && mongoose.Types.ObjectId.isValid(pid));
+
+    if (newTargetIds.length === 0) {
+      return res.status(200).json({
+        success: true,
+        message: 'All specified participants are already in the conversation',
+        data: {
+          id: conv._id.toString(),
+          title: conv.title,
+          participants: conv.participants.map((p) => ({
+            userId: p.userId.toString(),
+            role: p.role,
+            name: p.name,
+            email: p.email,
+          })),
+        },
+      });
+    }
+
+    const usersToAdd = await UserModel.find({
+      _id: { $in: newTargetIds.map((tid) => new mongoose.Types.ObjectId(tid)) },
+      isActive: { $ne: false },
+      isSuspended: { $ne: true },
+    }).lean();
+
+    for (const u of usersToAdd) {
+      if (!isCommunicationAuthorized(req.user!.role, req.user!.firmId, u)) {
+        throw new AppError(`Cannot add ${u.fullName} (${u.role}): cross-role communication restricted`, 403);
+      }
+      conv.participants.push({
+        userId: u._id,
+        role: u.role,
+        name: u.fullName,
+        email: u.email,
+      });
+    }
+
+    await conv.save();
+
+    await AuditLogModel.createAuditEntry({
+      userId: req.user!.id,
+      userEmail: req.user!.email,
+      userRole: req.user!.role,
+      action: 'CONVERSATION_PARTICIPANTS_ADDED',
+      resource: 'CONVERSATION',
+      resourceId: conv._id.toString(),
+      details: { addedCount: usersToAdd.length, totalParticipants: conv.participants.length },
+      status: 'SUCCESS',
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        id: conv._id.toString(),
+        title: conv.title,
+        mandateId: conv.mandateId?.toString(),
+        participants: conv.participants.map((p) => ({
+          userId: p.userId.toString(),
+          role: p.role,
+          name: p.name,
+          email: p.email,
+        })),
+        lastMessageAt: conv.lastMessageAt?.toISOString(),
+        lastMessagePreview: conv.lastMessagePreview,
+        isEncrypted: conv.isEncrypted,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/v1/messages/conversations/:id/messages
 messageRouter.get('/conversations/:id/messages', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -186,7 +473,6 @@ messageRouter.get('/conversations/:id/messages', authenticate, async (req: Reque
       throw new AppError('Conversation not found', 404);
     }
     const userId = safeObjectId(req.user!.id);
-    const isAdmin = ['PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(req.user!.role);
 
     const conv = await ConversationModel.findById(id).lean();
     if (!conv) {
@@ -194,7 +480,7 @@ messageRouter.get('/conversations/:id/messages', authenticate, async (req: Reque
     }
 
     const isMember = conv.participants.some((p) => p.userId.toString() === req.user!.id);
-    if (!isAdmin && !isMember) {
+    if (!isMember) {
       throw new AppError('Unauthorized: Not a participant in this encrypted channel', 403);
     }
 
@@ -254,7 +540,6 @@ messageRouter.post('/conversations/:id/messages', authenticate, async (req: Requ
     }
     const parsed = sendMessageSchema.parse(req.body);
     const userId = safeObjectId(req.user!.id);
-    const isAdmin = ['PLATFORM_ADMIN', 'SUPER_ADMIN'].includes(req.user!.role);
 
     const conv = await ConversationModel.findById(id);
     if (!conv) {
@@ -262,7 +547,7 @@ messageRouter.post('/conversations/:id/messages', authenticate, async (req: Requ
     }
 
     const isMember = conv.participants.some((p) => p.userId.toString() === req.user!.id);
-    if (!isAdmin && !isMember) {
+    if (!isMember) {
       throw new AppError('Unauthorized: Not a participant in this channel', 403);
     }
 

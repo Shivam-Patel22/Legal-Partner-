@@ -7,6 +7,7 @@ import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
 import { logger } from './utils/logger.js';
 import { v1Router } from './routes/index.js';
+import { healthRouter } from './routes/health.routes.js';
 import { errorHandler, AppError } from './middleware/errorHandler.js';
 
 export const app = express();
@@ -83,12 +84,28 @@ app.use(async (req: Request, _res: Response, next: NextFunction) => {
     return next();
   }
 
-  // 2. Health check route does not wait for MongoDB (returns 200 with db status)
-  const isHealthCheck =
+  // 2. Root status and Health check routes do not block on MongoDB
+  const isBypassingDbWait =
+    req.path === '/' ||
+    req.path === '/health' ||
+    req.path === '/api/v1' ||
+    req.path === '/api/v1/' ||
     req.path === '/api/v1/health' ||
     req.originalUrl?.includes('/health') ||
     req.path?.includes('/health');
-  if (isHealthCheck) {
+  if (isBypassingDbWait) {
+    if (!dbConnection) {
+      dbConnection = connectDB().catch((err) => {
+        dbConnection = null;
+        logger.error('Database connection unavailable', { err });
+        throw err;
+      });
+    }
+    try {
+      await Promise.race([dbConnection, new Promise((r) => setTimeout(r, 200))]);
+    } catch {
+      // Reported gracefully in status body
+    }
     return next();
   }
 
@@ -120,6 +137,9 @@ app.use(async (req: Request, _res: Response, next: NextFunction) => {
     );
   }
 });
+
+// Root status and Health check endpoints
+app.use('/', healthRouter);
 
 // Versioned API routes
 app.use('/api/v1', v1Router);

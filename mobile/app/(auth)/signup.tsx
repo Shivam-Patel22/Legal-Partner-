@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import React, { useState, useRef } from 'react';
+import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CheckCircle2, ChevronDown, Check } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
@@ -29,6 +29,10 @@ export default function SignupScreen() {
   const [positionSheetVisible, setPositionSheetVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+
+  const phoneRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const emailRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const validate = (): boolean => {
     const parse = signupSchema.safeParse({
@@ -132,6 +136,8 @@ export default function SignupScreen() {
             if (fieldErrors.fullName) setFieldErrors((prev) => ({ ...prev, fullName: '' }));
           }}
           error={fieldErrors.fullName}
+          returnKeyType="next"
+          onSubmitEditing={() => phoneRef.current?.focus()}
         />
 
         {/* Position Selector */}
@@ -149,6 +155,7 @@ export default function SignupScreen() {
         </View>
 
         <TextField
+          ref={phoneRef}
           label="Corporate Phone Number"
           placeholder="+44 20 7946 0912"
           value={phone}
@@ -160,9 +167,12 @@ export default function SignupScreen() {
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
+          returnKeyType="next"
+          onSubmitEditing={() => emailRef.current?.focus()}
         />
 
         <TextField
+          ref={emailRef}
           label="Corporate Email Address"
           placeholder="colleague@firm.com"
           value={email}
@@ -175,9 +185,12 @@ export default function SignupScreen() {
           keyboardType="email-address"
           textContentType="emailAddress"
           autoComplete="email"
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
         />
 
         <TextField
+          ref={passwordRef}
           label="Password (min 10 characters)"
           placeholder="••••••••••••"
           value={password}
@@ -188,15 +201,20 @@ export default function SignupScreen() {
           error={fieldErrors.password}
           isPassword
           autoCapitalize="none"
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="go"
+          onSubmitEditing={handleSubmit}
           helper="Must contain uppercase, lowercase, digit, and special symbol."
         />
 
         {/* Honeypot field (hidden offscreen) */}
-        <View style={styles.honeypot} aria-hidden={true}>
+        <View style={styles.honeypot} aria-hidden={true} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden={true}>
           <TextField
             value={website}
             onChangeText={setWebsite}
             placeholder="Do not fill"
+            editable={false}
           />
         </View>
 
@@ -204,6 +222,7 @@ export default function SignupScreen() {
           label="Submit Access Request"
           onPress={handleSubmit}
           loading={loading}
+          disabled={loading}
           style={styles.submitButton}
         />
 

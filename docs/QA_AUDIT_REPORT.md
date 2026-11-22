@@ -12,15 +12,15 @@
 
 The entire `/mobile` codebase was subjected to static analysis, dependency validation, typechecking, linting, packaging exports, and manual code review against Section 5 standards. 
 
-### Summary Counts by Severity (Before & After Group 1 Fixes)
+### Summary Counts by Severity (Before & After Group 1 & 2 Fixes)
 
-| Severity | Initial Audited | Fixed (Group 1) | Remaining | Definition |
+| Severity | Initial Audited | Fixed (Groups 1 & 2) | Remaining | Definition |
 | :--- | :---: | :---: | :---: | :--- |
 | **Blocker** | **2** | **2** | **0** | Crashes, bundling/peer dependency failures, invalid landscape master-detail triggers |
 | **High** | **6** | **6** | **0** | Features not working, unconfirmed destructive actions, double submit risk, auth bottom safe-area insets |
-| **Medium** | **14** | **0** | **14** | Touch targets < 44pt/48dp, hardcoded hex colors bypassing design tokens, tablet container stretching, keyboard offset |
-| **Low** | **8** | **0** | **8** | Missing focus chaining refs, unstyled press states (Android ripple parity), missing explicit autoComplete |
-| **TOTAL** | **30** | **8** | **22** | **All Blockers & High Severity issues resolved!** |
+| **Medium** | **14** | **5** | **9** | Touch targets < 44pt/48dp, hardcoded hex colors bypassing design tokens, tablet container stretching, keyboard offset |
+| **Low** | **8** | **1** | **7** | Missing focus chaining refs, unstyled press states (Android ripple parity), missing explicit autoComplete |
+| **TOTAL** | **30** | **14** | **16** | **14 of 30 issues resolved! All Blockers and High severity issues fixed.** |
 
 ---
 

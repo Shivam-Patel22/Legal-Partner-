@@ -260,6 +260,7 @@ export default function MessagesScreen() {
       <KeyboardAvoidingView
         style={styles.chatThreadWrapper}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
         {/* Thread Header */}
         <View style={styles.threadHeader}>

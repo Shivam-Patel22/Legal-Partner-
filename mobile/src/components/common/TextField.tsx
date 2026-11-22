@@ -54,13 +54,14 @@ export const TextField = forwardRef<React.ComponentRef<typeof TextInput>, TextFi
           secureTextEntry={effectiveSecure}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          accessibilityLabel={label}
+          accessibilityLabel={label || props.placeholder || props.accessibilityLabel}
           {...props}
         />
         {isPassword && (
           <Pressable
             onPress={() => setPasswordVisible((v) => !v)}
             style={styles.eyeButton}
+            hitSlop={8}
             accessibilityLabel={passwordVisible ? 'Hide password' : 'Show password'}
             accessibilityRole="button"
           >

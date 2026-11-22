@@ -7,6 +7,8 @@ import {
   Pressable,
   ScrollView,
   ViewStyle,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { colors, radii, spacing } from '../../theme/tokens';
@@ -34,7 +36,10 @@ export function BottomSheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
         <Pressable style={styles.backdrop} onPress={onClose} />
         <View style={[styles.sheet, style]}>
           <View style={styles.header}>
@@ -44,6 +49,7 @@ export function BottomSheet({
               <Pressable
                 onPress={onClose}
                 style={styles.closeButton}
+                hitSlop={8}
                 accessibilityLabel="Close"
                 accessibilityRole="button"
               >
@@ -59,7 +65,7 @@ export function BottomSheet({
             {children}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

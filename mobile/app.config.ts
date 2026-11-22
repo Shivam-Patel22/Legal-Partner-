@@ -9,6 +9,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: './assets/icon.png',
   scheme: 'legalpartner',
   userInterfaceStyle: 'light',
+  runtimeVersion: {
+    policy: 'appVersion',
+  },
+  updates: {
+    url: 'https://u.expo.dev/e15e8c3d-6ef0-4e32-a985-75314c73ac5f',
+  },
   ios: {
     supportsTablet: true,
     bundleIdentifier: 'com.legalpartner.app',

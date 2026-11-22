@@ -66,8 +66,9 @@ export async function runSeed(): Promise<void> {
     });
 
     // 2. Seed Users across all 7 Roles
-    logger.info('Seeding synthetic users across all 7 platform roles...');
-    const defaultPasswordHash = hashPasswordSync('LegalPartnerDev2026!');
+    logger.info('Seeding synthetic users across all platform roles...');
+    const demoPassword = env.DEMO_ACCOUNT_PASSWORD || 'LegalPartnerDev2026!';
+    const defaultPasswordHash = hashPasswordSync(demoPassword);
 
     const recruiterUser = await UserModel.create({
       email: 'recruiter@synthetic.legalpartner.local',

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { authenticate, requireAdmin, requireSuperAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { UserModel, UserRole } from '../models/user.model.js';
+import { AccessRequestModel, REQUESTABLE_ROLES } from '../models/accessRequest.model.js';
 import { CandidateModel } from '../models/candidate.model.js';
 import { CandidateIdentityModel } from '../models/candidateIdentity.model.js';
 import { MandateModel, MandateStatus } from '../models/mandate.model.js';
@@ -444,6 +445,281 @@ adminRouter.post('/users/:id/revoke-sessions', async (req: Request, res: Respons
     res.status(200).json({ success: true, data: { message: 'Sessions revoked (mock)' } });
   } catch (error) {
     next(error);
+  }
+});
+
+/* -------------------------------------------------------------------------- */
+/*                         2.1 ACCESS REQUESTS MANAGEMENT                     */
+/* -------------------------------------------------------------------------- */
+
+// GET /api/v1/admin/access-requests
+adminRouter.get('/access-requests', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { status, q, page, limit } = req.query;
+    const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
+    const limitNum = Math.max(1, Math.min(100, parseInt(limit as string, 10) || 20));
+
+    if (mongoose.connection.readyState === 1) {
+      const filter: Record<string, unknown> = {};
+      if (status && status !== 'ALL') {
+        filter.status = status;
+      }
+      if (q && typeof q === 'string' && q.trim()) {
+        const regex = new RegExp(q.trim(), 'i');
+        filter.$or = [{ fullName: regex }, { email: regex }, { position: regex }, { phone: regex }];
+      }
+
+      const [total, pending, approved, rejected, filteredCount, requests] = await Promise.all([
+        AccessRequestModel.countDocuments(),
+        AccessRequestModel.countDocuments({ status: 'PENDING' }),
+        AccessRequestModel.countDocuments({ status: 'APPROVED' }),
+        AccessRequestModel.countDocuments({ status: 'REJECTED' }),
+        AccessRequestModel.countDocuments(filter),
+        AccessRequestModel.find(filter)
+          .select('-passwordHash')
+          .sort({ submittedAt: -1, createdAt: -1 })
+          .skip((pageNum - 1) * limitNum)
+          .limit(limitNum)
+          .lean(),
+      ]);
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          requests,
+          counts: { total, pending, approved, rejected },
+          page: pageNum,
+          totalPages: Math.ceil(filteredCount / limitNum) || 1,
+          totalFiltered: filteredCount,
+        },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        requests: [],
+        counts: { total: 0, pending: 0, approved: 0, rejected: 0 },
+        page: 1,
+        totalPages: 1,
+        totalFiltered: 0,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/admin/access-requests/:id
+adminRouter.get('/access-requests/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    if (mongoose.connection.readyState === 1) {
+      const request = await AccessRequestModel.findById(id).select('-passwordHash').lean();
+      if (!request) {
+        return next(new AppError('Access request not found', 404, 'NOT_FOUND'));
+      }
+      return res.status(200).json({ success: true, data: request });
+    }
+    return next(new AppError('Access request not found', 404, 'NOT_FOUND'));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/access-requests/:id/approve
+adminRouter.post('/access-requests/:id/approve', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const approveSchema = z.object({
+      role: z.string().optional(),
+      firmId: z.string().optional(),
+      candidateId: z.string().optional(),
+      note: z.string().optional(),
+    });
+
+    const parsed = approveSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid approval payload', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return next(new AppError('Database disconnected', 503, 'SERVICE_UNAVAILABLE'));
+    }
+
+    const accessReq = await AccessRequestModel.findById(id);
+    if (!accessReq) {
+      return next(new AppError('Access request not found', 404, 'NOT_FOUND'));
+    }
+
+    if (accessReq.status !== 'PENDING') {
+      return next(new AppError(`Only pending requests can be approved. Current status: ${accessReq.status}`, 409, 'CONFLICT'));
+    }
+
+    const assignedRole = (parsed.data.role || accessReq.requestedRole) as UserRole;
+
+    // Security check: Only SUPER_ADMIN can assign PLATFORM_ADMIN or SUPER_ADMIN
+    if (assignedRole === 'PLATFORM_ADMIN' || assignedRole === 'SUPER_ADMIN') {
+      if (req.user!.role !== 'SUPER_ADMIN') {
+        return next(new AppError('Only Super Administrators can grant administrative clearance', 403, 'FORBIDDEN'));
+      }
+    }
+
+    // Role must be in allowed list
+    const validRoles = [...REQUESTABLE_ROLES, 'PLATFORM_ADMIN', 'SUPER_ADMIN'];
+    if (!validRoles.includes(assignedRole)) {
+      return next(new AppError(`Invalid role assignment '${assignedRole}'`, 400, 'INVALID_ROLE'));
+    }
+
+    // Check if user already exists
+    const existingUser = await UserModel.findOne({ email: accessReq.email });
+    if (existingUser) {
+      return next(new AppError('A user account with this email already exists', 409, 'CONFLICT'));
+    }
+
+    // Create user and update request
+    let firmObjectId: mongoose.Types.ObjectId | undefined;
+    if (parsed.data.firmId && mongoose.Types.ObjectId.isValid(parsed.data.firmId)) {
+      firmObjectId = new mongoose.Types.ObjectId(parsed.data.firmId);
+    }
+
+    let candidateObjectId: mongoose.Types.ObjectId | undefined;
+    if (parsed.data.candidateId && mongoose.Types.ObjectId.isValid(parsed.data.candidateId)) {
+      candidateObjectId = new mongoose.Types.ObjectId(parsed.data.candidateId);
+    }
+
+    const createdUser = await UserModel.create({
+      email: accessReq.email,
+      passwordHash: accessReq.passwordHash,
+      role: assignedRole,
+      fullName: accessReq.fullName,
+      phone: accessReq.phone,
+      position: accessReq.position,
+      firmId: firmObjectId,
+      candidateId: candidateObjectId,
+      candidateRef: parsed.data.candidateId && typeof parsed.data.candidateId === 'string' && parsed.data.candidateId.startsWith('REF-') ? parsed.data.candidateId : undefined,
+      isActive: true,
+      isSuspended: false,
+      mfaEnabled: false,
+      approvedBy: req.user!.email,
+      approvedAt: new Date(),
+    });
+
+    accessReq.status = 'APPROVED';
+    accessReq.reviewedBy = req.user!.fullName || req.user!.email;
+    accessReq.reviewedByRole = req.user!.role;
+    accessReq.reviewedAt = new Date();
+    accessReq.assignedRole = assignedRole;
+    if (firmObjectId) accessReq.assignedFirmId = firmObjectId;
+    if (parsed.data.candidateId) accessReq.assignedCandidateId = parsed.data.candidateId;
+    if (parsed.data.note) accessReq.reviewNote = parsed.data.note;
+    accessReq.createdUserId = createdUser._id;
+    await accessReq.save();
+
+    try {
+      await AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
+        action: 'ACCESS_REQUEST_APPROVED',
+        resource: 'ACCESS_REQUEST',
+        resourceId: accessReq._id.toString(),
+        details: { assignedRole, createdUserId: createdUser._id.toString() },
+        status: 'SUCCESS',
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+
+      await AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
+        action: 'USER_CREATED_FROM_REQUEST',
+        resource: 'USER',
+        resourceId: createdUser._id.toString(),
+        details: { email: createdUser.email, role: createdUser.role, accessRequestId: accessReq._id.toString() },
+        status: 'SUCCESS',
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+    } catch {
+      // Continue if background audit log fails
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'User created. They can now sign in with the email and password they chose.',
+      data: {
+        request: accessReq,
+        userId: createdUser._id.toString(),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/admin/access-requests/:id/reject
+adminRouter.post('/access-requests/:id/reject', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { id } = req.params;
+    const rejectSchema = z.object({
+      reason: z
+        .string()
+        .trim()
+        .min(10, 'Rejection reason must be at least 10 characters')
+        .max(300, 'Rejection reason must not exceed 300 characters'),
+    });
+
+    const parsed = rejectSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid rejection payload', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return next(new AppError('Database disconnected', 503, 'SERVICE_UNAVAILABLE'));
+    }
+
+    const accessReq = await AccessRequestModel.findById(id);
+    if (!accessReq) {
+      return next(new AppError('Access request not found', 404, 'NOT_FOUND'));
+    }
+
+    if (accessReq.status !== 'PENDING') {
+      return next(new AppError(`Only pending requests can be rejected. Current status: ${accessReq.status}`, 409, 'CONFLICT'));
+    }
+
+    accessReq.status = 'REJECTED';
+    accessReq.reviewedBy = req.user!.fullName || req.user!.email;
+    accessReq.reviewedByRole = req.user!.role;
+    accessReq.reviewedAt = new Date();
+    accessReq.rejectionReason = parsed.data.reason;
+    await accessReq.save();
+
+    try {
+      await AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
+        action: 'ACCESS_REQUEST_REJECTED',
+        resource: 'ACCESS_REQUEST',
+        resourceId: accessReq._id.toString(),
+        details: { reason: parsed.data.reason },
+        status: 'SUCCESS',
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+    } catch {
+      // Continue if background audit log fails
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Access request rejected.',
+      data: accessReq,
+    });
+  } catch (err) {
+    next(err);
   }
 });
 

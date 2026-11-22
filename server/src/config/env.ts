@@ -50,6 +50,11 @@ const ENABLE_SYNTHETIC_AUTH =
     ? rawSyntheticAuth === 'true' || rawSyntheticAuth === '1'
     : true;
 
+const ENABLE_DEMO_ACCOUNTS = parseFeatureFlag('ENABLE_DEMO_ACCOUNTS');
+const DEMO_SHOW_ADMIN_CREDENTIALS = parseFeatureFlag('DEMO_SHOW_ADMIN_CREDENTIALS');
+const DEMO_ACCOUNT_PASSWORD =
+  process.env.DEMO_ACCOUNT_PASSWORD || (!isProduction ? 'LegalPartnerDev2026!' : '');
+
 const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || (!isProduction ? DEV_JWT_ACCESS : '');
 const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || (!isProduction ? DEV_JWT_REFRESH : '');
 const IDENTITY_ENCRYPTION_KEY = process.env.IDENTITY_ENCRYPTION_KEY || (!isProduction ? DEV_ENCRYPTION_KEY : '');
@@ -68,6 +73,9 @@ if (isProduction) {
   if (features.AUDIT_CERTIFICATE && (!AUDIT_CERT_SECRET || AUDIT_CERT_SECRET === DEV_AUDIT_CERT_SECRET)) {
     throw new Error('FATAL: AUDIT_CERT_SECRET is required in production when FEATURE_AUDIT_CERTIFICATE is enabled.');
   }
+  if (ENABLE_DEMO_ACCOUNTS && !DEMO_ACCOUNT_PASSWORD) {
+    throw new Error('FATAL: DEMO_ACCOUNT_PASSWORD is required in production when ENABLE_DEMO_ACCOUNTS is enabled.');
+  }
 }
 
 export const env = {
@@ -80,6 +88,9 @@ export const env = {
   IDENTITY_ENCRYPTION_KEY,
   AUDIT_CERT_SECRET,
   ENABLE_SYNTHETIC_AUTH,
+  ENABLE_DEMO_ACCOUNTS,
+  DEMO_SHOW_ADMIN_CREDENTIALS,
+  DEMO_ACCOUNT_PASSWORD,
   features,
   isProduction,
   isTest,

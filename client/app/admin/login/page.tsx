@@ -1,11 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { ShieldAlert, ShieldCheck, Lock, KeyRound, AlertTriangle, ArrowRight, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+
+interface DemoAccount {
+  role: string;
+  label: string;
+  email: string;
+  password: string;
+  description: string;
+  isAdmin?: boolean;
+}
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -15,6 +24,23 @@ export default function AdminLoginPage() {
   const [mfaCode, setMfaCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    apiClient<DemoAccount[]>('/auth/demo-accounts')
+      .then((res) => {
+        if (isMounted && res.success && Array.isArray(res.data)) {
+          setDemoAccounts(res.data.filter((a) => a.isAdmin));
+        }
+      })
+      .catch(() => {
+        // Silently omit if endpoint disabled
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleAdminLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -199,29 +225,37 @@ export default function AdminLoginPage() {
             </button>
           </form>
 
-          {/* Quick Select Preset Buttons for testing */}
-          <div className="mt-6 pt-5 border-t border-[#DCE4EF]">
-            <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block mb-2.5">
-              Quick Administrative Profile
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('superadmin@synthetic.legalpartner.local');
-                setPassword('LegalPartnerDev2026!');
-                setError(null);
-              }}
-              className="w-full text-left p-2.5 rounded-lg border border-amber-300 bg-amber-50/60 hover:bg-amber-100/60 text-[11px] text-[#14213D] transition flex items-center justify-between"
-            >
-              <div>
-                <div className="font-semibold text-amber-900">Super Administrator</div>
-                <div className="text-[10px] text-slate-500 truncate">Root Governance & Operations</div>
+          {/* Read-Only Demo Accounts Panel */}
+          {demoAccounts.length > 0 && (
+            <div className="mt-6 pt-5 border-t border-[#DCE4EF]">
+              <div className="flex items-center justify-between mb-2.5">
+                <span className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider block">
+                  Demo Administrative Accounts
+                </span>
+                <span className="text-[10px] text-amber-700 font-mono font-medium">Read-Only</span>
               </div>
-              <span className="text-[10px] font-mono font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">
-                DEFAULT ROOT
-              </span>
-            </button>
-          </div>
+              <div className="space-y-2">
+                {demoAccounts.map((account) => (
+                  <div
+                    key={account.email}
+                    className="p-2.5 rounded-lg border border-amber-200/80 bg-amber-50/40 text-[11px] text-[#14213D]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-amber-900">{account.label}</span>
+                      <span className="text-[10px] font-mono text-amber-900 bg-amber-100 px-2 py-0.5 rounded select-all border border-amber-200">
+                        {account.password}
+                      </span>
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-600 select-all mt-0.5">{account.email}</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">{account.description}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] font-mono text-[#94A3B8] mt-2.5 text-center">
+                Demo environment accounts. Do not use real client data.
+              </p>
+            </div>
+          )}
         </motion.div>
 
         {/* Security Trust Badges */}

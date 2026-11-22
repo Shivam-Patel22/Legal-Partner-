@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed": "tsx src/scripts/seed.ts",
+    "seed:demo": "tsx src/scripts/seedDemoAccounts.ts",
+    "access-requests:purge": "tsx src/scripts/purgeAccessRequests.ts",
     "bootstrap:admin": "tsx src/scripts/bootstrapSuperAdmin.ts",
     "retention:sweep": "tsx src/scripts/retentionSweep.ts"
   },

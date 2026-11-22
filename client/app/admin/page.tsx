@@ -47,6 +47,7 @@ import {
   Hash,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { AccessRequestsSection } from './components/AccessRequestsSection';
 
 /* -------------------------------------------------------------------------- */
 /*                                    TYPES                                   */
@@ -55,6 +56,7 @@ import { apiClient } from '@/lib/api';
 type AdminSection =
   | 'overview'
   | 'users'
+  | 'access-requests'
   | 'roles'
   | 'candidates'
   | 'mandates'
@@ -162,6 +164,7 @@ export default function SuperAdminConsole() {
   const [settings, setSettings] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
   const [rolesMatrix, setRolesMatrix] = useState<Record<string, string[]>>({});
+  const [pendingAccessRequestsCount, setPendingAccessRequestsCount] = useState<number>(0);
 
   // Loading & Filter States
   const [loading, setLoading] = useState(true);
@@ -359,6 +362,7 @@ export default function SuperAdminConsole() {
         settingsRes,
         messagesRes,
         rolesRes,
+        accessRequestsRes,
       ] = await Promise.all([
         apiClient<AdminStats>('/admin/stats').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
         apiClient<{ users: PlatformUser[] }>('/admin/users').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
@@ -372,10 +376,12 @@ export default function SuperAdminConsole() {
         apiClient<{ settings: any[] }>('/admin/settings').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
         apiClient<{ messages: any[] }>('/admin/messages').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
         apiClient<{ matrix: Record<string, string[]> }>('/admin/roles').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{ counts: { pending: number } }>('/admin/access-requests?status=PENDING&limit=1').catch(() => ({ success: false, data: undefined })),
       ]);
 
       if (statsRes.data) setStats(statsRes.data);
       if (usersRes.data?.users) setUsers(usersRes.data.users);
+      if (accessRequestsRes.data?.counts) setPendingAccessRequestsCount(accessRequestsRes.data.counts.pending);
       if (candidatesRes.data?.candidates) setCandidates(candidatesRes.data.candidates);
       if (mandatesRes.data?.mandates) setMandates(mandatesRes.data.mandates);
       if (conflictsRes.data?.checks) setConflicts(conflictsRes.data.checks);
@@ -1336,6 +1342,7 @@ export default function SuperAdminConsole() {
       items: [
         { id: 'overview', label: 'Platform Overview', icon: Cpu },
         { id: 'users', label: 'User Management', icon: Users, count: users.length },
+        { id: 'access-requests', label: 'Access Requests', icon: UserPlus, count: pendingAccessRequestsCount },
         { id: 'roles', label: 'Roles & Permissions', icon: KeyRound },
       ],
     },
@@ -2326,6 +2333,17 @@ export default function SuperAdminConsole() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* ========================================================================= */}
+          {/*                       VIEW: ACCESS REQUESTS & ONBOARDING                  */}
+          {/* ========================================================================= */}
+          {activeSection === 'access-requests' && (
+            <AccessRequestsSection
+              currentUserRole={currentUser?.role}
+              onCountChange={(count) => setPendingAccessRequestsCount(count)}
+              showBanner={showBanner}
+            />
           )}
 
           {/* ========================================================================= */}

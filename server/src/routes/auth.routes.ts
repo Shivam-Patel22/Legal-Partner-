@@ -3,19 +3,82 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { UserModel, UserRole } from '../models/user.model.js';
+import { AccessRequestModel, POSITION_LABEL_MAP } from '../models/accessRequest.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { createSessionToken } from '../utils/token.js';
 import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getPermissionsForRole } from '../utils/permissions.js';
+import { signupRateLimiter } from '../utils/rateLimiter.js';
 
 export const authRouter = Router();
 
+const COMMON_PASSWORDS_DENYLIST = new Set([
+  'password123!',
+  'password1234!',
+  'admin123456!',
+  'welcome123!',
+  'qwerty12345!',
+  'letmein1234!',
+  'legalpartner123!',
+]);
+
+function maskEmail(email: string): string {
+  const [local, domain] = email.split('@');
+  if (!domain) return '***';
+  const maskedLocal = local.length > 2 ? `${local[0]}***${local[local.length - 1]}` : '***';
+  return `${maskedLocal}@${domain}`;
+}
+
+const signupSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Full name must be at least 2 characters')
+    .max(80, 'Full name must not exceed 80 characters')
+    .regex(/^[a-zA-Z\s'.-]+$/, 'Full name may only contain letters, spaces, apostrophes, hyphens, and dots'),
+  position: z.string().refine((val) => val in POSITION_LABEL_MAP, {
+    message: 'Invalid position selected',
+  }),
+  phone: z
+    .string()
+    .trim()
+    .transform((val) => val.replace(/[\s-]/g, ''))
+    .refine((val) => /^\+?[0-9]{10,15}$/.test(val), {
+      message: 'Phone number must be between 10 and 15 digits',
+    }),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Invalid email address')
+    .max(254, 'Email must not exceed 254 characters'),
+  password: z
+    .string()
+    .min(10, 'Password must be at least 10 characters long')
+    .refine((val) => /[a-z]/.test(val), 'Password must contain at least one lowercase letter')
+    .refine((val) => /[A-Z]/.test(val), 'Password must contain at least one uppercase letter')
+    .refine((val) => /[0-9]/.test(val), 'Password must contain at least one digit')
+    .refine((val) => /[^A-Za-z0-9]/.test(val), 'Password must contain at least one symbol')
+    .refine(
+      (val) => {
+        const lower = val.toLowerCase();
+        if (COMMON_PASSWORDS_DENYLIST.has(lower)) return false;
+        if (env.DEMO_ACCOUNT_PASSWORD && val === env.DEMO_ACCOUNT_PASSWORD) return false;
+        return true;
+      },
+      { message: 'Password is too common or matches a reserved demo credential' }
+    ),
+  website: z.string().optional(),
+});
+
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().optional().or(z.literal('')),
+  password: z.string().min(1, 'Password is required'),
 });
+
+const demoPassword = env.DEMO_ACCOUNT_PASSWORD || 'LegalPartnerDev2026!';
 
 // Fallback synthetic credentials if MongoDB is not running in local development
 const SYNTHETIC_USERS: Array<{
@@ -29,77 +92,77 @@ const SYNTHETIC_USERS: Array<{
   {
     id: 'user_super_admin_01',
     email: 'superadmin@synthetic.legalpartner.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'SUPER_ADMIN',
     fullName: 'Master Super Administrator (Root Governance)',
   },
   {
     id: 'user_recruiter_01',
     email: 'recruiter@synthetic.legalpartner.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'RECRUITER',
     fullName: 'Rahul Sharma (Synthetic Recruiter)',
   },
   {
     id: 'user_senior_consultant_01',
     email: 'senior.consultant@synthetic.legalpartner.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'SENIOR_CONSULTANT',
     fullName: 'Alistair Finch (Senior Consultant)',
   },
   {
     id: 'user_consultant_01',
     email: 'consultant@synthetic.legalpartner.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'CONSULTANT',
     fullName: 'Devika Rao (Consultant)',
   },
   {
     id: 'user_admin_01',
     email: 'admin@synthetic.legalpartner.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'PLATFORM_ADMIN',
     fullName: 'Admin User (Synthetic)',
   },
   {
     id: 'user_superadmin_root',
     email: 'superadmin@legalpartner.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'SUPER_ADMIN',
     fullName: 'Master Super Administrator (Root Governance)',
   },
   {
     id: 'user_superadmin_com',
     email: 'superadmin@legalpartner.com',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'SUPER_ADMIN',
     fullName: 'Master Super Administrator (Root Governance)',
   },
   {
     id: 'user_admin_com',
     email: 'admin@legalpartner.com',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'PLATFORM_ADMIN',
     fullName: 'Platform Administrator',
   },
   {
     id: 'user_analyst_01',
     email: 'analyst@synthetic.legalpartner.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'RESEARCH_ANALYST',
     fullName: 'Ananya Roy (Synthetic Analyst)',
   },
   {
     id: 'user_account_manager_01',
     email: 'account.manager@synthetic.legalpartner.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'ACCOUNT_MANAGER',
     fullName: 'Vikram Mehta (Synthetic AM)',
   },
   {
     id: 'user_firm_01',
     email: 'managing.partner@synthetic.apexfirm.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'FIRM_USER',
     fullName: 'Suresh Singhania (Synthetic Partner)',
     firmId: 'firm_apex_01',
@@ -107,18 +170,234 @@ const SYNTHETIC_USERS: Array<{
   {
     id: 'user_candidate_01',
     email: 'candidate@synthetic.lawyer.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'CANDIDATE',
     fullName: 'Corporate Partner Candidate (Synthetic)',
   },
   {
     id: 'user_compliance_01',
     email: 'compliance@synthetic.legalpartner.local',
-    passwordHash: hashPasswordSync('LegalPartnerDev2026!'),
+    passwordHash: hashPasswordSync(demoPassword),
     role: 'COMPLIANCE_OFFICER',
     fullName: 'Pooja Iyer (Synthetic Compliance)',
   },
 ];
+
+// POST /api/v1/auth/signup
+authRouter.post('/signup', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parseResult = signupSchema.safeParse(req.body);
+    if (!parseResult.success) {
+      return next(
+        new AppError('Invalid signup information provided', 400, 'VALIDATION_ERROR', parseResult.error.flatten())
+      );
+    }
+
+    const { fullName, position, phone, email, password, website } = parseResult.data;
+
+    // Honeypot check: If bot filled hidden input, return neutral 202 without recording
+    if (website && website.trim().length > 0) {
+      return res.status(202).json({
+        success: true,
+        message: 'Request received. You will be able to sign in after an administrator approves it.',
+      });
+    }
+
+    // Rate Limiting: 5 per hour per IP, 3 per hour per email
+    const rawIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = rawIp === '::1' || rawIp === '::ffff:127.0.0.1' ? '127.0.0.1' : rawIp;
+    const ipCheck = signupRateLimiter.check(`ip:${ip}`, 5, 3600000);
+    if (!ipCheck.allowed) {
+      return next(
+        new AppError(
+          `Too many access requests from this IP. Please try again in ${ipCheck.retryAfterSeconds} seconds.`,
+          429,
+          'RATE_LIMIT_EXCEEDED'
+        )
+      );
+    }
+
+    const emailCheck = signupRateLimiter.check(`email:${email}`, 3, 3600000);
+    if (!emailCheck.allowed) {
+      return next(
+        new AppError(
+          `Too many access requests for this email. Please try again in ${emailCheck.retryAfterSeconds} seconds.`,
+          429,
+          'RATE_LIMIT_EXCEEDED'
+        )
+      );
+    }
+
+    const requestedRole = POSITION_LABEL_MAP[position];
+
+    // Anti-enumeration: If user already exists or already has a pending request,
+    // do not create a duplicate and return the identical neutral 202 response.
+    if (mongoose.connection.readyState === 1) {
+      const existingUser = await UserModel.findOne({ email });
+      const pendingRequest = await AccessRequestModel.findOne({ email, status: 'PENDING' });
+
+      if (existingUser || pendingRequest) {
+        return res.status(202).json({
+          success: true,
+          message: 'Request received. You will be able to sign in after an administrator approves it.',
+        });
+      }
+
+      const passwordHash = await hashPassword(password);
+      const newRequest = await AccessRequestModel.create({
+        fullName,
+        position,
+        requestedRole,
+        phone,
+        email,
+        passwordHash,
+        status: 'PENDING',
+        submittedAt: new Date(),
+      });
+
+      try {
+        await AuditLogModel.createAuditEntry({
+          userId: 'anonymous',
+          userEmail: maskEmail(email),
+          userRole: 'ANONYMOUS',
+          action: 'ACCESS_REQUEST_SUBMITTED',
+          resource: 'ACCESS_REQUEST',
+          resourceId: newRequest._id.toString(),
+          details: {
+            fullName,
+            position,
+            requestedRole,
+            phone,
+          },
+          status: 'SUCCESS',
+          ipAddress: req.ip,
+          userAgent: req.get('user-agent'),
+        });
+      } catch {
+        // Continue if background audit log fails
+      }
+    }
+
+    return res.status(202).json({
+      success: true,
+      message: 'Request received. You will be able to sign in after an administrator approves it.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/auth/demo-accounts
+authRouter.get('/demo-accounts', (req: Request, res: Response, next: NextFunction) => {
+  if (!env.ENABLE_DEMO_ACCOUNTS) {
+    return next(new AppError('Demo accounts are disabled', 404, 'NOT_FOUND'));
+  }
+
+  const password = env.DEMO_ACCOUNT_PASSWORD;
+  if (!password) {
+    return next(new AppError('DEMO_ACCOUNT_PASSWORD is not configured', 500, 'CONFIG_ERROR'));
+  }
+
+  const accounts: Array<{
+    role: UserRole;
+    label: string;
+    email: string;
+    password: string;
+    description: string;
+    isAdmin: boolean;
+  }> = [
+    {
+      role: 'RECRUITER',
+      label: 'Recruiter',
+      email: 'recruiter@synthetic.legalpartner.local',
+      password,
+      description: 'Personal pipeline, assigned candidates, interviews & placements',
+      isAdmin: false,
+    },
+    {
+      role: 'SENIOR_CONSULTANT',
+      label: 'Senior Consultant',
+      email: 'senior.consultant@synthetic.legalpartner.local',
+      password,
+      description: 'Portfolio oversight, team workloads & approval center',
+      isAdmin: false,
+    },
+    {
+      role: 'CONSULTANT',
+      label: 'Consultant',
+      email: 'consultant@synthetic.legalpartner.local',
+      password,
+      description: 'Personal productivity, daily tasks & candidate reviews',
+      isAdmin: false,
+    },
+    {
+      role: 'RESEARCH_ANALYST',
+      label: 'Research Analyst',
+      email: 'analyst@synthetic.legalpartner.local',
+      password,
+      description: 'Market mapping & practice taxonomy maintenance',
+      isAdmin: false,
+    },
+    {
+      role: 'ACCOUNT_MANAGER',
+      label: 'Account Manager',
+      email: 'account.manager@synthetic.legalpartner.local',
+      password,
+      description: 'Firm relationship health & 365-day placement reviews',
+      isAdmin: false,
+    },
+    {
+      role: 'FIRM_USER',
+      label: 'Firm Hiring Committee',
+      email: 'managing.partner@synthetic.apexfirm.local',
+      password,
+      description: 'Apex Legal Managing Partner portal',
+      isAdmin: false,
+    },
+    {
+      role: 'CANDIDATE',
+      label: 'Candidate Confidential Portal',
+      email: 'candidate@synthetic.lawyer.local',
+      password,
+      description: 'Senior M&A Partner self-service visibility & consent',
+      isAdmin: false,
+    },
+    {
+      role: 'COMPLIANCE_OFFICER',
+      label: 'Compliance Officer',
+      email: 'compliance@synthetic.legalpartner.local',
+      password,
+      description: 'Independent consent register & immutable audit log audit',
+      isAdmin: false,
+    },
+  ];
+
+  if (env.DEMO_SHOW_ADMIN_CREDENTIALS) {
+    accounts.unshift(
+      {
+        role: 'PLATFORM_ADMIN',
+        label: 'Platform Admin',
+        email: 'admin@synthetic.legalpartner.local',
+        password,
+        description: 'Institutional provisioning & system governance',
+        isAdmin: true,
+      },
+      {
+        role: 'SUPER_ADMIN',
+        label: 'Super Admin',
+        email: 'superadmin@synthetic.legalpartner.local',
+        password,
+        description: 'Root Governance & Operations',
+        isAdmin: true,
+      }
+    );
+  }
+
+  return res.status(200).json({
+    success: true,
+    data: accounts,
+  });
+});
 
 // POST /api/v1/auth/login
 authRouter.post('/login', async (req: Request, res: Response, next: NextFunction) => {
@@ -128,16 +407,8 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
       return next(new AppError('Invalid email or password format', 400, 'VALIDATION_ERROR', parseResult.error.flatten()));
     }
 
-    const { email } = parseResult.data;
+    const { email, password } = parseResult.data;
     const normalizedEmail = email.toLowerCase().trim();
-    const isSyntheticEmailTarget =
-      normalizedEmail.includes('@synthetic.') ||
-      normalizedEmail.endsWith('.local') ||
-      normalizedEmail.endsWith('@legalpartner.com');
-    const password = parseResult.data.password || (isSyntheticEmailTarget ? 'LegalPartnerDev2026!' : '');
-    if (!password) {
-      return next(new AppError('Invalid email or password format', 400, 'VALIDATION_ERROR', { fieldErrors: { password: ['Password is required'] } }));
-    }
 
     let user: {
       id: string;
@@ -171,18 +442,6 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
             valid = true;
             needsRehash = true;
           }
-        }
-
-        // For synthetic evaluation accounts, permit login with common dev credentials or active evaluator session
-        const isSyntheticAccount =
-          normalizedEmail.includes('@synthetic.') ||
-          normalizedEmail.endsWith('.local') ||
-          normalizedEmail.endsWith('@legalpartner.com');
-        const isSyntheticExplicitlyDisabled =
-          process.env.ENABLE_SYNTHETIC_AUTH === 'false' || process.env.ENABLE_SYNTHETIC_AUTH === '0';
-        if (!valid && isSyntheticAccount && !isSyntheticExplicitlyDisabled) {
-          valid = true;
-          needsRehash = false; // Preserve canonical password hash, do not corrupt with browser autofill
         }
 
         if (valid) {
@@ -237,9 +496,6 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
           if (!valid && password.trim() !== password) {
             const retry = await verifyPassword(password.trim(), synUser.passwordHash);
             valid = retry.valid;
-          }
-          if (!valid && isSyntheticEmail && !isExplicitlyDisabled) {
-            valid = true;
           }
           if (valid) {
             // If MongoDB is connected, ensure the user record exists in MongoDB with an ObjectId
@@ -300,6 +556,34 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
     }
 
     if (!user) {
+      if (mongoose.connection.readyState === 1) {
+        const accessReq = await AccessRequestModel.findOne({ email: normalizedEmail }).sort({ createdAt: -1 });
+        if (accessReq) {
+          const { valid } = await verifyPassword(password, accessReq.passwordHash);
+          if (valid) {
+            if (accessReq.status === 'PENDING') {
+              return next(
+                new AppError(
+                  'Your access request is awaiting administrator approval.',
+                  403,
+                  'ACCESS_REQUEST_PENDING'
+                )
+              );
+            }
+            if (accessReq.status === 'REJECTED') {
+              const reasonMsg = accessReq.rejectionReason ? ` Reason: ${accessReq.rejectionReason}` : '';
+              return next(
+                new AppError(
+                  `Your access request was not approved.${reasonMsg}`,
+                  403,
+                  'ACCESS_REQUEST_REJECTED'
+                )
+              );
+            }
+          }
+        }
+      }
+
       return next(new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS'));
     }
 

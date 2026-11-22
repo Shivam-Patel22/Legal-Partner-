@@ -21,7 +21,10 @@ export interface IUser extends Document {
   candidateId?: mongoose.Types.ObjectId;
   candidateRef?: string;
   department?: string;
+  position?: string;
   phone?: string;
+  approvedBy?: string;
+  approvedAt?: Date;
   mfaEnabled: boolean;
   isActive: boolean;
   isSuspended?: boolean;
@@ -64,7 +67,10 @@ const UserSchema = new Schema<IUser>(
     candidateId: { type: Schema.Types.ObjectId, ref: 'Candidate' },
     candidateRef: { type: String, trim: true },
     department: { type: String, trim: true },
+    position: { type: String, trim: true },
     phone: { type: String, trim: true },
+    approvedBy: { type: String, trim: true },
+    approvedAt: { type: Date },
     mfaEnabled: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
     isSuspended: { type: Boolean, default: false },

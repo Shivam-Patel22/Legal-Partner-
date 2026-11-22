@@ -32,6 +32,7 @@ export const ROLE_PERMISSIONS_MATRIX: Record<string, string[]> = {
     'reports.export',
     'settings.manage',
     'settings.view',
+    'accessRequests.review',
   ],
   PLATFORM_ADMIN: [
     'users.create',
@@ -39,6 +40,7 @@ export const ROLE_PERMISSIONS_MATRIX: Record<string, string[]> = {
     'users.update',
     'users.suspend',
     'users.resetPassword',
+    'accessRequests.review',
     'candidates.read',
     'candidates.create',
     'candidates.update',

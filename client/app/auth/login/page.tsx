@@ -7,30 +7,14 @@ import { motion } from 'motion/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 
-interface PresetAccount {
-  id: string;
+interface DemoAccount {
   role: string;
+  label: string;
   email: string;
-  desc: string;
+  password: string;
+  description: string;
   isAdmin?: boolean;
 }
-
-const CANONICAL_PRESET_ACCOUNTS: PresetAccount[] = [
-  { id: 'role_platform_admin', role: 'Platform Admin', email: 'admin@synthetic.legalpartner.local', desc: 'Institutional provisioning & system governance', isAdmin: true },
-  { id: 'role_recruiter', role: 'Recruiter', email: 'recruiter@synthetic.legalpartner.local', desc: 'Personal pipeline, assigned candidates, interviews & placements' },
-  { id: 'role_senior_consultant', role: 'Senior Consultant', email: 'senior.consultant@synthetic.legalpartner.local', desc: 'Portfolio oversight, team workloads & approval center' },
-  { id: 'role_consultant', role: 'Consultant', email: 'consultant@synthetic.legalpartner.local', desc: 'Personal productivity, daily tasks & candidate reviews' },
-  { id: 'role_firm', role: 'Firm Hiring Committee', email: 'managing.partner@synthetic.apexfirm.local', desc: 'Apex Legal Managing Partner portal' },
-  { id: 'role_candidate', role: 'Candidate Confidential Portal', email: 'candidate@synthetic.lawyer.local', desc: 'Senior M&A Partner self-service visibility & consent' },
-  { id: 'role_compliance', role: 'Compliance Officer', email: 'compliance@synthetic.legalpartner.local', desc: 'Independent consent register & immutable audit log audit' },
-  { id: 'role_analyst', role: 'Research Analyst', email: 'analyst@synthetic.legalpartner.local', desc: 'Market mapping & practice taxonomy maintenance' },
-  { id: 'role_account_manager', role: 'Account Manager', email: 'account.manager@synthetic.legalpartner.local', desc: 'Firm relationship health & 365-day placement reviews' },
-];
-
-// Deduplicate at the data-processing layer by stable identifier to ensure exactly one admin option
-const PRESET_ACCOUNTS: PresetAccount[] = Array.from(
-  new Map(CANONICAL_PRESET_ACCOUNTS.map((p) => [p.id, p])).values()
-);
 
 function LoginContent() {
   const router = useRouter();
@@ -42,6 +26,23 @@ function LoginContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
+
+  useEffect(() => {
+    let isMounted = true;
+    apiClient<DemoAccount[]>('/auth/demo-accounts')
+      .then((res) => {
+        if (isMounted && res.success && Array.isArray(res.data)) {
+          setDemoAccounts(res.data);
+        }
+      })
+      .catch(() => {
+        // Silently omit demo accounts if disabled
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,17 +51,12 @@ function LoginContent() {
 
     try {
       const trimmedEmail = email.trim().toLowerCase();
-      const isSynthetic =
-        trimmedEmail.includes('@synthetic.') ||
-        trimmedEmail.endsWith('.local') ||
-        trimmedEmail.endsWith('@legalpartner.com');
-      const effectivePassword = password || (isSynthetic ? 'LegalPartnerDev2026!' : password);
 
       const res = await apiClient<{ user: { id: string; email: string; role: string; fullName: string }; token?: string }>(
         '/auth/login',
         {
           method: 'POST',
-          body: JSON.stringify({ email: trimmedEmail, password: effectivePassword }),
+          body: JSON.stringify({ email: trimmedEmail, password }),
         }
       );
 
@@ -89,16 +85,10 @@ function LoginContent() {
       router.push(targetRoute);
       router.refresh();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to reach authentication server.');
+      setError(err instanceof Error ? err.message : 'Unable to reach the server. Please try again.');
     } finally {
       setLoading(false);
     }
-  };
-
-  const selectPreset = (presetEmail: string) => {
-    setEmail(presetEmail);
-    setPassword('LegalPartnerDev2026!');
-    setError(null);
   };
 
   return (
@@ -209,50 +199,59 @@ function LoginContent() {
             </motion.button>
           </form>
 
-          {/* Quick Role Switcher Fixtures */}
-          <div className="mt-8 pt-6 border-t border-[#E2E8F0]">
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-[#64748B]">
-                1-Click Role Presets (Synthetic Evaluator Mode)
-              </span>
-              <span className="text-[10px] text-[#F4A261] font-mono font-bold">7 Platform Roles</span>
-            </div>
-            <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
-              {PRESET_ACCOUNTS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => selectPreset(preset.email)}
-                  className={`text-left p-2.5 rounded-lg border transition flex items-center justify-between ${
-                    email === preset.email
-                      ? preset.isAdmin
-                        ? 'border-amber-500 bg-amber-50 text-amber-950 font-semibold'
-                        : 'border-[#14213D] bg-[#F1F5F9] text-[#14213D] font-semibold'
-                      : preset.isAdmin
-                      ? 'border-amber-200/80 bg-amber-50/40 text-amber-900 hover:border-amber-400'
-                      : 'border-[#E2E8F0] bg-white text-[#64748B] hover:border-[#CBD5E1] hover:text-[#14213D]'
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <span className={`text-xs font-medium ${preset.isAdmin ? 'text-amber-950 font-semibold' : 'text-[#14213D]'}`}>
-                        {preset.role}
-                      </span>
-                      {preset.isAdmin && (
-                        <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-900 font-bold uppercase">
-                          Admin
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[11px] text-[#64748B]">{preset.desc}</div>
-                  </div>
-                  <span className="text-[10px] font-mono text-[#64748B] shrink-0 ml-2">
-                    {email === preset.email ? 'SELECTED' : 'SELECT'}
-                  </span>
-                </button>
-              ))}
-            </div>
+          {/* New to Legal Partner? Request access */}
+          <div className="mt-4 text-center">
+            <Link
+              href="/auth/signup"
+              className="text-xs text-[#64748B] hover:text-[#14213D] transition"
+            >
+              New to Legal Partner?{' '}
+              <span className="font-semibold text-[#14213D] underline">Request access</span>
+            </Link>
           </div>
+
+          {/* Read-Only Demo Accounts Panel */}
+          {demoAccounts.length > 0 && (
+            <div className="mt-8 pt-6 border-t border-[#E2E8F0]">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-[#64748B]">
+                  Demo Accounts
+                </span>
+                <span className="text-[10px] text-[#F4A261] font-mono font-bold">Read-Only Reference</span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
+                {demoAccounts.map((account) => (
+                  <div
+                    key={account.email}
+                    className="p-2.5 rounded-lg border border-[#E2E8F0] bg-white text-[#64748B]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`text-xs font-medium ${account.isAdmin ? 'text-amber-950 font-semibold' : 'text-[#14213D]'}`}>
+                          {account.label}
+                        </span>
+                        {account.isAdmin && (
+                          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-200/80 text-amber-900 font-bold uppercase">
+                            Admin
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] font-mono text-[#14213D] bg-[#F1F5F9] px-2 py-0.5 rounded select-all border border-[#E2E8F0]">
+                        {account.password}
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-mono text-[#14213D] select-all mt-0.5">
+                      {account.email}
+                    </div>
+                    <div className="text-[11px] text-[#64748B] mt-0.5">{account.description}</div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] font-mono text-[#94A3B8] mt-2.5 text-center">
+                Demo environment accounts. Do not use real client data.
+              </p>
+            </div>
+          )}
         </motion.div>
       </div>
 

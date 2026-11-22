@@ -38,6 +38,16 @@
           "faceIDPermission": "Allow Legal Partner to securely authenticate with Face ID."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e15e8c3d-6ef0-4e32-a985-75314c73ac5f"
+      }
+    }
   }
 }

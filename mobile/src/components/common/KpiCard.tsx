@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, StyleSheet, ViewStyle, StyleProp } from 'react-native';
+import { View, Text, StyleSheet, ViewStyle, StyleProp } from 'react-native';
 import { Card } from './Card';
 import { colors, spacing } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
@@ -10,6 +10,7 @@ export interface KpiCardProps {
   helper?: string;
   tone?: 'neutral' | 'success' | 'warning' | 'alert' | 'accent';
   style?: StyleProp<ViewStyle>;
+  icon?: React.ReactNode;
   onPress?: () => void;
 }
 
@@ -19,6 +20,7 @@ export function KpiCard({
   helper,
   tone = 'neutral',
   style,
+  icon,
   onPress,
 }: KpiCardProps) {
   const getToneColor = () => {
@@ -38,9 +40,12 @@ export function KpiCard({
 
   return (
     <Card style={[styles.card, style]} onPress={onPress}>
-      <Text style={styles.label} numberOfLines={1}>
-        {label}
-      </Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.label} numberOfLines={1}>
+          {label}
+        </Text>
+        {icon && <View style={styles.iconContainer}>{icon}</View>}
+      </View>
       <Text style={[styles.value, { color: getToneColor() }]} numberOfLines={1}>
         {value}
       </Text>
@@ -60,12 +65,21 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
   },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
   label: {
     ...typography.caption,
     color: colors.slate.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    marginBottom: spacing.xs,
+    flex: 1,
+  },
+  iconContainer: {
+    marginLeft: spacing.xs,
   },
   value: {
     ...typography.h2,

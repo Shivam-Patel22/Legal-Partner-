@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { forwardRef, useState } from 'react';
 import {
   View,
   Text,
@@ -20,15 +20,18 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   isPassword?: boolean;
 }
 
-export function TextField({
-  label,
-  error,
-  helper,
-  containerStyle,
-  isPassword = false,
-  secureTextEntry,
-  ...props
-}: TextFieldProps) {
+export const TextField = forwardRef<React.ComponentRef<typeof TextInput>, TextFieldProps>(function TextField(
+  {
+    label,
+    error,
+    helper,
+    containerStyle,
+    isPassword = false,
+    secureTextEntry,
+    ...props
+  },
+  ref
+) {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
 
@@ -45,6 +48,7 @@ export function TextField({
         ]}
       >
         <TextInput
+          ref={ref}
           style={styles.input}
           placeholderTextColor={colors.slate.muted}
           secureTextEntry={effectiveSecure}
@@ -75,7 +79,7 @@ export function TextField({
       ) : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: {

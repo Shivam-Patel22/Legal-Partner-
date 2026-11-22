@@ -22,12 +22,18 @@ export const colors = {
     primary: '#F4A261',
     subtle: 'rgba(244, 162, 97, 0.15)',
   },
+  // Accent convenience mapping
+  accent: {
+    coral: '#FF6B5B',
+    amber: '#F4A261',
+  },
   // Light Canvas & Card Surfaces
   canvas: {
     background: '#F8FAFC',
     cool: '#F1F5F9',
     card: '#FFFFFF',
     cream: '#FAF6F0',
+    white: '#FFFFFF',
   },
   // Slate Neutral Hierarchy
   slate: {
@@ -35,6 +41,7 @@ export const colors = {
     line: '#CBD5E1',
     muted: '#64748B',
     body: '#334155',
+    neutral: '#334155',
     dark: '#0F172A',
   },
   // Semantic Indicators
@@ -47,6 +54,13 @@ export const colors = {
     errorBg: '#FEF2F2',
     info: '#2563EB',
     infoBg: '#EFF6FF',
+  },
+  // Feedback convenience alias
+  feedback: {
+    success: '#059669',
+    warning: '#D97706',
+    error: '#DC2626',
+    info: '#2563EB',
   },
   // Common
   white: '#FFFFFF',

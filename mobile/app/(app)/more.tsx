@@ -12,6 +12,7 @@ import {
   LogOut,
   ChevronRight,
   Shield,
+  UserCheck,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
@@ -107,6 +108,27 @@ export default function MoreScreen() {
           </Pressable>
         ))}
       </Card>
+
+      {isAdmin && (
+        <>
+          <Text style={styles.sectionHeading}>Platform Governance</Text>
+          <Card style={styles.menuCard}>
+            <Pressable
+              onPress={() => router.push('/(app)/admin/access-requests' as any)}
+              style={styles.menuItem}
+              accessibilityRole="button"
+            >
+              <View style={styles.menuLeft}>
+                <View style={styles.menuIconWrapper}>
+                  <UserCheck size={18} color={colors.navy.primary} />
+                </View>
+                <Text style={styles.menuLabel}>Access Requests & User Approval</Text>
+              </View>
+              <ChevronRight size={18} color={colors.slate.muted} />
+            </Pressable>
+          </Card>
+        </>
+      )}
 
       <Button
         label="Sign Out"

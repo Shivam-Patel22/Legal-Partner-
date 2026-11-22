@@ -23,7 +23,7 @@ export default function LoginScreen() {
   const [serverError, setServerError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const passwordInputRef = useRef<TextInput>(null);
+  const passwordInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const validate = (): boolean => {
     const errs: { email?: string; password?: string } = {};

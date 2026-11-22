@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CheckCircle2 } from 'lucide-react-native';
+import { CheckCircle2, ChevronDown, Check } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { TextField } from '../../src/components/common/TextField';
 import { Button } from '../../src/components/common/Button';
 import { Card } from '../../src/components/common/Card';
+import { BottomSheet } from '../../src/components/common/BottomSheet';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
-import { POSITION_LABEL_MAP } from '../../src/shared/schemas';
-import { colors, spacing } from '../../src/theme/tokens';
+import { POSITION_LABEL_MAP, signupSchema } from '../../src/shared/schemas';
+import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 const POSITIONS = Object.keys(POSITION_LABEL_MAP);
@@ -22,45 +23,66 @@ export default function SignupScreen() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [website, setWebsite] = useState(''); // Honeypot
-  const [error, setError] = useState<string | null>(null);
+  const [website, setWebsite] = useState(''); // Honeypot trap
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [positionSheetVisible, setPositionSheetVisible] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
+  const validate = (): boolean => {
+    const parse = signupSchema.safeParse({
+      fullName,
+      position,
+      phone,
+      email,
+      password,
+      website,
+    });
+
+    if (parse.success) {
+      setFieldErrors({});
+      return true;
+    }
+
+    const errors: Record<string, string> = {};
+    const flat = parse.error.flatten();
+    for (const [key, msgs] of Object.entries(flat.fieldErrors)) {
+      if (msgs && msgs.length > 0) {
+        errors[key] = msgs[0];
+      }
+    }
+    setFieldErrors(errors);
+    return false;
+  };
+
   const handleSubmit = async () => {
-    setError(null);
-    if (fullName.trim().length < 2) {
-      setError('Full name must be at least 2 characters long.');
-      return;
-    }
-    if (phone.replace(/[\s-]/g, '').length < 10) {
-      setError('Please provide a valid contact number (at least 10 digits).');
-      return;
-    }
-    if (password.length < 10) {
-      setError('Password must be at least 10 characters long.');
-      return;
-    }
+    setServerError(null);
+    if (!validate()) return;
 
     setLoading(true);
     try {
-      const res = await apiClient.post(ENDPOINTS.SIGNUP, {
-        fullName: fullName.trim(),
-        position,
-        phone: phone.trim(),
-        email: email.trim().toLowerCase(),
-        password,
-        website,
-      }, { skipAuth: true });
+      const res = await apiClient.post<{ message: string }>(
+        ENDPOINTS.SIGNUP,
+        {
+          fullName: fullName.trim(),
+          position,
+          phone: phone.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+          website,
+        },
+        { skipAuth: true }
+      );
 
       if (!res.success) {
-        setError(res.error?.message || 'Failed to submit request. Please verify details.');
+        setServerError(res.error?.message || 'Failed to submit request. Please verify details.');
         return;
       }
 
       setSubmitted(true);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to connect to server.');
+      setServerError(err instanceof Error ? err.message : 'Unable to connect to server.');
     } finally {
       setLoading(false);
     }
@@ -71,11 +93,11 @@ export default function SignupScreen() {
       <Screen scrollable contentContainerStyle={styles.container}>
         <Card style={styles.successCard}>
           <View style={styles.successIconWrapper}>
-            <CheckCircle2 size={40} color={colors.semantic.success} />
+            <CheckCircle2 size={44} color={colors.semantic.success} />
           </View>
           <Text style={styles.successTitle}>Request Submitted</Text>
           <Text style={styles.successMessage}>
-            Your platform access request has been securely registered. An administrator will review your credentials before access is granted.
+            Your platform access request has been registered. An administrator will review your legal practice credentials before access is granted.
           </Text>
           <Button
             label="Return to Sign In"
@@ -95,9 +117,9 @@ export default function SignupScreen() {
           An administrator reviews every request before access is granted.
         </Text>
 
-        {Boolean(error) && (
-          <View style={styles.errorBanner}>
-            <Text style={styles.errorText}>{error}</Text>
+        {Boolean(serverError) && (
+          <View style={styles.errorBanner} accessibilityRole="alert">
+            <Text style={styles.errorText}>{serverError}</Text>
           </View>
         )}
 
@@ -105,60 +127,72 @@ export default function SignupScreen() {
           label="Full Legal Name"
           placeholder="e.g. Eleanor Vance"
           value={fullName}
-          onChangeText={setFullName}
+          onChangeText={(val) => {
+            setFullName(val);
+            if (fieldErrors.fullName) setFieldErrors((prev) => ({ ...prev, fullName: '' }));
+          }}
+          error={fieldErrors.fullName}
         />
 
-        <Text style={styles.sectionLabel}>Platform Role / Position</Text>
-        <View style={styles.positionGrid}>
-          {POSITIONS.slice(0, 4).map((p) => (
-            <Pressable
-              key={p}
-              onPress={() => setPosition(p)}
-              style={[
-                styles.positionChip,
-                position === p && styles.positionChipSelected,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.positionChipText,
-                  position === p && styles.positionChipTextSelected,
-                ]}
-              >
-                {p}
-              </Text>
-            </Pressable>
-          ))}
+        {/* Position Selector */}
+        <View style={styles.positionWrapper}>
+          <Text style={styles.fieldLabel}>Platform Role / Position</Text>
+          <Pressable
+            onPress={() => setPositionSheetVisible(true)}
+            style={styles.positionPicker}
+            accessibilityRole="combobox"
+            accessibilityLabel="Select position"
+          >
+            <Text style={styles.positionPickerText}>{position}</Text>
+            <ChevronDown size={18} color={colors.slate.muted} />
+          </Pressable>
         </View>
 
         <TextField
-          label="Corporate Phone"
+          label="Corporate Phone Number"
           placeholder="+44 20 7946 0912"
           value={phone}
-          onChangeText={setPhone}
+          onChangeText={(val) => {
+            setPhone(val);
+            if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: '' }));
+          }}
+          error={fieldErrors.phone}
           keyboardType="phone-pad"
+          textContentType="telephoneNumber"
+          autoComplete="tel"
         />
 
         <TextField
           label="Corporate Email Address"
-          placeholder="e.vance@searchfirm.co.uk"
+          placeholder="colleague@firm.com"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(val) => {
+            setEmail(val);
+            if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
+          }}
+          error={fieldErrors.email}
           autoCapitalize="none"
           keyboardType="email-address"
+          textContentType="emailAddress"
+          autoComplete="email"
         />
 
         <TextField
           label="Password (min 10 characters)"
           placeholder="••••••••••••"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(val) => {
+            setPassword(val);
+            if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
+          }}
+          error={fieldErrors.password}
           isPassword
           autoCapitalize="none"
+          helper="Must contain uppercase, lowercase, digit, and special symbol."
         />
 
         {/* Honeypot field (hidden offscreen) */}
-        <View style={styles.honeypot}>
+        <View style={styles.honeypot} aria-hidden={true}>
           <TextField
             value={website}
             onChangeText={setWebsite}
@@ -174,12 +208,50 @@ export default function SignupScreen() {
         />
 
         <View style={styles.footerLinkContainer}>
-          <Text style={styles.footerPrompt}>Already have access? </Text>
-          <Pressable onPress={() => router.back()}>
+          <Text style={styles.footerPrompt}>Already have an account? </Text>
+          <Pressable onPress={() => router.back()} accessibilityRole="button">
             <Text style={styles.footerAction}>Sign In</Text>
           </Pressable>
         </View>
       </Card>
+
+      {/* Position Selection Bottom Sheet */}
+      <BottomSheet
+        visible={positionSheetVisible}
+        onClose={() => setPositionSheetVisible(false)}
+        title="Select Platform Position"
+      >
+        <View style={styles.positionList}>
+          {POSITIONS.map((pos) => {
+            const isSelected = position === pos;
+            return (
+              <Pressable
+                key={pos}
+                onPress={() => {
+                  setPosition(pos);
+                  setPositionSheetVisible(false);
+                }}
+                style={[
+                  styles.positionRow,
+                  isSelected && styles.positionRowSelected,
+                ]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+              >
+                <Text
+                  style={[
+                    styles.positionRowText,
+                    isSelected && styles.positionRowTextSelected,
+                  ]}
+                >
+                  {pos}
+                </Text>
+                {isSelected && <Check size={18} color={colors.navy.primary} />}
+              </Pressable>
+            );
+          })}
+        </View>
+      </BottomSheet>
     </Screen>
   );
 }
@@ -204,45 +276,60 @@ const styles = StyleSheet.create({
     color: colors.slate.muted,
     marginBottom: spacing.lg,
   },
-  sectionLabel: {
+  fieldLabel: {
     ...typography.bodySmall,
     fontWeight: '600',
     color: colors.slate.body,
     marginBottom: spacing.xs,
   },
-  positionGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
+  positionWrapper: {
     marginBottom: spacing.base,
   },
-  positionChip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: 6,
-    backgroundColor: colors.canvas.cool,
+  positionPicker: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.slate.border,
+    borderRadius: radii.md,
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
   },
-  positionChipSelected: {
-    backgroundColor: colors.navy.primary,
-    borderColor: colors.navy.primary,
-  },
-  positionChipText: {
-    ...typography.caption,
-    color: colors.slate.body,
+  positionPickerText: {
+    ...typography.bodyMedium,
+    color: colors.slate.dark,
     fontWeight: '500',
   },
-  positionChipTextSelected: {
-    color: colors.white,
-    fontWeight: '600',
+  positionList: {
+    paddingBottom: spacing.base,
+  },
+  positionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.slate.border,
+  },
+  positionRowSelected: {
+    backgroundColor: colors.canvas.cool,
+  },
+  positionRowText: {
+    ...typography.bodyMedium,
+    color: colors.slate.body,
+  },
+  positionRowTextSelected: {
+    fontWeight: '700',
+    color: colors.navy.primary,
   },
   errorBanner: {
     backgroundColor: colors.semantic.errorBg,
     borderWidth: 1,
     borderColor: 'rgba(220, 38, 38, 0.25)',
-    borderRadius: 6,
-    padding: spacing.sm,
+    borderRadius: radii.sm,
+    padding: spacing.sm + 2,
     marginBottom: spacing.base,
   },
   errorText: {

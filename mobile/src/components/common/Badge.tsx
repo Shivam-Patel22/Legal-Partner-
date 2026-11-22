@@ -5,79 +5,88 @@ import { typography } from '../../theme/typography';
 
 export interface BadgeProps {
   label: string;
-  tone?: 'neutral' | 'success' | 'warning' | 'alert' | 'accent' | 'navy' | 'info';
+  tone?: 'neutral' | 'success' | 'warning' | 'alert' | 'error' | 'accent' | 'navy' | 'info';
   style?: ViewStyle;
-  variant?: 'solid' | 'subtle' | 'outline';
+  variant?: 'solid' | 'subtle' | 'outline' | 'neutral' | 'success' | 'warning' | 'error' | 'accent' | 'navy';
+  size?: 'sm' | 'md';
 }
 
 export function Badge({
   label,
-  tone = 'neutral',
+  tone,
   style,
   variant = 'subtle',
+  size = 'md',
 }: BadgeProps) {
+  // Allow variant to act as tone when caller specifies e.g. variant="neutral" or variant="success"
+  const effectiveTone = tone || (['neutral', 'success', 'warning', 'error', 'alert', 'accent', 'navy', 'info'].includes(variant) ? variant as any : 'neutral');
+  const effectiveVariant = ['solid', 'subtle', 'outline'].includes(variant) ? variant : 'subtle';
+
   const getBadgeColors = () => {
-    switch (tone) {
+    switch (effectiveTone) {
       case 'success':
         return {
-          bg: variant === 'solid' ? colors.semantic.success : colors.semantic.successBg,
-          text: variant === 'solid' ? colors.white : colors.semantic.success,
+          bg: effectiveVariant === 'solid' ? colors.semantic.success : colors.semantic.successBg,
+          text: effectiveVariant === 'solid' ? colors.white : colors.semantic.success,
           border: colors.semantic.success,
         };
       case 'warning':
         return {
-          bg: variant === 'solid' ? colors.semantic.warning : colors.semantic.warningBg,
-          text: variant === 'solid' ? colors.white : colors.semantic.warning,
+          bg: effectiveVariant === 'solid' ? colors.semantic.warning : colors.semantic.warningBg,
+          text: effectiveVariant === 'solid' ? colors.white : colors.semantic.warning,
           border: colors.semantic.warning,
         };
       case 'alert':
+      case 'error':
         return {
-          bg: variant === 'solid' ? colors.semantic.error : colors.semantic.errorBg,
-          text: variant === 'solid' ? colors.white : colors.semantic.error,
+          bg: effectiveVariant === 'solid' ? colors.semantic.error : colors.semantic.errorBg,
+          text: effectiveVariant === 'solid' ? colors.white : colors.semantic.error,
           border: colors.semantic.error,
         };
       case 'accent':
         return {
-          bg: variant === 'solid' ? colors.coral.primary : colors.coral.subtle,
-          text: variant === 'solid' ? colors.white : colors.coral.primary,
+          bg: effectiveVariant === 'solid' ? colors.coral.primary : colors.coral.subtle,
+          text: effectiveVariant === 'solid' ? colors.white : colors.coral.primary,
           border: colors.coral.primary,
         };
       case 'navy':
         return {
-          bg: variant === 'solid' ? colors.navy.primary : colors.canvas.cool,
-          text: variant === 'solid' ? colors.white : colors.navy.primary,
+          bg: effectiveVariant === 'solid' ? colors.navy.primary : colors.canvas.cool,
+          text: effectiveVariant === 'solid' ? colors.white : colors.navy.primary,
           border: colors.navy.border,
         };
       case 'info':
         return {
-          bg: variant === 'solid' ? colors.semantic.info : colors.semantic.infoBg,
-          text: variant === 'solid' ? colors.white : colors.semantic.info,
+          bg: effectiveVariant === 'solid' ? colors.semantic.info : colors.semantic.infoBg,
+          text: effectiveVariant === 'solid' ? colors.white : colors.semantic.info,
           border: colors.semantic.info,
         };
       default:
         return {
-          bg: variant === 'solid' ? colors.slate.body : colors.canvas.cool,
-          text: variant === 'solid' ? colors.white : colors.slate.body,
+          bg: effectiveVariant === 'solid' ? colors.slate.body : colors.canvas.cool,
+          text: effectiveVariant === 'solid' ? colors.white : colors.slate.body,
           border: colors.slate.border,
         };
     }
   };
 
   const scheme = getBadgeColors();
+  const isSm = size === 'sm';
 
   return (
     <View
       style={[
         styles.container,
+        isSm && styles.containerSm,
         {
-          backgroundColor: variant === 'outline' ? colors.transparent : scheme.bg,
+          backgroundColor: effectiveVariant === 'outline' ? colors.transparent : scheme.bg,
           borderColor: scheme.border,
-          borderWidth: variant === 'outline' || variant === 'subtle' ? 1 : 0,
+          borderWidth: effectiveVariant === 'outline' || effectiveVariant === 'subtle' ? 1 : 0,
         },
         style,
       ]}
     >
-      <Text style={[styles.text, { color: scheme.text }]}>{label}</Text>
+      <Text style={[styles.text, isSm && styles.textSm, { color: scheme.text }]}>{label}</Text>
     </View>
   );
 }
@@ -91,7 +100,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  containerSm: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 4,
+  },
   text: {
     ...typography.monoBadge,
+  },
+  textSm: {
+    fontSize: 9,
+    lineHeight: 11,
   },
 });

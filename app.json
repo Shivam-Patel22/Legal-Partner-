@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "ad4bc87a-25e5-499f-b2ad-242cd4d8bb82"
+      }
+    },
+    "android": {
+      "package": "com.shiv112146281.legalpartner"
+    }
+  }
+}

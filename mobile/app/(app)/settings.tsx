@@ -1,30 +1,223 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Switch, Alert } from 'react-native';
+import { Fingerprint, Shield, Bell, Lock } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
-import { EmptyState } from '../../src/components/common/EmptyState';
-import { Settings } from 'lucide-react-native';
-import { colors } from '../../src/theme/tokens';
+import { Card } from '../../src/components/common/Card';
+import { Badge } from '../../src/components/common/Badge';
+import { useAuth } from '../../src/auth/authContext';
+import { useBiometrics } from '../../src/auth/useBiometrics';
+import { colors, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export default function SettingsScreen() {
+  const { user, actualRole, activeRole } = useAuth();
+  const { isEnabled, isEnrolled, hasHardware, biometricType, toggleBiometrics } = useBiometrics();
+
+  const [togglingBiometrics, setTogglingBiometrics] = useState(false);
+  const [emailAlerts, setEmailAlerts] = useState(true);
+  const [securityAlerts, setSecurityAlerts] = useState(true);
+
+  const handleBiometricToggle = async (val: boolean) => {
+    setTogglingBiometrics(true);
+    const res = await toggleBiometrics(val);
+    setTogglingBiometrics(false);
+    if (!res.success && res.error) {
+      Alert.alert('Biometrics Unavailable', res.error);
+    }
+  };
+
   return (
-    <Screen contentContainerStyle={styles.container}>
+    <Screen scrollable contentContainerStyle={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Settings & Compliance</Text>
-        <Text style={styles.subtitle}>Notification preferences and statutory compliance oversight</Text>
+        <Text style={styles.title}>Settings & Security</Text>
+        <Text style={styles.subtitle}>Statutory governance and device security preferences</Text>
       </View>
-      <EmptyState
-        icon={<Settings size={32} color={colors.navy.primary} />}
-        title="Settings & Oversight"
-        description="Statutory retention rules, notification preferences, and access reviews will be connected in Phase 4."
-      />
+
+      {/* Account Info */}
+      <Card style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <Shield size={18} color={colors.navy.primary} />
+          <Text style={styles.sectionTitle}>Account Identity</Text>
+        </View>
+        <View style={styles.metaRow}>
+          <Text style={styles.metaLabel}>Colleague Name:</Text>
+          <Text style={styles.metaValue}>{user?.fullName || 'Search Consultant'}</Text>
+        </View>
+        <View style={styles.metaRow}>
+          <Text style={styles.metaLabel}>Corporate Email:</Text>
+          <Text style={styles.metaValue}>{user?.email}</Text>
+        </View>
+        <View style={styles.metaRow}>
+          <Text style={styles.metaLabel}>Assigned Role:</Text>
+          <Badge label={actualRole} tone="navy" variant="solid" />
+        </View>
+        {actualRole !== activeRole && (
+          <View style={styles.metaRow}>
+            <Text style={styles.metaLabel}>Active Role Scope:</Text>
+            <Badge label={activeRole} tone="accent" variant="subtle" />
+          </View>
+        )}
+      </Card>
+
+      {/* Device Biometrics & Security */}
+      <Card style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <Lock size={18} color={colors.navy.primary} />
+          <Text style={styles.sectionTitle}>Device Security & Privacy</Text>
+        </View>
+
+        <View style={styles.preferenceRow}>
+          <View style={styles.preferenceMeta}>
+            <View style={styles.iconTitleRow}>
+              <Fingerprint size={16} color={colors.navy.primary} />
+              <Text style={styles.preferenceTitle}>
+                {biometricType === 'face' ? 'Face ID Re-unlock' : 'Biometric Re-unlock'}
+              </Text>
+            </View>
+            <Text style={styles.preferenceDescription}>
+              Require biometric authentication when resuming the workspace after inactivity. Never replaces password login.
+            </Text>
+            {!hasHardware ? (
+              <Text style={styles.warningNote}>Device does not support biometrics.</Text>
+            ) : !isEnrolled ? (
+              <Text style={styles.warningNote}>No biometrics enrolled in device settings.</Text>
+            ) : null}
+          </View>
+          <Switch
+            value={isEnabled}
+            onValueChange={handleBiometricToggle}
+            disabled={!hasHardware || !isEnrolled || togglingBiometrics}
+            trackColor={{ false: colors.slate.border, true: colors.coral.primary }}
+            thumbColor={colors.white}
+          />
+        </View>
+      </Card>
+
+      {/* Notifications Preferences */}
+      <Card style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <Bell size={18} color={colors.navy.primary} />
+          <Text style={styles.sectionTitle}>Notifications</Text>
+        </View>
+
+        <View style={styles.preferenceRow}>
+          <View style={styles.preferenceMeta}>
+            <Text style={styles.preferenceTitle}>Urgent Conflict & Mandate Alerts</Text>
+            <Text style={styles.preferenceDescription}>
+              High-priority alerts for lateral conflicts and stage changes.
+            </Text>
+          </View>
+          <Switch
+            value={emailAlerts}
+            onValueChange={setEmailAlerts}
+            trackColor={{ false: colors.slate.border, true: colors.navy.primary }}
+            thumbColor={colors.white}
+          />
+        </View>
+
+        <View style={[styles.preferenceRow, styles.lastRow]}>
+          <View style={styles.preferenceMeta}>
+            <Text style={styles.preferenceTitle}>SRA Audit & Security Notifications</Text>
+            <Text style={styles.preferenceDescription}>
+              Real-time audit chain integrity warnings and access reviews.
+            </Text>
+          </View>
+          <Switch
+            value={securityAlerts}
+            onValueChange={setSecurityAlerts}
+            trackColor={{ false: colors.slate.border, true: colors.navy.primary }}
+            thumbColor={colors.white}
+          />
+        </View>
+      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, flex: 1 },
-  header: { marginBottom: 16 },
-  title: { ...typography.h2, color: colors.navy.primary },
-  subtitle: { ...typography.bodySmall, color: colors.slate.muted },
+  container: {
+    padding: spacing.base,
+  },
+  header: {
+    marginBottom: spacing.base,
+  },
+  title: {
+    ...typography.h2,
+    color: colors.navy.primary,
+  },
+  subtitle: {
+    ...typography.bodySmall,
+    color: colors.slate.muted,
+  },
+  sectionCard: {
+    padding: spacing.base,
+    marginBottom: spacing.base,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.slate.border,
+    marginBottom: spacing.md,
+  },
+  sectionTitle: {
+    ...typography.h3,
+    fontSize: 16,
+    color: colors.navy.primary,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+  },
+  metaLabel: {
+    ...typography.bodySmall,
+    color: colors.slate.muted,
+  },
+  metaValue: {
+    ...typography.bodySmall,
+    fontWeight: '600',
+    color: colors.slate.body,
+  },
+  preferenceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.slate.border,
+  },
+  lastRow: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
+  },
+  preferenceMeta: {
+    flex: 1,
+    paddingRight: spacing.base,
+  },
+  iconTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginBottom: 2,
+  },
+  preferenceTitle: {
+    ...typography.bodyMedium,
+    fontWeight: '600',
+    color: colors.slate.dark,
+  },
+  preferenceDescription: {
+    ...typography.caption,
+    color: colors.slate.muted,
+    lineHeight: 16,
+    marginTop: 2,
+  },
+  warningNote: {
+    ...typography.caption,
+    color: colors.semantic.warning,
+    marginTop: 4,
+  },
 });

@@ -86,6 +86,12 @@ export const typography = {
     fontWeight: '600',
     letterSpacing: 0.5,
   } as TextStyle,
+  monoSm: {
+    fontFamily: monoFont,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+  } as TextStyle,
   monoBadge: {
     fontFamily: monoFont,
     fontSize: 10,

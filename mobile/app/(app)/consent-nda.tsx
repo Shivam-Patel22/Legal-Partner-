@@ -1,30 +1,620 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  RefreshControl,
+} from 'react-native';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  FileCheck,
+  Shield,
+  FileText,
+  Clock,
+  Lock,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
+import { Card } from '../../src/components/common/Card';
+import { Badge } from '../../src/components/common/Badge';
+import { Button } from '../../src/components/common/Button';
+import { KpiCard } from '../../src/components/common/KpiCard';
 import { EmptyState } from '../../src/components/common/EmptyState';
-import { FileCheck } from 'lucide-react-native';
-import { colors } from '../../src/theme/tokens';
+import { Skeleton } from '../../src/components/common/Skeleton';
+import { ErrorPanel } from '../../src/components/common/ErrorPanel';
+import { Toast } from '../../src/components/common/Toast';
+import { apiClient } from '../../src/api/client';
+import { ENDPOINTS } from '../../src/api/endpoints';
+import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
+export interface ConsentRecord {
+  id?: string;
+  _id?: string;
+  candidateRef: string;
+  firmId?: string;
+  firmName?: string;
+  stage: string;
+  purpose: string;
+  status: string;
+  grantedAt: string;
+  expiresAt?: string;
+  retentionExpiryDate?: string;
+}
+
+export interface NdaRecord {
+  id: string;
+  candidateRef: string;
+  firmName: string;
+  mandateTitle?: string;
+  type: string;
+  status: string;
+  signedDate?: string;
+  expiresInDays?: number;
+}
+
+export interface ConsentSummary {
+  total: number;
+  pending: number;
+  executed: number;
+  withdrawn: number;
+  expiringSoon: number;
+}
+
 export default function ConsentNdaScreen() {
+  const queryClient = useQueryClient();
+
+  const [activeTab, setActiveTab] = useState<'CONSENTS' | 'NDAS'>('CONSENTS');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // 1. Fetch Summary
+  const { data: summary } = useQuery<ConsentSummary>({
+    queryKey: ['consents-summary'],
+    queryFn: async () => {
+      const res = await apiClient.get<ConsentSummary>(ENDPOINTS.CONSENTS_SUMMARY);
+      return res.data || { total: 0, pending: 0, executed: 0, withdrawn: 0, expiringSoon: 0 };
+    },
+  });
+
+  // 2. Fetch Consents
+  const {
+    data: consents = [],
+    isLoading: consentsLoading,
+    isRefetching: consentsRefetching,
+    error: consentsError,
+    refetch: refetchConsents,
+  } = useQuery<ConsentRecord[]>({
+    queryKey: ['consents'],
+    queryFn: async () => {
+      const res = await apiClient.get<ConsentRecord[]>(ENDPOINTS.CONSENTS);
+      if (!res.success || !res.data) {
+        throw new Error(res.error?.message || 'Failed to load consent ledger');
+      }
+      return res.data;
+    },
+  });
+
+  // 3. Fetch NDAs
+  const {
+    data: ndas = [],
+    isLoading: ndasLoading,
+    isRefetching: ndasRefetching,
+    refetch: refetchNdas,
+  } = useQuery<NdaRecord[]>({
+    queryKey: ['ndas'],
+    queryFn: async () => {
+      const res = await apiClient.get<NdaRecord[]>(ENDPOINTS.NDAS);
+      if (!res.success || !res.data) return [];
+      return res.data;
+    },
+  });
+
+  // 4. Withdraw Consent Mutation (DPDP Section 6)
+  const withdrawMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiClient.patch(ENDPOINTS.CONSENT_WITHDRAW(id), {
+        reason: 'Candidate requested statutory DPDP consent withdrawal',
+      });
+      if (!res.success) {
+        throw new Error(res.error?.message || 'Failed to withdraw consent');
+      }
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['consents'] });
+      queryClient.invalidateQueries({ queryKey: ['consents-summary'] });
+      setToastMessage('Statutory consent successfully withdrawn under DPDP compliance.');
+    },
+    onError: (err: Error) => {
+      setToastMessage(err.message);
+    },
+  });
+
+  const filteredConsents = useMemo(() => {
+    return consents.filter((c) => {
+      if (statusFilter === 'ALL') return true;
+      if (statusFilter === 'EXECUTED') {
+        return c.status === 'EXECUTED_SEALED' || c.status === 'APPROVED' || c.status === 'ACTIVE';
+      }
+      if (statusFilter === 'PENDING') {
+        return c.status === 'PENDING_REVIEW' || c.status === 'REQUESTED';
+      }
+      if (statusFilter === 'WITHDRAWN') {
+        return c.status === 'WITHDRAWN';
+      }
+      return true;
+    });
+  }, [consents, statusFilter]);
+
+  const isLoading = activeTab === 'CONSENTS' ? consentsLoading : ndasLoading;
+  const isRefetching = activeTab === 'CONSENTS' ? consentsRefetching : ndasRefetching;
+  const refetch = activeTab === 'CONSENTS' ? refetchConsents : refetchNdas;
+
   return (
     <Screen contentContainerStyle={styles.container}>
+      {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Consent & NDA Register</Text>
-        <Text style={styles.subtitle}>DPDP statutory consent ledger & bilateral NDAs</Text>
+        <View style={styles.headerTop}>
+          <View>
+            <Text style={styles.pageTitle}>Consent & NDA Register</Text>
+            <Text style={styles.pageSubtitle}>
+              Immutable DPDP statutory consent ledger & bilateral NDAs
+            </Text>
+          </View>
+          <View style={styles.complianceBadge}>
+            <Shield size={14} color={colors.semantic.success} />
+            <Text style={styles.complianceBadgeText}>DPDP Act Compliant</Text>
+          </View>
+        </View>
+
+        {/* Summary KPI Cards */}
+        {summary && (
+          <View style={styles.kpiRow}>
+            <KpiCard
+              label="Executed & Sealed"
+              value={summary.executed}
+              helper="Active legal basis"
+              tone="success"
+            />
+            <KpiCard
+              label="Pending Review"
+              value={summary.pending}
+              helper="Awaiting countersign"
+              tone="warning"
+            />
+            <KpiCard
+              label="Expiring Soon"
+              value={summary.expiringSoon}
+              helper="Within 30 days"
+              tone="accent"
+            />
+          </View>
+        )}
+
+        {/* Tab Switcher */}
+        <View style={styles.tabSwitch}>
+          <Pressable
+            style={[styles.tabBtn, activeTab === 'CONSENTS' && styles.tabBtnActive]}
+            onPress={() => setActiveTab('CONSENTS')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === 'CONSENTS' }}
+          >
+            <Text style={[styles.tabBtnText, activeTab === 'CONSENTS' && styles.tabBtnTextActive]}>
+              DPDP Consents ({consents.length})
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.tabBtn, activeTab === 'NDAS' && styles.tabBtnActive]}
+            onPress={() => setActiveTab('NDAS')}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === 'NDAS' }}
+          >
+            <Text style={[styles.tabBtnText, activeTab === 'NDAS' && styles.tabBtnTextActive]}>
+              Bilateral NDAs ({ndas.length})
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Filters */}
+        {activeTab === 'CONSENTS' && (
+          <View style={styles.filterChipRow}>
+            {['ALL', 'EXECUTED', 'PENDING', 'WITHDRAWN'].map((s) => {
+              const isSelected = statusFilter === s;
+              return (
+                <Pressable
+                  key={s}
+                  style={[styles.chip, isSelected && styles.chipSelected]}
+                  onPress={() => setStatusFilter(s)}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+                    {s}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </View>
-      <EmptyState
-        icon={<FileCheck size={32} color={colors.navy.primary} />}
-        title="Statutory Consent Ledger"
-        description="Immutable consent verification and bilateral NDA registers will be connected in Phase 4."
-      />
+
+      {/* Main List */}
+      {isLoading && !(activeTab === 'CONSENTS' ? consents.length : ndas.length) ? (
+        <View style={styles.loadingArea}>
+          <Skeleton width="100%" height={100} borderRadius={12} style={{ marginBottom: 12 }} />
+          <Skeleton width="100%" height={100} borderRadius={12} style={{ marginBottom: 12 }} />
+        </View>
+      ) : activeTab === 'CONSENTS' && consentsError && !consents.length ? (
+        <ErrorPanel
+          title="Consent Ledger Offline"
+          message={consentsError.message}
+          onRetry={refetchConsents}
+        />
+      ) : activeTab === 'CONSENTS' ? (
+        filteredConsents.length === 0 ? (
+          <EmptyState
+            icon={<FileCheck size={36} color={colors.navy.primary} />}
+            title="No Consent Records Found"
+            description="All DPDP consent records will appear here as candidates grant representation clearance."
+          />
+        ) : (
+          <FlatList
+            data={filteredConsents}
+            keyExtractor={(item) => item.id || item._id || item.candidateRef}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefetching}
+                onRefresh={() => {
+                  refetch();
+                }}
+                tintColor={colors.navy.primary}
+              />
+            }
+            renderItem={({ item }) => {
+              const itemId = item.id || item._id || '';
+              const isExpanded = expandedId === itemId;
+              const isWithdrawn = item.status === 'WITHDRAWN';
+              const isExecuted =
+                item.status === 'EXECUTED_SEALED' || item.status === 'APPROVED' || item.status === 'ACTIVE';
+
+              return (
+                <Card style={styles.recordCard}>
+                  <Pressable
+                    style={styles.cardHeaderArea}
+                    onPress={() => setExpandedId(isExpanded ? null : itemId)}
+                    accessibilityRole="button"
+                  >
+                    <View style={styles.cardTopRow}>
+                      <View style={styles.refRow}>
+                        <Text style={styles.candRef}>{item.candidateRef}</Text>
+                        <Badge label={item.stage.replace('_', ' ')} variant="neutral" size="sm" />
+                      </View>
+                      <Badge
+                        label={item.status.replace('_', ' ')}
+                        variant={isExecuted ? 'success' : isWithdrawn ? 'error' : 'warning'}
+                        size="sm"
+                      />
+                    </View>
+
+                    <Text style={styles.purposeTitle}>{item.purpose}</Text>
+                    {item.firmName && <Text style={styles.firmNameText}>{item.firmName}</Text>}
+
+                    <View style={styles.metaRow}>
+                      <Clock size={14} color={colors.slate.muted} />
+                      <Text style={styles.metaText}>
+                        Granted: {new Date(item.grantedAt).toLocaleDateString('en-GB')}
+                      </Text>
+                      <View style={styles.expandChevron}>
+                        {isExpanded ? (
+                          <ChevronUp size={20} color={colors.slate.muted} />
+                        ) : (
+                          <ChevronDown size={20} color={colors.slate.muted} />
+                        )}
+                      </View>
+                    </View>
+                  </Pressable>
+
+                  {/* Expanded view with statutory withdrawal */}
+                  {isExpanded && (
+                    <View style={styles.expandedWrapper}>
+                      <View style={styles.detailRow}>
+                        <Text style={styles.detailLabel}>Retention Expiry:</Text>
+                        <Text style={styles.detailValue}>
+                          {item.expiresAt
+                            ? new Date(item.expiresAt).toLocaleDateString('en-GB')
+                            : item.retentionExpiryDate || '7 Years (Statutory)'}
+                        </Text>
+                      </View>
+
+                      <View style={styles.statutoryNotice}>
+                        <Shield size={14} color={colors.slate.muted} />
+                        <Text style={styles.statutoryNoticeText}>
+                          Candidate may withdraw consent unconditionally at any time under DPDP Section 6 without prejudice to prior processing.
+                        </Text>
+                      </View>
+
+                      {!isWithdrawn && (
+                        <Button
+                          label="Withdraw Consent (DPDP Sec 6)"
+                          variant="outline"
+                          loading={withdrawMutation.isPending}
+                          onPress={() => withdrawMutation.mutate(itemId)}
+                          style={styles.withdrawBtn}
+                        />
+                      )}
+                    </View>
+                  )}
+                </Card>
+              );
+            }}
+          />
+        )
+      ) : (
+        /* NDAs List */
+        ndas.length === 0 ? (
+          <EmptyState
+            icon={<FileText size={36} color={colors.navy.primary} />}
+            title="No Bilateral NDAs"
+            description="Executed bilateral non-disclosure agreements with law firms will appear here."
+          />
+        ) : (
+          <FlatList
+            data={ndas}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefetching}
+                onRefresh={() => {
+                  refetch();
+                }}
+                tintColor={colors.navy.primary}
+              />
+            }
+            renderItem={({ item }) => (
+              <Card style={styles.recordCard}>
+                <View style={styles.cardTopRow}>
+                  <Text style={styles.candRef}>{item.candidateRef}</Text>
+                  <Badge
+                    label={item.status}
+                    variant={item.status === 'SIGNED' ? 'success' : 'warning'}
+                    size="sm"
+                  />
+                </View>
+                <Text style={styles.purposeTitle}>{item.firmName}</Text>
+                {item.mandateTitle && (
+                  <Text style={styles.firmNameText}>{item.mandateTitle}</Text>
+                )}
+                <View style={styles.metaRow}>
+                  <Lock size={14} color={colors.accent.coral} />
+                  <Text style={styles.metaText}>Bilateral Sealed NDA</Text>
+                  {item.signedDate && (
+                    <>
+                      <Text style={styles.metaDot}>•</Text>
+                      <Text style={styles.metaText}>Signed: {item.signedDate}</Text>
+                    </>
+                  )}
+                </View>
+              </Card>
+            )}
+          />
+        )
+      )}
+
+      {Boolean(toastMessage) && (
+        <Toast
+          message={toastMessage || ''}
+          visible={Boolean(toastMessage)}
+          onDismiss={() => setToastMessage(null)}
+        />
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 16, flex: 1 },
-  header: { marginBottom: 16 },
-  title: { ...typography.h2, color: colors.navy.primary },
-  subtitle: { ...typography.bodySmall, color: colors.slate.muted },
+  container: {
+    flex: 1,
+    backgroundColor: colors.canvas.background,
+  },
+  header: {
+    padding: spacing.base,
+    backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.slate.border,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  pageTitle: {
+    ...typography.h2,
+    color: colors.navy.primary,
+  },
+  pageSubtitle: {
+    ...typography.caption,
+    color: colors.slate.muted,
+  },
+  complianceBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  complianceBadgeText: {
+    ...typography.caption,
+    fontWeight: '700',
+    color: colors.semantic.success,
+  },
+  kpiRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  tabSwitch: {
+    flexDirection: 'row',
+    backgroundColor: colors.canvas.cool,
+    borderRadius: radii.sm,
+    padding: 3,
+    marginBottom: spacing.xs,
+  },
+  tabBtn: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    alignItems: 'center',
+    borderRadius: radii.sm,
+  },
+  tabBtnActive: {
+    backgroundColor: colors.white,
+    elevation: 1,
+    shadowColor: colors.black,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+  },
+  tabBtnText: {
+    ...typography.bodySmall,
+    fontWeight: '600',
+    color: colors.slate.muted,
+  },
+  tabBtnTextActive: {
+    color: colors.navy.primary,
+    fontWeight: '700',
+  },
+  filterChipRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingTop: spacing.xs,
+  },
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+    backgroundColor: colors.canvas.cool,
+    borderWidth: 1,
+    borderColor: colors.slate.border,
+  },
+  chipSelected: {
+    backgroundColor: colors.navy.primary,
+    borderColor: colors.navy.primary,
+  },
+  chipText: {
+    ...typography.caption,
+    fontWeight: '600',
+    color: colors.slate.body,
+  },
+  chipTextSelected: {
+    color: colors.white,
+  },
+  loadingArea: {
+    padding: spacing.base,
+  },
+  listContent: {
+    padding: spacing.base,
+    gap: spacing.base,
+    paddingBottom: spacing['3xl'],
+  },
+  recordCard: {
+    padding: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.slate.border,
+  },
+  cardHeaderArea: {
+    width: '100%',
+  },
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  refRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  candRef: {
+    ...typography.monoSm,
+    fontWeight: '700',
+    color: colors.navy.primary,
+  },
+  purposeTitle: {
+    ...typography.bodyMedium,
+    fontWeight: '700',
+    color: colors.navy.primary,
+    marginBottom: 2,
+  },
+  firmNameText: {
+    ...typography.bodySmall,
+    color: colors.slate.muted,
+    marginBottom: spacing.xs,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  metaText: {
+    ...typography.caption,
+    color: colors.slate.body,
+  },
+  metaDot: {
+    color: colors.slate.muted,
+  },
+  expandChevron: {
+    marginLeft: 'auto',
+  },
+  expandedWrapper: {
+    marginTop: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.slate.border,
+    gap: spacing.sm,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  detailLabel: {
+    ...typography.caption,
+    color: colors.slate.muted,
+  },
+  detailValue: {
+    ...typography.bodySmall,
+    fontWeight: '700',
+    color: colors.navy.primary,
+  },
+  statutoryNotice: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    padding: spacing.sm,
+    backgroundColor: colors.canvas.cool,
+    borderRadius: radii.sm,
+    alignItems: 'flex-start',
+  },
+  statutoryNoticeText: {
+    ...typography.caption,
+    color: colors.slate.body,
+    flex: 1,
+    lineHeight: 16,
+  },
+  withdrawBtn: {
+    marginTop: spacing.xs,
+    borderColor: colors.semantic.error,
+  },
 });

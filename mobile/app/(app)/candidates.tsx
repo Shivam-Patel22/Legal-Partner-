@@ -203,7 +203,7 @@ export default function CandidatesScreen() {
       {/* Top Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View>
+          <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Candidate Directory</Text>
             <Text style={styles.pageSubtitle}>
               {candidates.length} vetted candidates in anonymised discovery
@@ -274,6 +274,8 @@ export default function CandidatesScreen() {
             <FlatList
               data={filteredCandidates}
               keyExtractor={(item) => item._id || item.referenceId}
+              initialNumToRender={10}
+              maxToRenderPerBatch={10}
               renderItem={({ item }) => {
                 const isSelected = activeTabletCandidate?._id === item._id;
                 return (
@@ -320,6 +322,8 @@ export default function CandidatesScreen() {
         <FlatList
           data={filteredCandidates}
           keyExtractor={(item) => item._id || item.referenceId}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
@@ -408,9 +412,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm,
   },
+  headerTitleArea: {
+    flex: 1,
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
   pageTitle: {
     ...typography.h2,
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   pageSubtitle: {
     ...typography.caption,
@@ -425,7 +435,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: '#FED7D2',
+    borderColor: colors.semantic.errorLightBorder,
   },
   anonymityPillText: {
     ...typography.caption,
@@ -439,6 +449,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     paddingTop: spacing.xs,
+    paddingRight: spacing.base,
   },
   chip: {
     paddingHorizontal: spacing.md,
@@ -615,7 +626,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   masterListPane: {
-    width: 360,
+    flex: 0.38,
+    minWidth: 320,
+    maxWidth: 400,
     borderRightWidth: 1,
     borderRightColor: colors.slate.border,
     padding: spacing.base,

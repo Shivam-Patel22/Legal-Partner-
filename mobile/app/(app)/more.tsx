@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, Href } from 'expo-router';
 import {
   Calendar,
   FileCheck,
@@ -45,14 +45,19 @@ export default function MoreScreen() {
   const isAdmin = actualRole === 'SUPER_ADMIN' || actualRole === 'PLATFORM_ADMIN';
   const roleMeta = ROLE_DEFINITIONS[activeRole];
 
-  const secondaryNavigation = [
-    { label: 'Interviews & Calendar', view: 'interviews', icon: <Calendar size={18} color={colors.navy.primary} /> },
-    { label: 'Consent & NDA Register', view: 'consent-nda', icon: <FileCheck size={18} color={colors.navy.primary} /> },
-    { label: 'Lateral Conflict Clearance', view: 'conflicts', icon: <ShieldAlert size={18} color={colors.navy.primary} /> },
-    { label: 'Portability Model (10D)', view: 'portability', icon: <Scale size={18} color={colors.navy.primary} /> },
-    { label: 'Market Analytics', view: 'analytics', icon: <BarChart3 size={18} color={colors.navy.primary} /> },
-    { label: 'SRA Audit Logs', view: 'audit-logs', icon: <FileText size={18} color={colors.navy.primary} /> },
-    { label: 'Settings & Compliance', view: 'settings', icon: <Settings size={18} color={colors.navy.primary} /> },
+  const secondaryNavigation: Array<{
+    label: string;
+    view: string;
+    href: Href;
+    icon: React.ReactNode;
+  }> = [
+    { label: 'Interviews & Calendar', view: 'interviews', href: '/(app)/interviews', icon: <Calendar size={18} color={colors.navy.primary} /> },
+    { label: 'Consent & NDA Register', view: 'consent-nda', href: '/(app)/consent-nda', icon: <FileCheck size={18} color={colors.navy.primary} /> },
+    { label: 'Lateral Conflict Clearance', view: 'conflicts', href: '/(app)/conflicts', icon: <ShieldAlert size={18} color={colors.navy.primary} /> },
+    { label: 'Portability Model (10D)', view: 'portability', href: '/(app)/portability', icon: <Scale size={18} color={colors.navy.primary} /> },
+    { label: 'Market Analytics', view: 'analytics', href: '/(app)/analytics', icon: <BarChart3 size={18} color={colors.navy.primary} /> },
+    { label: 'SRA Audit Logs', view: 'audit-logs', href: '/(app)/audit-logs', icon: <FileText size={18} color={colors.navy.primary} /> },
+    { label: 'Settings & Compliance', view: 'settings', href: '/(app)/settings', icon: <Settings size={18} color={colors.navy.primary} /> },
   ].filter((item) => roleMeta?.permittedViews.includes(item.view as any));
 
   return (
@@ -93,7 +98,7 @@ export default function MoreScreen() {
         {secondaryNavigation.map((item, index) => (
           <Pressable
             key={item.view}
-            onPress={() => router.push(`/(app)/${item.view}` as any)}
+            onPress={() => router.push(item.href)}
             style={[
               styles.menuItem,
               index < secondaryNavigation.length - 1 && styles.menuItemBorder,
@@ -114,7 +119,7 @@ export default function MoreScreen() {
           <Text style={styles.sectionHeading}>Platform Governance</Text>
           <Card style={styles.menuCard}>
             <Pressable
-              onPress={() => router.push('/(app)/admin/access-requests' as any)}
+              onPress={() => router.push('/(app)/admin/access-requests')}
               style={styles.menuItem}
               accessibilityRole="button"
             >

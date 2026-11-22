@@ -176,7 +176,7 @@ export default function ConsentNdaScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View>
+          <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Consent & NDA Register</Text>
             <Text style={styles.pageSubtitle}>
               Immutable DPDP statutory consent ledger & bilateral NDAs
@@ -438,6 +438,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.canvas.background,
+    maxWidth: 960,
+    width: '100%',
+    alignSelf: 'center',
   },
   header: {
     padding: spacing.base,
@@ -451,9 +454,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm,
   },
+  headerTitleArea: {
+    flex: 1,
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
   pageTitle: {
     ...typography.h2,
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   pageSubtitle: {
     ...typography.caption,
@@ -463,12 +472,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.semantic.successBg,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: colors.semantic.successBorder,
   },
   complianceBadgeText: {
     ...typography.caption,
@@ -514,6 +523,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     paddingTop: spacing.xs,
+    paddingRight: spacing.base,
   },
   chip: {
     paddingHorizontal: spacing.md,

@@ -33,7 +33,11 @@ export function LockOverlay() {
   };
 
   return (
-    <View style={styles.overlay}>
+    <View
+      style={styles.overlay}
+      accessibilityViewIsModal={true}
+      importantForAccessibility="yes"
+    >
       <Card style={styles.card}>
         <View style={styles.iconCircle}>
           <Lock size={32} color={colors.navy.primary} />

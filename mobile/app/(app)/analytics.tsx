@@ -122,7 +122,7 @@ export default function AnalyticsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View>
+          <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Market Analytics</Text>
             <Text style={styles.pageSubtitle}>
               Aggregate lateral placement benchmarks & practice demand
@@ -222,7 +222,12 @@ export default function AnalyticsScreen() {
                         {item.activeMandates} active / {item.totalMandates} total
                       </Text>
                     </View>
-                    <View style={styles.barTrack}>
+                    <View
+                      style={styles.barTrack}
+                      accessibilityRole="progressbar"
+                      accessibilityValue={{ min: 0, max: 100, now: pct }}
+                      accessibilityLabel={`${item.practice} demand: ${pct} percent`}
+                    >
                       <View style={[styles.barFill, { width: `${pct}%` }]} />
                     </View>
                   </View>
@@ -283,6 +288,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.canvas.background,
+    maxWidth: 960,
+    width: '100%',
+    alignSelf: 'center',
   },
   header: {
     padding: spacing.base,
@@ -295,9 +303,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  headerTitleArea: {
+    flex: 1,
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
   pageTitle: {
     ...typography.h2,
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   pageSubtitle: {
     ...typography.caption,

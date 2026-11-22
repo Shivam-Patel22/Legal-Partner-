@@ -260,9 +260,9 @@ const styles = StyleSheet.create({
   },
   pendingBanner: {
     flexDirection: 'row',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: colors.semantic.warningBg,
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: colors.semantic.warningBorder,
     borderRadius: radii.md,
     padding: spacing.md,
     marginBottom: spacing.base,
@@ -271,11 +271,11 @@ const styles = StyleSheet.create({
   pendingTitle: {
     ...typography.bodySmall,
     fontWeight: '700',
-    color: '#B45309',
+    color: colors.semantic.warning,
   },
   pendingText: {
     ...typography.caption,
-    color: '#92400E',
+    color: colors.semantic.warningText,
     marginTop: 2,
     lineHeight: 16,
   },

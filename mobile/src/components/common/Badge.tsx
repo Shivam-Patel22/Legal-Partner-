@@ -9,6 +9,7 @@ export interface BadgeProps {
   style?: ViewStyle;
   variant?: 'solid' | 'subtle' | 'outline' | 'neutral' | 'success' | 'warning' | 'error' | 'accent' | 'navy';
   size?: 'sm' | 'md';
+  accessibilityLabel?: string;
 }
 
 export function Badge({
@@ -17,6 +18,7 @@ export function Badge({
   style,
   variant = 'subtle',
   size = 'md',
+  accessibilityLabel,
 }: BadgeProps) {
   // Allow variant to act as tone when caller specifies e.g. variant="neutral" or variant="success"
   const effectiveTone = tone || (['neutral', 'success', 'warning', 'error', 'alert', 'accent', 'navy', 'info'].includes(variant) ? variant as any : 'neutral');
@@ -85,6 +87,8 @@ export function Badge({
         },
         style,
       ]}
+      accessibilityRole="text"
+      accessibilityLabel={accessibilityLabel || label}
     >
       <Text style={[styles.text, isSm && styles.textSm, { color: scheme.text }]}>{label}</Text>
     </View>

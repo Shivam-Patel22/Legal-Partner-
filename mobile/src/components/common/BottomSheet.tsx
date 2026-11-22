@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Modal,
   View,
@@ -9,6 +9,7 @@ import {
   ViewStyle,
   KeyboardAvoidingView,
   Platform,
+  BackHandler,
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { colors, radii, spacing } from '../../theme/tokens';
@@ -29,6 +30,15 @@ export function BottomSheet({
   children,
   style,
 }: BottomSheetProps) {
+  useEffect(() => {
+    if (!visible) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [visible, onClose]);
+
   return (
     <Modal
       visible={visible}

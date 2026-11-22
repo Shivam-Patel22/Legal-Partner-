@@ -176,8 +176,8 @@ const styles = StyleSheet.create({
   auditCard: {
     marginBottom: spacing.base,
     padding: spacing.base,
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: colors.semantic.successBg,
+    borderColor: colors.semantic.successBorder,
     borderWidth: 1,
   },
   auditHeader: {
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   auditTitle: {
     ...typography.bodyMedium,
     fontWeight: '700',
-    color: '#166534',
+    color: colors.semantic.successText,
   },
   merkleLabel: {
     ...typography.caption,
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   },
   auditMeta: {
     ...typography.caption,
-    color: '#166534',
+    color: colors.semantic.successText,
   },
   kpiGrid: {
     flexDirection: 'row',

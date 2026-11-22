@@ -161,7 +161,7 @@ export default function ConflictsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View>
+          <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Conflict Register</Text>
             <Text style={styles.pageSubtitle}>
               SRA Principles & Bar adverse matter screening
@@ -405,6 +405,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.canvas.background,
+    maxWidth: 960,
+    width: '100%',
+    alignSelf: 'center',
   },
   header: {
     padding: spacing.base,
@@ -418,9 +421,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.xs,
   },
+  headerTitleArea: {
+    flex: 1,
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
   pageTitle: {
     ...typography.h2,
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   pageSubtitle: {
     ...typography.caption,
@@ -449,6 +458,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     paddingTop: spacing.xs,
+    paddingRight: spacing.base,
   },
   chip: {
     paddingHorizontal: spacing.md,
@@ -573,8 +583,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     padding: spacing.sm,
-    backgroundColor: '#FEF2F2',
-    borderColor: '#F87171',
+    backgroundColor: colors.semantic.errorBg,
+    borderColor: colors.semantic.errorBorder,
     borderWidth: 1,
     borderRadius: radii.sm,
     alignItems: 'center',
@@ -589,8 +599,8 @@ const styles = StyleSheet.create({
     maxHeight: 460,
   },
   errorBox: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#F87171',
+    backgroundColor: colors.semantic.errorBg,
+    borderColor: colors.semantic.errorBorder,
     borderWidth: 1,
     padding: spacing.sm,
     borderRadius: radii.sm,
@@ -598,7 +608,7 @@ const styles = StyleSheet.create({
   },
   errorBoxText: {
     ...typography.bodySmall,
-    color: '#DC2626',
+    color: colors.semantic.errorText,
   },
   submitBtn: {
     marginTop: spacing.md,

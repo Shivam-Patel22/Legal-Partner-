@@ -30,6 +30,7 @@ export function Card({
       <Pressable
         testID={testID}
         onPress={onPress}
+        android_ripple={{ color: 'rgba(20, 33, 61, 0.08)' }}
         style={({ pressed }) => [
           containerStyle,
           pressed && styles.pressed,

@@ -8,6 +8,7 @@ import {
   TextStyle,
   StyleProp,
   View,
+  Insets,
 } from 'react-native';
 import { colors, radii, spacing } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
@@ -24,6 +25,7 @@ export interface ButtonProps {
   icon?: React.ReactNode;
   iconPosition?: 'left' | 'right';
   testID?: string;
+  hitSlop?: Insets | number;
 }
 
 export function Button({
@@ -38,6 +40,7 @@ export function Button({
   icon,
   iconPosition = 'left',
   testID,
+  hitSlop,
 }: ButtonProps) {
   const isInteractive = !disabled && !loading;
 
@@ -107,6 +110,7 @@ export function Button({
       testID={testID}
       onPress={isInteractive ? onPress : undefined}
       disabled={!isInteractive}
+      hitSlop={hitSlop ?? (size === 'sm' ? { top: 6, bottom: 6, left: 6, right: 6 } : undefined)}
       style={({ pressed }) => [
         styles.base,
         sizeStyle,

@@ -76,7 +76,7 @@ export default function PortabilityScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View>
+          <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Portability Model (10D)</Text>
             <Text style={styles.pageSubtitle}>
               Evidence-weighted portable practice audit
@@ -274,6 +274,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.canvas.background,
+    maxWidth: 960,
+    width: '100%',
+    alignSelf: 'center',
   },
   header: {
     padding: spacing.base,
@@ -287,9 +290,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.xs,
   },
+  headerTitleArea: {
+    flex: 1,
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
   pageTitle: {
     ...typography.h2,
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   pageSubtitle: {
     ...typography.caption,
@@ -299,12 +308,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.semantic.successBg,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: colors.semantic.successBorder,
   },
   verifiedBadgeText: {
     ...typography.caption,
@@ -315,6 +324,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     paddingTop: spacing.xs,
+    paddingRight: spacing.base,
   },
   chip: {
     paddingHorizontal: spacing.md,
@@ -409,8 +419,8 @@ const styles = StyleSheet.create({
   },
   flagCard: {
     padding: spacing.md,
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FDE68A',
+    backgroundColor: colors.semantic.warningBg,
+    borderColor: colors.semantic.warningBorder,
     borderWidth: 1,
     borderRadius: radii.md,
     marginBottom: spacing.base,
@@ -425,11 +435,11 @@ const styles = StyleSheet.create({
   flagTitle: {
     ...typography.bodySmall,
     fontWeight: '700',
-    color: '#92400E',
+    color: colors.semantic.warningText,
   },
   flagText: {
     ...typography.caption,
-    color: '#92400E',
+    color: colors.semantic.warningText,
     lineHeight: 16,
   },
   dimensionsList: {

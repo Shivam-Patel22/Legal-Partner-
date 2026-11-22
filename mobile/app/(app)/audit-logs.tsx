@@ -169,7 +169,7 @@ export default function AuditLogsScreen() {
       {/* Top Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View>
+          <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Compliance Audit Trail</Text>
             <Text style={styles.pageSubtitle}>
               Immutable Merkle-tree cryptographic event ledger
@@ -379,6 +379,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.canvas.background,
+    maxWidth: 960,
+    width: '100%',
+    alignSelf: 'center',
   },
   header: {
     padding: spacing.base,
@@ -392,9 +395,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm,
   },
+  headerTitleArea: {
+    flex: 1,
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
   pageTitle: {
     ...typography.h2,
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   pageSubtitle: {
     ...typography.caption,
@@ -402,8 +411,8 @@ const styles = StyleSheet.create({
   },
   integrityCard: {
     padding: spacing.sm,
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: colors.semantic.successBg,
+    borderColor: colors.semantic.successBorder,
     borderWidth: 1,
     borderRadius: radii.sm,
     marginVertical: spacing.xs,
@@ -422,7 +431,7 @@ const styles = StyleSheet.create({
   integrityStatusText: {
     ...typography.caption,
     fontWeight: '700',
-    color: '#166534',
+    color: colors.semantic.successText,
   },
   verifyBtn: {
     flexDirection: 'row',
@@ -433,7 +442,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radii.sm,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: colors.semantic.successBorder,
   },
   verifyBtnText: {
     ...typography.caption,
@@ -446,7 +455,7 @@ const styles = StyleSheet.create({
   hashLabel: {
     ...typography.caption,
     fontSize: 10,
-    color: '#166534',
+    color: colors.semantic.successText,
   },
   hashText: {
     ...typography.monoSm,
@@ -465,6 +474,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     paddingTop: spacing.xs,
+    paddingRight: spacing.base,
   },
   chip: {
     paddingHorizontal: spacing.md,

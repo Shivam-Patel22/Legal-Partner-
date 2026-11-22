@@ -720,8 +720,8 @@ const styles = StyleSheet.create({
     maxHeight: 460,
   },
   errorBox: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#F87171',
+    backgroundColor: colors.semantic.errorBg,
+    borderColor: colors.semantic.errorBorder,
     borderWidth: 1,
     padding: spacing.sm,
     borderRadius: radii.sm,
@@ -729,7 +729,7 @@ const styles = StyleSheet.create({
   },
   errorBoxText: {
     ...typography.bodySmall,
-    color: '#DC2626',
+    color: colors.semantic.errorText,
   },
   participantsList: {
     gap: spacing.xs,

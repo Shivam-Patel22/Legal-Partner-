@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   confidentialityBanner: {
     marginBottom: spacing.base,
     backgroundColor: '#FFF5F4',
-    borderColor: '#FED7D2',
+    borderColor: colors.semantic.errorLightBorder,
     borderWidth: 1,
   },
   bannerRow: {

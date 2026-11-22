@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  BackHandler,
 } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -88,6 +89,22 @@ export default function AccessRequestsScreen() {
   // Rejection Modal State
   const [rejectModalItem, setRejectModalItem] = useState<AccessRequestItem | null>(null);
   const [rejectionReason, setRejectionReason] = useState('Position not currently hiring for this jurisdiction.');
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(app)/more');
+    }
+  };
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
 
   // 1. Fetch Access Requests
   const {
@@ -171,8 +188,9 @@ export default function AccessRequestsScreen() {
         <View style={styles.headerTop}>
           <Pressable
             style={styles.backBtn}
-            onPress={() => router.back()}
+            onPress={handleBack}
             accessibilityLabel="Go back"
+            accessibilityRole="button"
           >
             <ArrowLeft size={20} color={colors.navy.primary} />
           </Pressable>
@@ -566,7 +584,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     padding: spacing.sm,
-    backgroundColor: '#FEF2F2',
+    backgroundColor: colors.semantic.errorBg,
     borderRadius: radii.sm,
     alignItems: 'center',
     marginVertical: spacing.xs,

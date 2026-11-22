@@ -217,7 +217,7 @@ export default function InterviewsScreen() {
       {/* Top Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View>
+          <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Lateral Interviews</Text>
             <Text style={styles.pageSubtitle}>
               {interviews.length} partner hearings and hiring debriefs
@@ -362,7 +362,12 @@ export default function InterviewsScreen() {
                       <View style={styles.scorecardBox}>
                         <View style={styles.scorecardHeader}>
                           <Text style={styles.scorecardTitle}>Committee Debrief Scorecard</Text>
-                          <Badge label={item.feedback.recommendation} variant="accent" size="sm" />
+                          <Badge
+                            label={item.feedback.recommendation}
+                            accessibilityLabel={`Recommendation: ${item.feedback.recommendation}`}
+                            variant="accent"
+                            size="sm"
+                          />
                         </View>
                         <View style={styles.scoreRow}>
                           <Text style={styles.scoreLabel}>Technical Acumen:</Text>
@@ -472,6 +477,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.canvas.background,
+    maxWidth: 960,
+    width: '100%',
+    alignSelf: 'center',
   },
   header: {
     padding: spacing.base,
@@ -485,9 +493,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.md,
   },
+  headerTitleArea: {
+    flex: 1,
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
   pageTitle: {
     ...typography.h2,
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   pageSubtitle: {
     ...typography.caption,
@@ -658,8 +672,8 @@ const styles = StyleSheet.create({
     maxHeight: 460,
   },
   errorBox: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#F87171',
+    backgroundColor: colors.semantic.errorBg,
+    borderColor: colors.semantic.errorBorder,
     borderWidth: 1,
     padding: spacing.sm,
     borderRadius: radii.sm,
@@ -667,7 +681,7 @@ const styles = StyleSheet.create({
   },
   errorBoxText: {
     ...typography.bodySmall,
-    color: '#DC2626',
+    color: colors.semantic.errorText,
   },
   submitBtn: {
     marginTop: spacing.md,

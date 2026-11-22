@@ -161,8 +161,8 @@ const styles = StyleSheet.create({
   },
   adminBanner: {
     marginBottom: spacing.base,
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FDE68A',
+    backgroundColor: colors.semantic.warningBg,
+    borderColor: colors.semantic.warningBorder,
     borderWidth: 1,
   },
   bannerRow: {
@@ -176,12 +176,12 @@ const styles = StyleSheet.create({
   bannerTitle: {
     ...typography.bodyMedium,
     fontWeight: '700',
-    color: '#92400E',
+    color: colors.semantic.warningText,
     marginBottom: 2,
   },
   bannerBody: {
     ...typography.caption,
-    color: '#92400E',
+    color: colors.semantic.warningText,
     lineHeight: 18,
   },
   kpiGrid: {

@@ -233,7 +233,7 @@ export default function MandatesScreen() {
       {/* Top Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View>
+          <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Retained Mandates</Text>
             <Text style={styles.pageSubtitle}>
               {mandates.length} active partner search briefs
@@ -308,6 +308,8 @@ export default function MandatesScreen() {
             <FlatList
               data={filteredMandates}
               keyExtractor={(item) => item.id || item.ref}
+              initialNumToRender={10}
+              maxToRenderPerBatch={10}
               renderItem={({ item }) => {
                 const isSelected = activeTabletMandate?.ref === item.ref;
                 return (
@@ -354,6 +356,8 @@ export default function MandatesScreen() {
         <FlatList
           data={filteredMandates}
           keyExtractor={(item) => item.id || item.ref}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
@@ -505,9 +509,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm,
   },
+  headerTitleArea: {
+    flex: 1,
+    flexShrink: 1,
+    marginRight: spacing.sm,
+  },
   pageTitle: {
     ...typography.h2,
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   pageSubtitle: {
     ...typography.caption,
@@ -520,6 +530,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     paddingTop: spacing.xs,
+    paddingRight: spacing.base,
   },
   chip: {
     paddingHorizontal: spacing.md,
@@ -693,7 +704,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   masterListPane: {
-    width: 360,
+    flex: 0.38,
+    minWidth: 320,
+    maxWidth: 400,
     borderRightWidth: 1,
     borderRightColor: colors.slate.border,
     padding: spacing.base,
@@ -713,8 +726,8 @@ const styles = StyleSheet.create({
     maxHeight: 480,
   },
   errorBox: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#F87171',
+    backgroundColor: colors.semantic.errorBg,
+    borderColor: colors.semantic.errorBorder,
     borderWidth: 1,
     padding: spacing.sm,
     borderRadius: radii.sm,
@@ -722,7 +735,7 @@ const styles = StyleSheet.create({
   },
   errorBoxText: {
     ...typography.bodySmall,
-    color: '#DC2626',
+    color: colors.semantic.errorText,
   },
   submitBtn: {
     marginTop: spacing.md,

@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from '../src/api/queryClient';
 import { AuthProvider } from '../src/auth/authContext';
 import { NetworkBanner } from '../src/components/navigation/NetworkBanner';
+import { LockOverlay } from '../src/components/common/LockOverlay';
 import { View, StyleSheet } from 'react-native';
 import { colors } from '../src/theme/tokens';
 
@@ -25,6 +26,7 @@ export default function RootLayout() {
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
               <Stack.Screen name="(app)" options={{ headerShown: false }} />
             </Stack>
+            <LockOverlay />
           </View>
         </AuthProvider>
       </QueryClientProvider>

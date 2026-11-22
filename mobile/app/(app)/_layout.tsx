@@ -1,0 +1,98 @@
+import React from 'react';
+import { Tabs } from 'expo-router';
+import {
+  Home,
+  Users,
+  Briefcase,
+  MessageSquare,
+  MoreHorizontal,
+} from 'lucide-react-native';
+import { ActiveRoleBanner } from '../../src/components/navigation/ActiveRoleBanner';
+import { colors } from '../../src/theme/tokens';
+import { View, StyleSheet } from 'react-native';
+
+export default function AppLayout() {
+
+  return (
+    <View style={styles.container}>
+      <ActiveRoleBanner />
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.coral.primary,
+          tabBarInactiveTintColor: colors.slate.muted,
+          tabBarStyle: styles.tabBar,
+          tabBarLabelStyle: styles.tabBarLabel,
+        }}
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Home',
+            tabBarIcon: ({ color, size }) => <Home size={size || 20} color={color} />,
+          }}
+        />
+
+        <Tabs.Screen
+          name="candidates"
+          options={{
+            title: 'Candidates',
+            tabBarIcon: ({ color, size }) => <Users size={size || 20} color={color} />,
+          }}
+        />
+
+        <Tabs.Screen
+          name="mandates"
+          options={{
+            title: 'Mandates',
+            tabBarIcon: ({ color, size }) => <Briefcase size={size || 20} color={color} />,
+          }}
+        />
+
+        <Tabs.Screen
+          name="messages"
+          options={{
+            title: 'Messages',
+            tabBarIcon: ({ color, size }) => <MessageSquare size={size || 20} color={color} />,
+          }}
+        />
+
+        <Tabs.Screen
+          name="more"
+          options={{
+            title: 'More',
+            tabBarIcon: ({ color, size }) => <MoreHorizontal size={size || 20} color={color} />,
+          }}
+        />
+
+        {/* Hidden sub-screens (accessible via navigation/more) */}
+        <Tabs.Screen name="interviews" options={{ href: null }} />
+        <Tabs.Screen name="consent-nda" options={{ href: null }} />
+        <Tabs.Screen name="conflicts" options={{ href: null }} />
+        <Tabs.Screen name="portability" options={{ href: null }} />
+        <Tabs.Screen name="analytics" options={{ href: null }} />
+        <Tabs.Screen name="audit-logs" options={{ href: null }} />
+        <Tabs.Screen name="settings" options={{ href: null }} />
+      </Tabs>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.canvas.background,
+  },
+  tabBar: {
+    backgroundColor: colors.white,
+    borderTopColor: colors.slate.border,
+    borderTopWidth: 1,
+    height: 60,
+    paddingBottom: 8,
+    paddingTop: 6,
+  },
+  tabBarLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+});

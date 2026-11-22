@@ -1,0 +1,255 @@
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { useRouter, useSegments } from 'expo-router';
+import { AppState, AppStateStatus } from 'react-native';
+import { UserSession, AuthMeResponse } from '../api/types';
+import { PlatformRole, ROLE_DEFINITIONS } from '../shared/roles';
+import { secureAuthStorage } from './secureStore';
+import { apiClient, registerUnauthorizedHandler, registerEffectiveRoleHandler } from '../api/client';
+import { clearQueryCache } from '../api/queryClient';
+import { ENDPOINTS } from '../api/endpoints';
+
+interface AuthContextType {
+  user: UserSession | null;
+  token: string | null;
+  activeRole: PlatformRole;
+  actualRole: PlatformRole;
+  allowedScopes: PlatformRole[];
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  isLocked: boolean;
+  login: (user: UserSession, token?: string) => Promise<void>;
+  logout: () => Promise<void>;
+  switchActiveRole: (newRole: PlatformRole) => Promise<{ success: boolean; error?: string }>;
+  unlockWithBiometrics: () => Promise<boolean>;
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const segments = useSegments();
+
+  const [user, setUser] = useState<UserSession | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [actualRole, setActualRole] = useState<PlatformRole>('RECRUITER');
+  const [activeRole, setActiveRole] = useState<PlatformRole>('RECRUITER');
+  const [allowedScopes, setAllowedScopes] = useState<PlatformRole[]>([
+    'RECRUITER',
+  ]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLocked, setIsLocked] = useState(false);
+
+  const isAuthenticated = useMemo(() => Boolean(user && token), [user, token]);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiClient.post(ENDPOINTS.LOGOUT, {}, { skipAuth: false });
+    } catch {
+      // Ignore network failures on logout
+    } finally {
+      await secureAuthStorage.clearAllSession();
+      clearQueryCache();
+      setUser(null);
+      setToken(null);
+      setActualRole('RECRUITER');
+      setActiveRole('RECRUITER');
+      setAllowedScopes(['RECRUITER']);
+      setIsLocked(false);
+      router.replace('/(auth)/login');
+    }
+  }, [router]);
+
+  // Register unauthorized 401 handler
+  useEffect(() => {
+    registerUnauthorizedHandler(() => {
+      logout();
+    });
+
+    registerEffectiveRoleHandler((effectiveRole) => {
+      if (effectiveRole in ROLE_DEFINITIONS) {
+        setActiveRole(effectiveRole as PlatformRole);
+      }
+    });
+  }, [logout]);
+
+  // Load session from SecureStore on startup
+  useEffect(() => {
+    let isMounted = true;
+
+    async function loadStoredSession() {
+      try {
+        const [storedToken, storedUser, storedScope] = await Promise.all([
+          secureAuthStorage.getToken(),
+          secureAuthStorage.getUser(),
+          secureAuthStorage.getActiveScope(),
+        ]);
+
+        if (storedToken && storedUser && isMounted) {
+          setToken(storedToken);
+          setUser(storedUser);
+          setActualRole(storedUser.role);
+
+          const isAdmin = storedUser.role === 'PLATFORM_ADMIN' || storedUser.role === 'SUPER_ADMIN';
+          if (isAdmin && storedScope && storedScope in ROLE_DEFINITIONS) {
+            setActiveRole(storedScope as PlatformRole);
+          } else {
+            setActiveRole(storedUser.role);
+          }
+
+          // Verify with server in background
+          apiClient<AuthMeResponse>(ENDPOINTS.ME)
+            .then((res) => {
+              if (isMounted && res.success && res.data) {
+                setUser(res.data.user);
+                setActualRole(res.data.actualRole || res.data.user.role);
+                setAllowedScopes(res.data.allowedRoleScopes || [res.data.user.role]);
+              }
+            })
+            .catch(() => {
+              // Maintain local session if offline
+            });
+        }
+      } catch {
+        // Fallback to unauthenticated
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadStoredSession();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const login = useCallback(async (newUser: UserSession, newToken?: string) => {
+    const finalToken = newToken || 'session_token';
+    await Promise.all([
+      secureAuthStorage.saveUser(newUser),
+      secureAuthStorage.saveToken(finalToken),
+    ]);
+
+    setUser(newUser);
+    setToken(finalToken);
+    setActualRole(newUser.role);
+    setActiveRole(newUser.role);
+    setAllowedScopes([newUser.role]);
+    setIsLocked(false);
+
+    router.replace('/(app)');
+  }, [router]);
+
+  const switchActiveRole = useCallback(
+    async (newRole: PlatformRole): Promise<{ success: boolean; error?: string }> => {
+      const isAdmin = actualRole === 'SUPER_ADMIN' || actualRole === 'PLATFORM_ADMIN';
+      if (!isAdmin) {
+        return { success: false, error: 'Role scope switching restricted to administrators.' };
+      }
+
+      if (newRole === activeRole) {
+        return { success: true };
+      }
+
+      try {
+        const res = await apiClient.post<{ activeRole: PlatformRole }>(ENDPOINTS.ACTIVE_ROLE, {
+          role: newRole,
+        });
+
+        if (res.success && res.data?.activeRole) {
+          const effective = res.data.activeRole;
+          setActiveRole(effective);
+          await secureAuthStorage.saveActiveScope(effective);
+          clearQueryCache();
+          return { success: true };
+        }
+
+        return { success: false, error: res.error?.message || 'Failed to switch role scope.' };
+      } catch (err: unknown) {
+        return { success: false, error: err instanceof Error ? err.message : 'Network error.' };
+      }
+    },
+    [actualRole, activeRole]
+  );
+
+  const unlockWithBiometrics = useCallback(async (): Promise<boolean> => {
+    setIsLocked(false);
+    return true;
+  }, []);
+
+  // Handle route guards based on auth state
+  useEffect(() => {
+    if (isLoading) return;
+
+    const inAuthGroup = segments[0] === '(auth)';
+
+    if (!isAuthenticated && !inAuthGroup) {
+      router.replace('/(auth)/login');
+    } else if (isAuthenticated && inAuthGroup) {
+      router.replace('/(app)');
+    }
+  }, [isAuthenticated, isLoading, segments, router]);
+
+  // AppState inactivity handling
+  useEffect(() => {
+    let backgroundTime: number | null = null;
+    const timeoutThreshold = 15 * 60 * 1000; // 15 mins
+
+    const sub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+      if (nextState === 'background') {
+        backgroundTime = Date.now();
+      } else if (nextState === 'active' && backgroundTime && isAuthenticated) {
+        const elapsed = Date.now() - backgroundTime;
+        if (elapsed > timeoutThreshold) {
+          setIsLocked(true);
+        }
+        backgroundTime = null;
+      }
+    });
+
+    return () => sub.remove();
+  }, [isAuthenticated]);
+
+  const value = useMemo(
+    () => ({
+      user,
+      token,
+      activeRole,
+      actualRole,
+      allowedScopes,
+      isAuthenticated,
+      isLoading,
+      isLocked,
+      login,
+      logout,
+      switchActiveRole,
+      unlockWithBiometrics,
+    }),
+    [
+      user,
+      token,
+      activeRole,
+      actualRole,
+      allowedScopes,
+      isAuthenticated,
+      isLoading,
+      isLocked,
+      login,
+      logout,
+      switchActiveRole,
+      unlockWithBiometrics,
+    ]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return ctx;
+}

@@ -166,6 +166,8 @@ adminRouter.get('/users', async (req: Request, res: Response, next: NextFunction
     const syntheticUsers = [
       { _id: 'usr_root_01', email: 'superadmin@synthetic.legalpartner.local', role: 'SUPER_ADMIN', fullName: 'Master Super Administrator', department: 'Executive Governance', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
       { _id: 'usr_recruiter_01', email: 'recruiter@synthetic.legalpartner.local', role: 'RECRUITER', fullName: 'Rahul Sharma', department: 'Partner Placement', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
+      { _id: 'usr_snr_consultant_01', email: 'senior.consultant@synthetic.legalpartner.local', role: 'SENIOR_CONSULTANT', fullName: 'Alistair Finch', department: 'Executive Search', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
+      { _id: 'usr_consultant_01', email: 'consultant@synthetic.legalpartner.local', role: 'CONSULTANT', fullName: 'Devika Rao', department: 'Associate & Counsel Practice', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
       { _id: 'usr_admin_01', email: 'admin@synthetic.legalpartner.local', role: 'PLATFORM_ADMIN', fullName: 'Admin User', department: 'Operations', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: new Date() },
       { _id: 'usr_compliance_01', email: 'compliance@synthetic.legalpartner.local', role: 'COMPLIANCE_OFFICER', fullName: 'Pooja Iyer', department: 'Risk & SRA Governance', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
       { _id: 'usr_analyst_01', email: 'analyst@synthetic.legalpartner.local', role: 'RESEARCH_ANALYST', fullName: 'Ananya Roy', department: 'Market Intelligence', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: new Date() },
@@ -188,6 +190,8 @@ const createUserSchema = z.object({
     'SUPER_ADMIN',
     'PLATFORM_ADMIN',
     'RECRUITER',
+    'SENIOR_CONSULTANT',
+    'CONSULTANT',
     'RESEARCH_ANALYST',
     'ACCOUNT_MANAGER',
     'FIRM_USER',
@@ -595,6 +599,7 @@ adminRouter.post('/access-requests/:id/approve', async (req: Request, res: Respo
       fullName: accessReq.fullName,
       phone: accessReq.phone,
       position: accessReq.position,
+      department: accessReq.position || undefined,
       firmId: firmObjectId,
       candidateId: candidateObjectId,
       candidateRef: parsed.data.candidateId && typeof parsed.data.candidateId === 'string' && parsed.data.candidateId.startsWith('REF-') ? parsed.data.candidateId : undefined,
@@ -652,6 +657,18 @@ adminRouter.post('/access-requests/:id/approve', async (req: Request, res: Respo
       data: {
         request: accessReq,
         userId: createdUser._id.toString(),
+        user: {
+          _id: createdUser._id.toString(),
+          email: createdUser.email,
+          fullName: createdUser.fullName,
+          role: createdUser.role,
+          department: createdUser.department,
+          phone: createdUser.phone,
+          isActive: createdUser.isActive,
+          isSuspended: createdUser.isSuspended,
+          mfaEnabled: createdUser.mfaEnabled,
+          createdAt: createdUser.createdAt,
+        },
       },
     });
   } catch (err) {

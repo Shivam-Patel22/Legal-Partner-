@@ -41,6 +41,7 @@ interface AccessRequestsResponse {
 interface AccessRequestsSectionProps {
   currentUserRole?: string;
   onCountChange?: (pendingCount: number) => void;
+  onUserApproved?: (user?: any) => void;
   showBanner?: (message: string) => void;
 }
 
@@ -58,6 +59,7 @@ const WHITELIST_ROLES = [
 export function AccessRequestsSection({
   currentUserRole,
   onCountChange,
+  onUserApproved,
   showBanner,
 }: AccessRequestsSectionProps) {
   const [requests, setRequests] = useState<AccessRequestItem[]>([]);
@@ -150,7 +152,7 @@ export function AccessRequestsSection({
       if (approvalCandidateId.trim()) body.candidateId = approvalCandidateId.trim();
       if (approvalNote.trim()) body.note = approvalNote.trim();
 
-      const res = await apiClient<{ message: string; userId: string }>(
+      const res = await apiClient<{ message: string; userId: string; user?: any }>(
         `/admin/access-requests/${selectedRequest._id}/approve`,
         {
           method: 'POST',
@@ -169,6 +171,9 @@ export function AccessRequestsSection({
       }
       closeModal();
       fetchRequests();
+      if (onUserApproved) {
+        onUserApproved(res.data?.user);
+      }
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : 'Network error during approval.');
       setSubmittingApproval(false);

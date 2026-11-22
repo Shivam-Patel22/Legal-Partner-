@@ -416,6 +416,20 @@ describe('Signup, Access Requests & Demo Accounts Suite', () => {
       expect(updatedReq?.status).toBe('APPROVED');
       expect(updatedReq?.createdUserId?.toString()).toBe(user?._id.toString());
 
+      // Verify the newly approved user is immediately returned in Platform User Directory (/admin/users)
+      const resUsers = await fetch(`http://localhost:${port}/api/v1/admin/users?role=CANDIDATE`, {
+        headers: { Authorization: `Bearer ${superAdminToken}` },
+      });
+      expect(resUsers.status).toBe(200);
+      const jsonUsers = await resUsers.json();
+      expect(jsonUsers.success).toBe(true);
+      const foundInDirectory = jsonUsers.data.users.find(
+        (u: { email: string; role: string }) => u.email === 'approved.candidate@signup-test.local'
+      );
+      expect(foundInDirectory).toBeDefined();
+      expect(foundInDirectory.role).toBe('CANDIDATE');
+      expect(foundInDirectory.department).toBe('Candidate');
+
       // Attempting to approve again returns 409 Conflict
       const resAgain = await fetch(`http://localhost:${port}/api/v1/admin/access-requests/${accessReq?._id}/approve`, {
         method: 'POST',

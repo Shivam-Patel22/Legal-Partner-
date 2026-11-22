@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
@@ -434,11 +434,28 @@ export default function SuperAdminConsole() {
     }
   };
 
+  const fetchUsers = useCallback(async () => {
+    try {
+      const usersRes = await apiClient<{ users: PlatformUser[] }>('/admin/users');
+      if (usersRes.data?.users) {
+        setUsers(usersRes.data.users);
+      }
+    } catch (err) {
+      console.error('Error fetching users:', err);
+    }
+  }, []);
+
   useEffect(() => {
     if (authChecked) {
       loadData();
     }
   }, [authChecked]);
+
+  useEffect(() => {
+    if (authChecked && activeSection === 'users') {
+      fetchUsers();
+    }
+  }, [authChecked, activeSection, fetchUsers]);
 
   // Handle Logout
   const handleLogout = async () => {
@@ -2147,7 +2164,10 @@ export default function SuperAdminConsole() {
                   <input
                     type="text"
                     value={userSearch}
-                    onChange={(e) => setUserSearch(e.target.value)}
+                    onChange={(e) => {
+                      setUserSearch(e.target.value);
+                      setUserPage(1);
+                    }}
                     placeholder="Search by name, email, or department..."
                     className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#14213D] placeholder-[#64748B] outline-none focus:border-[#14213D] focus:bg-white transition"
                   />
@@ -2156,13 +2176,18 @@ export default function SuperAdminConsole() {
                 <div className="flex items-center gap-2 w-full md:w-auto">
                   <select
                     value={userRoleFilter}
-                    onChange={(e) => setUserRoleFilter(e.target.value)}
+                    onChange={(e) => {
+                      setUserRoleFilter(e.target.value);
+                      setUserPage(1);
+                    }}
                     className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                   >
                     <option value="ALL">All Roles</option>
                     <option value="SUPER_ADMIN">Super Admin</option>
                     <option value="PLATFORM_ADMIN">Platform Admin</option>
                     <option value="RECRUITER">Recruiter</option>
+                    <option value="SENIOR_CONSULTANT">Senior Consultant</option>
+                    <option value="CONSULTANT">Consultant</option>
                     <option value="COMPLIANCE_OFFICER">Compliance Officer</option>
                     <option value="RESEARCH_ANALYST">Research Analyst</option>
                     <option value="ACCOUNT_MANAGER">Account Manager</option>
@@ -2221,6 +2246,8 @@ export default function SuperAdminConsole() {
                                   ? 'bg-purple-50 text-purple-700 border border-purple-200'
                                   : user.role === 'COMPLIANCE_OFFICER'
                                   ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                  : user.role === 'SENIOR_CONSULTANT' || user.role === 'CONSULTANT'
+                                  ? 'bg-teal-50 text-teal-800 border border-teal-200'
                                   : 'bg-[#F1F5F9] text-[#14213D] border border-[#DCE4EF]'
                               }`}
                             >
@@ -2342,6 +2369,12 @@ export default function SuperAdminConsole() {
             <AccessRequestsSection
               currentUserRole={currentUser?.role}
               onCountChange={(count) => setPendingAccessRequestsCount(count)}
+              onUserApproved={(newUser) => {
+                if (newUser) {
+                  setUsers((prev) => [newUser, ...prev.filter((u) => u._id !== newUser._id && u.email !== newUser.email)]);
+                }
+                fetchUsers();
+              }}
               showBanner={showBanner}
             />
           )}
@@ -3688,6 +3721,8 @@ export default function SuperAdminConsole() {
                       className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                     >
                       <option value="RECRUITER">Recruiter</option>
+                      <option value="SENIOR_CONSULTANT">Senior Consultant</option>
+                      <option value="CONSULTANT">Consultant</option>
                       <option value="PLATFORM_ADMIN">Platform Admin</option>
                       <option value="COMPLIANCE_OFFICER">Compliance Officer</option>
                       <option value="RESEARCH_ANALYST">Research Analyst</option>
@@ -4111,6 +4146,8 @@ export default function SuperAdminConsole() {
                       className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] disabled:opacity-60"
                     >
                       <option value="RECRUITER">Recruiter</option>
+                      <option value="SENIOR_CONSULTANT">Senior Consultant</option>
+                      <option value="CONSULTANT">Consultant</option>
                       <option value="PLATFORM_ADMIN">Platform Admin</option>
                       <option value="COMPLIANCE_OFFICER">Compliance Officer</option>
                       <option value="RESEARCH_ANALYST">Research Analyst</option>

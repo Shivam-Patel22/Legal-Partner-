@@ -389,6 +389,7 @@ export default function AccessRequestsScreen() {
             label="Confirm & Activate Account"
             variant="primary"
             loading={approveMutation.isPending}
+            disabled={approveMutation.isPending}
             onPress={() => {
               if (approveModalItem) {
                 approveMutation.mutate({
@@ -425,8 +426,9 @@ export default function AccessRequestsScreen() {
 
           <Button
             label="Confirm Rejection"
-            variant="primary"
+            variant="danger"
             loading={rejectMutation.isPending}
+            disabled={rejectMutation.isPending || !rejectionReason.trim()}
             onPress={() => {
               if (rejectModalItem) {
                 rejectMutation.mutate({
@@ -435,7 +437,7 @@ export default function AccessRequestsScreen() {
                 });
               }
             }}
-            style={[styles.modalSubmitBtn, { backgroundColor: colors.semantic.error }]}
+            style={styles.modalSubmitBtn}
           />
         </ScrollView>
       </BottomSheet>

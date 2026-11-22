@@ -132,6 +132,12 @@ export default function InterviewsScreen() {
       return;
     }
 
+    const parsedDate = new Date(dateStr);
+    if (isNaN(parsedDate.getTime())) {
+      setScheduleError('Invalid date format. Use ISO format (e.g. 2026-11-28T14:00:00Z).');
+      return;
+    }
+
     scheduleMutation.mutate({
       mandateTitle: mandateTitle.trim(),
       candidateRef: candidateRef.trim(),
@@ -139,7 +145,7 @@ export default function InterviewsScreen() {
       location: location.trim(),
       format,
       stage,
-      scheduledAt: dateStr,
+      scheduledAt: parsedDate.toISOString(),
       durationMinutes: 60,
       interviewerNames: ['Managing Partner', 'Head of Practice'],
       bilateralNDAsSealed: true,
@@ -436,13 +442,15 @@ export default function InterviewsScreen() {
             label="Scheduled Date / Time (ISO format)"
             value={dateStr}
             onChangeText={setDateStr}
-            placeholder="2026-11-28T14:00:00.000Z"
+            placeholder="2026-11-28T14:00:00Z"
+            helper="Format: YYYY-MM-DDTHH:mm:ssZ"
           />
 
           <Button
             label="Confirm & Dispatch Calendar Invite"
             variant="primary"
             loading={scheduleMutation.isPending}
+            disabled={scheduleMutation.isPending}
             onPress={handleScheduleSubmit}
             style={styles.submitBtn}
           />

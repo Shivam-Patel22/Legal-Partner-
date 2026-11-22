@@ -129,7 +129,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen scrollable contentContainerStyle={styles.container}>
+    <Screen scrollable edges={['top', 'bottom', 'left', 'right']} contentContainerStyle={styles.container}>
       <View style={styles.brandHeader}>
         <View style={styles.logoBadge}>
           <Text style={styles.logoText}>LP</Text>

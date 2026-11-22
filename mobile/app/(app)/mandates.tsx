@@ -62,8 +62,8 @@ export default function MandatesScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { activeRole } = useAuth();
-  const { width } = useWindowDimensions();
-  const isTablet = width >= 768;
+  const { width, height } = useWindowDimensions();
+  const isTablet = width >= 768 && height >= 600;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPractice, setSelectedPractice] = useState('All');
@@ -478,6 +478,7 @@ export default function MandatesScreen() {
             label="Create Mandate Brief"
             variant="primary"
             loading={createMutation.isPending}
+            disabled={createMutation.isPending}
             onPress={handleCreateSubmit}
             style={styles.submitBtn}
           />

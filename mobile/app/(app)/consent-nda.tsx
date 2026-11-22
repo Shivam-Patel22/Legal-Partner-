@@ -6,6 +6,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -134,6 +135,21 @@ export default function ConsentNdaScreen() {
       setToastMessage(err.message);
     },
   });
+
+  const confirmWithdrawal = (id: string, ref: string) => {
+    Alert.alert(
+      'Withdraw Statutory Consent',
+      `Are you sure you want to withdraw DPDP Section 6 consent for candidate ${ref}? This action cannot be undone and halts further lateral processing.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Withdraw Consent',
+          style: 'destructive',
+          onPress: () => withdrawMutation.mutate(id),
+        },
+      ]
+    );
+  };
 
   const filteredConsents = useMemo(() => {
     return consents.filter((c) => {
@@ -343,7 +359,8 @@ export default function ConsentNdaScreen() {
                           label="Withdraw Consent (DPDP Sec 6)"
                           variant="outline"
                           loading={withdrawMutation.isPending}
-                          onPress={() => withdrawMutation.mutate(itemId)}
+                          disabled={withdrawMutation.isPending}
+                          onPress={() => confirmWithdrawal(itemId, item.candidateRef)}
                           style={styles.withdrawBtn}
                         />
                       )}

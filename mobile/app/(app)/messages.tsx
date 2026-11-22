@@ -66,8 +66,8 @@ export interface ChatMessage {
 export default function MessagesScreen() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { width } = useWindowDimensions();
-  const isTablet = width >= 768;
+  const { width, height } = useWindowDimensions();
+  const isTablet = width >= 768 && height >= 600;
 
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [inputText, setInputText] = useState('');
@@ -337,7 +337,9 @@ export default function MessagesScreen() {
             style={[styles.sendButton, !inputText.trim() && styles.sendButtonDisabled]}
             onPress={handleSendMessage}
             disabled={!inputText.trim() || sendMessageMutation.isPending}
+            accessibilityRole="button"
             accessibilityLabel="Send message"
+            hitSlop={8}
           >
             <Send size={18} color={colors.white} />
           </Pressable>

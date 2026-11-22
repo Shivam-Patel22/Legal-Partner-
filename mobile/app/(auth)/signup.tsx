@@ -90,7 +90,7 @@ export default function SignupScreen() {
 
   if (submitted) {
     return (
-      <Screen scrollable contentContainerStyle={styles.container}>
+      <Screen scrollable edges={['top', 'bottom', 'left', 'right']} contentContainerStyle={styles.container}>
         <Card style={styles.successCard}>
           <View style={styles.successIconWrapper}>
             <CheckCircle2 size={44} color={colors.semantic.success} />
@@ -110,7 +110,7 @@ export default function SignupScreen() {
   }
 
   return (
-    <Screen scrollable contentContainerStyle={styles.container}>
+    <Screen scrollable edges={['top', 'bottom', 'left', 'right']} contentContainerStyle={styles.container}>
       <Card style={styles.card}>
         <Text style={styles.cardHeading}>Request Platform Access</Text>
         <Text style={styles.cardSubheading}>

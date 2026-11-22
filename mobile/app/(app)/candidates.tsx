@@ -56,8 +56,8 @@ const SENIORITY_FILTERS = ['All', 'EQUITY_PARTNER', 'PARTNER', 'SENIOR_PARTNER',
 export default function CandidatesScreen() {
   usePreventScreenCapture();
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const isTablet = width >= 768;
+  const { width, height } = useWindowDimensions();
+  const isTablet = width >= 768 && height >= 600;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [seniorityFilter, setSeniorityFilter] = useState('All');
@@ -183,6 +183,7 @@ export default function CandidatesScreen() {
           variant="primary"
           icon={<FileCheck size={16} color={colors.white} />}
           loading={consentRequestMutation.isPending}
+          disabled={consentRequestMutation.isPending}
           onPress={() => consentRequestMutation.mutate(cand._id)}
           style={styles.actionBtn}
         />

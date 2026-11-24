@@ -13,7 +13,11 @@
     "build": "npm run build --workspaces",
     "lint": "npm run lint --workspaces",
     "test": "npm run test --workspaces",
-    "seed": "npm --workspace=server run seed"
+    "seed": "npm --workspace=server run seed",
+    "android:connect": "npm --prefix mobile run android:connect",
+    "android:dev": "npm --prefix mobile run android:dev",
+    "android:install": "npm --prefix mobile run android:install",
+    "android:watch": "npm --prefix mobile run android:watch"
   },
   "devDependencies": {
     "prettier": "^3.5.0"

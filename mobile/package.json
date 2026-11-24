@@ -40,6 +40,10 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
+    "android:connect": "node scripts/android-connect.js",
+    "android:dev": "node scripts/android-dev.js",
+    "android:install": "node scripts/android-install.js",
+    "android:watch": "node scripts/android-watch.js",
     "ios": "expo start --ios",
     "run:android": "expo run:android",
     "run:ios": "expo run:ios",

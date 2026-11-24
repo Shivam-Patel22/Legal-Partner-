@@ -4,43 +4,88 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
+import { apiClient } from '@/lib/api';
 import { FAQ_ITEMS } from './faq-data';
 
 export function HomePageClient() {
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return !!localStorage.getItem('lp_user');
+    }
+    return false;
+  });
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   useEffect(() => {
-    // Check local session
-    const stored = localStorage.getItem('lp_user');
-    if (stored) {
-      try {
-        const user = JSON.parse(stored);
-        if (user && user.id) {
-          setIsAuthenticated(true);
+    let isMounted = true;
+
+    // Fast check: redirect authenticated users directly to their role-specific dashboard
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('lp_user');
+      if (stored) {
+        try {
+          const user = JSON.parse(stored);
+          if (user && user.role) {
+            const targetRoute =
+              user.role === 'SUPER_ADMIN' || user.role === 'PLATFORM_ADMIN'
+                ? '/admin'
+                : '/workspace';
+            router.replace(targetRoute);
+            return;
+          }
+        } catch {
+          localStorage.removeItem('lp_user');
         }
-      } catch {
-        // ignore
       }
     }
-  }, []);
 
-  const handleAccessWorkspace = () => {
-    if (isAuthenticated) {
-      router.push('/workspace');
-    } else {
-      router.push('/auth/login?redirect=/workspace');
-    }
-  };
+    // Verify session with server GET /auth/me for fresh token validation
+    apiClient<{ user: { id: string; role: string } }>('/auth/me')
+      .then((res) => {
+        if (!isMounted) return;
+        if (res.success && res.data?.user) {
+          const targetRoute =
+            res.data.user.role === 'SUPER_ADMIN' || res.data.user.role === 'PLATFORM_ADMIN'
+              ? '/admin'
+              : '/workspace';
+          router.replace(targetRoute);
+        } else {
+          setIsCheckingAuth(false);
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setIsCheckingAuth(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [router]);
+
+  if (isCheckingAuth) {
+    return (
+      <div className="min-h-screen w-full bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+        <div className="w-10 h-10 rounded bg-[#14213D] text-white flex items-center justify-center font-serif text-lg font-bold shadow-sm animate-pulse mb-3">
+          LP
+        </div>
+        <p className="text-xs font-mono text-[#64748B] tracking-wider uppercase">
+          Verifying credentials &amp; loading workspace...
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-[#F8FAFC] text-[#334155] font-sans antialiased flex flex-col overflow-x-hidden">
       {/* -------------------------------------------------------------------- */}
       {/* 1. TOP SUBTLE TRUST CLEARANCE BAR (Full Width)                       */}
       {/* -------------------------------------------------------------------- */}
-      <header className="w-full bg-[#F1F5F9] border-b border-[#E2E8F0] py-2.5 px-4 sm:px-6 lg:px-12 text-[#475569] text-[11px] tracking-widest uppercase relative z-20">
+      <header className="w-full bg-[#F1F5F9] border-b border-[#E2E8F0] py-2 px-4 sm:px-6 lg:px-12 text-[#475569] text-[11px] tracking-widest uppercase relative z-20">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
             <span className="inline-block w-2 h-2 rounded-full bg-[#14213D] animate-pulse shrink-0" />
@@ -64,6 +109,136 @@ export function HomePageClient() {
           </div>
         </div>
       </header>
+
+      {/* -------------------------------------------------------------------- */}
+      {/* 1.5 NAVIGATION BAR (Consistent Institutional Branding)               */}
+      {/* -------------------------------------------------------------------- */}
+      <nav className="w-full bg-white/95 backdrop-blur-md border-b border-[#E2E8F0] sticky top-0 z-30 transition-all">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 py-3 sm:py-3.5 flex items-center justify-between">
+          {/* Logo & Brand */}
+          <Link href="/" className="flex items-center gap-2.5 text-[#14213D] hover:opacity-90 transition group">
+            <div
+              role="img"
+              aria-label="Legal Partner Logo"
+              className="w-8 h-8 rounded bg-[#14213D] text-white flex items-center justify-center font-serif text-sm font-bold shadow-xs group-hover:bg-[#000A24] transition shrink-0"
+            >
+              LP
+            </div>
+            <div>
+              <span className="font-serif text-base font-bold tracking-tight text-[#14213D] leading-none block">
+                Legal Partner
+              </span>
+              <span className="text-[10px] font-mono text-[#64748B] block mt-0.5 leading-none">
+                Lateral Placement Platform
+              </span>
+            </div>
+          </Link>
+
+          {/* Desktop Nav Links */}
+          <div className="hidden md:flex items-center space-x-7 text-xs font-medium text-[#475569]">
+            <a href="#pillars" className="hover:text-[#14213D] transition">Capabilities</a>
+            <a href="#workflow" className="hover:text-[#14213D] transition">Placement Workflow</a>
+            <a href="#matrix" className="hover:text-[#14213D] transition">Discretion Matrix</a>
+            <a href="#faq" className="hover:text-[#14213D] transition">FAQ</a>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="hidden sm:flex items-center space-x-3">
+            <Link
+              href="/auth/signup"
+              className="px-3.5 py-2 border border-[#CBD5E1] hover:border-[#14213D]/40 text-[#14213D] hover:bg-[#F8FAFC] text-xs font-semibold rounded transition inline-flex items-center"
+            >
+              Request Access
+            </Link>
+            <Link
+              href="/auth/login"
+              className="px-4 py-2 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded shadow-xs transition inline-flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-[#14213D] focus:ring-offset-2"
+            >
+              <span>Sign In</span>
+              <span className="font-sans font-bold">&rarr;</span>
+            </Link>
+          </div>
+
+          {/* Mobile Actions & Menu Toggle */}
+          <div className="flex sm:hidden items-center gap-2">
+            <Link
+              href="/auth/login"
+              className="px-3 py-1.5 bg-[#14213D] text-white text-xs font-semibold rounded transition"
+            >
+              Sign In
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              className="p-1.5 rounded text-[#475569] hover:text-[#14213D] hover:bg-[#F1F5F9] focus:outline-none"
+            >
+              {mobileMenuOpen ? (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Dropdown Menu */}
+        {mobileMenuOpen && (
+          <div className="sm:hidden border-t border-[#E2E8F0] bg-white px-4 py-4 space-y-3 shadow-md">
+            <div className="flex flex-col space-y-2.5 text-xs font-medium text-[#475569]">
+              <a
+                href="#pillars"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-1.5 hover:text-[#14213D] transition"
+              >
+                Capabilities
+              </a>
+              <a
+                href="#workflow"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-1.5 hover:text-[#14213D] transition"
+              >
+                Placement Workflow
+              </a>
+              <a
+                href="#matrix"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-1.5 hover:text-[#14213D] transition"
+              >
+                Discretion Matrix
+              </a>
+              <a
+                href="#faq"
+                onClick={() => setMobileMenuOpen(false)}
+                className="py-1.5 hover:text-[#14213D] transition"
+              >
+                FAQ
+              </a>
+            </div>
+            <div className="pt-2 border-t border-[#E2E8F0] flex flex-col gap-2">
+              <Link
+                href="/auth/signup"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-center px-4 py-2.5 border border-[#CBD5E1] text-[#14213D] text-xs font-semibold rounded hover:bg-[#F8FAFC] transition"
+              >
+                Request Platform Access
+              </Link>
+              <Link
+                href="/auth/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full text-center px-4 py-2.5 bg-[#14213D] text-white text-xs font-semibold rounded shadow-xs hover:bg-[#000A24] transition"
+              >
+                Sign In to Platform &rarr;
+              </Link>
+            </div>
+          </div>
+        )}
+      </nav>
 
       {/* -------------------------------------------------------------------- */}
       {/* 2. HERO SECTION (Zajno-Inspired Choreography & High Readability)      */}
@@ -198,35 +373,37 @@ export function HomePageClient() {
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.48 }}
             className="flex flex-col sm:flex-row items-center gap-3.5 w-full sm:w-auto relative z-10"
           >
-            <motion.button
-              whileHover={{ scale: 1.015 }}
-              whileTap={{ scale: 0.985 }}
-              transition={{ duration: 0.15 }}
-              onClick={handleAccessWorkspace}
+            <Link
+              href="/auth/login"
               className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-[#14213D] focus:ring-offset-2 group"
             >
               <svg className="w-4 h-4 mr-2 text-white/90 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
               </svg>
-              <span>Access Workspace (Invite Only)</span>
-              <span className="ml-2.5 px-2 py-0.5 bg-[#FF6B5B] rounded text-[10px] uppercase font-bold tracking-wider text-white">
-                Restricted
-              </span>
-            </motion.button>
+              <span>Get Started / Sign In</span>
+              <span className="ml-2 font-bold transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
+            </Link>
 
-            <motion.a
-              whileHover={{ scale: 1.015 }}
-              whileTap={{ scale: 0.985 }}
-              transition={{ duration: 0.15 }}
-              href="#workflow"
+            <Link
+              href="/auth/signup"
               className="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3.5 bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#CBD5E1] hover:border-[#14213D]/40 text-xs font-semibold rounded shadow-sm transition-colors group"
             >
               <svg className="w-4 h-4 mr-2 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
               </svg>
-              <span>Explore Placement Capabilities</span>
-              <span className="ml-1.5 transition-transform duration-200 group-hover:translate-x-0.5 font-bold">&rarr;</span>
-            </motion.a>
+              <span>Request Platform Access</span>
+              <span className="ml-2.5 px-2 py-0.5 bg-[#FF6B5B] rounded text-[10px] uppercase font-bold tracking-wider text-white">
+                Sign Up
+              </span>
+            </Link>
+
+            <a
+              href="#pillars"
+              className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-3.5 text-[#475569] hover:text-[#14213D] text-xs font-semibold transition group"
+            >
+              <span>Explore Capabilities</span>
+              <span className="ml-1.5 transition-transform duration-200 group-hover:translate-y-0.5">&darr;</span>
+            </a>
           </motion.div>
 
           {/* Active Ticker Strip with High Contrast and Distinct Hierarchy */}
@@ -849,7 +1026,7 @@ export function HomePageClient() {
       {/* -------------------------------------------------------------------- */}
       {/* 7. COMPARISON MATRIX TABLE (Full Width Section)                      */}
       {/* -------------------------------------------------------------------- */}
-      <section className="w-full bg-[#F8FAFC] py-14 sm:py-18 px-4 sm:px-6 lg:px-12 border-b border-[#E2E8F0]">
+      <section id="matrix" className="w-full bg-[#F8FAFC] py-14 sm:py-18 px-4 sm:px-6 lg:px-12 border-b border-[#E2E8F0]">
         <div className="max-w-7xl mx-auto bg-white border border-[#E2E8F0] p-6 sm:p-8 md:p-10 rounded-lg shadow-sm">
           <div className="mb-6">
             <span className="text-[11px] uppercase tracking-widest text-[#64748B] font-semibold">
@@ -994,28 +1171,25 @@ export function HomePageClient() {
               Access to the lateral clearinghouse is strictly reserved for Managing Partners, Senior Partners, Practice Group Leaders, and verified AmLaw/Magic Circle Lateral Hiring Directors.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <motion.button
-                whileHover={{ scale: 1.015 }}
-                whileTap={{ scale: 0.985 }}
-                transition={{ duration: 0.15 }}
-                onClick={handleAccessWorkspace}
+              <Link
+                href="/auth/login"
                 className="inline-flex items-center justify-center px-6 py-3 bg-white text-[#14213D] text-xs rounded shadow-sm hover:bg-[#F1F5F9] transition-colors font-semibold group"
               >
                 <svg className="w-4 h-4 mr-2 text-[#14213D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
                 </svg>
-                <span>Request Clearance / Submit Mandate</span>
-                <span className="ml-1.5 transition-transform duration-200 group-hover:translate-x-0.5">&rarr;</span>
-              </motion.button>
+                <span>Sign In to Platform</span>
+                <span className="ml-1.5 transition-transform duration-200 group-hover:translate-x-0.5 font-bold">&rarr;</span>
+              </Link>
 
               <Link
-                href="/auth/login"
+                href="/auth/signup"
                 className="inline-flex items-center justify-center px-6 py-3 bg-white/10 text-white border border-white/20 text-xs rounded shadow-sm hover:bg-white/20 transition-colors font-medium group"
               >
                 <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                 </svg>
-                <span>Verify Existing Credentials</span>
+                <span>Request Platform Access</span>
               </Link>
             </div>
           </div>

@@ -10,6 +10,7 @@ export default function AuthLayout() {
         contentStyle: { backgroundColor: colors.canvas.background },
       }}
     >
+      <Stack.Screen name="index" options={{ title: 'Welcome' }} />
       <Stack.Screen name="login" options={{ title: 'Sign In' }} />
       <Stack.Screen name="signup" options={{ title: 'Request Access' }} />
     </Stack>

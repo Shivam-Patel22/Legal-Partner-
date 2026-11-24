@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Clock, XCircle, AlertTriangle, ShieldAlert } from 'lucide-react-native';
+import { Clock, XCircle, AlertTriangle, ShieldAlert, ArrowLeft } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { TextField } from '../../src/components/common/TextField';
 import { Button } from '../../src/components/common/Button';
@@ -130,6 +130,19 @@ export default function LoginScreen() {
 
   return (
     <Screen scrollable edges={['top', 'bottom', 'left', 'right']} contentContainerStyle={styles.container}>
+      <View style={styles.topNavRow}>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)'))}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Back to Welcome Screen"
+          hitSlop={8}
+        >
+          <ArrowLeft size={16} color={colors.slate.body} />
+          <Text style={styles.backButtonText}>Welcome</Text>
+        </Pressable>
+      </View>
+
       <View style={styles.brandHeader}>
         <View style={styles.logoBadge}>
           <Text style={styles.logoText}>LP</Text>
@@ -211,6 +224,27 @@ const styles = StyleSheet.create({
     padding: spacing.base,
     justifyContent: 'center',
     flexGrow: 1,
+  },
+  topNavRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.xs,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    backgroundColor: colors.canvas.cool,
+    borderWidth: 1,
+    borderColor: colors.slate.border,
+  },
+  backButtonText: {
+    ...typography.caption,
+    fontWeight: '600',
+    color: colors.slate.body,
   },
   brandHeader: {
     alignItems: 'center',

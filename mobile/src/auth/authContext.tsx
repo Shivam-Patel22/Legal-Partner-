@@ -55,7 +55,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setActiveRole('RECRUITER');
       setAllowedScopes(['RECRUITER']);
       setIsLocked(false);
-      router.replace('/(auth)/login');
+      router.replace('/(auth)');
     }
   }, [router]);
 
@@ -186,7 +186,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const inAuthGroup = segments[0] === '(auth)';
 
     if (!isAuthenticated && !inAuthGroup) {
-      router.replace('/(auth)/login');
+      router.replace('/(auth)');
     } else if (isAuthenticated && inAuthGroup) {
       router.replace('/(app)');
     }

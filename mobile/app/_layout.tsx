@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
+import * as Updates from 'expo-updates';
 import { queryClient } from '../src/api/queryClient';
 import { AuthProvider } from '../src/auth/authContext';
 import { NetworkBanner } from '../src/components/navigation/NetworkBanner';
@@ -10,6 +11,22 @@ import { View, StyleSheet } from 'react-native';
 import { colors } from '../src/theme/tokens';
 
 export default function RootLayout() {
+  useEffect(() => {
+    async function checkForOtaUpdates() {
+      if (__DEV__) return;
+      try {
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch {
+        // Silently continue if offline or update check fails
+      }
+    }
+    checkForOtaUpdates();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>

@@ -43,3 +43,11 @@ vi.mock('expo-constants', () => {
     },
   };
 });
+
+// Mock expo-updates for Node/test environment
+vi.mock('expo-updates', () => ({
+  checkForUpdateAsync: vi.fn(async () => ({ isAvailable: false })),
+  fetchUpdateAsync: vi.fn(async () => ({})),
+  reloadAsync: vi.fn(async () => {}),
+  isEnabled: false,
+}));

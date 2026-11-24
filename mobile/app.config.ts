@@ -14,6 +14,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   updates: {
     url: 'https://u.expo.dev/e15e8c3d-6ef0-4e32-a985-75314c73ac5f',
+    checkAutomatically: 'ON_LOAD',
+    fallbackToCacheTimeout: 5000,
   },
   ios: {
     supportsTablet: true,
@@ -45,6 +47,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-local-authentication',
       {
         faceIDPermission: 'Allow Legal Partner to securely authenticate with Face ID.',
+      },
+    ],
+    [
+      'expo-build-properties',
+      {
+        android: {
+          usesCleartextTraffic: true,
+        },
       },
     ],
   ],

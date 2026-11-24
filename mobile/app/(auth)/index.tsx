@@ -8,7 +8,6 @@ import {
   Scale,
   ArrowRight,
   Shield,
-  FileCheck2,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Button } from '../../src/components/common/Button';

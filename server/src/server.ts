@@ -8,9 +8,11 @@ export default app;
 
 // Start server when executed directly, skip listening when running in Vercel serverless environment
 if (!process.env.VERCEL) {
-  app.listen(env.PORT, () => {
+  const HOST = '0.0.0.0';
+  app.listen(env.PORT, HOST, () => {
     logger.info('Legal Partner API server started', {
       context: {
+        host: HOST,
         port: env.PORT,
         env: env.NODE_ENV,
         healthCheck: `http://localhost:${env.PORT}/api/v1/health`,

@@ -42,6 +42,12 @@ export const isAllowedOrigin = (origin: string | undefined): boolean => {
   if (/^https:\/\/legal-partner(-frontend)?(-[a-z0-9-]+)?\.vercel\.app$/.test(origin)) {
     return true;
   }
+  // In non-production environments, allow local development LAN origins and emulators
+  if (!env.isProduction) {
+    if (/^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/.test(origin)) {
+      return true;
+    }
+  }
   return false;
 };
 

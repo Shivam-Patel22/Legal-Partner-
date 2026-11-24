@@ -1,3 +1,5 @@
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import { ApiResponse } from './types';
 import { secureAuthStorage } from '../auth/secureStore';
 
@@ -6,7 +8,27 @@ export function getApiBaseUrl(): string {
   if (envUrl) {
     return envUrl.replace(/\/+$/, '');
   }
-  return 'http://10.0.2.2:5000/api/v1';
+
+  // In development, dynamically resolve Metro host machine's LAN IP when available
+  if (typeof __DEV__ !== 'undefined' && __DEV__) {
+    try {
+      const hostUri = Constants?.expoConfig?.hostUri;
+      if (hostUri) {
+        const host = hostUri.split(':')[0];
+        if (host) {
+          return `http://${host}:5000/api/v1`;
+        }
+      }
+    } catch {
+      // Fallback if Constants is unavailable
+    }
+  }
+
+  // Default loopback fallbacks for emulator/simulator environments
+  if (Platform?.OS === 'android') {
+    return 'http://10.0.2.2:5000/api/v1';
+  }
+  return 'http://localhost:5000/api/v1';
 }
 
 export interface RequestOptions extends RequestInit {
@@ -112,13 +134,17 @@ export async function apiClient<T>(
     const errorStr = String(err);
     const isAbort = errorStr.includes('AbortError') || errorStr.includes('aborted');
 
+    if (__DEV__) {
+      console.warn(`[API] Network error connecting to ${url}:`, err);
+    }
+
     return {
       success: false,
       error: {
         code: isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
         message: isAbort
           ? `Request timed out after ${timeoutMs / 1000}s.`
-          : `Unable to reach API server at ${baseUrl}. Please check network.`,
+          : 'Unable to connect to the server. Please check your internet connection or try again later.',
         details: { url, error: errorStr },
       },
     };

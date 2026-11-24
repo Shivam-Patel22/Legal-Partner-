@@ -54,6 +54,7 @@ describe('ApiClient', () => {
 
     expect(res.success).toBe(false);
     expect(res.error?.code).toBe('NETWORK_ERROR');
-    expect(res.error?.message).toContain('Unable to reach API server');
+    expect(res.error?.message).toContain('Unable to connect to the server');
+    expect(res.error?.details).toBeDefined();
   });
 });

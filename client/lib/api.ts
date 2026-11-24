@@ -96,9 +96,9 @@ export async function apiClient<T>(
     return json;
   } catch (err: unknown) {
     const errorStr = String(err);
-    let userMsg = 'Network connection failure or CORS restriction connecting to API.';
+    let userMsg = 'Network connection failure. Please verify network connectivity and try again.';
     if (errorStr.includes('Failed to fetch') || errorStr.includes('NetworkError')) {
-      userMsg = `Unable to reach API server at ${baseUrl}. Please check network or CORS policy.`;
+      userMsg = 'Unable to connect to the server. Please check your internet connection or try again later.';
     }
     return {
       success: false,

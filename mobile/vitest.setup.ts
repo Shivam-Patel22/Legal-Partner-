@@ -32,3 +32,14 @@ vi.mock('react-native', () => {
     },
   };
 });
+
+// Mock expo-constants for Node/test environment
+vi.mock('expo-constants', () => {
+  return {
+    default: {
+      expoConfig: {
+        hostUri: '127.0.0.1:8081',
+      },
+    },
+  };
+});

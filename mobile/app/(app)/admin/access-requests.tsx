@@ -20,6 +20,9 @@ import {
   Phone,
   Briefcase,
   AlertCircle,
+  CheckSquare,
+  Square,
+  Shield,
 } from 'lucide-react-native';
 import { Screen } from '../../../src/components/common/Screen';
 import { Card } from '../../../src/components/common/Card';
@@ -93,6 +96,12 @@ export default function AccessRequestsScreen() {
   // Rejection Modal State
   const [rejectModalItem, setRejectModalItem] = useState<AccessRequestItem | null>(null);
   const [rejectionReason, setRejectionReason] = useState('Position not currently hiring for this jurisdiction.');
+
+  // Review Details & Selection State
+  const [reviewModalItem, setReviewModalItem] = useState<AccessRequestItem | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [bulkRejectVisible, setBulkRejectVisible] = useState(false);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -188,6 +197,83 @@ export default function AccessRequestsScreen() {
     });
   }, [requests, searchQuery]);
 
+  const pendingFiltered = useMemo(
+    () => filteredRequests.filter((r) => r.status === 'PENDING'),
+    [filteredRequests]
+  );
+
+  const allPendingSelected =
+    pendingFiltered.length > 0 && pendingFiltered.every((r) => selectedIds.has(r._id));
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (allPendingSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(pendingFiltered.map((r) => r._id)));
+    }
+  };
+
+  const handleBulkApprove = async () => {
+    const targets = pendingFiltered.filter((r) => selectedIds.has(r._id));
+    if (targets.length === 0) return;
+    setBulkProcessing(true);
+    let succeeded = 0;
+    let lastError = '';
+    for (const item of targets) {
+      const res = await apiClient.post(ENDPOINTS.ADMIN_ACCESS_REQUEST_APPROVE(item._id), {
+        role: item.requestedRole || 'RECRUITER',
+      });
+      if (res.success) succeeded += 1;
+      else lastError = res.error?.message || 'Approval failed';
+    }
+    setBulkProcessing(false);
+    setSelectedIds(new Set());
+    queryClient.invalidateQueries({ queryKey: ['admin-access-requests'] });
+    queryClient.invalidateQueries({ queryKey: ['workspace', 'dashboard'] });
+    setToastMessage(
+      succeeded > 0
+        ? `Approved ${succeeded} access request(s).`
+        : lastError || 'Failed to approve selected requests.'
+    );
+  };
+
+  const handleBulkReject = async () => {
+    const targets = pendingFiltered.filter((r) => selectedIds.has(r._id));
+    if (targets.length === 0 || rejectionReason.trim().length < 10) {
+      setToastMessage('Rejection reason must be at least 10 characters.');
+      return;
+    }
+    setBulkProcessing(true);
+    let succeeded = 0;
+    let lastError = '';
+    for (const item of targets) {
+      const res = await apiClient.post(ENDPOINTS.ADMIN_ACCESS_REQUEST_REJECT(item._id), {
+        reason: rejectionReason.trim(),
+      });
+      if (res.success) succeeded += 1;
+      else lastError = res.error?.message || 'Rejection failed';
+    }
+    setBulkProcessing(false);
+    setBulkRejectVisible(false);
+    setSelectedIds(new Set());
+    queryClient.invalidateQueries({ queryKey: ['admin-access-requests'] });
+    queryClient.invalidateQueries({ queryKey: ['workspace', 'dashboard'] });
+    setToastMessage(
+      succeeded > 0
+        ? `Rejected ${succeeded} access request(s).`
+        : lastError || 'Failed to reject selected requests.'
+    );
+  };
+
   return (
     <Screen contentContainerStyle={styles.container}>
       {/* Header */}
@@ -207,7 +293,7 @@ export default function AccessRequestsScreen() {
               {counts.pending} pending corporate onboarding applicants
             </Text>
           </View>
-        </View>
+          </View>
 
         {/* Search */}
         <TextField
@@ -234,7 +320,10 @@ export default function AccessRequestsScreen() {
               <Pressable
                 key={s}
                 style={[styles.chip, isSelected && styles.chipSelected]}
-                onPress={() => setStatusFilter(s)}
+                onPress={() => {
+                  setStatusFilter(s);
+                  setSelectedIds(new Set());
+                }}
                 accessibilityRole="button"
               >
                 <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
@@ -244,6 +333,51 @@ export default function AccessRequestsScreen() {
             );
           })}
         </View>
+
+        {/* Bulk Selection Bar */}
+        {isAdmin && pendingFiltered.length > 0 && (
+          <View style={styles.bulkBar}>
+            <Pressable
+              onPress={toggleSelectAll}
+              style={styles.selectAllBtn}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: allPendingSelected }}
+            >
+              {allPendingSelected ? (
+                <CheckSquare size={16} color={colors.navy.primary} />
+              ) : (
+                <Square size={16} color={colors.slate.muted} />
+              )}
+              <Text style={styles.selectAllText}>
+                {allPendingSelected ? 'Deselect All' : `Select All (${pendingFiltered.length})`}
+              </Text>
+            </Pressable>
+
+            {selectedIds.size > 0 && (
+              <View style={styles.bulkActions}>
+                <Button
+                  label={`Approve (${selectedIds.size})`}
+                  variant="primary"
+                  size="sm"
+                  loading={bulkProcessing}
+                  disabled={bulkProcessing}
+                  onPress={handleBulkApprove}
+                />
+                <Button
+                  label={`Reject (${selectedIds.size})`}
+                  variant="outline"
+                  size="sm"
+                  disabled={bulkProcessing}
+                  onPress={() => {
+                    setRejectionReason('Position not currently hiring for this jurisdiction.');
+                    setBulkRejectVisible(true);
+                  }}
+                  style={styles.rejectBtn}
+                />
+              </View>
+            )}
+          </View>
+        )}
       </View>
 
       {/* Main Content */}
@@ -257,7 +391,7 @@ export default function AccessRequestsScreen() {
         <View style={styles.loadingArea}>
           <Skeleton width="100%" height={120} borderRadius={12} style={{ marginBottom: 12 }} />
           <Skeleton width="100%" height={120} borderRadius={12} style={{ marginBottom: 12 }} />
-        </View>
+          </View>
       ) : error && !requests.length ? (
         <ErrorPanel
           title="Access Requests Unavailable"
@@ -286,6 +420,7 @@ export default function AccessRequestsScreen() {
           }
           renderItem={({ item }) => {
             const isPending = item.status === 'PENDING';
+            const isSelected = selectedIds.has(item._id);
             const dateStr = item.submittedAt || item.createdAt;
             const formattedDate = dateStr
               ? new Date(dateStr).toLocaleDateString('en-GB', {
@@ -296,9 +431,24 @@ export default function AccessRequestsScreen() {
               : 'Recently';
 
             return (
-              <Card style={styles.requestCard}>
+              <Card style={[styles.requestCard, isSelected && styles.requestCardSelected]}>
                 <View style={styles.cardHeaderRow}>
                   <View style={styles.applicantInfo}>
+                    {isPending && (
+                      <Pressable
+                        onPress={() => toggleSelect(item._id)}
+                        hitSlop={8}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: isSelected }}
+                        accessibilityLabel={`Select ${item.fullName}`}
+                      >
+                        {isSelected ? (
+                          <CheckSquare size={18} color={colors.navy.primary} />
+                        ) : (
+                          <Square size={18} color={colors.slate.muted} />
+                        )}
+                      </Pressable>
+                    )}
                     <Text style={styles.applicantName}>{item.fullName}</Text>
                     <Badge
                       label={item.status}
@@ -333,6 +483,12 @@ export default function AccessRequestsScreen() {
                       Position: {item.position} {item.currentFirm ? `at ${item.currentFirm}` : ''}
                     </Text>
                   </View>
+                  {item.requestedRole && (
+                    <View style={styles.metaRow}>
+                      <Shield size={14} color={colors.slate.muted} />
+                      <Text style={styles.metaText}>Requested Role: {item.requestedRole}</Text>
+                    </View>
+                  )}
                 </View>
 
                 {item.rejectionReason && (
@@ -345,6 +501,13 @@ export default function AccessRequestsScreen() {
                 {/* Actions for Pending Requests */}
                 {isPending && (
                   <View style={styles.actionButtonsRow}>
+                    <Button
+                      label="Review"
+                      variant="outline"
+                      size="sm"
+                      onPress={() => setReviewModalItem(item)}
+                      style={styles.actionBtn}
+                    />
                     <Button
                       label="Approve"
                       variant="primary"
@@ -368,7 +531,7 @@ export default function AccessRequestsScreen() {
                       }}
                       style={[styles.actionBtn, styles.rejectBtn]}
                     />
-                  </View>
+          </View>
                 )}
               </Card>
             );
@@ -432,7 +595,7 @@ export default function AccessRequestsScreen() {
             }}
             style={styles.modalSubmitBtn}
           />
-        </View>
+          </View>
       </BottomSheet>
 
       {/* Reject Modal */}
@@ -468,6 +631,88 @@ export default function AccessRequestsScreen() {
                 });
               }
             }}
+            style={styles.modalSubmitBtn}
+          />
+          </View>
+      </BottomSheet>
+
+      {/* Review Details Modal */}
+      <BottomSheet
+        visible={Boolean(reviewModalItem)}
+        onClose={() => setReviewModalItem(null)}
+        title="Review Access Request"
+      >
+        {reviewModalItem && (
+          <View>
+            <View style={styles.metaCol}>
+              <Text style={styles.applicantName}>{reviewModalItem.fullName}</Text>
+              <Text style={styles.metaText}>Email: {reviewModalItem.email}</Text>
+              {reviewModalItem.phone ? (
+                <Text style={styles.metaText}>Phone: {reviewModalItem.phone}</Text>
+              ) : null}
+              <Text style={styles.metaText}>Position: {reviewModalItem.position}</Text>
+              {reviewModalItem.requestedRole ? (
+                <Text style={styles.metaText}>Requested Role: {reviewModalItem.requestedRole}</Text>
+              ) : null}
+              {reviewModalItem.currentFirm ? (
+                <Text style={styles.metaText}>Organization: {reviewModalItem.currentFirm}</Text>
+              ) : null}
+              <Text style={styles.metaText}>Status: {reviewModalItem.status}</Text>
+            </View>
+            {reviewModalItem.status === 'PENDING' && (
+              <View style={styles.actionButtonsRow}>
+                <Button
+                  label="Approve"
+                  variant="primary"
+                  size="sm"
+                  onPress={() => {
+                    const target = reviewModalItem;
+                    setReviewModalItem(null);
+                    setApproveModalItem(target);
+                    setAssignedRole(target.requestedRole || 'RECRUITER');
+                    setApprovalNote('');
+                  }}
+                  style={styles.actionBtn}
+                />
+                <Button
+                  label="Reject"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    const target = reviewModalItem;
+                    setReviewModalItem(null);
+                    setRejectModalItem(target);
+                    setRejectionReason('Position not currently hiring for this jurisdiction.');
+                  }}
+                  style={[styles.actionBtn, styles.rejectBtn]}
+                />
+              </View>
+            )}
+          </View>
+        )}
+      </BottomSheet>
+
+      {/* Bulk Reject Modal */}
+      <BottomSheet
+        visible={bulkRejectVisible}
+        onClose={() => setBulkRejectVisible(false)}
+        title={`Reject ${selectedIds.size} Selected Request(s)`}
+      >
+        <View>
+          <TextField
+            label="Rejection Reason *"
+            value={rejectionReason}
+            onChangeText={setRejectionReason}
+            placeholder="Explain why the requests are declined..."
+            multiline
+            numberOfLines={3}
+          />
+          <Button
+            label="Confirm Bulk Rejection"
+            variant="danger"
+            loading={bulkProcessing}
+            disabled={bulkProcessing || rejectionReason.trim().length < 10}
+            onPress={handleBulkReject}
             style={styles.modalSubmitBtn}
           />
         </View>
@@ -559,6 +804,36 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.slate.border,
+  },
+  requestCardSelected: {
+    borderColor: colors.navy.primary,
+    borderWidth: 1.5,
+  },
+  bulkBar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    paddingTop: spacing.xs,
+    borderTopWidth: 1,
+    borderTopColor: colors.slate.border,
+  },
+  selectAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: 4,
+  },
+  selectAllText: {
+    ...typography.caption,
+    fontWeight: '600',
+    color: colors.navy.primary,
+  },
+  bulkActions: {
+    flexDirection: 'row',
+    gap: spacing.xs,
   },
   cardHeaderRow: {
     flexDirection: 'row',

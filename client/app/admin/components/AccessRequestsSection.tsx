@@ -71,7 +71,9 @@ export function AccessRequestsSection({
 
   // Selected request for details or adjudication
   const [selectedRequest, setSelectedRequest] = useState<AccessRequestItem | null>(null);
-  const [modalMode, setModalMode] = useState<'details' | 'approve' | 'reject'>('details');
+  const [modalMode, setModalMode] = useState<'details' | 'approve' | 'reject' | 'bulk-reject'>('details');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkProcessing, setBulkProcessing] = useState(false);
 
   // Form states for approval
   const [assignedRole, setAssignedRole] = useState('');
@@ -97,6 +99,7 @@ export function AccessRequestsSection({
       if (res.success && res.data) {
         setRequests(res.data.requests);
         setCounts(res.data.counts);
+        setSelectedIds(new Set());
         if (onCountChange) {
           onCountChange(res.data.counts.pending);
         }
@@ -132,6 +135,85 @@ export function AccessRequestsSection({
   const openDetailsModal = (req: AccessRequestItem) => {
     setSelectedRequest(req);
     setModalMode('details');
+  };
+
+  const pendingRequests = requests.filter((r) => r.status === 'PENDING');
+  const allPendingSelected =
+    pendingRequests.length > 0 && pendingRequests.every((r) => selectedIds.has(r._id));
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (allPendingSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(pendingRequests.map((r) => r._id)));
+    }
+  };
+
+  const handleBulkApprove = async () => {
+    const targets = pendingRequests.filter((r) => selectedIds.has(r._id));
+    if (targets.length === 0) return;
+    if (!window.confirm(`Approve ${targets.length} selected pending access request(s) with their requested roles?`)) {
+      return;
+    }
+    setBulkProcessing(true);
+    setError(null);
+    let succeeded = 0;
+    for (const item of targets) {
+      const res = await apiClient<{ user?: any }>(`/admin/access-requests/${item._id}/approve`, {
+        method: 'POST',
+        body: JSON.stringify({ role: item.requestedRole }),
+      });
+      if (res.success) {
+        succeeded += 1;
+        if (onUserApproved && res.data?.user) onUserApproved(res.data.user);
+      } else {
+        setError(res.error?.message || `Failed to approve ${item.email}.`);
+      }
+    }
+    setBulkProcessing(false);
+    if (succeeded > 0 && showBanner) {
+      showBanner(`Approved ${succeeded} access request(s).`);
+    }
+    fetchRequests();
+  };
+
+  const handleBulkReject = async () => {
+    const targets = pendingRequests.filter((r) => selectedIds.has(r._id));
+    if (targets.length === 0) return;
+    if (rejectionReason.trim().length < 10) {
+      alert('Rejection reason must be at least 10 characters.');
+      return;
+    }
+    setBulkProcessing(true);
+    setError(null);
+    let succeeded = 0;
+    for (const item of targets) {
+      const res = await apiClient(`/admin/access-requests/${item._id}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: rejectionReason.trim() }),
+      });
+      if (res.success) {
+        succeeded += 1;
+      } else {
+        setError(res.error?.message || `Failed to reject ${item.email}.`);
+      }
+    }
+    setBulkProcessing(false);
+    setModalMode('details');
+    setRejectionReason('');
+    if (succeeded > 0 && showBanner) {
+      showBanner(`Rejected ${succeeded} access request(s).`);
+    }
+    fetchRequests();
   };
 
   const closeModal = () => {
@@ -281,12 +363,57 @@ export function AccessRequestsSection({
         </div>
       )}
 
+      {/* Bulk selection bar (when pending requests are selected) */}
+      {selectedIds.size > 0 && (
+        <div className="p-3 rounded-xl bg-[#F1F5F9] border border-[#DCE4EF] flex flex-wrap items-center justify-between gap-3 text-xs">
+          <span className="font-semibold text-[#14213D]">
+            {selectedIds.size} pending request{selectedIds.size === 1 ? '' : 's'} selected
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setSelectedIds(new Set())}
+              disabled={bulkProcessing}
+              className="px-2.5 py-1 rounded bg-white hover:bg-[#F8FAFC] text-[#64748B] border border-[#DCE4EF] text-[11px] font-medium transition disabled:opacity-50"
+            >
+              Deselect All
+            </button>
+            <button
+              onClick={handleBulkApprove}
+              disabled={bulkProcessing}
+              className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition disabled:opacity-50"
+            >
+              {bulkProcessing ? 'Processing...' : 'Approve Selected'}
+            </button>
+            <button
+              onClick={() => {
+                setRejectionReason('');
+                setModalMode('bulk-reject');
+              }}
+              disabled={bulkProcessing}
+              className="px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold transition disabled:opacity-50"
+            >
+              Reject Selected
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Table */}
       <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
               <tr>
+                <th className="py-3 px-4 w-10">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all pending requests"
+                    checked={allPendingSelected}
+                    disabled={pendingRequests.length === 0}
+                    onChange={toggleSelectAll}
+                    className="rounded border-[#DCE4EF] text-[#14213D] focus:ring-[#14213D] cursor-pointer disabled:opacity-40"
+                  />
+                </th>
                 <th className="py-3 px-4 font-mono uppercase text-[10px]">Applicant</th>
                 <th className="py-3 px-4 font-mono uppercase text-[10px]">Position</th>
                 <th className="py-3 px-4 font-mono uppercase text-[10px]">Requested Role</th>
@@ -299,7 +426,7 @@ export function AccessRequestsSection({
             <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#64748B]">
+                  <td colSpan={8} className="py-12 text-center text-[#64748B]">
                     <div className="flex flex-col items-center gap-2">
                       <div className="w-6 h-6 border-2 border-[#14213D] border-t-transparent rounded-full animate-spin" />
                       <span>Loading access requests...</span>
@@ -308,13 +435,33 @@ export function AccessRequestsSection({
                 </tr>
               ) : requests.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#64748B]">
+                  <td colSpan={8} className="py-12 text-center text-[#64748B]">
                     No access requests found matching the selected filter.
                   </td>
                 </tr>
               ) : (
-                requests.map((req) => (
-                  <tr key={req._id} className="hover:bg-[#F8FAFC] transition">
+                requests.map((req) => {
+                  const isPending = req.status === 'PENDING';
+                  const isSelected = selectedIds.has(req._id);
+                  return (
+                  <tr
+                    key={req._id}
+                    onClick={() => (isPending ? toggleSelect(req._id) : openDetailsModal(req))}
+                    className={`transition cursor-pointer ${
+                      isSelected ? 'bg-[#F1F5F9]' : 'hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
+                      {isPending && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${req.fullName}`}
+                          checked={isSelected}
+                          onChange={() => toggleSelect(req._id)}
+                          className="rounded border-[#DCE4EF] text-[#14213D] focus:ring-[#14213D] cursor-pointer"
+                        />
+                      )}
+                    </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-[#14213D]">{req.fullName}</div>
                       <div className="text-[11px] text-[#64748B] font-mono">{req.email}</div>
@@ -350,9 +497,15 @@ export function AccessRequestsSection({
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-right space-x-1.5">
+                    <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       {req.status === 'PENDING' ? (
                         <>
+                          <button
+                            onClick={() => openDetailsModal(req)}
+                            className="px-2.5 py-1 rounded bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] text-[11px] font-medium transition"
+                          >
+                            Review
+                          </button>
                           <button
                             onClick={() => openApproveModal(req)}
                             className="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition"
@@ -376,7 +529,8 @@ export function AccessRequestsSection({
                       )}
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -647,12 +801,81 @@ export function AccessRequestsSection({
               )}
             </div>
 
-            <div className="flex justify-end pt-3 border-t border-[#DCE4EF]">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#DCE4EF]">
+              {selectedRequest.status === 'PENDING' && (
+                <>
+                  <button
+                    onClick={() => openRejectModal(selectedRequest)}
+                    className="px-3.5 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold"
+                  >
+                    Reject
+                  </button>
+                  <button
+                    onClick={() => openApproveModal(selectedRequest)}
+                    className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs"
+                  >
+                    Approve
+                  </button>
+                </>
+              )}
               <button
                 onClick={closeModal}
                 className="px-4 py-2 rounded-lg bg-[#14213D] text-white text-xs font-semibold shadow-xs"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {modalMode === 'bulk-reject' && selectedIds.size > 0 && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-[#DCE4EF] p-6 max-w-lg w-full shadow-lg space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#DCE4EF]">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-red-50 text-red-700 flex items-center justify-center">
+                  <UserX className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-sm text-[#14213D]">
+                    Reject {selectedIds.size} Selected Request{selectedIds.size === 1 ? '' : 's'}
+                  </h3>
+                  <p className="text-[11px] text-[#64748B]">Provide an audited explanation for rejection</p>
+                </div>
+              </div>
+              <button onClick={() => setModalMode('details')} className="text-[#64748B] hover:text-[#14213D] p-1">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase font-mono text-[#64748B] mb-1">
+                Rejection Reason (Required, 10–300 chars)
+              </label>
+              <textarea
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                rows={3}
+                placeholder="State the compliance or policy reason for rejecting these applications..."
+                className="w-full bg-white border border-[#DCE4EF] focus:border-red-400 rounded-lg p-2 text-xs text-[#14213D] outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#DCE4EF]">
+              <button
+                onClick={() => setModalMode('details')}
+                disabled={bulkProcessing}
+                className="px-3.5 py-2 rounded-lg bg-white border border-[#DCE4EF] text-xs font-medium text-[#64748B] hover:text-[#14213D]"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleBulkReject}
+                disabled={bulkProcessing || rejectionReason.trim().length < 10}
+                className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold shadow-xs disabled:opacity-50"
+              >
+                {bulkProcessing ? 'Rejecting...' : 'Confirm Bulk Rejection'}
               </button>
             </div>
           </div>

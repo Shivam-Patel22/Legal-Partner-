@@ -139,6 +139,7 @@ export default function AccessRequestsScreen() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-access-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace', 'dashboard'] });
       setApproveModalItem(null);
       setToastMessage('Access request approved. Account credentials activated.');
     },
@@ -160,6 +161,7 @@ export default function AccessRequestsScreen() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-access-requests'] });
+      queryClient.invalidateQueries({ queryKey: ['workspace', 'dashboard'] });
       setRejectModalItem(null);
       setToastMessage('Access request marked as rejected.');
     },

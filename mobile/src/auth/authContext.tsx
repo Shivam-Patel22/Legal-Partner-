@@ -96,8 +96,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setActiveRole(storedUser.role);
           }
 
-          // Verify with server in background
-          apiClient<AuthMeResponse>(ENDPOINTS.ME)
+          // Verify with server in background (1 retry for transient startup network hiccups)
+          apiClient<AuthMeResponse>(ENDPOINTS.ME, { retries: 1 })
             .then((res) => {
               if (isMounted && res.success && res.data) {
                 setUser(res.data.user);

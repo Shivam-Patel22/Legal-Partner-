@@ -103,6 +103,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     alignItems: 'center',
     justifyContent: 'center',
+    maxWidth: '100%',
+    flexShrink: 1,
   },
   containerSm: {
     paddingHorizontal: 6,
@@ -111,6 +113,7 @@ const styles = StyleSheet.create({
   },
   text: {
     ...typography.monoBadge,
+    flexShrink: 1,
   },
   textSm: {
     fontSize: 9,

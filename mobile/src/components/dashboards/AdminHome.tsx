@@ -1,11 +1,14 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { ShieldAlert, Users, Building2, Briefcase, Activity, UserCheck } from 'lucide-react-native';
 import { KpiCard } from '../common/KpiCard';
 import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
+import { apiClient } from '../../api/client';
+import { ENDPOINTS } from '../../api/endpoints';
 import { colors, spacing, radii } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
 import { RoleDashboardData } from '../../api/types';
@@ -41,6 +44,19 @@ export function AdminHome({ data }: AdminHomeProps) {
 
   const health = sections.systemHealth;
   const onboarding = sections.onboardingQueue || [];
+
+  const { data: accessRequestsSummary } = useQuery({
+    queryKey: ['admin-access-requests', 'PENDING', 'summary'],
+    queryFn: async () => {
+      const res = await apiClient.get<{ counts?: { pending: number } }>(
+        `${ENDPOINTS.ADMIN_ACCESS_REQUESTS}?status=PENDING&limit=1`
+      );
+      return res.success ? res.data : undefined;
+    },
+    staleTime: 30 * 1000,
+  });
+
+  const pendingAccessCount = accessRequestsSummary?.counts?.pending ?? onboarding.length;
 
   return (
     <View style={styles.container}>
@@ -87,7 +103,7 @@ export function AdminHome({ data }: AdminHomeProps) {
             <UserCheck size={18} color={colors.navy.primary} />
             <Text style={styles.sectionTitle}>Access Requests Queue</Text>
           </View>
-          <Badge label={`${onboarding.length} pending`} variant="warning" size="sm" />
+          <Badge label={`${pendingAccessCount} pending`} variant="warning" size="sm" />
         </View>
 
         <Text style={styles.queueHelpText}>
@@ -97,7 +113,7 @@ export function AdminHome({ data }: AdminHomeProps) {
         <Button
           label="Manage Access Requests"
           variant="primary"
-          onPress={() => router.push('/(app)/admin/access-requests' as any)}
+          onPress={() => router.push('/(app)/admin/access-requests')}
           style={styles.actionBtn}
         />
       </Card>
@@ -196,8 +212,10 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
     marginBottom: spacing.md,
     paddingBottom: spacing.sm,
     borderBottomWidth: 1,
@@ -207,10 +225,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    flex: 1,
+    minWidth: 0,
   },
   sectionTitle: {
     ...typography.h3,
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   queueHelpText: {
     ...typography.bodySmall,
@@ -225,13 +246,16 @@ const styles = StyleSheet.create({
   },
   healthItem: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.xs,
     paddingVertical: 4,
   },
   healthLabel: {
     ...typography.bodySmall,
     color: colors.navy.primary,
+    marginRight: spacing.sm,
   },
   eventList: {
     gap: spacing.sm,

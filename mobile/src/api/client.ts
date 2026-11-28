@@ -36,6 +36,7 @@ export function getApiBaseUrl(): string {
 export interface RequestOptions extends RequestInit {
   timeoutMs?: number;
   skipAuth?: boolean;
+  retries?: number;
 }
 
 type UnauthorizedHandler = () => void;
@@ -77,80 +78,137 @@ export async function apiClient<T>(
   }
 
   const timeoutMs = options.timeoutMs ?? 15000;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const maxAttempts = 1 + (options.retries ?? 0);
 
-  try {
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        ...headers,
-        ...options.headers,
-      },
-      signal: controller.signal,
-    });
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    let didTimeout = false;
+    const timeoutId = setTimeout(() => {
+      didTimeout = true;
+      controller.abort();
+    }, timeoutMs);
 
-    clearTimeout(timeoutId);
-
-    // Track effective role response header
-    const effectiveRole = response.headers.get('x-effective-role');
-    if (effectiveRole && effectiveRoleHandler) {
-      effectiveRoleHandler(effectiveRole);
+    const externalSignal = options.signal;
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        clearTimeout(timeoutId);
+        return {
+          success: false,
+          error: { code: 'REQUEST_CANCELED', message: 'Request was canceled.' },
+        };
+      }
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
     }
 
-    // 401 Unauthorized Session Handling
-    if (response.status === 401) {
-      if (unauthorizedHandler) {
-        unauthorizedHandler();
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          ...headers,
+          ...options.headers,
+        },
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+      externalSignal?.removeEventListener('abort', onExternalAbort);
+
+      // Track effective role response header
+      const effectiveRole = response.headers.get('x-effective-role');
+      if (effectiveRole && effectiveRoleHandler) {
+        effectiveRoleHandler(effectiveRole);
       }
+
+      // 401 Unauthorized Session Handling
+      if (response.status === 401) {
+        if (unauthorizedHandler) {
+          unauthorizedHandler();
+        }
+        return {
+          success: false,
+          error: {
+            code: 'UNAUTHORIZED',
+            message: 'Session expired or authentication invalid. Please sign in.',
+          },
+        };
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('text/csv') || contentType.includes('text/plain')) {
+        const textData = await response.text();
+        return { success: response.ok, data: textData as unknown as T };
+      }
+
+      let json: ApiResponse<T>;
+      try {
+        json = await response.json();
+      } catch {
+        return {
+          success: response.ok,
+          error: response.ok
+            ? undefined
+            : { code: 'HTTP_ERROR', message: `Server returned HTTP ${response.status}` },
+        };
+      }
+
+      return json;
+    } catch (err: unknown) {
+      clearTimeout(timeoutId);
+      externalSignal?.removeEventListener('abort', onExternalAbort);
+
+      const errorStr = String(err);
+      const isExternalCancel = Boolean(externalSignal?.aborted);
+      const isAbort =
+        didTimeout ||
+        isExternalCancel ||
+        errorStr.includes('AbortError') ||
+        errorStr.includes('aborted') ||
+        errorStr.toLowerCase().includes('canceled') ||
+        errorStr.toLowerCase().includes('cancelled');
+
+      if (isExternalCancel) {
+        return {
+          success: false,
+          error: {
+            code: 'REQUEST_CANCELED',
+            message: 'Request was canceled.',
+            details: { url, error: errorStr },
+          },
+        };
+      }
+
+      // Controlled single retry for transient GET network/timeout failures
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, 400));
+        continue;
+      }
+
+      if (__DEV__) {
+        console.warn(`[API] Network error connecting to ${url}:`, err);
+      }
+
       return {
         success: false,
         error: {
-          code: 'UNAUTHORIZED',
-          message: 'Session expired or authentication invalid. Please sign in.',
+          code: didTimeout || isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
+          message:
+            didTimeout || isAbort
+              ? `Request timed out after ${timeoutMs / 1000}s.`
+              : 'Unable to connect to the server. Please check your internet connection or try again later.',
+          details: { url, error: errorStr },
         },
       };
     }
-
-    const contentType = response.headers.get('content-type') || '';
-    if (contentType.includes('text/csv') || contentType.includes('text/plain')) {
-      const textData = await response.text();
-      return { success: response.ok, data: textData as unknown as T };
-    }
-
-    let json: ApiResponse<T>;
-    try {
-      json = await response.json();
-    } catch {
-      return {
-        success: response.ok,
-        error: response.ok
-          ? undefined
-          : { code: 'HTTP_ERROR', message: `Server returned HTTP ${response.status}` },
-      };
-    }
-
-    return json;
-  } catch (err: unknown) {
-    clearTimeout(timeoutId);
-    const errorStr = String(err);
-    const isAbort = errorStr.includes('AbortError') || errorStr.includes('aborted');
-
-    if (__DEV__) {
-      console.warn(`[API] Network error connecting to ${url}:`, err);
-    }
-
-    return {
-      success: false,
-      error: {
-        code: isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
-        message: isAbort
-          ? `Request timed out after ${timeoutMs / 1000}s.`
-          : 'Unable to connect to the server. Please check your internet connection or try again later.',
-        details: { url, error: errorStr },
-      },
-    };
   }
+
+  return {
+    success: false,
+    error: {
+      code: 'NETWORK_ERROR',
+      message: 'Unable to connect to the server. Please check your internet connection or try again later.',
+    },
+  };
 }
 
 apiClient.get = function <T>(endpoint: string, options: RequestOptions = {}): Promise<ApiResponse<T>> {

@@ -518,6 +518,9 @@ adminRouter.get('/access-requests', async (req: Request, res: Response, next: Ne
 adminRouter.get('/access-requests/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return next(new AppError('Invalid access request ID', 400, 'VALIDATION_ERROR'));
+    }
     if (mongoose.connection.readyState === 1) {
       const request = await AccessRequestModel.findById(id).select('-passwordHash').lean();
       if (!request) {
@@ -535,6 +538,9 @@ adminRouter.get('/access-requests/:id', async (req: Request, res: Response, next
 adminRouter.post('/access-requests/:id/approve', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return next(new AppError('Invalid access request ID', 400, 'VALIDATION_ERROR'));
+    }
     const approveSchema = z.object({
       role: z.string().optional(),
       firmId: z.string().optional(),
@@ -619,7 +625,12 @@ adminRouter.post('/access-requests/:id/approve', async (req: Request, res: Respo
     if (parsed.data.candidateId) accessReq.assignedCandidateId = parsed.data.candidateId;
     if (parsed.data.note) accessReq.reviewNote = parsed.data.note;
     accessReq.createdUserId = createdUser._id;
-    await accessReq.save();
+    try {
+      await accessReq.save();
+    } catch (saveErr) {
+      await UserModel.deleteOne({ _id: createdUser._id }).catch(() => {});
+      throw saveErr;
+    }
 
     try {
       await AuditLogModel.createAuditEntry({
@@ -680,6 +691,9 @@ adminRouter.post('/access-requests/:id/approve', async (req: Request, res: Respo
 adminRouter.post('/access-requests/:id/reject', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return next(new AppError('Invalid access request ID', 400, 'VALIDATION_ERROR'));
+    }
     const rejectSchema = z.object({
       reason: z
         .string()

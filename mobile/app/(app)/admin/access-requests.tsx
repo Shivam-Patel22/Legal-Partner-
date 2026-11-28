@@ -33,6 +33,7 @@ import { BottomSheet } from '../../../src/components/common/BottomSheet';
 import { Toast } from '../../../src/components/common/Toast';
 import { apiClient } from '../../../src/api/client';
 import { ENDPOINTS } from '../../../src/api/endpoints';
+import { useAuth } from '../../../src/auth/authContext';
 import { colors, spacing, radii } from '../../../src/theme/tokens';
 import { typography } from '../../../src/theme/typography';
 
@@ -42,6 +43,7 @@ export interface AccessRequestItem {
   email: string;
   phone?: string;
   position: string;
+  requestedRole?: string;
   currentFirm?: string;
   practiceArea?: string;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -76,6 +78,8 @@ const ROLES_CHOICES = [
 export default function AccessRequestsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { actualRole } = useAuth();
+  const isAdmin = actualRole === 'SUPER_ADMIN' || actualRole === 'PLATFORM_ADMIN';
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'>('PENDING');
@@ -115,6 +119,7 @@ export default function AccessRequestsScreen() {
     refetch,
   } = useQuery<AccessRequestsPayload>({
     queryKey: ['admin-access-requests', statusFilter],
+    enabled: isAdmin,
     queryFn: async () => {
       const url = `${ENDPOINTS.ADMIN_ACCESS_REQUESTS}?status=${statusFilter}`;
       const res = await apiClient.get<AccessRequestsPayload>(url);
@@ -242,7 +247,13 @@ export default function AccessRequestsScreen() {
       </View>
 
       {/* Main Content */}
-      {isLoading && !requests.length ? (
+      {!isAdmin ? (
+        <ErrorPanel
+          title="Access Denied"
+          message="Administrator privileges are required to manage access requests."
+          onRetry={handleBack}
+        />
+      ) : isLoading && !requests.length ? (
         <View style={styles.loadingArea}>
           <Skeleton width="100%" height={120} borderRadius={12} style={{ marginBottom: 12 }} />
           <Skeleton width="100%" height={120} borderRadius={12} style={{ marginBottom: 12 }} />
@@ -341,7 +352,7 @@ export default function AccessRequestsScreen() {
                       icon={<Check size={14} color={colors.white} />}
                       onPress={() => {
                         setApproveModalItem(item);
-                        setAssignedRole('RECRUITER');
+                        setAssignedRole(item.requestedRole || 'RECRUITER');
                         setApprovalNote('');
                       }}
                       style={styles.actionBtn}
@@ -371,7 +382,7 @@ export default function AccessRequestsScreen() {
         onClose={() => setApproveModalItem(null)}
         title="Approve Access & Assign Role"
       >
-        <ScrollView style={styles.modalScroll}>
+        <View>
           <Text style={styles.modalSub}>
             Authorizing access for {approveModalItem?.fullName} ({approveModalItem?.email}).
           </Text>
@@ -388,7 +399,7 @@ export default function AccessRequestsScreen() {
                   accessibilityRole="button"
                 >
                   <Text style={[styles.roleChipText, isSelected && styles.roleChipTextSelected]}>
-                    {r.replace('_', ' ')}
+                    {r.replace(/_/g, ' ')}
                   </Text>
                 </Pressable>
               );
@@ -421,7 +432,7 @@ export default function AccessRequestsScreen() {
             }}
             style={styles.modalSubmitBtn}
           />
-        </ScrollView>
+        </View>
       </BottomSheet>
 
       {/* Reject Modal */}
@@ -430,7 +441,7 @@ export default function AccessRequestsScreen() {
         onClose={() => setRejectModalItem(null)}
         title="Reject Access Request"
       >
-        <ScrollView style={styles.modalScroll}>
+        <View>
           <Text style={styles.modalSub}>
             Declining access request for {rejectModalItem?.fullName}.
           </Text>
@@ -459,7 +470,7 @@ export default function AccessRequestsScreen() {
             }}
             style={styles.modalSubmitBtn}
           />
-        </ScrollView>
+        </View>
       </BottomSheet>
 
       {Boolean(toastMessage) && (
@@ -510,6 +521,7 @@ const styles = StyleSheet.create({
   },
   filterChipRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs,
     paddingTop: spacing.xs,
   },
@@ -556,14 +568,17 @@ const styles = StyleSheet.create({
   },
   applicantInfo: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.sm,
     flex: 1,
+    marginRight: spacing.xs,
   },
   applicantName: {
     ...typography.bodyMedium,
     fontWeight: '700',
     color: colors.navy.primary,
+    flexShrink: 1,
   },
   submittedDate: {
     ...typography.caption,
@@ -581,6 +596,7 @@ const styles = StyleSheet.create({
   metaText: {
     ...typography.bodySmall,
     color: colors.slate.body,
+    flex: 1,
   },
   rejectionBox: {
     flexDirection: 'row',

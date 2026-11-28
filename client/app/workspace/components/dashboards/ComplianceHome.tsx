@@ -82,10 +82,10 @@ export function ComplianceHome({
       setError(null);
       const query = activeRole ? `?viewAs=${activeRole}` : '';
       const res = await apiClient.get<BaseDashboardData<ComplianceSectionsData>>(`/workspace/dashboard${query}`);
-      if (res.data) {
+      if (res.success && res.data) {
         setData(res.data);
       } else {
-        setError('Received empty response from server.');
+        setError(res.error?.message || 'Received empty response from server.');
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to connect to dashboard server.';

@@ -65,10 +65,10 @@ export function AdminHome({
       setError(null);
       const query = activeRole ? `?viewAs=${activeRole}` : '';
       const res = await apiClient.get<BaseDashboardData<AdminSectionsData>>(`/workspace/dashboard${query}`);
-      if (res.data) {
+      if (res.success && res.data) {
         setData(res.data);
       } else {
-        setError('Received empty response from server.');
+        setError(res.error?.message || 'Received empty response from server.');
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to connect to dashboard server.';
@@ -86,7 +86,7 @@ export function AdminHome({
     try {
       setVerifyingIntegrity(true);
       const res = await apiClient.post<{ valid: boolean; merkleRoot: string; message?: string }>(
-        '/admin/audit/verify'
+        '/admin/audit-logs/verify'
       );
       if (res.data?.valid) {
         setIntegrityStatus('Crypto-Integrity Unbroken: Merkle proof matched all entries with 0 discrepancies.');

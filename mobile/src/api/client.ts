@@ -5,15 +5,13 @@ import { secureAuthStorage } from '../auth/secureStore';
 
 export function getApiBaseUrl(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
-  if (envUrl) {
-    return envUrl.replace(/\/+$/, '');
-  }
 
   // In development, dynamically resolve Metro host machine's LAN IP when available
+  // unless an explicit non-local HTTPS URL was configured.
   if (typeof __DEV__ !== 'undefined' && __DEV__) {
     try {
       const hostUri = Constants?.expoConfig?.hostUri;
-      if (hostUri) {
+      if (hostUri && (!envUrl || envUrl.startsWith('http://'))) {
         const host = hostUri.split(':')[0];
         if (host) {
           return `http://${host}:5000/api/v1`;
@@ -22,6 +20,10 @@ export function getApiBaseUrl(): string {
     } catch {
       // Fallback if Constants is unavailable
     }
+  }
+
+  if (envUrl) {
+    return envUrl.replace(/\/+$/, '');
   }
 
   // Default loopback fallbacks for emulator/simulator environments

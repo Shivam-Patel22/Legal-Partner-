@@ -1,12 +1,15 @@
 export function getApiBaseUrl(): string {
   const envUrl = process.env.NEXT_PUBLIC_API_URL;
   if (typeof window !== 'undefined') {
-    const isLocalhost =
-      window.location.hostname === 'localhost' ||
-      window.location.hostname === '127.0.0.1';
+    const hostname = window.location.hostname;
+    const isLocalhost = hostname === 'localhost' || hostname === '127.0.0.1';
     if (!isLocalhost) {
       if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('127.0.0.1')) {
         return envUrl.replace(/\/+$/, '');
+      }
+      // In local LAN dev access (e.g. http://192.168.1.7:3000), route API calls to port 5000 on the same host
+      if (/^(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(hostname)) {
+        return `http://${hostname}:5000/api/v1`;
       }
       console.error(
         'Configuration Error: NEXT_PUBLIC_API_URL is missing or improperly configured in production environment.'
@@ -92,8 +95,17 @@ export async function apiClient<T>(
       return { success: response.ok, data: textData as unknown as T };
     }
 
-    const json = (await response.json()) as ApiResponse<T>;
-    return json;
+    try {
+      const json = (await response.json()) as ApiResponse<T>;
+      return json;
+    } catch {
+      return {
+        success: response.ok,
+        error: response.ok
+          ? undefined
+          : { code: 'HTTP_ERROR', message: `Server returned HTTP ${response.status}` },
+      };
+    }
   } catch (err: unknown) {
     const errorStr = String(err);
     let userMsg = 'Network connection failure. Please verify network connectivity and try again.';

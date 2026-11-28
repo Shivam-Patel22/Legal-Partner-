@@ -59,6 +59,9 @@ export async function apiClient<T>(
     defaultHeaders['X-Active-Role'] = activeScope;
   }
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+
   try {
     const response = await fetch(url, {
       ...options,
@@ -67,7 +70,9 @@ export async function apiClient<T>(
         ...options.headers,
       },
       credentials: 'include', // Automatically send and receive httpOnly auth cookies
+      signal: options.signal ?? controller.signal,
     });
+    clearTimeout(timeoutId);
 
     if (response.status === 401) {
       if (typeof window !== 'undefined') {
@@ -107,15 +112,20 @@ export async function apiClient<T>(
       };
     }
   } catch (err: unknown) {
+    clearTimeout(timeoutId);
     const errorStr = String(err);
+    const isAbort = errorStr.includes('AbortError') || errorStr.includes('aborted');
+    console.error('[API] Request failed:', { url, error: errorStr });
     let userMsg = 'Network connection failure. Please verify network connectivity and try again.';
-    if (errorStr.includes('Failed to fetch') || errorStr.includes('NetworkError')) {
+    if (isAbort) {
+      userMsg = 'Request timed out while connecting to the server. Please try again.';
+    } else if (errorStr.includes('Failed to fetch') || errorStr.includes('NetworkError')) {
       userMsg = 'Unable to connect to the server. Please check your internet connection or try again later.';
     }
     return {
       success: false,
       error: {
-        code: 'NETWORK_ERROR',
+        code: isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
         message: userMsg,
         details: { url, error: errorStr },
       },

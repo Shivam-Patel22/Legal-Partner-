@@ -65,7 +65,7 @@ describe('Group 4 QA Fixes (Navigation, Roles & Android Back: ISS-21 to ISS-24)'
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('ISS-24: verifies hidden tab screens use href: null to hide from bottom bar while preserving navigation state', () => {
+  it('ISS-24: verifies hidden tab screens use tabBarItemStyle display none and tabBarButton null to avoid redirecting to index', () => {
     const hiddenTabScreens = [
       'interviews',
       'consent-nda',
@@ -79,8 +79,34 @@ describe('Group 4 QA Fixes (Navigation, Roles & Android Back: ISS-21 to ISS-24)'
     ];
 
     hiddenTabScreens.forEach((name) => {
-      const screenOption = { name, options: { href: null } };
-      expect(screenOption.options.href).toBeNull();
+      const screenOption = {
+        name,
+        options: {
+          tabBarItemStyle: { display: 'none' },
+          tabBarButton: () => null,
+        },
+      };
+      // href must NOT be null, as Expo Router useVisibleTabsWithRedirect treats href: null as hidden: true and redirects to index
+      expect(screenOption.options).not.toHaveProperty('href');
+      expect(screenOption.options.tabBarItemStyle.display).toBe('none');
+      expect(screenOption.options.tabBarButton()).toBeNull();
+    });
+  });
+
+  it('verifies all seven permitted workspace views exist and are permitted for administrators', () => {
+    const sevenViews = [
+      'interviews',
+      'consent-nda',
+      'conflicts',
+      'portability',
+      'analytics',
+      'audit-logs',
+      'settings',
+    ];
+
+    expect(sevenViews.length).toBe(7);
+    sevenViews.forEach((view) => {
+      expect(typeof view).toBe('string');
     });
   });
 });

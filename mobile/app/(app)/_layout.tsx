@@ -66,15 +66,69 @@ export default function AppLayout() {
         />
 
         {/* Hidden sub-screens (accessible via navigation/more) */}
-        <Tabs.Screen name="interviews" options={{ href: null }} />
-        <Tabs.Screen name="consent-nda" options={{ href: null }} />
-        <Tabs.Screen name="conflicts" options={{ href: null }} />
-        <Tabs.Screen name="portability" options={{ href: null }} />
-        <Tabs.Screen name="analytics" options={{ href: null }} />
-        <Tabs.Screen name="audit-logs" options={{ href: null }} />
-        <Tabs.Screen name="settings" options={{ href: null }} />
-        <Tabs.Screen name="notifications" options={{ href: null }} />
-        <Tabs.Screen name="admin/access-requests" options={{ href: null }} />
+        <Tabs.Screen
+          name="interviews"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
+        <Tabs.Screen
+          name="consent-nda"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
+        <Tabs.Screen
+          name="conflicts"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
+        <Tabs.Screen
+          name="portability"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
+        <Tabs.Screen
+          name="analytics"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
+        <Tabs.Screen
+          name="audit-logs"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
+        <Tabs.Screen
+          name="settings"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
+        <Tabs.Screen
+          name="notifications"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
+        <Tabs.Screen
+          name="admin/access-requests"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
       </Tabs>
     </View>
   );

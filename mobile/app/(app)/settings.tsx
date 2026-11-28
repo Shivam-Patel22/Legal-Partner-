@@ -1,21 +1,42 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Switch, Alert } from 'react-native';
-import { Fingerprint, Shield, Bell, Lock } from 'lucide-react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, Switch, Alert, Pressable, BackHandler } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Fingerprint, Shield, Bell, Lock, ArrowLeft, ShieldAlert } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
 import { Badge } from '../../src/components/common/Badge';
+import { Button } from '../../src/components/common/Button';
 import { useAuth } from '../../src/auth/authContext';
 import { useBiometrics } from '../../src/auth/useBiometrics';
-import { colors, spacing } from '../../src/theme/tokens';
+import { ROLE_DEFINITIONS } from '../../src/shared/roles';
+import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const { user, actualRole, activeRole } = useAuth();
+  const isPermitted = ROLE_DEFINITIONS[activeRole]?.permittedViews.includes('settings');
   const { isEnabled, isEnrolled, hasHardware, biometricType, toggleBiometrics } = useBiometrics();
 
   const [togglingBiometrics, setTogglingBiometrics] = useState(false);
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [securityAlerts, setSecurityAlerts] = useState(true);
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(app)/more');
+    }
+  };
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
 
   const handleBiometricToggle = async (val: boolean) => {
     setTogglingBiometrics(true);
@@ -26,11 +47,59 @@ export default function SettingsScreen() {
     }
   };
 
+  if (!isPermitted) {
+    return (
+      <Screen scrollable contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
+            <Pressable
+              style={styles.backBtn}
+              onPress={handleBack}
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+            >
+              <ArrowLeft size={20} color={colors.navy.primary} />
+            </Pressable>
+            <View style={styles.headerTitleArea}>
+              <Text style={styles.title}>Settings & Compliance</Text>
+              <Text style={styles.subtitle}>Scope restricted view</Text>
+            </View>
+          </View>
+        </View>
+        <Card style={styles.restrictedCard}>
+          <ShieldAlert size={40} color={colors.coral.primary} style={styles.restrictedIcon} />
+          <Text style={styles.restrictedTitle}>Access Restricted</Text>
+          <Text style={styles.restrictedText}>
+            Your active role scope ({ROLE_DEFINITIONS[activeRole]?.name || activeRole}) does not have permission to view Settings & Compliance.
+          </Text>
+          <Button
+            label="Return to Workspace"
+            onPress={handleBack}
+            variant="outline"
+            style={styles.restrictedButton}
+          />
+        </Card>
+      </Screen>
+    );
+  }
+
   return (
     <Screen scrollable contentContainerStyle={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Settings & Security</Text>
-        <Text style={styles.subtitle}>Statutory governance and device security preferences</Text>
+        <View style={styles.headerTop}>
+          <Pressable
+            style={styles.backBtn}
+            onPress={handleBack}
+            accessibilityLabel="Go back"
+            accessibilityRole="button"
+          >
+            <ArrowLeft size={20} color={colors.navy.primary} />
+          </Pressable>
+          <View style={styles.headerTitleArea}>
+            <Text style={styles.title}>Settings & Security</Text>
+            <Text style={styles.subtitle}>Statutory governance and device security preferences</Text>
+          </View>
+        </View>
       </View>
 
       {/* Account Info */}
@@ -140,6 +209,45 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: spacing.base,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerTitleArea: {
+    flex: 1,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.sm,
+    backgroundColor: colors.canvas.cool,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  restrictedCard: {
+    padding: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  restrictedIcon: {
+    marginBottom: spacing.md,
+  },
+  restrictedTitle: {
+    ...typography.h3,
+    color: colors.navy.primary,
+    marginBottom: spacing.xs,
+    textAlign: 'center',
+  },
+  restrictedText: {
+    ...typography.bodyMedium,
+    color: colors.slate.muted,
+    textAlign: 'center',
+    marginBottom: spacing.base,
+  },
+  restrictedButton: {
+    minWidth: 180,
   },
   title: {
     ...typography.h2,

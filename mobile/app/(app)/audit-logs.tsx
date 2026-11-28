@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,9 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  BackHandler,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -20,6 +22,8 @@ import {
   Clock,
   ChevronDown,
   ChevronUp,
+  ArrowLeft,
+  ShieldAlert,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
@@ -32,6 +36,8 @@ import { ErrorPanel } from '../../src/components/common/ErrorPanel';
 import { Toast } from '../../src/components/common/Toast';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
+import { useAuth } from '../../src/auth/authContext';
+import { ROLE_DEFINITIONS } from '../../src/shared/roles';
 import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -62,11 +68,30 @@ const RESOURCE_FILTERS = ['ALL', 'SYSTEM', 'COMPLIANCE', 'MANDATES', 'CANDIDATE'
 
 export default function AuditLogsScreen() {
   usePreventScreenCapture();
+  const router = useRouter();
+  const { activeRole } = useAuth();
+  const isPermitted = ROLE_DEFINITIONS[activeRole]?.permittedViews.includes('audit-logs');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedResource, setSelectedResource] = useState('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(app)/more');
+    }
+  };
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
 
   // 1. Fetch Audit Logs
   const {
@@ -77,6 +102,7 @@ export default function AuditLogsScreen() {
     refetch,
   } = useQuery<AuditLogEntry[]>({
     queryKey: ['audit-logs'],
+    enabled: Boolean(isPermitted),
     queryFn: async () => {
       // First try admin audit logs
       const res = await apiClient.get<{ logs: AuditLogEntry[]; count: number }>('/admin/audit-logs');
@@ -164,11 +190,55 @@ export default function AuditLogsScreen() {
 
   const latestHash = logs[0]?.hash || '0x9a8f2c...7b1e4a';
 
+  if (!isPermitted) {
+    return (
+      <Screen contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
+            <Pressable
+              style={styles.backBtn}
+              onPress={handleBack}
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+            >
+              <ArrowLeft size={20} color={colors.navy.primary} />
+            </Pressable>
+            <View style={styles.headerTitleArea}>
+              <Text style={styles.pageTitle}>SRA Audit Logs</Text>
+              <Text style={styles.pageSubtitle}>Scope restricted view</Text>
+            </View>
+          </View>
+        </View>
+        <Card style={styles.restrictedCard}>
+          <ShieldAlert size={40} color={colors.coral.primary} style={styles.restrictedIcon} />
+          <Text style={styles.restrictedTitle}>Access Restricted</Text>
+          <Text style={styles.restrictedText}>
+            Your active role scope ({ROLE_DEFINITIONS[activeRole]?.name || activeRole}) does not have permission to view SRA Audit Logs.
+          </Text>
+          <Button
+            label="Return to Workspace"
+            onPress={handleBack}
+            variant="outline"
+            style={styles.restrictedButton}
+          />
+        </Card>
+      </Screen>
+    );
+  }
+
   return (
     <Screen contentContainerStyle={styles.container}>
       {/* Top Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
+          <Pressable
+            style={styles.backBtn}
+            onPress={handleBack}
+            accessibilityLabel="Go back"
+            accessibilityRole="button"
+          >
+            <ArrowLeft size={20} color={colors.navy.primary} />
+          </Pressable>
           <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Compliance Audit Trail</Text>
             <Text style={styles.pageSubtitle}>
@@ -394,6 +464,39 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.sm,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.sm,
+    backgroundColor: colors.canvas.cool,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  restrictedCard: {
+    margin: spacing.base,
+    padding: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  restrictedIcon: {
+    marginBottom: spacing.md,
+  },
+  restrictedTitle: {
+    ...typography.h3,
+    color: colors.navy.primary,
+    marginBottom: spacing.xs,
+    textAlign: 'center',
+  },
+  restrictedText: {
+    ...typography.bodyMedium,
+    color: colors.slate.muted,
+    textAlign: 'center',
+    marginBottom: spacing.base,
+  },
+  restrictedButton: {
+    minWidth: 180,
   },
   headerTitleArea: {
     flex: 1,

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,9 @@ import {
   Pressable,
   RefreshControl,
   Alert,
+  BackHandler,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   FileCheck,
@@ -17,6 +19,8 @@ import {
   Lock,
   ChevronDown,
   ChevronUp,
+  ArrowLeft,
+  ShieldAlert,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
@@ -29,6 +33,8 @@ import { ErrorPanel } from '../../src/components/common/ErrorPanel';
 import { Toast } from '../../src/components/common/Toast';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
+import { useAuth } from '../../src/auth/authContext';
+import { ROLE_DEFINITIONS } from '../../src/shared/roles';
 import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -66,16 +72,36 @@ export interface ConsentSummary {
 }
 
 export default function ConsentNdaScreen() {
+  const router = useRouter();
   const queryClient = useQueryClient();
+  const { activeRole } = useAuth();
+  const isPermitted = ROLE_DEFINITIONS[activeRole]?.permittedViews.includes('consent-nda');
 
   const [activeTab, setActiveTab] = useState<'CONSENTS' | 'NDAS'>('CONSENTS');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(app)/more');
+    }
+  };
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
+
   // 1. Fetch Summary
   const { data: summary } = useQuery<ConsentSummary>({
     queryKey: ['consents-summary'],
+    enabled: Boolean(isPermitted),
     queryFn: async () => {
       const res = await apiClient.get<ConsentSummary>(ENDPOINTS.CONSENTS_SUMMARY);
       return res.data || { total: 0, pending: 0, executed: 0, withdrawn: 0, expiringSoon: 0 };
@@ -91,6 +117,7 @@ export default function ConsentNdaScreen() {
     refetch: refetchConsents,
   } = useQuery<ConsentRecord[]>({
     queryKey: ['consents'],
+    enabled: Boolean(isPermitted),
     queryFn: async () => {
       const res = await apiClient.get<ConsentRecord[]>(ENDPOINTS.CONSENTS);
       if (!res.success || !res.data) {
@@ -108,6 +135,7 @@ export default function ConsentNdaScreen() {
     refetch: refetchNdas,
   } = useQuery<NdaRecord[]>({
     queryKey: ['ndas'],
+    enabled: Boolean(isPermitted),
     queryFn: async () => {
       const res = await apiClient.get<NdaRecord[]>(ENDPOINTS.NDAS);
       if (!res.success || !res.data) return [];
@@ -171,11 +199,55 @@ export default function ConsentNdaScreen() {
   const isRefetching = activeTab === 'CONSENTS' ? consentsRefetching : ndasRefetching;
   const refetch = activeTab === 'CONSENTS' ? refetchConsents : refetchNdas;
 
+  if (!isPermitted) {
+    return (
+      <Screen contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
+            <Pressable
+              style={styles.backBtn}
+              onPress={handleBack}
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+            >
+              <ArrowLeft size={20} color={colors.navy.primary} />
+            </Pressable>
+            <View style={styles.headerTitleArea}>
+              <Text style={styles.pageTitle}>Consent & NDA Register</Text>
+              <Text style={styles.pageSubtitle}>Scope restricted view</Text>
+            </View>
+          </View>
+        </View>
+        <Card style={styles.restrictedCard}>
+          <ShieldAlert size={40} color={colors.coral.primary} style={styles.restrictedIcon} />
+          <Text style={styles.restrictedTitle}>Access Restricted</Text>
+          <Text style={styles.restrictedText}>
+            Your active role scope ({ROLE_DEFINITIONS[activeRole]?.name || activeRole}) does not have permission to view the Consent & NDA Register.
+          </Text>
+          <Button
+            label="Return to Workspace"
+            onPress={handleBack}
+            variant="outline"
+            style={styles.restrictedButton}
+          />
+        </Card>
+      </Screen>
+    );
+  }
+
   return (
     <Screen contentContainerStyle={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
+          <Pressable
+            style={styles.backBtn}
+            onPress={handleBack}
+            accessibilityLabel="Go back"
+            accessibilityRole="button"
+          >
+            <ArrowLeft size={20} color={colors.navy.primary} />
+          </Pressable>
           <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Consent & NDA Register</Text>
             <Text style={styles.pageSubtitle}>
@@ -453,6 +525,39 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.sm,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.sm,
+    backgroundColor: colors.canvas.cool,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  restrictedCard: {
+    margin: spacing.base,
+    padding: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  restrictedIcon: {
+    marginBottom: spacing.md,
+  },
+  restrictedTitle: {
+    ...typography.h3,
+    color: colors.navy.primary,
+    marginBottom: spacing.xs,
+    textAlign: 'center',
+  },
+  restrictedText: {
+    ...typography.bodyMedium,
+    color: colors.slate.muted,
+    textAlign: 'center',
+    marginBottom: spacing.base,
+  },
+  restrictedButton: {
+    minWidth: 180,
   },
   headerTitleArea: {
     flex: 1,

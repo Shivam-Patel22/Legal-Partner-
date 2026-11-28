@@ -62,8 +62,16 @@ async function startDev() {
   const mobileDir = path.resolve(__dirname, '..');
   const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
+  // Support both Dev Client and Expo Go modes for Fast Refresh
+  const startArgs = ['expo', 'start', '--localhost'];
+  if (process.argv.includes('--dev-client')) {
+    startArgs.push('--dev-client');
+  } else if (process.argv.includes('--go')) {
+    startArgs.push('--go');
+  }
+
   // Run Metro development server bound to localhost (forwarded via adb reverse)
-  const metro = spawn(npx, ['expo', 'start', '--dev-client', '--localhost'], {
+  const metro = spawn(npx, startArgs, {
     cwd: mobileDir,
     stdio: 'inherit',
     env: {

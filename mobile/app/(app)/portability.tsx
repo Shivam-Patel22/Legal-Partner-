@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,22 +6,29 @@ import {
   ScrollView,
   Pressable,
   RefreshControl,
+  BackHandler,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import {
   ShieldCheck,
   AlertTriangle,
   Lock,
+  ArrowLeft,
+  ShieldAlert,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
 import { Badge } from '../../src/components/common/Badge';
+import { Button } from '../../src/components/common/Button';
 import { KpiCard } from '../../src/components/common/KpiCard';
 import { Skeleton } from '../../src/components/common/Skeleton';
 import { ErrorPanel } from '../../src/components/common/ErrorPanel';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
+import { useAuth } from '../../src/auth/authContext';
+import { ROLE_DEFINITIONS } from '../../src/shared/roles';
 import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -52,7 +59,26 @@ const CANDIDATE_REFS = ['REF-7718', 'LP-MUM-MA-001', 'LP-LON-PE-091', 'LP-DEL-DI
 
 export default function PortabilityScreen() {
   usePreventScreenCapture();
+  const router = useRouter();
+  const { activeRole } = useAuth();
+  const isPermitted = ROLE_DEFINITIONS[activeRole]?.permittedViews.includes('portability');
   const [selectedRef, setSelectedRef] = useState('REF-7718');
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(app)/more');
+    }
+  };
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, []);
 
   const {
     data: assessment,
@@ -62,6 +88,7 @@ export default function PortabilityScreen() {
     refetch,
   } = useQuery<PortabilityData>({
     queryKey: ['portability', selectedRef],
+    enabled: Boolean(isPermitted),
     queryFn: async () => {
       const res = await apiClient.get<PortabilityData>(ENDPOINTS.CANDIDATE_PORTABILITY(selectedRef));
       if (!res.success || !res.data) {
@@ -71,11 +98,55 @@ export default function PortabilityScreen() {
     },
   });
 
+  if (!isPermitted) {
+    return (
+      <Screen contentContainerStyle={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
+            <Pressable
+              style={styles.backBtn}
+              onPress={handleBack}
+              accessibilityLabel="Go back"
+              accessibilityRole="button"
+            >
+              <ArrowLeft size={20} color={colors.navy.primary} />
+            </Pressable>
+            <View style={styles.headerTitleArea}>
+              <Text style={styles.pageTitle}>Portability Model (10D)</Text>
+              <Text style={styles.pageSubtitle}>Scope restricted view</Text>
+            </View>
+          </View>
+        </View>
+        <Card style={styles.restrictedCard}>
+          <ShieldAlert size={40} color={colors.coral.primary} style={styles.restrictedIcon} />
+          <Text style={styles.restrictedTitle}>Access Restricted</Text>
+          <Text style={styles.restrictedText}>
+            Your active role scope ({ROLE_DEFINITIONS[activeRole]?.name || activeRole}) does not have permission to view the Portability Model.
+          </Text>
+          <Button
+            label="Return to Workspace"
+            onPress={handleBack}
+            variant="outline"
+            style={styles.restrictedButton}
+          />
+        </Card>
+      </Screen>
+    );
+  }
+
   return (
     <Screen contentContainerStyle={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
+          <Pressable
+            style={styles.backBtn}
+            onPress={handleBack}
+            accessibilityLabel="Go back"
+            accessibilityRole="button"
+          >
+            <ArrowLeft size={20} color={colors.navy.primary} />
+          </Pressable>
           <View style={styles.headerTitleArea}>
             <Text style={styles.pageTitle}>Portability Model (10D)</Text>
             <Text style={styles.pageSubtitle}>
@@ -289,6 +360,39 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: spacing.xs,
+  },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.sm,
+    backgroundColor: colors.canvas.cool,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  restrictedCard: {
+    margin: spacing.base,
+    padding: spacing.xl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  restrictedIcon: {
+    marginBottom: spacing.md,
+  },
+  restrictedTitle: {
+    ...typography.h3,
+    color: colors.navy.primary,
+    marginBottom: spacing.xs,
+    textAlign: 'center',
+  },
+  restrictedText: {
+    ...typography.bodyMedium,
+    color: colors.slate.muted,
+    textAlign: 'center',
+    marginBottom: spacing.base,
+  },
+  restrictedButton: {
+    minWidth: 180,
   },
   headerTitleArea: {
     flex: 1,

@@ -29,13 +29,15 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
     ? req.headers.authorization.slice(7)
     : undefined;
 
-  const token = cookieToken || headerToken;
-
-  if (!token) {
+  if (!cookieToken && !headerToken) {
     return next(new AppError('Authentication required. Please log in.', 401, 'UNAUTHORIZED'));
   }
 
-  const payload = verifySessionToken(token);
+  // Prefer explicit Authorization header when valid; fall back to httpOnly cookie so a stale cookie never shadows a fresh Bearer token
+  const payload =
+    (headerToken ? verifySessionToken(headerToken) : null) ||
+    (cookieToken ? verifySessionToken(cookieToken) : null);
+
   if (!payload) {
     return next(new AppError('Invalid or expired session. Please log in again.', 401, 'SESSION_EXPIRED'));
   }

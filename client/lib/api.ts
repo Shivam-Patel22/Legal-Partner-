@@ -74,7 +74,7 @@ export async function apiClient<T>(
         localStorage.removeItem('lp_user');
         localStorage.removeItem('lp_token');
         sessionStorage.removeItem('lp_active_scope');
-        if (!window.location.pathname.includes('/login')) {
+        if (!window.location.pathname.includes('/login') && window.location.pathname !== '/') {
           const redirect = encodeURIComponent(window.location.pathname + window.location.search);
           const isCurrentAdmin = window.location.pathname.startsWith('/admin');
           const loginTarget = isCurrentAdmin ? '/admin/login' : `/auth/login?redirect=${redirect}`;

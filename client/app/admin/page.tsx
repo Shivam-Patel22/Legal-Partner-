@@ -335,6 +335,25 @@ export default function SuperAdminConsole() {
             setAuthChecked(true);
             return;
           }
+        } else if (
+          res.error?.code !== 'UNAUTHORIZED' &&
+          res.error?.code !== 'SESSION_EXPIRED' &&
+          typeof window !== 'undefined'
+        ) {
+          const storedUser = localStorage.getItem('lp_user');
+          const storedToken = localStorage.getItem('lp_token');
+          if (storedUser && storedToken) {
+            try {
+              const parsed = JSON.parse(storedUser);
+              if (parsed?.role === 'SUPER_ADMIN' || parsed?.role === 'PLATFORM_ADMIN') {
+                setCurrentUser(parsed);
+                setAuthChecked(true);
+                return;
+              }
+            } catch {
+              // Ignore malformed stored user
+            }
+          }
         }
         router.push('/admin/login');
       } catch {

@@ -41,6 +41,7 @@ export default function MoreScreen() {
   const router = useRouter();
   const { user, actualRole, activeRole, switchActiveRole, logout } = useAuth();
   const [roleSheetVisible, setRoleSheetVisible] = useState(false);
+  const [switchingRole, setSwitchingRole] = useState(false);
 
   const isAdmin = actualRole === 'SUPER_ADMIN' || actualRole === 'PLATFORM_ADMIN';
   const roleMeta = ROLE_DEFINITIONS[activeRole];
@@ -156,9 +157,16 @@ export default function MoreScreen() {
           {ALL_ROLES.map((role) => (
             <Pressable
               key={role}
+              disabled={switchingRole}
               onPress={async () => {
-                await switchActiveRole(role);
-                setRoleSheetVisible(false);
+                if (switchingRole) return;
+                setSwitchingRole(true);
+                try {
+                  await switchActiveRole(role);
+                  setRoleSheetVisible(false);
+                } finally {
+                  setSwitchingRole(false);
+                }
               }}
               style={[
                 styles.roleOption,

@@ -130,6 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await Promise.all([
       secureAuthStorage.saveUser(newUser),
       secureAuthStorage.saveToken(finalToken),
+      secureAuthStorage.saveActiveScope(newUser.role),
     ]);
 
     setUser(newUser);
@@ -160,9 +161,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (res.success && res.data?.activeRole) {
           const effective = res.data.activeRole;
-          setActiveRole(effective);
           await secureAuthStorage.saveActiveScope(effective);
           clearQueryCache();
+          setActiveRole(effective);
           return { success: true };
         }
 

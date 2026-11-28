@@ -135,10 +135,10 @@ export function useActiveRoleScope(): UseActiveRoleScopeResult {
 
         if (res.success && res.data?.activeRole) {
           const effective = res.data.activeRole;
-          setActiveRole(effective);
           if (typeof window !== 'undefined') {
             sessionStorage.setItem('lp_active_scope', effective);
           }
+          setActiveRole(effective);
           return { success: true };
         }
 

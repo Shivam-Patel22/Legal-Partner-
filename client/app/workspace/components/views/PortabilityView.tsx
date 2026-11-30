@@ -124,11 +124,11 @@ export function PortabilityView({ userRole }: PortabilityViewProps) {
   const projectedRealization = assessment ? (assessment.projectedBook * mult).toFixed(2) : '0.00';
 
   return (
-    <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-6">
+    <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-6 md:px-8 py-6 space-y-6">
       {/* HEADER & SCENARIO TOGGLES */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <h2 className="font-serif text-2xl font-bold text-[#14213D]">10-Dimension Partner Portability Model</h2>
             {assessment && (
               <span
@@ -162,7 +162,7 @@ export function PortabilityView({ userRole }: PortabilityViewProps) {
           </select>
 
           {/* Scenario Buttons */}
-          <div className="flex items-center gap-1 bg-white p-1 rounded border border-[#E2E8F0]">
+          <div className="flex flex-wrap items-center gap-1 bg-white p-1 rounded border border-[#E2E8F0]">
             <button
               onClick={() => setScenario('conservative')}
               className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
@@ -373,7 +373,7 @@ export function PortabilityView({ userRole }: PortabilityViewProps) {
 
               <div>
                 <label className="block text-xs font-semibold text-[#14213D] mb-1.5">Compliance Adjudication Status</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setReviewStatus('AUDITED_AND_VERIFIED')}

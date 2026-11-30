@@ -7,6 +7,7 @@ import {
   Pressable,
   RefreshControl,
   BackHandler,
+  useWindowDimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -60,6 +61,8 @@ const CANDIDATE_REFS = ['REF-7718', 'LP-MUM-MA-001', 'LP-LON-PE-091', 'LP-DEL-DI
 export default function PortabilityScreen() {
   usePreventScreenCapture();
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 520;
   const { activeRole } = useAuth();
   const isPermitted = ROLE_DEFINITIONS[activeRole]?.permittedViews.includes('portability');
   const [selectedRef, setSelectedRef] = useState('REF-7718');
@@ -144,6 +147,7 @@ export default function PortabilityScreen() {
             onPress={handleBack}
             accessibilityLabel="Go back"
             accessibilityRole="button"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
             <ArrowLeft size={20} color={colors.navy.primary} />
           </Pressable>
@@ -173,6 +177,7 @@ export default function PortabilityScreen() {
                 style={[styles.chip, isSelected && styles.chipSelected]}
                 onPress={() => setSelectedRef(ref)}
                 accessibilityRole="button"
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
                 <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
                   {ref}
@@ -213,7 +218,7 @@ export default function PortabilityScreen() {
           {/* Candidate Overview Card */}
           <Card style={styles.profileCard}>
             <View style={styles.profileTopRow}>
-              <View>
+              <View style={styles.profileInfoArea}>
                 <Text style={styles.profileRef}>{assessment.candidateRef}</Text>
                 <Text style={styles.profileSub}>
                   {assessment.practiceArea} • {assessment.seniority}
@@ -223,6 +228,7 @@ export default function PortabilityScreen() {
                 label={assessment.status.replace('_', ' ')}
                 variant={assessment.status === 'AUDITED_AND_VERIFIED' ? 'success' : 'accent'}
                 size="sm"
+                style={styles.profileBadge}
               />
             </View>
 
@@ -245,24 +251,27 @@ export default function PortabilityScreen() {
 
           {/* Portable Book Scenarios */}
           <Text style={styles.sectionHeader}>Projected Portable Book Scenarios</Text>
-          <View style={styles.scenarioRow}>
+          <View style={[styles.scenarioRow, isCompact ? styles.scenarioRowCompact : styles.scenarioRowWide]}>
             <KpiCard
               label="Conservative"
               value={`£${(assessment.baseBookLow || 4.2).toFixed(1)}M`}
               helper="Retained panel baseline"
               tone="neutral"
+              style={isCompact ? styles.scenarioCardCompact : styles.scenarioCardWide}
             />
             <KpiCard
               label="Expected Book"
               value={`£${(assessment.projectedBook || 5.2).toFixed(1)}M`}
               helper="Weighted probability"
               tone="accent"
+              style={isCompact ? styles.scenarioCardCompact : styles.scenarioCardWide}
             />
             <KpiCard
               label="Optimistic"
               value={`£${(assessment.baseBookHigh || 6.5).toFixed(1)}M`}
               helper="Full institutional transfer"
               tone="success"
+              style={isCompact ? styles.scenarioCardCompact : styles.scenarioCardWide}
             />
           </View>
 
@@ -289,11 +298,17 @@ export default function PortabilityScreen() {
               return (
                 <Card key={idx} style={styles.dimensionCard}>
                   <View style={styles.dimensionTop}>
-                    <Text style={styles.dimTitle}>{dim.dimension}</Text>
+                    <View style={styles.dimTitleArea}>
+                      <Text style={styles.dimNumber}>
+                        {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
+                      </Text>
+                      <Text style={styles.dimTitle}>{dim.dimension}</Text>
+                    </View>
                     <Badge
                       label={dim.evidence.replace('_', ' ')}
                       variant={isVerified ? 'success' : dim.evidence === 'ESTIMATED' ? 'warning' : 'neutral'}
                       size="sm"
+                      style={styles.dimBadge}
                     />
                   </View>
 
@@ -359,6 +374,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
     marginBottom: spacing.xs,
   },
   backBtn: {
@@ -393,11 +410,13 @@ const styles = StyleSheet.create({
   },
   restrictedButton: {
     minWidth: 180,
+    maxWidth: '100%',
   },
   headerTitleArea: {
     flex: 1,
     flexShrink: 1,
-    marginRight: spacing.sm,
+    minWidth: 160,
+    marginRight: spacing.xs,
   },
   pageTitle: {
     ...typography.h2,
@@ -418,6 +437,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     borderWidth: 1,
     borderColor: colors.semantic.successBorder,
+    alignSelf: 'flex-start',
   },
   verifiedBadgeText: {
     ...typography.caption,
@@ -428,11 +448,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     paddingTop: spacing.xs,
+    paddingBottom: 2,
     paddingRight: spacing.base,
   },
   chip: {
     paddingHorizontal: spacing.md,
-    paddingVertical: 6,
+    paddingVertical: 8,
+    minHeight: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
     borderRadius: radii.full,
     backgroundColor: colors.canvas.cool,
     borderWidth: 1,
@@ -455,10 +479,12 @@ const styles = StyleSheet.create({
   },
   scrollArea: {
     flex: 1,
+    width: '100%',
   },
   scrollContent: {
     padding: spacing.base,
     paddingBottom: spacing['3xl'],
+    width: '100%',
   },
   profileCard: {
     padding: spacing.base,
@@ -472,7 +498,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
     marginBottom: spacing.md,
+  },
+  profileInfoArea: {
+    flex: 1,
+    minWidth: 160,
+    marginRight: spacing.xs,
   },
   profileRef: {
     ...typography.monoSm,
@@ -483,6 +516,10 @@ const styles = StyleSheet.create({
   profileSub: {
     ...typography.caption,
     color: colors.slate.muted,
+    marginTop: 2,
+  },
+  profileBadge: {
+    alignSelf: 'flex-start',
   },
   confidenceRow: {
     flexDirection: 'row',
@@ -490,10 +527,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.sm,
     padding: spacing.sm,
     alignItems: 'center',
+    justifyContent: 'space-around',
   },
   confidenceMetric: {
     flex: 1,
     alignItems: 'center',
+    minWidth: 100,
   },
   confidenceDivider: {
     width: 1,
@@ -517,9 +556,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   scenarioRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
     marginBottom: spacing.base,
+    gap: spacing.sm,
+  },
+  scenarioRowCompact: {
+    flexDirection: 'column',
+  },
+  scenarioRowWide: {
+    flexDirection: 'row',
+  },
+  scenarioCardCompact: {
+    minWidth: 0,
+    width: '100%',
+  },
+  scenarioCardWide: {
+    flex: 1,
+    minWidth: 140,
   },
   flagCard: {
     padding: spacing.md,
@@ -540,6 +592,7 @@ const styles = StyleSheet.create({
     ...typography.bodySmall,
     fontWeight: '700',
     color: colors.semantic.warningText,
+    flexShrink: 1,
   },
   flagText: {
     ...typography.caption,
@@ -561,15 +614,35 @@ const styles = StyleSheet.create({
   dimensionTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 2,
+    alignItems: 'flex-start',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginBottom: 4,
+  },
+  dimTitleArea: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    minWidth: 160,
+    gap: spacing.xs,
+    marginRight: spacing.xs,
+  },
+  dimNumber: {
+    ...typography.monoSm,
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.slate.muted,
+    marginTop: 2,
   },
   dimTitle: {
     ...typography.bodyMedium,
     fontWeight: '700',
     color: colors.navy.primary,
     flex: 1,
-    marginRight: spacing.sm,
+    flexShrink: 1,
+  },
+  dimBadge: {
+    alignSelf: 'flex-start',
   },
   scoreBarTrack: {
     height: 6,
@@ -577,6 +650,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas.cool,
     overflow: 'hidden',
     marginVertical: 4,
+    width: '100%',
   },
   scoreBarFill: {
     height: '100%',
@@ -586,6 +660,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
   },
   dimScoreText: {
     ...typography.caption,

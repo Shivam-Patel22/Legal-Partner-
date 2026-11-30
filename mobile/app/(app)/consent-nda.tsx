@@ -35,30 +35,37 @@ import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { useAuth } from '../../src/auth/authContext';
 import { ROLE_DEFINITIONS } from '../../src/shared/roles';
+import { formatConsentStatus, formatConsentStage } from '../../src/shared/formatters';
 import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export interface ConsentRecord {
   id?: string;
   _id?: string;
-  candidateRef: string;
+  candidateRef?: string;
   firmId?: string;
   firmName?: string;
-  stage: string;
-  purpose: string;
-  status: string;
-  grantedAt: string;
+  targetFirm?: string;
+  targetFirmTier?: string;
+  stage?: string;
+  purpose?: string;
+  status?: string;
+  grantedAt?: string;
+  signedAt?: string;
+  createdAt?: string;
   expiresAt?: string;
-  retentionExpiryDate?: string;
+  retentionExpiryDate?: string | Date;
 }
 
 export interface NdaRecord {
-  id: string;
-  candidateRef: string;
-  firmName: string;
+  id?: string;
+  _id?: string;
+  candidateRef?: string;
+  firmName?: string;
+  targetFirm?: string;
   mandateTitle?: string;
-  type: string;
-  status: string;
+  type?: string;
+  status?: string;
   signedDate?: string;
   expiresInDays?: number;
 }
@@ -123,7 +130,7 @@ export default function ConsentNdaScreen() {
       if (!res.success || !res.data) {
         throw new Error(res.error?.message || 'Failed to load consent ledger');
       }
-      return res.data;
+      return Array.isArray(res.data) ? res.data : [];
     },
   });
 
@@ -139,7 +146,7 @@ export default function ConsentNdaScreen() {
     queryFn: async () => {
       const res = await apiClient.get<NdaRecord[]>(ENDPOINTS.NDAS);
       if (!res.success || !res.data) return [];
-      return res.data;
+      return Array.isArray(res.data) ? res.data : [];
     },
   });
 
@@ -180,16 +187,19 @@ export default function ConsentNdaScreen() {
   };
 
   const filteredConsents = useMemo(() => {
+    if (!Array.isArray(consents)) return [];
     return consents.filter((c) => {
+      if (!c) return false;
       if (statusFilter === 'ALL') return true;
+      const s = typeof c.status === 'string' ? c.status : '';
       if (statusFilter === 'EXECUTED') {
-        return c.status === 'EXECUTED_SEALED' || c.status === 'APPROVED' || c.status === 'ACTIVE';
+        return s === 'EXECUTED_SEALED' || s === 'APPROVED' || s === 'ACTIVE';
       }
       if (statusFilter === 'PENDING') {
-        return c.status === 'PENDING_REVIEW' || c.status === 'REQUESTED';
+        return s === 'PENDING_REVIEW' || s === 'REQUESTED' || !s;
       }
       if (statusFilter === 'WITHDRAWN') {
-        return c.status === 'WITHDRAWN';
+        return s === 'WITHDRAWN';
       }
       return true;
     });
@@ -352,7 +362,7 @@ export default function ConsentNdaScreen() {
         ) : (
           <FlatList
             data={filteredConsents}
-            keyExtractor={(item) => item.id || item._id || item.candidateRef}
+            keyExtractor={(item, index) => item?.id || item?._id || item?.candidateRef || `consent-${index}`}
             contentContainerStyle={styles.listContent}
             refreshControl={
               <RefreshControl
@@ -364,11 +374,25 @@ export default function ConsentNdaScreen() {
               />
             }
             renderItem={({ item }) => {
+              if (!item) return null;
               const itemId = item.id || item._id || '';
               const isExpanded = expandedId === itemId;
-              const isWithdrawn = item.status === 'WITHDRAWN';
+              const rawStatus = typeof item.status === 'string' ? item.status : '';
+              const statusLabel = formatConsentStatus(item.status);
+              const isWithdrawn = rawStatus === 'WITHDRAWN';
               const isExecuted =
-                item.status === 'EXECUTED_SEALED' || item.status === 'APPROVED' || item.status === 'ACTIVE';
+                rawStatus === 'EXECUTED_SEALED' || rawStatus === 'APPROVED' || rawStatus === 'ACTIVE';
+
+              const stageLabel = formatConsentStage(item.stage);
+              const candRef = item.candidateRef || 'REF-CANDIDATE';
+              const purpose = item.purpose || 'Candidate Consent Record';
+              const firmName = item.firmName || item.targetFirm;
+
+              const dateVal = item.grantedAt || item.signedAt || item.createdAt;
+              const grantedDateStr =
+                dateVal && !isNaN(new Date(dateVal).getTime())
+                  ? new Date(dateVal).toLocaleDateString('en-GB')
+                  : 'Active Record';
 
               return (
                 <Card style={styles.recordCard}>
@@ -379,23 +403,23 @@ export default function ConsentNdaScreen() {
                   >
                     <View style={styles.cardTopRow}>
                       <View style={styles.refRow}>
-                        <Text style={styles.candRef}>{item.candidateRef}</Text>
-                        <Badge label={item.stage.replace('_', ' ')} variant="neutral" size="sm" />
+                        <Text style={styles.candRef}>{candRef}</Text>
+                        <Badge label={stageLabel} variant="neutral" size="sm" />
                       </View>
                       <Badge
-                        label={item.status.replace('_', ' ')}
+                        label={statusLabel}
                         variant={isExecuted ? 'success' : isWithdrawn ? 'error' : 'warning'}
                         size="sm"
                       />
                     </View>
 
-                    <Text style={styles.purposeTitle}>{item.purpose}</Text>
-                    {item.firmName && <Text style={styles.firmNameText}>{item.firmName}</Text>}
+                    <Text style={styles.purposeTitle}>{purpose}</Text>
+                    {firmName ? <Text style={styles.firmNameText}>{firmName}</Text> : null}
 
                     <View style={styles.metaRow}>
                       <Clock size={14} color={colors.slate.muted} />
                       <Text style={styles.metaText}>
-                        Granted: {new Date(item.grantedAt).toLocaleDateString('en-GB')}
+                        Granted: {grantedDateStr}
                       </Text>
                       <View style={styles.expandChevron}>
                         {isExpanded ? (
@@ -413,9 +437,13 @@ export default function ConsentNdaScreen() {
                       <View style={styles.detailRow}>
                         <Text style={styles.detailLabel}>Retention Expiry:</Text>
                         <Text style={styles.detailValue}>
-                          {item.expiresAt
+                          {item.expiresAt && !isNaN(new Date(item.expiresAt).getTime())
                             ? new Date(item.expiresAt).toLocaleDateString('en-GB')
-                            : item.retentionExpiryDate || '7 Years (Statutory)'}
+                            : item.retentionExpiryDate && !isNaN(new Date(item.retentionExpiryDate).getTime())
+                            ? new Date(item.retentionExpiryDate).toLocaleDateString('en-GB')
+                            : typeof item.retentionExpiryDate === 'string'
+                            ? item.retentionExpiryDate
+                            : '7 Years (Statutory)'}
                         </Text>
                       </View>
 
@@ -432,7 +460,7 @@ export default function ConsentNdaScreen() {
                           variant="outline"
                           loading={withdrawMutation.isPending}
                           disabled={withdrawMutation.isPending}
-                          onPress={() => confirmWithdrawal(itemId, item.candidateRef)}
+                          onPress={() => confirmWithdrawal(itemId, candRef)}
                           style={styles.withdrawBtn}
                         />
                       )}
@@ -454,7 +482,7 @@ export default function ConsentNdaScreen() {
         ) : (
           <FlatList
             data={ndas}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item, index) => item?.id || (item as any)?._id || item?.candidateRef || `nda-${index}`}
             contentContainerStyle={styles.listContent}
             refreshControl={
               <RefreshControl
@@ -465,32 +493,40 @@ export default function ConsentNdaScreen() {
                 tintColor={colors.navy.primary}
               />
             }
-            renderItem={({ item }) => (
-              <Card style={styles.recordCard}>
-                <View style={styles.cardTopRow}>
-                  <Text style={styles.candRef}>{item.candidateRef}</Text>
-                  <Badge
-                    label={item.status}
-                    variant={item.status === 'SIGNED' ? 'success' : 'warning'}
-                    size="sm"
-                  />
-                </View>
-                <Text style={styles.purposeTitle}>{item.firmName}</Text>
-                {item.mandateTitle && (
-                  <Text style={styles.firmNameText}>{item.mandateTitle}</Text>
-                )}
-                <View style={styles.metaRow}>
-                  <Lock size={14} color={colors.accent.coral} />
-                  <Text style={styles.metaText}>Bilateral Sealed NDA</Text>
-                  {item.signedDate && (
-                    <>
-                      <Text style={styles.metaDot}>•</Text>
-                      <Text style={styles.metaText}>Signed: {item.signedDate}</Text>
-                    </>
-                  )}
-                </View>
-              </Card>
-            )}
+            renderItem={({ item }) => {
+              if (!item) return null;
+              const rawNdaStatus = typeof item.status === 'string' ? item.status : 'PENDING';
+              const ndaStatusLabel = rawNdaStatus.replace(/_/g, ' ');
+              const candRef = item.candidateRef || 'NDA';
+              const firmName = item.firmName || (item as any)?.targetFirm || 'Law Firm';
+
+              return (
+                <Card style={styles.recordCard}>
+                  <View style={styles.cardTopRow}>
+                    <Text style={styles.candRef}>{candRef}</Text>
+                    <Badge
+                      label={ndaStatusLabel}
+                      variant={rawNdaStatus === 'SIGNED' || rawNdaStatus === 'EXECUTED' ? 'success' : 'warning'}
+                      size="sm"
+                    />
+                  </View>
+                  <Text style={styles.purposeTitle}>{firmName}</Text>
+                  {item.mandateTitle ? (
+                    <Text style={styles.firmNameText}>{item.mandateTitle}</Text>
+                  ) : null}
+                  <View style={styles.metaRow}>
+                    <Lock size={14} color={colors.accent.coral} />
+                    <Text style={styles.metaText}>Bilateral Sealed NDA</Text>
+                    {item.signedDate && (
+                      <>
+                        <Text style={styles.metaDot}>•</Text>
+                        <Text style={styles.metaText}>Signed: {item.signedDate}</Text>
+                      </>
+                    )}
+                  </View>
+                </Card>
+              );
+            }}
           />
         )
       )}

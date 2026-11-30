@@ -44,3 +44,17 @@ export function getEvidenceBadgeMeta(evidence: string): { label: string; tone: '
       return { label: evidence ? evidence.toUpperCase() : 'UNVERIFIED', tone: 'neutral' };
   }
 }
+
+export function formatConsentStatus(status: unknown): string {
+  if (typeof status === 'string' && status.trim().length > 0) {
+    return status.replace(/_/g, ' ');
+  }
+  return 'Pending';
+}
+
+export function formatConsentStage(stage: unknown): string {
+  if (typeof stage === 'string' && stage.trim().length > 0) {
+    return stage.replace(/_/g, ' ');
+  }
+  return 'Staged Disclosure';
+}

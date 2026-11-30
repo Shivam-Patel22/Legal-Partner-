@@ -122,6 +122,7 @@ export async function buildAdminDashboard(
       value: activeUsers,
       helper: 'Live authenticated users',
       tone: 'success' as const,
+      link: '/admin?tab=users&status=ACTIVE',
     },
     {
       key: 'lockedAccounts',
@@ -129,7 +130,7 @@ export async function buildAdminDashboard(
       value: lockedUsers,
       helper: lockedUsers > 0 ? 'Requires administrative review' : 'No locked accounts',
       tone: lockedUsers > 0 ? ('warning' as const) : ('neutral' as const),
-      link: '/admin?tab=users',
+      link: '/admin?tab=users&status=LOCKED',
     },
     {
       key: 'enrolledFirms',
@@ -137,7 +138,7 @@ export async function buildAdminDashboard(
       value: totalFirms,
       helper: 'Accredited legal institutions',
       tone: 'neutral' as const,
-      link: '/admin?tab=firms',
+      link: '/workspace?view=firms',
     },
     {
       key: 'openMandates',
@@ -153,7 +154,7 @@ export async function buildAdminDashboard(
       value: audit24hCount,
       helper: integrityResult.valid ? 'Merkle unbroken' : 'Discrepancy detected',
       tone: integrityResult.valid ? ('success' as const) : ('alert' as const),
-      link: '/admin?tab=audit',
+      link: '/admin?tab=audit-logs',
     },
   ];
 

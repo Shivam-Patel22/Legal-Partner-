@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { apiClient } from '@/lib/api';
 import { DashboardHeader } from './DashboardHeader';
@@ -58,6 +59,7 @@ export function AdminHome({
   const [error, setError] = useState<string | null>(null);
   const [verifyingIntegrity, setVerifyingIntegrity] = useState(false);
   const [integrityStatus, setIntegrityStatus] = useState<string | null>(null);
+  const router = useRouter();
 
   const fetchDashboard = useCallback(async () => {
     try {
@@ -105,6 +107,8 @@ export function AdminHome({
       const view = link.split('=')[1] as Parameters<typeof onNavigateView>[0];
       if (view) onNavigateView(view);
     } else if (link.startsWith('/admin')) {
+      router.push(link);
+    } else {
       window.location.href = link;
     }
   };

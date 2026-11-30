@@ -172,6 +172,81 @@ export default function SuperAdminConsole() {
   const [userRoleFilter, setUserRoleFilter] = useState('ALL');
   const [userStatusFilter, setUserStatusFilter] = useState('ALL');
 
+  const switchSection = useCallback((section: AdminSection, status?: string) => {
+    setActiveSection(section);
+    if (status) {
+      setUserStatusFilter(status);
+    }
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      params.set('tab', section);
+      if (status) {
+        params.set('status', status);
+      } else if (section !== 'users') {
+        params.delete('status');
+      }
+      const newUrl = `${window.location.pathname}?${params.toString()}`;
+      window.history.pushState(null, '', newUrl);
+    }
+  }, []);
+
+  useEffect(() => {
+    const syncFromUrl = () => {
+      if (typeof window === 'undefined') return;
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab') || params.get('section');
+      const status = params.get('status');
+
+      if (tab === 'firms') {
+        router.push('/workspace?view=firms');
+        return;
+      }
+
+      if (tab) {
+        if (tab === 'audit' || tab === 'audit-logs') {
+          setActiveSection('audit-logs');
+        } else if (
+          [
+            'overview',
+            'users',
+            'access-requests',
+            'roles',
+            'candidates',
+            'mandates',
+            'matching',
+            'interviews',
+            'consent',
+            'conflicts',
+            'portability',
+            'audit-logs',
+            'exports',
+            'settings',
+            'messages',
+          ].includes(tab)
+        ) {
+          setActiveSection(tab as AdminSection);
+        }
+      }
+
+      if (status) {
+        const upper = status.toUpperCase();
+        if (upper === 'ACTIVE') {
+          setUserStatusFilter('ACTIVE');
+        } else if (upper === 'LOCKED' || upper === 'SUSPENDED') {
+          setUserStatusFilter('SUSPENDED');
+        } else if (upper === 'INACTIVE' || upper === 'PENDING') {
+          setUserStatusFilter('INACTIVE');
+        } else if (upper === 'ALL') {
+          setUserStatusFilter('ALL');
+        }
+      }
+    };
+
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
+  }, [router]);
+
   // Modals & Dialogs
   const [createUserModal, setCreateUserModal] = useState(false);
   const [suspendModalUser, setSuspendModalUser] = useState<PlatformUser | null>(null);
@@ -1590,7 +1665,7 @@ export default function SuperAdminConsole() {
                         <button
                           key={item.id}
                           onClick={(e) => {
-                            setActiveSection(item.id);
+                            switchSection(item.id);
                             setSidebarFocused(false);
                             e.currentTarget.blur();
                           }}
@@ -1666,7 +1741,7 @@ export default function SuperAdminConsole() {
                       <button
                         key={item.id}
                         onClick={() => {
-                          setActiveSection(item.id);
+                          switchSection(item.id);
                           setMobileMenuOpen(false);
                         }}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition ${
@@ -1737,7 +1812,18 @@ export default function SuperAdminConsole() {
               {/* KPI Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Users KPI */}
-                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => switchSection('users')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      switchSection('users');
+                    }
+                  }}
+                  className="p-5 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs flex flex-col justify-between cursor-pointer transition"
+                >
                   <div className="flex items-center justify-between text-[#64748B] mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider font-mono">Total Platform Users</span>
                     <Users className="w-4 h-4 text-amber-600" />
@@ -1757,7 +1843,18 @@ export default function SuperAdminConsole() {
                 </div>
 
                 {/* Candidates KPI */}
-                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => switchSection('candidates')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      switchSection('candidates');
+                    }
+                  }}
+                  className="p-5 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs flex flex-col justify-between cursor-pointer transition"
+                >
                   <div className="flex items-center justify-between text-[#64748B] mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider font-mono">Candidate Registry</span>
                     <Award className="w-4 h-4 text-blue-600" />
@@ -1777,7 +1874,18 @@ export default function SuperAdminConsole() {
                 </div>
 
                 {/* Mandates KPI */}
-                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => switchSection('mandates')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      switchSection('mandates');
+                    }
+                  }}
+                  className="p-5 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs flex flex-col justify-between cursor-pointer transition"
+                >
                   <div className="flex items-center justify-between text-[#64748B] mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider font-mono">Active Mandates</span>
                     <Briefcase className="w-4 h-4 text-emerald-600" />
@@ -1797,7 +1905,18 @@ export default function SuperAdminConsole() {
                 </div>
 
                 {/* Compliance KPI */}
-                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => switchSection('conflicts')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      switchSection('conflicts');
+                    }
+                  }}
+                  className="p-5 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs flex flex-col justify-between cursor-pointer transition"
+                >
                   <div className="flex items-center justify-between text-[#64748B] mb-2">
                     <span className="text-xs font-semibold uppercase tracking-wider font-mono">SRA Lateral Conflicts</span>
                     <Scale className="w-4 h-4 text-purple-600" />
@@ -2216,7 +2335,16 @@ export default function SuperAdminConsole() {
 
                   <select
                     value={userStatusFilter}
-                    onChange={(e) => setUserStatusFilter(e.target.value)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setUserStatusFilter(val);
+                      if (typeof window !== 'undefined') {
+                        const params = new URLSearchParams(window.location.search);
+                        if (val === 'ALL') params.delete('status');
+                        else params.set('status', val);
+                        window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+                      }
+                    }}
                     className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                   >
                     <option value="ALL">All Statuses</option>

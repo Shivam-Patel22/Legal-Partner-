@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { ShieldAlert, Users, Building2, Briefcase, Activity, UserCheck } from 'lucide-react-native';
+import { Users, Building2, Briefcase, Activity, UserCheck } from 'lucide-react-native';
 import { KpiCard } from '../common/KpiCard';
 import { Card } from '../common/Card';
 import { Badge } from '../common/Badge';
@@ -58,21 +58,28 @@ export function AdminHome({ data }: AdminHomeProps) {
 
   const pendingAccessCount = accessRequestsSummary?.counts?.pending ?? onboarding.length;
 
+  const handleKpiPress = (kpi: (typeof kpis)[number]) => {
+    if (kpi.key === 'openMandates' || kpi.link?.includes('mandates')) {
+      router.push('/(app)/mandates');
+    } else if (kpi.key === 'auditEntries24h' || kpi.link?.includes('audit')) {
+      router.push('/(app)/audit-logs');
+    } else if (kpi.key === 'enrolledFirms' || kpi.link?.includes('firms')) {
+      router.push('/(app)/more');
+    } else if (
+      kpi.key === 'lockedAccounts' ||
+      kpi.key === 'totalUsers' ||
+      kpi.key === 'activeUsers' ||
+      kpi.link?.includes('users') ||
+      kpi.link?.includes('access-requests')
+    ) {
+      router.push('/(app)/admin/access-requests');
+    } else {
+      router.push('/(app)/more');
+    }
+  };
+
   return (
     <View style={styles.container}>
-      {/* Admin Scope Notice */}
-      <Card style={styles.adminBanner}>
-        <View style={styles.bannerRow}>
-          <ShieldAlert size={20} color={colors.accent.coral} />
-          <View style={styles.bannerTextCol}>
-            <Text style={styles.bannerTitle}>Platform Administration Console</Text>
-            <Text style={styles.bannerBody}>
-              Full governance authority. Switch Active Role Scope in &quot;More&quot; tab to inspect workspaces under any role.
-            </Text>
-          </View>
-        </View>
-      </Card>
-
       {/* Dynamic KPI row */}
       <View style={styles.kpiGrid}>
         {kpis.map((kpi) => (
@@ -81,6 +88,8 @@ export function AdminHome({ data }: AdminHomeProps) {
             label={kpi.label}
             value={kpi.value}
             helper={kpi.helper}
+            tone={kpi.tone}
+            onPress={() => handleKpiPress(kpi)}
             icon={
               kpi.key.includes('user') ? (
                 <Users size={20} color={colors.navy.primary} />
@@ -174,31 +183,6 @@ const styles = StyleSheet.create({
   container: {
     padding: spacing.base,
     paddingBottom: spacing['3xl'],
-  },
-  adminBanner: {
-    marginBottom: spacing.base,
-    backgroundColor: colors.semantic.warningBg,
-    borderColor: colors.semantic.warningBorder,
-    borderWidth: 1,
-  },
-  bannerRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    alignItems: 'flex-start',
-  },
-  bannerTextCol: {
-    flex: 1,
-  },
-  bannerTitle: {
-    ...typography.bodyMedium,
-    fontWeight: '700',
-    color: colors.semantic.warningText,
-    marginBottom: 2,
-  },
-  bannerBody: {
-    ...typography.caption,
-    color: colors.semantic.warningText,
-    lineHeight: 18,
   },
   kpiGrid: {
     flexDirection: 'row',

@@ -9,7 +9,7 @@ import {
   RefreshControl,
   ScrollView,
 } from 'react-native';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { usePreventScreenCapture } from 'expo-screen-capture';
 import {
@@ -49,6 +49,21 @@ export interface CandidateItem {
   anonymisedSummary: string;
   hasIdentityLinked?: boolean;
   isActive?: boolean;
+  conflictCaseId?: string;
+  conflictCaseNumber?: string;
+  consentCaseId?: string;
+  consentCaseNumber?: string;
+}
+
+interface ConsentRequestResponse {
+  status: string;
+  consentRecord?: {
+    id: string;
+    referenceCode: string;
+    candidateRef: string;
+    stage: string;
+    status: string;
+  };
 }
 
 const SENIORITY_FILTERS = ['All', 'EQUITY_PARTNER', 'PARTNER', 'SENIOR_PARTNER', 'COUNSEL'];
@@ -56,6 +71,7 @@ const SENIORITY_FILTERS = ['All', 'EQUITY_PARTNER', 'PARTNER', 'SENIOR_PARTNER',
 export default function CandidatesScreen() {
   usePreventScreenCapture();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { width, height } = useWindowDimensions();
   const isTablet = width >= 768 && height >= 600;
 
@@ -79,22 +95,61 @@ export default function CandidatesScreen() {
   });
 
   const consentRequestMutation = useMutation({
-    mutationFn: async (candidateId: string) => {
-      const res = await apiClient.post(ENDPOINTS.CANDIDATE_CONSENT_REQUEST(candidateId), {
-        purpose: 'Stage 2 Identity & Portability Disclosure Review',
-      });
+    mutationFn: async (cand: CandidateItem) => {
+      const targetId = cand.referenceId || cand._id;
+      const res = await apiClient.post<ConsentRequestResponse>(
+        ENDPOINTS.CANDIDATE_CONSENT_REQUEST(encodeURIComponent(targetId)),
+        {
+          candidateRef: cand.referenceId,
+          candidateId: cand._id,
+          purpose: 'Stage 2 Identity & Portability Disclosure Review',
+        }
+      );
       if (!res.success) {
         throw new Error(res.error?.message || 'Failed to submit Stage 2 consent request');
       }
-      return res.data;
+      return { data: res.data, cand };
     },
-    onSuccess: () => {
-      setToastMessage('Stage 2 bilateral consent request dispatched to candidate.');
+    onSuccess: ({ data, cand }) => {
+      queryClient.invalidateQueries({ queryKey: ['consents'] });
+      queryClient.invalidateQueries({ queryKey: ['consents-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['candidates'] });
+      const caseId = data?.consentRecord?.id || cand.consentCaseId;
+      const caseNumber = data?.consentRecord?.referenceCode || cand.consentCaseNumber;
+      const candidateRef = data?.consentRecord?.candidateRef || cand.referenceId;
+
+      if (!caseId && !caseNumber) {
+        setToastMessage(`No Stage 2 consent case could be resolved for ${candidateRef}.`);
+        return;
+      }
+
+      router.push({
+        pathname: '/(app)/consent-nda',
+        params: {
+          candidateRef,
+          candidateId: cand._id,
+          ...(caseId ? { caseId } : {}),
+          ...(caseNumber ? { caseNumber } : {}),
+          tab: 'CONSENTS',
+        },
+      });
     },
     onError: (err: Error) => {
       setToastMessage(err.message);
     },
   });
+
+  const handleOpenConflicts = (cand: CandidateItem) => {
+    router.push({
+      pathname: '/(app)/conflicts',
+      params: {
+        candidateRef: cand.referenceId,
+        candidateId: cand._id,
+        ...(cand.conflictCaseId ? { caseId: cand.conflictCaseId } : {}),
+        ...(cand.conflictCaseNumber ? { caseNumber: cand.conflictCaseNumber } : {}),
+      },
+    });
+  };
 
   const filteredCandidates = useMemo(() => {
     return candidates.filter((c) => {
@@ -184,14 +239,14 @@ export default function CandidatesScreen() {
           icon={<FileCheck size={16} color={colors.white} />}
           loading={consentRequestMutation.isPending}
           disabled={consentRequestMutation.isPending}
-          onPress={() => consentRequestMutation.mutate(cand._id)}
+          onPress={() => consentRequestMutation.mutate(cand)}
           style={styles.actionBtn}
         />
         <Button
           label="Check SRA Conflicts"
           variant="outline"
           icon={<ShieldAlert size={16} color={colors.navy.primary} />}
-          onPress={() => router.push('/(app)/conflicts')}
+          onPress={() => handleOpenConflicts(cand)}
           style={styles.actionBtn}
         />
       </View>

@@ -834,15 +834,64 @@ adminRouter.get('/candidates', async (req: Request, res: Response, next: NextFun
         filter.$or = [{ referenceId: regex }, { anonymisedSummary: regex }, { primaryLocation: regex }];
       }
 
-      const candidates = await CandidateModel.find(filter).sort({ createdAt: -1 });
-      return res.status(200).json({ success: true, data: { candidates, count: candidates.length } });
+      const candidates = await CandidateModel.find(filter).sort({ createdAt: -1 }).lean();
+      const candidateRefs = candidates.map((c) => c.referenceId).filter(Boolean);
+      const candidateIds = candidates.map((c) => c._id.toString());
+
+      const [conflictChecks, consentRecords] = await Promise.all([
+        candidateRefs.length > 0
+          ? ConflictCheckModel.find({ candidateRef: { $in: candidateRefs } }).sort({ createdAt: -1 }).lean()
+          : Promise.resolve([]),
+        candidateRefs.length > 0
+          ? ConsentRecordModel.find({
+              $or: [{ candidateRef: { $in: candidateRefs } }, { candidateId: { $in: [...candidateRefs, ...candidateIds] } }],
+              status: { $ne: 'WITHDRAWN' },
+            })
+              .sort({ createdAt: -1 })
+              .lean()
+          : Promise.resolve([]),
+      ]);
+
+      const conflictByRef = new Map<string, { id: string; referenceCode: string }>();
+      for (const chk of conflictChecks) {
+        const ref = chk.candidateRef?.toUpperCase();
+        if (ref && !conflictByRef.has(ref)) {
+          conflictByRef.set(ref, { id: chk._id.toString(), referenceCode: chk.referenceCode });
+        }
+      }
+
+      const consentByCandidate = new Map<string, { id: string; referenceCode: string }>();
+      for (const cst of consentRecords) {
+        const keys = [cst.candidateRef?.toUpperCase(), cst.candidateId?.toUpperCase()].filter(Boolean) as string[];
+        for (const k of keys) {
+          if (!consentByCandidate.has(k) && cst.referenceCode) {
+            consentByCandidate.set(k, { id: cst._id.toString(), referenceCode: cst.referenceCode });
+          }
+        }
+      }
+
+      const enriched = candidates.map((c) => {
+        const refUpper = c.referenceId?.toUpperCase();
+        const idUpper = c._id.toString().toUpperCase();
+        const conflictCase = refUpper ? conflictByRef.get(refUpper) : undefined;
+        const consentCase = (refUpper && consentByCandidate.get(refUpper)) || consentByCandidate.get(idUpper);
+        return {
+          ...c,
+          conflictCaseId: conflictCase?.id,
+          conflictCaseNumber: conflictCase?.referenceCode,
+          consentCaseId: consentCase?.id,
+          consentCaseNumber: consentCase?.referenceCode,
+        };
+      });
+
+      return res.status(200).json({ success: true, data: { candidates: enriched, count: enriched.length } });
     }
 
     const fallbackCandidates = [
-      { _id: 'cand_01', referenceId: 'LP-MUM-MA-001', seniority: 'SENIOR_PARTNER', pqeYears: 18, practiceAreas: ['Corporate M&A', 'Private Equity'], sectors: ['Financial Services', 'Technology'], primaryLocation: 'Mumbai', currentFirmTier: 'TIER_1', statedMobility: 'ACTIVELY_EXPLORING', anonymisedSummary: 'Top-tier M&A partner with $3.5M portable practice', hasIdentityLinked: true, isActive: true },
-      { _id: 'cand_02', referenceId: 'LP-DEL-DIS-002', seniority: 'PARTNER', pqeYears: 14, practiceAreas: ['Commercial Litigation', 'Arbitration'], sectors: ['Energy & Infrastructure'], primaryLocation: 'Delhi NCR', currentFirmTier: 'TIER_1', statedMobility: 'SELECTIVELY_OPEN', anonymisedSummary: 'Senior disputes partner with extensive international arbitration docket', hasIdentityLinked: true, isActive: true },
+      { _id: 'cand_01', referenceId: 'LP-MUM-MA-001', seniority: 'SENIOR_PARTNER', pqeYears: 18, practiceAreas: ['Corporate M&A', 'Private Equity'], sectors: ['Financial Services', 'Technology'], primaryLocation: 'Mumbai', currentFirmTier: 'TIER_1', statedMobility: 'ACTIVELY_EXPLORING', anonymisedSummary: 'Top-tier M&A partner with $3.5M portable practice', hasIdentityLinked: true, isActive: true, conflictCaseId: 'chk_01', conflictCaseNumber: 'CC-2026-MUM-001' },
+      { _id: 'cand_02', referenceId: 'LP-DEL-DIS-002', seniority: 'PARTNER', pqeYears: 14, practiceAreas: ['Commercial Litigation', 'Arbitration'], sectors: ['Energy & Infrastructure'], primaryLocation: 'Delhi NCR', currentFirmTier: 'TIER_1', statedMobility: 'SELECTIVELY_OPEN', anonymisedSummary: 'Senior disputes partner with extensive international arbitration docket', hasIdentityLinked: true, isActive: true, conflictCaseId: 'chk_03', conflictCaseNumber: 'CC-2026-DEL-002' },
       { _id: 'cand_03', referenceId: 'LP-BLR-TECH-003', seniority: 'PARTNER', pqeYears: 12, practiceAreas: ['Fintech & Regulatory', 'TMT'], sectors: ['Fintech', 'Venture Capital'], primaryLocation: 'Bengaluru', currentFirmTier: 'TIER_2', statedMobility: 'ACTIVELY_EXPLORING', anonymisedSummary: 'Eminent tech transactions lawyer heading Tier 2 digital economy desk', hasIdentityLinked: true, isActive: true },
-      { _id: 'cand_04', referenceId: 'LP-MUM-BANK-004', seniority: 'EQUITY_PARTNER', pqeYears: 20, practiceAreas: ['Banking & Finance', 'Restructuring'], sectors: ['Banking', 'Structured Finance'], primaryLocation: 'Mumbai', currentFirmTier: 'TIER_1', statedMobility: 'SELECTIVELY_OPEN', anonymisedSummary: 'Chambers-ranked banking partner leading syndicated loans & IBC matters', hasIdentityLinked: true, isActive: true },
+      { _id: 'cand_04', referenceId: 'LP-MUM-BANK-004', seniority: 'EQUITY_PARTNER', pqeYears: 20, practiceAreas: ['Banking & Finance', 'Restructuring'], sectors: ['Banking', 'Structured Finance'], primaryLocation: 'Mumbai', currentFirmTier: 'TIER_1', statedMobility: 'SELECTIVELY_OPEN', anonymisedSummary: 'Chambers-ranked banking partner leading syndicated loans & IBC matters', hasIdentityLinked: true, isActive: true, conflictCaseId: 'chk_02', conflictCaseNumber: 'CC-2026-MUM-004' },
     ];
 
     res.status(200).json({ success: true, data: { candidates: fallbackCandidates, count: fallbackCandidates.length } });
@@ -1796,6 +1845,7 @@ adminRouter.post('/consent/:id/action', async (req: Request, res: Response, next
 const ADMIN_FALLBACK_CHECKS = [
   {
     _id: 'chk_01',
+    referenceCode: 'CC-2026-MUM-001',
     candidateRef: 'LP-MUM-MA-001',
     firmName: 'Apex Legal Chambers',
     mandateTitle: 'M&A Practice Head',
@@ -1807,6 +1857,7 @@ const ADMIN_FALLBACK_CHECKS = [
   },
   {
     _id: 'chk_02',
+    referenceCode: 'CC-2026-MUM-004',
     candidateRef: 'LP-MUM-BANK-004',
     firmName: 'Apex Legal Chambers',
     mandateTitle: 'M&A Practice Head',
@@ -1818,6 +1869,7 @@ const ADMIN_FALLBACK_CHECKS = [
   },
   {
     _id: 'chk_03',
+    referenceCode: 'CC-2026-DEL-002',
     candidateRef: 'LP-DEL-DIS-002',
     firmName: 'Indus Juris Associates',
     mandateTitle: 'Commercial Arbitration Lead',
@@ -1829,18 +1881,45 @@ const ADMIN_FALLBACK_CHECKS = [
   },
 ];
 
-adminRouter.get('/conflicts', async (_req: Request, res: Response, next: NextFunction) => {
+adminRouter.get('/conflicts', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (mongoose.connection.readyState === 1) {
-      const checks = await ConflictCheckModel.find()
-        .sort({ createdAt: -1 });
+    const { candidateRef, caseNumber, referenceCode, caseId } = req.query;
+    const refFilter = typeof candidateRef === 'string' && candidateRef.trim() ? candidateRef.trim() : undefined;
+    const codeFilter =
+      typeof caseNumber === 'string' && caseNumber.trim()
+        ? caseNumber.trim()
+        : typeof referenceCode === 'string' && referenceCode.trim()
+        ? referenceCode.trim()
+        : undefined;
+    const idFilter = typeof caseId === 'string' && caseId.trim() ? caseId.trim() : undefined;
 
-      if (checks.length > 0) {
+    if (mongoose.connection.readyState === 1) {
+      const totalCount = await ConflictCheckModel.countDocuments();
+      if (totalCount > 0) {
+        const filter: Record<string, unknown> = {};
+        if (refFilter) filter.candidateRef = refFilter;
+        if (codeFilter) filter.referenceCode = codeFilter;
+        if (idFilter && mongoose.Types.ObjectId.isValid(idFilter)) {
+          filter._id = new mongoose.Types.ObjectId(idFilter);
+        }
+
+        const checks = await ConflictCheckModel.find(filter).sort({ createdAt: -1 });
         return res.status(200).json({ success: true, data: { checks, count: checks.length } });
       }
     }
 
-    res.status(200).json({ success: true, data: { checks: ADMIN_FALLBACK_CHECKS, count: ADMIN_FALLBACK_CHECKS.length } });
+    let fallback = [...ADMIN_FALLBACK_CHECKS];
+    if (refFilter) {
+      fallback = fallback.filter((c) => c.candidateRef.toLowerCase() === refFilter.toLowerCase());
+    }
+    if (codeFilter) {
+      fallback = fallback.filter((c) => c.referenceCode.toLowerCase() === codeFilter.toLowerCase());
+    }
+    if (idFilter) {
+      fallback = fallback.filter((c) => c._id === idFilter);
+    }
+
+    res.status(200).json({ success: true, data: { checks: fallback, count: fallback.length } });
   } catch (error) {
     next(error);
   }
@@ -1893,6 +1972,7 @@ adminRouter.post('/conflicts', async (req: Request, res: Response, next: NextFun
 
     const fallbackCheck = {
       _id: `chk_${Date.now()}`,
+      referenceCode: `SRA-${Math.floor(1000 + Math.random() * 9000)}`,
       candidateRef,
       firmName: firmName || 'Apex Legal Chambers',
       mandateTitle: mandateTitle || 'Corporate Mandate',

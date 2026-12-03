@@ -9,7 +9,7 @@ import {
   ScrollView,
   BackHandler,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ShieldAlert,
@@ -35,6 +35,11 @@ import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { useAuth } from '../../src/auth/authContext';
 import { ROLE_DEFINITIONS } from '../../src/shared/roles';
+import {
+  findMatchingCaseId,
+  matchesCandidateContext,
+  normalizeRouteParam,
+} from '../../src/shared/formatters';
 import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -59,6 +64,17 @@ export interface ConflictCheckItem {
 
 export default function ConflictsScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{
+    caseId?: string;
+    caseNumber?: string;
+    candidateRef?: string;
+    candidateId?: string;
+  }>();
+  const paramCaseId = normalizeRouteParam(params.caseId);
+  const paramCaseNumber = normalizeRouteParam(params.caseNumber);
+  const paramCandidateRef = normalizeRouteParam(params.candidateRef);
+  const paramCandidateId = normalizeRouteParam(params.candidateId);
+
   const queryClient = useQueryClient();
   const { activeRole } = useAuth();
   const isPermitted = ROLE_DEFINITIONS[activeRole]?.permittedViews.includes('conflicts');
@@ -97,18 +113,45 @@ export default function ConflictsScreen() {
   const [modalError, setModalError] = useState<string | null>(null);
 
   const { data: checks = [], isLoading, isRefetching, error, refetch } = useQuery<ConflictCheckItem[]>({
-    queryKey: ['conflicts'],
+    queryKey: ['conflicts', paramCandidateRef ?? 'ALL', paramCaseId ?? '', paramCaseNumber ?? ''],
     enabled: Boolean(isPermitted),
     queryFn: async () => {
-      const res = await apiClient.get<{ checks: ConflictCheckItem[]; count: number }>(
-        ENDPOINTS.ADMIN_CONFLICTS
-      );
+      const qs = new URLSearchParams();
+      if (paramCandidateRef) qs.set('candidateRef', paramCandidateRef);
+      const endpoint = qs.toString()
+        ? `${ENDPOINTS.ADMIN_CONFLICTS}?${qs.toString()}`
+        : ENDPOINTS.ADMIN_CONFLICTS;
+      const res = await apiClient.get<{ checks: ConflictCheckItem[]; count: number }>(endpoint);
       if (!res.success || !res.data) {
         throw new Error(res.error?.message || 'Failed to fetch conflict register');
       }
       return res.data.checks;
     },
   });
+
+  // Reset UI selection when navigation target changes (prevents stale state in persistent Tabs)
+  useEffect(() => {
+    setStatusFilter('ALL');
+    setSearchQuery('');
+    setExpandedId(null);
+    if (paramCandidateRef) {
+      setNewCandRef(paramCandidateRef);
+    }
+  }, [paramCaseId, paramCaseNumber, paramCandidateRef, paramCandidateId]);
+
+  // Automatically locate and open the exact case associated with the route params
+  useEffect(() => {
+    if (!paramCaseId && !paramCaseNumber && !paramCandidateRef && !paramCandidateId) {
+      return;
+    }
+    const matchedId = findMatchingCaseId(checks, {
+      caseId: paramCaseId,
+      caseNumber: paramCaseNumber,
+      candidateRef: paramCandidateRef,
+      candidateId: paramCandidateId,
+    });
+    setExpandedId(matchedId);
+  }, [checks, paramCaseId, paramCaseNumber, paramCandidateRef, paramCandidateId]);
 
   const createConflictMutation = useMutation({
     mutationFn: async (payload: {
@@ -162,6 +205,24 @@ export default function ConflictsScreen() {
 
   const filteredChecks = useMemo(() => {
     return checks.filter((c) => {
+      if (
+        (paramCandidateRef || paramCandidateId) &&
+        !matchesCandidateContext(c, { candidateRef: paramCandidateRef, candidateId: paramCandidateId })
+      ) {
+        return false;
+      }
+
+      if (paramCaseId || paramCaseNumber) {
+        const itemId = c.id || c._id || '';
+        const matchesId = Boolean(paramCaseId && itemId === paramCaseId);
+        const matchesCode = Boolean(
+          paramCaseNumber && c.referenceCode?.trim().toUpperCase() === paramCaseNumber.toUpperCase()
+        );
+        if (!matchesId && !matchesCode) {
+          return false;
+        }
+      }
+
       const adverseList = c.adverseParties || c.adverseEntities || [];
       const matchesSearch =
         c.candidateRef.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -177,7 +238,7 @@ export default function ConflictsScreen() {
 
       return matchesSearch && matchesStatus;
     });
-  }, [checks, searchQuery, statusFilter]);
+  }, [checks, searchQuery, statusFilter, paramCandidateRef, paramCandidateId, paramCaseId, paramCaseNumber]);
 
   if (!isPermitted) {
     return (

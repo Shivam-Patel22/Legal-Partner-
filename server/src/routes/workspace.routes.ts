@@ -9,6 +9,8 @@ import { WorkspaceStateModel } from '../models/workspaceState.model.js';
 import { FirmModel } from '../models/firm.model.js';
 import { ConflictCheckModel } from '../models/conflictCheck.model.js';
 import { ConsentRecordModel } from '../models/dpdp.model.js';
+import { computeConsentHash } from '../models/consent.model.js';
+import { INITIAL_CONSENT_RECORDS } from './consent.routes.js';
 import { PlacementModel, OutcomeCheckpointModel } from '../models/placement.model.js';
 import { ProfileAccessEventModel } from '../models/profileAccessEvent.model.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -1567,22 +1569,172 @@ workspaceRouter.post(
         return next(new AppError('Insufficient permissions to request candidate consent disclosure', 403, 'FORBIDDEN'));
       }
 
-      const candidateId = req.params.id;
+      const rawId = decodeURIComponent(req.params.id);
+      const requestedRef =
+        typeof req.body?.candidateRef === 'string' && req.body.candidateRef.trim()
+          ? req.body.candidateRef.trim()
+          : undefined;
+      const requestedPurpose =
+        typeof req.body?.purpose === 'string' && req.body.purpose.trim()
+          ? req.body.purpose.trim()
+          : 'Stage 2 Identity & Portability Disclosure Review';
+      const requestedFirm =
+        typeof req.body?.targetFirm === 'string' && req.body.targetFirm.trim()
+          ? req.body.targetFirm.trim()
+          : 'Legal Partner Retained Client';
+
+      let candidateDoc: { _id?: { toString(): string }; referenceId?: string } | null = null;
+      if (mongoose.connection.readyState === 1) {
+        if (mongoose.Types.ObjectId.isValid(rawId)) {
+          candidateDoc = await CandidateModel.findById(rawId).lean();
+        }
+        if (!candidateDoc) {
+          candidateDoc = await CandidateModel.findOne({
+            referenceId: (requestedRef || rawId).toUpperCase(),
+          }).lean();
+        }
+      }
+
+      const candidateRef = (candidateDoc?.referenceId || requestedRef || rawId).toUpperCase();
+      const candidateId = candidateDoc?._id?.toString() || rawId;
+
+      let consentSummary: {
+        id: string;
+        referenceCode: string;
+        candidateRef: string;
+        stage: string;
+        status: string;
+      } | null = null;
+
+      if (mongoose.connection.readyState === 1) {
+        const existing = await ConsentRecordModel.findOne({
+          $or: [{ candidateRef }, { candidateId }, { candidateId: candidateRef }],
+          stage: /Stage 2/i,
+          status: { $ne: 'WITHDRAWN' },
+          referenceCode: { $exists: true, $ne: '' },
+        })
+          .sort({ createdAt: -1 })
+          .lean();
+
+        if (existing && existing.referenceCode) {
+          consentSummary = {
+            id: existing._id.toString(),
+            referenceCode: existing.referenceCode,
+            candidateRef: existing.candidateRef || candidateRef,
+            stage: existing.stage,
+            status: existing.status,
+          };
+        } else {
+          const referenceCode = `AUTH-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+          const now = new Date();
+          const expiresAt = new Date(now.getTime() + 180 * 86400000);
+          const last = await ConsentRecordModel.findOne().sort({ createdAt: -1 }).lean();
+          const previousHash =
+            last?.recordHash || '0000000000000000000000000000000000000000000000000000000000000000';
+          const stage = 'Stage 2 Identity & Portability Disclosure Review';
+          const recordHash = computeConsentHash({
+            referenceCode,
+            candidateRef,
+            targetFirm: requestedFirm,
+            stage,
+            status: 'PENDING_REVIEW',
+            previousHash,
+            timestamp: now.toISOString(),
+          });
+
+          const created = await ConsentRecordModel.create({
+            referenceCode,
+            candidateRef,
+            candidateId,
+            targetFirm: requestedFirm,
+            stage,
+            purpose: requestedPurpose,
+            status: 'PENDING_REVIEW',
+            signedAt: now,
+            expiresAt,
+            retentionExpiryDate: expiresAt,
+            recordHash,
+            previousHash,
+            auditEntries: [
+              {
+                action: 'STAGE_2_CONSENT_REQUESTED',
+                performedBy: user.fullName || user.email,
+                performedByRole: user.role,
+                timestamp: now,
+                notes: requestedPurpose,
+                hash: recordHash,
+              },
+            ],
+          });
+
+          consentSummary = {
+            id: created._id.toString(),
+            referenceCode: created.referenceCode,
+            candidateRef: created.candidateRef,
+            stage: created.stage,
+            status: created.status,
+          };
+        }
+      } else {
+        const existingMem = INITIAL_CONSENT_RECORDS.find(
+          (c) =>
+            (c.candidateRef?.toUpperCase() === candidateRef || c.candidateId === candidateId) &&
+            c.status !== 'WITHDRAWN' &&
+            Boolean(c.referenceCode)
+        );
+        if (existingMem && existingMem.referenceCode) {
+          consentSummary = {
+            id: existingMem.id,
+            referenceCode: existingMem.referenceCode,
+            candidateRef: existingMem.candidateRef || candidateRef,
+            stage: existingMem.stage || 'Stage 2 Identity & Portability Disclosure Review',
+            status: existingMem.status || 'PENDING_REVIEW',
+          };
+        } else {
+          const referenceCode = `AUTH-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+          const id = `cst-${Date.now()}`;
+          const now = new Date();
+          const memCreated = {
+            id,
+            referenceCode,
+            candidateRef,
+            candidateId,
+            targetFirm: requestedFirm,
+            stage: 'Stage 2 Identity & Portability Disclosure Review',
+            purpose: requestedPurpose,
+            status: 'PENDING_REVIEW' as const,
+            signedAt: now,
+            expiresAt: new Date(now.getTime() + 180 * 86400000),
+            retentionExpiryDate: new Date(now.getTime() + 180 * 86400000),
+            createdAt: now,
+            updatedAt: now,
+          };
+          INITIAL_CONSENT_RECORDS.unshift(memCreated);
+          consentSummary = {
+            id,
+            referenceCode,
+            candidateRef,
+            stage: memCreated.stage,
+            status: memCreated.status,
+          };
+        }
+      }
+
       let legalName = 'Adv. Charles Worthington KC';
       let title = 'Senior Equity Partner';
       let affiliation = 'AmLaw 25 London Corporate Practice';
 
-      if (candidateId.includes('8104') || candidateId === 'cand-002') {
+      if (candidateRef.includes('8104') || rawId === 'cand-002') {
         legalName = 'Helena Vance-Montgomery KC';
         title = 'Senior Partner & Practice Head';
         affiliation = 'Magic Circle London Disputes Group';
-      } else if (candidateId.includes('7933') || candidateId === 'cand-003') {
+      } else if (candidateRef.includes('7933') || rawId === 'cand-003') {
         legalName = 'Lord Jonathan Davies-Pritchard';
         title = 'Restructuring Practice Head';
         affiliation = 'Global Restructuring & Special Situations Lead';
       }
 
-      const authCode = `LP-AUTH-${Math.floor(1000 + Math.random() * 9000)}`;
+      const authCode = consentSummary?.referenceCode || `LP-AUTH-${Math.floor(1000 + Math.random() * 9000)}`;
       const executionDate = new Date().toISOString().split('T')[0];
 
       if (mongoose.connection.readyState === 1) {
@@ -1595,7 +1747,9 @@ workspaceRouter.post(
             resource: 'CANDIDATE',
             resourceId: candidateId,
             details: {
-              candidateRef: candidateId,
+              candidateRef,
+              caseNumber: consentSummary?.referenceCode,
+              consentId: consentSummary?.id,
               role: user.role,
               legalName,
               authorizationCode: authCode,
@@ -1611,6 +1765,7 @@ workspaceRouter.post(
         success: true,
         data: {
           status: 'GRANTED',
+          consentRecord: consentSummary,
           disclosedIdentity: {
             legalName,
             title,

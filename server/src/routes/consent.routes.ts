@@ -263,22 +263,45 @@ consentRouter.get('/summary', authenticate, async (_req: Request, res: Response,
 consentRouter.get('/', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
     await ensureSeedConsentData();
-    const { status, candidateRef, search } = req.query;
+    const { status, candidateRef, search, caseId, caseNumber, referenceCode } = req.query;
+    const refFilter = typeof candidateRef === 'string' && candidateRef.trim() ? candidateRef.trim() : undefined;
+    const codeFilter =
+      typeof caseNumber === 'string' && caseNumber.trim()
+        ? caseNumber.trim()
+        : typeof referenceCode === 'string' && referenceCode.trim()
+        ? referenceCode.trim()
+        : undefined;
+    const idFilter = typeof caseId === 'string' && caseId.trim() ? caseId.trim() : undefined;
 
     if (mongoose.connection.readyState === 1) {
       const filter: Record<string, unknown> = {};
       if (status && status !== 'ALL') {
         filter.status = status;
       }
-      if (candidateRef) {
-        filter.candidateRef = candidateRef;
+      if (refFilter) {
+        filter.$or = [
+          { candidateRef: refFilter.toUpperCase() },
+          { candidateId: refFilter },
+        ];
+      }
+      if (codeFilter) {
+        filter.referenceCode = codeFilter.toUpperCase();
+      }
+      if (idFilter && mongoose.Types.ObjectId.isValid(idFilter)) {
+        filter._id = new mongoose.Types.ObjectId(idFilter);
       }
       if (search) {
-        filter.$or = [
+        const searchOr = [
           { referenceCode: { $regex: search, $options: 'i' } },
           { candidateRef: { $regex: search, $options: 'i' } },
           { targetFirm: { $regex: search, $options: 'i' } },
         ];
+        if (filter.$or) {
+          filter.$and = [{ $or: filter.$or as unknown[] }, { $or: searchOr }];
+          delete filter.$or;
+        } else {
+          filter.$or = searchOr;
+        }
       }
 
       const records = await ConsentRecordModel.find(filter).sort({ createdAt: -1 }).lean();
@@ -296,8 +319,18 @@ consentRouter.get('/', authenticate, async (req: Request, res: Response, next: N
     if (status && status !== 'ALL') {
       results = results.filter((c) => c.status === status);
     }
-    if (candidateRef) {
-      results = results.filter((c) => c.candidateRef === candidateRef);
+    if (refFilter) {
+      results = results.filter(
+        (c) =>
+          c.candidateRef?.toUpperCase() === refFilter.toUpperCase() ||
+          c.candidateId === refFilter
+      );
+    }
+    if (codeFilter) {
+      results = results.filter((c) => c.referenceCode?.toUpperCase() === codeFilter.toUpperCase());
+    }
+    if (idFilter) {
+      results = results.filter((c) => c.id === idFilter);
     }
 
     res.status(200).json({

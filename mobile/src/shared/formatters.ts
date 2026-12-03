@@ -58,3 +58,72 @@ export function formatConsentStage(stage: unknown): string {
   }
   return 'Staged Disclosure';
 }
+
+export interface CaseMatchTarget {
+  caseId?: string;
+  caseNumber?: string;
+  candidateRef?: string;
+  candidateId?: string;
+}
+
+export function normalizeRouteParam(val: string | string[] | undefined): string | undefined {
+  const raw = Array.isArray(val) ? val[0] : val;
+  const trimmed = raw?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+export function matchesCandidateContext(
+  record: { candidateRef?: string; candidateId?: string },
+  target: CaseMatchTarget
+): boolean {
+  if (!target.candidateRef && !target.candidateId) return true;
+  const recRef = record.candidateRef?.trim().toUpperCase();
+  const recCandId = record.candidateId?.trim().toUpperCase();
+  const targetRef = target.candidateRef?.trim().toUpperCase();
+  const targetCandId = target.candidateId?.trim().toUpperCase();
+  return Boolean(
+    (targetRef && (recRef === targetRef || recCandId === targetRef)) ||
+      (targetCandId && (recCandId === targetCandId || recRef === targetCandId))
+  );
+}
+
+/**
+ * Locate the exact case record matching route params without ever falling back
+ * to an unrelated or first-in-list record.
+ */
+export function findMatchingCaseId<
+  T extends { id?: string; _id?: string; referenceCode?: string; candidateRef?: string; candidateId?: string }
+>(records: T[], target: CaseMatchTarget): string | null {
+  const getId = (r: T) => r.id || r._id || '';
+  const hasCaseQualifier = Boolean(target.caseId || target.caseNumber);
+
+  if (target.caseId) {
+    const byId = records.find(
+      (r) => getId(r) === target.caseId && matchesCandidateContext(r, target)
+    );
+    if (byId) return getId(byId) || null;
+  }
+
+  if (target.caseNumber) {
+    const targetCode = target.caseNumber.toUpperCase();
+    const byCode = records.find(
+      (r) =>
+        r.referenceCode?.trim().toUpperCase() === targetCode &&
+        matchesCandidateContext(r, target)
+    );
+    if (byCode) return getId(byCode) || null;
+  }
+
+  if (hasCaseQualifier) {
+    return null;
+  }
+
+  if (target.candidateRef || target.candidateId) {
+    const candidateMatches = records.filter((r) => matchesCandidateContext(r, target));
+    if (candidateMatches.length === 1) {
+      return getId(candidateMatches[0]) || null;
+    }
+  }
+
+  return null;
+}

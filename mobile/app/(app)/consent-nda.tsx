@@ -9,7 +9,7 @@ import {
   Alert,
   BackHandler,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   FileCheck,
@@ -35,14 +35,22 @@ import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { useAuth } from '../../src/auth/authContext';
 import { ROLE_DEFINITIONS } from '../../src/shared/roles';
-import { formatConsentStatus, formatConsentStage } from '../../src/shared/formatters';
+import {
+  formatConsentStatus,
+  formatConsentStage,
+  findMatchingCaseId,
+  matchesCandidateContext,
+  normalizeRouteParam,
+} from '../../src/shared/formatters';
 import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export interface ConsentRecord {
   id?: string;
   _id?: string;
+  referenceCode?: string;
   candidateRef?: string;
+  candidateId?: string;
   firmId?: string;
   firmName?: string;
   targetFirm?: string;
@@ -80,11 +88,26 @@ export interface ConsentSummary {
 
 export default function ConsentNdaScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{
+    caseId?: string;
+    caseNumber?: string;
+    candidateRef?: string;
+    candidateId?: string;
+    tab?: string;
+  }>();
+  const paramCaseId = normalizeRouteParam(params.caseId);
+  const paramCaseNumber = normalizeRouteParam(params.caseNumber);
+  const paramCandidateRef = normalizeRouteParam(params.candidateRef);
+  const paramCandidateId = normalizeRouteParam(params.candidateId);
+  const paramTab = normalizeRouteParam(params.tab);
+
   const queryClient = useQueryClient();
   const { activeRole } = useAuth();
   const isPermitted = ROLE_DEFINITIONS[activeRole]?.permittedViews.includes('consent-nda');
 
-  const [activeTab, setActiveTab] = useState<'CONSENTS' | 'NDAS'>('CONSENTS');
+  const [activeTab, setActiveTab] = useState<'CONSENTS' | 'NDAS'>(
+    paramTab === 'NDAS' ? 'NDAS' : 'CONSENTS'
+  );
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -123,16 +146,44 @@ export default function ConsentNdaScreen() {
     error: consentsError,
     refetch: refetchConsents,
   } = useQuery<ConsentRecord[]>({
-    queryKey: ['consents'],
+    queryKey: ['consents', paramCandidateRef ?? 'ALL', paramCaseId ?? '', paramCaseNumber ?? ''],
     enabled: Boolean(isPermitted),
     queryFn: async () => {
-      const res = await apiClient.get<ConsentRecord[]>(ENDPOINTS.CONSENTS);
+      const qs = new URLSearchParams();
+      if (paramCandidateRef) qs.set('candidateRef', paramCandidateRef);
+      const endpoint = qs.toString()
+        ? `${ENDPOINTS.CONSENTS}?${qs.toString()}`
+        : ENDPOINTS.CONSENTS;
+      const res = await apiClient.get<ConsentRecord[]>(endpoint);
       if (!res.success || !res.data) {
         throw new Error(res.error?.message || 'Failed to load consent ledger');
       }
       return Array.isArray(res.data) ? res.data : [];
     },
   });
+
+  // Reset UI selection when navigation target changes (prevents stale state in persistent Tabs)
+  useEffect(() => {
+    if (paramTab === 'CONSENTS' || paramTab === 'NDAS') {
+      setActiveTab(paramTab);
+    }
+    setStatusFilter('ALL');
+    setExpandedId(null);
+  }, [paramCaseId, paramCaseNumber, paramCandidateRef, paramCandidateId, paramTab]);
+
+  // Automatically locate and open the exact consent case associated with the route params
+  useEffect(() => {
+    if (!paramCaseId && !paramCaseNumber && !paramCandidateRef && !paramCandidateId) {
+      return;
+    }
+    const matchedId = findMatchingCaseId(consents, {
+      caseId: paramCaseId,
+      caseNumber: paramCaseNumber,
+      candidateRef: paramCandidateRef,
+      candidateId: paramCandidateId,
+    });
+    setExpandedId(matchedId);
+  }, [consents, paramCaseId, paramCaseNumber, paramCandidateRef, paramCandidateId]);
 
   // 3. Fetch NDAs
   const {
@@ -190,6 +241,22 @@ export default function ConsentNdaScreen() {
     if (!Array.isArray(consents)) return [];
     return consents.filter((c) => {
       if (!c) return false;
+      if (
+        (paramCandidateRef || paramCandidateId) &&
+        !matchesCandidateContext(c, { candidateRef: paramCandidateRef, candidateId: paramCandidateId })
+      ) {
+        return false;
+      }
+      if (paramCaseId || paramCaseNumber) {
+        const itemId = c.id || c._id || '';
+        const matchesId = Boolean(paramCaseId && itemId === paramCaseId);
+        const matchesCode = Boolean(
+          paramCaseNumber && c.referenceCode?.trim().toUpperCase() === paramCaseNumber.toUpperCase()
+        );
+        if (!matchesId && !matchesCode) {
+          return false;
+        }
+      }
       if (statusFilter === 'ALL') return true;
       const s = typeof c.status === 'string' ? c.status : '';
       if (statusFilter === 'EXECUTED') {
@@ -203,7 +270,7 @@ export default function ConsentNdaScreen() {
       }
       return true;
     });
-  }, [consents, statusFilter]);
+  }, [consents, statusFilter, paramCandidateRef, paramCandidateId, paramCaseId, paramCaseNumber]);
 
   const isLoading = activeTab === 'CONSENTS' ? consentsLoading : ndasLoading;
   const isRefetching = activeTab === 'CONSENTS' ? consentsRefetching : ndasRefetching;
@@ -434,6 +501,12 @@ export default function ConsentNdaScreen() {
                   {/* Expanded view with statutory withdrawal */}
                   {isExpanded && (
                     <View style={styles.expandedWrapper}>
+                      {Boolean(item.referenceCode) && (
+                        <View style={styles.detailRow}>
+                          <Text style={styles.detailLabel}>Case Reference:</Text>
+                          <Text style={styles.detailValue}>{item.referenceCode}</Text>
+                        </View>
+                      )}
                       <View style={styles.detailRow}>
                         <Text style={styles.detailLabel}>Retention Expiry:</Text>
                         <Text style={styles.detailValue}>

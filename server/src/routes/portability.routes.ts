@@ -18,7 +18,78 @@ export const portabilityRouter = Router();
 const SRA_DPDP_DISCLAIMER =
   'Regulatory Notice: Lateral partner portability assessments are subject to Solicitors Regulation Authority (SRA) Standards & Regulations 2019 (Principles 2, 4, and 5) and the Digital Personal Data Protection Act 2023. Client instructions remain strictly confidential and client choice is unfettered.';
 
-// Default initial assessment for REF-7718 matching existing fixture data exactly
+const BASE_REF_7718_DIMENSIONS = [
+  {
+    dimension: 'Institutional Client Portability',
+    score: 95,
+    evidence: 'VERIFIED',
+    notes: '3 anchor private equity sponsors confirmed transferable with non-exclusive engagement provisions.',
+  },
+  {
+    dimension: 'Practice Synergy',
+    score: 90,
+    evidence: 'VERIFIED',
+    notes: 'Target firm London corporate bench has immediate capacity to absorb mid-market buyout volume.',
+  },
+  {
+    dimension: 'Team Portability',
+    score: 85,
+    evidence: 'FIRM_REPORTED',
+    notes: '1 Counsel and 2 Senior Associates identified in staged lift-out subject to notice period staggered rollout.',
+  },
+  {
+    dimension: 'Realization Consistency',
+    score: 92,
+    evidence: 'VERIFIED',
+    notes: 'Audited historical 3-year collection average of 94.2% across transactional matters.',
+  },
+  {
+    dimension: 'Panel Retention',
+    score: 88,
+    evidence: 'VERIFIED',
+    notes: 'Lead relationship partner on 2 top-tier European sponsor formal legal panels.',
+  },
+  {
+    dimension: 'Regulatory Restrictive Covenants',
+    score: 75,
+    evidence: 'VERIFIED',
+    notes: '6-month non-solicit expires Q3; garden leave enforceable but manageable under SRA guidance.',
+  },
+  {
+    dimension: 'Cross-Selling Multiplier',
+    score: 82,
+    evidence: 'CANDIDATE_REPORTED',
+    notes: 'Potential debt finance and tax structuring cross-sell estimated at £1.2M annually.',
+  },
+  {
+    dimension: 'Client Concentration Risk',
+    score: 78,
+    evidence: 'VERIFIED',
+    notes: 'Top client accounts for 34% of historical billings; diversified secondary institutional client base.',
+  },
+  {
+    dimension: 'Matter Complexity Index',
+    score: 94,
+    evidence: 'VERIFIED',
+    notes: 'Cross-border multi-jurisdictional buyout specialist across UK, EU, and US regulatory clearance.',
+  },
+  {
+    dimension: 'Billing Rate Defensibility',
+    score: 89,
+    evidence: 'FIRM_REPORTED',
+    notes: 'Standard £950/hr partner rate validated against target firm London City rate card.',
+  },
+] as IPortabilityDimension[];
+
+function buildCandidateDimensions(scoreOffset: number, leadEvidence: IPortabilityDimension['evidence']): IPortabilityDimension[] {
+  return BASE_REF_7718_DIMENSIONS.map((d, idx) => ({
+    ...d,
+    score: Math.max(55, Math.min(98, d.score + scoreOffset + (idx % 2 === 0 ? 1 : -2))),
+    evidence: idx < 4 ? leadEvidence : d.evidence,
+  }));
+}
+
+// Default initial assessments matching web & mobile candidate selectors
 const SEED_ASSESSMENTS: Record<string, Partial<IPortabilityAssessment>> = {
   'REF-7718': {
     candidateRef: 'REF-7718',
@@ -31,68 +102,72 @@ const SEED_ASSESSMENTS: Record<string, Partial<IPortabilityAssessment>> = {
     auditedBy: 'Eleanor Vance (Compliance & Ethics Officer)',
     lastAuditedAt: new Date('2026-02-12T10:00:00Z'),
     reviewNotes: 'Certified against 3-year audited historical fee collections and independent panel retention records.',
-    dimensions: [
-      {
-        dimension: 'Institutional Client Portability',
-        score: 95,
-        evidence: 'VERIFIED',
-        notes: '3 anchor private equity sponsors confirmed transferable with non-exclusive engagement provisions.',
-      },
-      {
-        dimension: 'Practice Synergy',
-        score: 90,
-        evidence: 'VERIFIED',
-        notes: 'Target firm London corporate bench has immediate capacity to absorb mid-market buyout volume.',
-      },
-      {
-        dimension: 'Team Portability',
-        score: 85,
-        evidence: 'FIRM_REPORTED',
-        notes: '1 Counsel and 2 Senior Associates identified in staged lift-out subject to notice period staggered rollout.',
-      },
-      {
-        dimension: 'Realization Consistency',
-        score: 92,
-        evidence: 'VERIFIED',
-        notes: 'Audited historical 3-year collection average of 94.2% across transactional matters.',
-      },
-      {
-        dimension: 'Panel Retention',
-        score: 88,
-        evidence: 'VERIFIED',
-        notes: 'Lead relationship partner on 2 top-tier European sponsor formal legal panels.',
-      },
-      {
-        dimension: 'Regulatory Restrictive Covenants',
-        score: 75,
-        evidence: 'VERIFIED',
-        notes: '6-month non-solicit expires Q3; garden leave enforceable but manageable under SRA guidance.',
-      },
-      {
-        dimension: 'Cross-Selling Multiplier',
-        score: 82,
-        evidence: 'CANDIDATE_REPORTED',
-        notes: 'Potential debt finance and tax structuring cross-sell estimated at £1.2M annually.',
-      },
-      {
-        dimension: 'Client Concentration Risk',
-        score: 78,
-        evidence: 'VERIFIED',
-        notes: 'Top client accounts for 34% of historical billings; diversified secondary institutional client base.',
-      },
-      {
-        dimension: 'Matter Complexity Index',
-        score: 94,
-        evidence: 'VERIFIED',
-        notes: 'Cross-border multi-jurisdictional buyout specialist across UK, EU, and US regulatory clearance.',
-      },
-      {
-        dimension: 'Billing Rate Defensibility',
-        score: 89,
-        evidence: 'FIRM_REPORTED',
-        notes: 'Standard £950/hr partner rate validated against target firm London City rate card.',
-      },
-    ],
+    dimensions: BASE_REF_7718_DIMENSIONS,
+  },
+  'REF-9021': {
+    candidateRef: 'REF-9021',
+    practiceArea: 'International Arbitration & White Collar',
+    seniority: 'Senior Partner',
+    baseBookLow: 3.1,
+    baseBookHigh: 4.4,
+    projectedBook: 3.8,
+    status: 'UNDER_VALIDATION',
+    auditedBy: 'Pooja Iyer (Compliance Officer)',
+    lastAuditedAt: new Date('2026-02-18T11:30:00Z'),
+    reviewNotes: 'Awaiting independent panel confirmation for two sovereign energy disputes.',
+    dimensions: buildCandidateDimensions(-6, 'FIRM_REPORTED'),
+  },
+  'REF-8492': {
+    candidateRef: 'REF-8492',
+    practiceArea: 'Restructuring & Special Situations',
+    seniority: 'Equity Partner',
+    baseBookLow: 3.8,
+    baseBookHigh: 5.4,
+    projectedBook: 4.6,
+    status: 'AUDITED_AND_VERIFIED',
+    auditedBy: 'Eleanor Vance (Compliance & Ethics Officer)',
+    lastAuditedAt: new Date('2026-02-20T09:15:00Z'),
+    reviewNotes: 'Syndicated lender panel mandates verified with low client concentration risk.',
+    dimensions: buildCandidateDimensions(-3, 'VERIFIED'),
+  },
+  'LP-MUM-MA-001': {
+    candidateRef: 'LP-MUM-MA-001',
+    practiceArea: 'Corporate M&A / Private Equity',
+    seniority: 'Equity Partner',
+    baseBookLow: 3.2,
+    baseBookHigh: 4.5,
+    projectedBook: 3.9,
+    status: 'AUDITED_AND_VERIFIED',
+    auditedBy: 'Pooja Iyer (Compliance Officer)',
+    lastAuditedAt: new Date('2026-02-15T14:00:00Z'),
+    reviewNotes: 'Mumbai sponsor-backed buyout portfolio verified against 36-month realization ledger.',
+    dimensions: buildCandidateDimensions(-2, 'VERIFIED'),
+  },
+  'LP-LON-PE-091': {
+    candidateRef: 'LP-LON-PE-091',
+    practiceArea: 'European Buyouts & Fund Formation',
+    seniority: 'Senior Equity Partner',
+    baseBookLow: 4.8,
+    baseBookHigh: 6.4,
+    projectedBook: 5.6,
+    status: 'AUDITED_AND_VERIFIED',
+    auditedBy: 'Eleanor Vance (Compliance & Ethics Officer)',
+    lastAuditedAt: new Date('2026-02-21T16:45:00Z'),
+    reviewNotes: 'Tier-1 sponsor relationships verified with minimal garden-leave exposure.',
+    dimensions: buildCandidateDimensions(2, 'VERIFIED'),
+  },
+  'LP-DEL-DIS-002': {
+    candidateRef: 'LP-DEL-DIS-002',
+    practiceArea: 'Commercial Litigation & Arbitration',
+    seniority: 'Partner',
+    baseBookLow: 2.4,
+    baseBookHigh: 3.6,
+    projectedBook: 2.9,
+    status: 'UNDER_VALIDATION',
+    auditedBy: 'Compliance Governance Committee',
+    lastAuditedAt: new Date('2026-02-19T12:10:00Z'),
+    reviewNotes: 'Pending final conflict clearance on PSU infrastructure arbitration docket.',
+    dimensions: buildCandidateDimensions(-9, 'CANDIDATE_REPORTED'),
   },
 };
 

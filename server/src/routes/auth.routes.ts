@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { env } from '../config/env.js';
@@ -31,6 +32,30 @@ function maskEmail(email: string): string {
   return `${maskedLocal}@${domain}`;
 }
 
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email('Invalid email address')
+  .max(254, 'Email must not exceed 254 characters');
+
+const passwordPolicySchema = z
+  .string()
+  .min(10, 'Password must be at least 10 characters long')
+  .refine((val) => /[a-z]/.test(val), 'Password must contain at least one lowercase letter')
+  .refine((val) => /[A-Z]/.test(val), 'Password must contain at least one uppercase letter')
+  .refine((val) => /[0-9]/.test(val), 'Password must contain at least one digit')
+  .refine((val) => /[^A-Za-z0-9]/.test(val), 'Password must contain at least one symbol')
+  .refine(
+    (val) => {
+      const lower = val.toLowerCase();
+      if (COMMON_PASSWORDS_DENYLIST.has(lower)) return false;
+      if (env.DEMO_ACCOUNT_PASSWORD && val === env.DEMO_ACCOUNT_PASSWORD) return false;
+      return true;
+    },
+    { message: 'Password is too common or matches a reserved demo credential' }
+  );
+
 const signupSchema = z.object({
   fullName: z
     .string()
@@ -48,28 +73,8 @@ const signupSchema = z.object({
     .refine((val) => /^\+?[0-9]{10,15}$/.test(val), {
       message: 'Phone number must be between 10 and 15 digits',
     }),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email('Invalid email address')
-    .max(254, 'Email must not exceed 254 characters'),
-  password: z
-    .string()
-    .min(10, 'Password must be at least 10 characters long')
-    .refine((val) => /[a-z]/.test(val), 'Password must contain at least one lowercase letter')
-    .refine((val) => /[A-Z]/.test(val), 'Password must contain at least one uppercase letter')
-    .refine((val) => /[0-9]/.test(val), 'Password must contain at least one digit')
-    .refine((val) => /[^A-Za-z0-9]/.test(val), 'Password must contain at least one symbol')
-    .refine(
-      (val) => {
-        const lower = val.toLowerCase();
-        if (COMMON_PASSWORDS_DENYLIST.has(lower)) return false;
-        if (env.DEMO_ACCOUNT_PASSWORD && val === env.DEMO_ACCOUNT_PASSWORD) return false;
-        return true;
-      },
-      { message: 'Password is too common or matches a reserved demo credential' }
-    ),
+  email: emailSchema,
+  password: passwordPolicySchema,
   website: z.string().optional(),
 });
 
@@ -648,8 +653,28 @@ const activeRoleSchema = z.object({
 });
 
 // GET /api/v1/auth/me
-authRouter.get('/me', authenticate, (req: Request, res: Response) => {
-  const actualRole = req.user!.role;
+authRouter.get('/me', authenticate, async (req: Request, res: Response) => {
+  let currentUser = req.user!;
+  if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(currentUser.id)) {
+    try {
+      const dbUser = await UserModel.findById(currentUser.id)
+        .select('email fullName role firmId')
+        .lean();
+      if (dbUser) {
+        currentUser = {
+          ...currentUser,
+          email: dbUser.email,
+          fullName: dbUser.fullName,
+          role: dbUser.role,
+          firmId: dbUser.firmId?.toString() || currentUser.firmId,
+        };
+      }
+    } catch {
+      // Fall back to verified JWT claims if lookup fails
+    }
+  }
+
+  const actualRole = currentUser.role;
   const isAdmin = actualRole === 'SUPER_ADMIN' || actualRole === 'PLATFORM_ADMIN';
   const allowedRoleScopes: UserRole[] = isAdmin
     ? [
@@ -669,7 +694,7 @@ authRouter.get('/me', authenticate, (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     data: {
-      user: req.user,
+      user: currentUser,
       actualRole,
       allowedRoleScopes,
     },
@@ -799,6 +824,268 @@ authRouter.post('/active-role', authenticate, async (req: Request, res: Response
       success: true,
       data: {
         activeRole: targetRole,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: passwordPolicySchema,
+    confirmPassword: z.string().min(1, 'Please confirm your new password'),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    message: 'New password and confirmation do not match',
+    path: ['confirmPassword'],
+  });
+
+const requestEmailChangeSchema = z.object({
+  newEmail: emailSchema,
+  currentPassword: z.string().min(1, 'Current password is required for identity verification'),
+});
+
+const confirmEmailChangeSchema = z.object({
+  code: z.string().trim().regex(/^\d{6}$/, 'Verification code must be a 6-digit OTP'),
+});
+
+// ponytail: in-memory TTL store avoids modifying UserModel schema; move to Redis/DB if multi-instance needed
+const pendingEmailChanges = new Map<
+  string,
+  { newEmail: string; codeHash: string; expiresAt: number; attempts: number }
+>();
+
+function hashVerificationCode(code: string): string {
+  return crypto.createHash('sha256').update(code).digest('hex');
+}
+
+// POST /api/v1/auth/change-password
+authRouter.post('/change-password', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = changePasswordSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message || 'Invalid password change request.';
+      return next(new AppError(msg, 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    if (mongoose.connection.readyState !== 1 || !mongoose.Types.ObjectId.isValid(req.user!.id)) {
+      return next(new AppError('Password changes require an active persisted account.', 400, 'ACCOUNT_NOT_PERSISTED'));
+    }
+
+    const user = await UserModel.findById(req.user!.id);
+    if (!user) {
+      return next(new AppError('User account not found.', 404, 'NOT_FOUND'));
+    }
+
+    const { currentPassword, newPassword } = parsed.data;
+    const { valid } = await verifyPassword(currentPassword, user.passwordHash);
+    if (!valid) {
+      return next(new AppError('Current password is incorrect.', 401, 'INVALID_CREDENTIALS'));
+    }
+
+    if (currentPassword === newPassword) {
+      return next(new AppError('New password must be different from your current password.', 400, 'VALIDATION_ERROR'));
+    }
+
+    user.passwordHash = await hashPassword(newPassword);
+    await user.save();
+
+    try {
+      await AuditLogModel.createAuditEntry({
+        userId: user._id.toString(),
+        userEmail: user.email,
+        userRole: user.role,
+        action: 'PASSWORD_CHANGED',
+        resource: 'AUTH',
+        resourceId: user._id.toString(),
+        ipAddress: req.ip || req.socket?.remoteAddress,
+        userAgent: req.get('user-agent'),
+        status: 'SUCCESS',
+      });
+    } catch {
+      // Non-fatal audit fallback
+    }
+
+    res.status(200).json({
+      success: true,
+      data: { message: 'Password updated successfully.' },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/auth/request-email-change
+authRouter.post('/request-email-change', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = requestEmailChangeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message || 'Invalid email change request.';
+      return next(new AppError(msg, 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    if (mongoose.connection.readyState !== 1 || !mongoose.Types.ObjectId.isValid(req.user!.id)) {
+      return next(new AppError('Email changes require an active persisted account.', 400, 'ACCOUNT_NOT_PERSISTED'));
+    }
+
+    const user = await UserModel.findById(req.user!.id);
+    if (!user) {
+      return next(new AppError('User account not found.', 404, 'NOT_FOUND'));
+    }
+
+    const { newEmail, currentPassword } = parsed.data;
+    const { valid } = await verifyPassword(currentPassword, user.passwordHash);
+    if (!valid) {
+      return next(new AppError('Current password is incorrect.', 401, 'INVALID_CREDENTIALS'));
+    }
+
+    if (newEmail === user.email.toLowerCase()) {
+      return next(new AppError('New email must be different from your current email.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const existing = await UserModel.findOne({ email: newEmail }).lean();
+    if (existing) {
+      return next(new AppError('An account with this email address is already registered.', 409, 'DUPLICATE_EMAIL'));
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    pendingEmailChanges.set(user._id.toString(), {
+      newEmail,
+      codeHash: hashVerificationCode(code),
+      expiresAt: Date.now() + 15 * 60 * 1000,
+      attempts: 0,
+    });
+
+    try {
+      await AuditLogModel.createAuditEntry({
+        userId: user._id.toString(),
+        userEmail: user.email,
+        userRole: user.role,
+        action: 'EMAIL_CHANGE_REQUESTED',
+        resource: 'AUTH',
+        resourceId: user._id.toString(),
+        details: { newEmailMasked: maskEmail(newEmail) },
+        ipAddress: req.ip || req.socket?.remoteAddress,
+        userAgent: req.get('user-agent'),
+        status: 'SUCCESS',
+      });
+    } catch {
+      // Non-fatal audit fallback
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        pendingEmail: newEmail,
+        expiresInMinutes: 15,
+        message: 'Verification OTP generated for your new email address.',
+        ...(!env.isProduction ? { devVerificationCode: code } : {}),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/auth/confirm-email-change
+authRouter.post('/confirm-email-change', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = confirmEmailChangeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const msg = parsed.error.issues[0]?.message || 'Invalid verification code.';
+      return next(new AppError(msg, 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    if (mongoose.connection.readyState !== 1 || !mongoose.Types.ObjectId.isValid(req.user!.id)) {
+      return next(new AppError('Email changes require an active persisted account.', 400, 'ACCOUNT_NOT_PERSISTED'));
+    }
+
+    const userId = req.user!.id;
+    const pending = pendingEmailChanges.get(userId);
+    if (!pending) {
+      return next(new AppError('No pending email verification request found. Please request a new code.', 400, 'NO_PENDING_VERIFICATION'));
+    }
+
+    if (Date.now() > pending.expiresAt) {
+      pendingEmailChanges.delete(userId);
+      return next(new AppError('Verification code has expired. Please request a new code.', 400, 'VERIFICATION_EXPIRED'));
+    }
+
+    if (pending.attempts >= 5) {
+      pendingEmailChanges.delete(userId);
+      return next(new AppError('Too many invalid verification attempts. Please request a new code.', 429, 'TOO_MANY_ATTEMPTS'));
+    }
+
+    const providedHash = Buffer.from(hashVerificationCode(parsed.data.code), 'hex');
+    const expectedHash = Buffer.from(pending.codeHash, 'hex');
+    if (providedHash.length !== expectedHash.length || !crypto.timingSafeEqual(providedHash, expectedHash)) {
+      pending.attempts += 1;
+      return next(new AppError('Invalid verification code.', 400, 'INVALID_VERIFICATION_CODE'));
+    }
+
+    const duplicate = await UserModel.findOne({ email: pending.newEmail, _id: { $ne: userId } }).lean();
+    if (duplicate) {
+      pendingEmailChanges.delete(userId);
+      return next(new AppError('An account with this email address is already registered.', 409, 'DUPLICATE_EMAIL'));
+    }
+
+    const user = await UserModel.findById(userId);
+    if (!user) {
+      pendingEmailChanges.delete(userId);
+      return next(new AppError('User account not found.', 404, 'NOT_FOUND'));
+    }
+
+    const previousEmail = user.email;
+    user.email = pending.newEmail;
+    await user.save();
+    pendingEmailChanges.delete(userId);
+
+    const token = createSessionToken({
+      id: user._id.toString(),
+      email: user.email,
+      role: user.role,
+      fullName: user.fullName,
+      firmId: user.firmId?.toString(),
+    });
+
+    res.cookie('lp_session', token, {
+      httpOnly: true,
+      secure: env.isProduction,
+      sameSite: env.isProduction ? 'none' : 'lax',
+      maxAge: 24 * 60 * 60 * 1000,
+      path: '/',
+    });
+
+    try {
+      await AuditLogModel.createAuditEntry({
+        userId: user._id.toString(),
+        userEmail: user.email,
+        userRole: user.role,
+        action: 'EMAIL_CHANGED',
+        resource: 'AUTH',
+        resourceId: user._id.toString(),
+        details: { previousEmailMasked: maskEmail(previousEmail), newEmailMasked: maskEmail(user.email) },
+        ipAddress: req.ip || req.socket?.remoteAddress,
+        userAgent: req.get('user-agent'),
+        status: 'SUCCESS',
+      });
+    } catch {
+      // Non-fatal audit fallback
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        user: {
+          id: user._id.toString(),
+          email: user.email,
+          role: user.role,
+          fullName: user.fullName,
+          firmId: user.firmId?.toString(),
+        },
+        token,
       },
     });
   } catch (err) {

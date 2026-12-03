@@ -8,6 +8,9 @@ export const ENDPOINTS = {
   PREFERENCES: '/auth/preferences',
   ACTIVE_ROLE: '/auth/active-role',
   DEMO_ACCOUNTS: '/auth/demo-accounts',
+  CHANGE_PASSWORD: '/auth/change-password',
+  REQUEST_EMAIL_CHANGE: '/auth/request-email-change',
+  CONFIRM_EMAIL_CHANGE: '/auth/confirm-email-change',
 
   // Workspace & Dashboards
   WORKSPACE_DASHBOARD: '/workspace/dashboard',
@@ -31,6 +34,7 @@ export const ENDPOINTS = {
 
   // Interviews
   INTERVIEWS: '/interviews',
+  INTERVIEW_BY_ID: (id: string) => `/interviews/${id}`,
   INTERVIEW_FEEDBACK: (id: string) => `/interviews/${id}/feedback`,
 
   // Messages
@@ -56,6 +60,7 @@ export const ENDPOINTS = {
   MARKET_EXPORT: '/analytics/market/export',
 
   // Admin Essentials
+  ADMIN_USERS: '/admin/users',
   ADMIN_ACCESS_REQUESTS: '/admin/access-requests',
   ADMIN_ACCESS_REQUEST_APPROVE: (id: string) => `/admin/access-requests/${id}/approve`,
   ADMIN_ACCESS_REQUEST_REJECT: (id: string) => `/admin/access-requests/${id}/reject`,

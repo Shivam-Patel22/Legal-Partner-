@@ -19,6 +19,7 @@ interface AuthContextType {
   isLocked: boolean;
   login: (user: UserSession, token?: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateSession: (user: UserSession, token?: string) => Promise<void>;
   switchActiveRole: (newRole: PlatformRole) => Promise<{ success: boolean; error?: string }>;
   unlockWithBiometrics: () => Promise<boolean>;
 }
@@ -143,6 +144,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.replace('/(app)');
   }, [router]);
 
+  const updateSession = useCallback(async (updatedUser: UserSession, newToken?: string) => {
+    await secureAuthStorage.saveUser(updatedUser);
+    if (newToken) {
+      await secureAuthStorage.saveToken(newToken);
+      setToken(newToken);
+    }
+    setUser(updatedUser);
+  }, []);
+
   const switchActiveRole = useCallback(
     async (newRole: PlatformRole): Promise<{ success: boolean; error?: string }> => {
       const isAdmin = actualRole === 'SUPER_ADMIN' || actualRole === 'PLATFORM_ADMIN';
@@ -225,6 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isLocked,
       login,
       logout,
+      updateSession,
       switchActiveRole,
       unlockWithBiometrics,
     }),
@@ -239,6 +250,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isLocked,
       login,
       logout,
+      updateSession,
       switchActiveRole,
       unlockWithBiometrics,
     ]

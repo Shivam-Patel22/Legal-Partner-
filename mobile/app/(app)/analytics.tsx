@@ -205,6 +205,7 @@ export default function AnalyticsScreen() {
             icon={<Download size={14} color={colors.white} />}
             loading={exporting}
             onPress={handleExportCsv}
+            style={styles.exportBtn}
           />
         </View>
       </View>
@@ -410,7 +411,12 @@ const styles = StyleSheet.create({
   headerTitleArea: {
     flex: 1,
     flexShrink: 1,
+    minWidth: 0,
     marginRight: spacing.sm,
+  },
+  exportBtn: {
+    flexShrink: 0,
+    alignSelf: 'center',
   },
   pageTitle: {
     ...typography.h2,

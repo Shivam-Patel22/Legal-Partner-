@@ -1360,10 +1360,14 @@ export default function SuperAdminConsole() {
   // Action: Verify Portability
   const handleVerifyPortability = async (ref: string, status: string) => {
     try {
-      await apiClient(`/admin/portability/${ref}/verify`, {
+      const res = await apiClient(`/admin/portability/${encodeURIComponent(ref)}/verify`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
+      if (!res.success) {
+        alert(res.error?.message || 'Failed to update portability status.');
+        return;
+      }
       setPortability((prev) =>
         prev.map((p) => (p.candidateRef === ref ? { ...p, verificationStatus: status } : p))
       );
@@ -3696,14 +3700,16 @@ export default function SuperAdminConsole() {
 
                     <div className="mt-4 pt-3 border-t border-[#DCE4EF] flex items-center justify-between gap-2">
                       <button
+                        type="button"
                         onClick={() => handleVerifyPortability(item.candidateRef, 'AUDITED_AND_VERIFIED')}
-                        className="flex-1 py-1 px-2 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"
+                        className="flex-1 min-h-8 py-1.5 px-2.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition"
                       >
                         Verify Book
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleVerifyPortability(item.candidateRef, 'DISCREPANCY_FLAGGED')}
-                        className="flex-1 py-1 px-2 rounded bg-white hover:bg-red-50 text-red-700 border border-[#DCE4EF] text-[11px] font-semibold"
+                        className="flex-1 min-h-8 py-1.5 px-2.5 rounded bg-white hover:bg-red-50 text-red-700 border border-[#DCE4EF] text-[11px] font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition"
                       >
                         Flag Gap
                       </button>

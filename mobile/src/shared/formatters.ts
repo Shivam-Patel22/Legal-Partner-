@@ -127,3 +127,44 @@ export function findMatchingCaseId<
 
   return null;
 }
+
+export function toLocalDateKey(input: Date | string): string {
+  const d = typeof input === 'string' ? new Date(input) : input;
+  if (isNaN(d.getTime())) return '';
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function isPastDateKey(dateKey: string, now = new Date()): boolean {
+  const todayKey = toLocalDateKey(now);
+  return Boolean(dateKey && todayKey && dateKey < todayKey);
+}
+
+export interface CalendarCell {
+  dateKey: string | null;
+  dayNumber: number | null;
+}
+
+/**
+ * Build Monday-first 7-column calendar cells for the given 0-indexed month.
+ */
+export function getMonthCalendarGrid(year: number, month: number): CalendarCell[] {
+  const firstDay = new Date(year, month, 1);
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const startOffset = (firstDay.getDay() + 6) % 7; // Mon=0 .. Sun=6
+  const cells: CalendarCell[] = [];
+
+  for (let i = 0; i < startOffset; i++) {
+    cells.push({ dateKey: null, dayNumber: null });
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    cells.push({ dateKey, dayNumber: day });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push({ dateKey: null, dayNumber: null });
+  }
+  return cells;
+}

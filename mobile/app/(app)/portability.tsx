@@ -415,7 +415,7 @@ const styles = StyleSheet.create({
   headerTitleArea: {
     flex: 1,
     flexShrink: 1,
-    minWidth: 160,
+    minWidth: 0,
     marginRight: spacing.xs,
   },
   pageTitle: {
@@ -455,6 +455,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 8,
     minHeight: 36,
+    flexShrink: 0,
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: radii.full,

@@ -14,6 +14,7 @@ import { ConflictCheckModel, ConflictStatus } from '../models/conflictCheck.mode
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { SystemSettingModel } from '../models/systemSetting.model.js';
 import { ConsentRecordModel } from '../models/consent.model.js';
+import { PortabilityAssessmentModel } from '../models/portabilityAssessment.model.js';
 import { encryptIdentity, decryptIdentity, hashPassword } from '../utils/crypto.js';
 import { ROLE_PERMISSIONS_MATRIX } from '../utils/permissions.js';
 import { logger } from '../utils/logger.js';
@@ -2080,6 +2081,13 @@ adminRouter.patch('/portability/:ref/verify', async (req: Request, res: Response
     const item = ADMIN_PORTFOLIOS.find((p) => p.candidateRef === ref);
     if (item) {
       item.verificationStatus = status || 'AUDITED_AND_VERIFIED';
+    }
+
+    if (mongoose.connection.readyState === 1) {
+      await PortabilityAssessmentModel.updateOne(
+        { candidateRef: ref.toUpperCase() },
+        { $set: { status: status || 'AUDITED_AND_VERIFIED', auditedBy: req.user!.email, lastAuditedAt: new Date() } }
+      );
     }
 
     try {

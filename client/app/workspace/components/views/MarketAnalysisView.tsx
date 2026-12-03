@@ -127,21 +127,23 @@ export function MarketAnalysisView({ onNavigateView, userRole }: MarketAnalysisV
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-auto">
+        <div className="flex items-center justify-end gap-2 w-full sm:w-auto shrink-0">
           <button
+            type="button"
             onClick={fetchAnalytics}
-            className="p-2 rounded border border-[#E2E8F0] text-[#64748B] hover:text-[#14213D] transition hover:bg-[#F8FAFC]"
+            className="h-9 w-9 inline-flex items-center justify-center rounded border border-[#E2E8F0] text-[#64748B] hover:text-[#14213D] transition hover:bg-[#F8FAFC] shrink-0 cursor-pointer"
             title="Refresh analytics"
             aria-label="Refresh analytics"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
           <button
+            type="button"
             onClick={handleExportCsv}
             disabled={exporting}
-            className="px-4 py-2 bg-[#14213D] text-white rounded text-xs font-semibold hover:bg-[#000A24] transition flex items-center gap-1.5 shadow-sm disabled:opacity-50"
+            className="h-9 px-4 bg-[#14213D] text-white rounded text-xs font-semibold hover:bg-[#000A24] transition inline-flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5 shrink-0" />
             <span>{exporting ? 'Exporting...' : 'Export Report (CSV)'}</span>
           </button>
         </div>
@@ -153,7 +155,7 @@ export function MarketAnalysisView({ onNavigateView, userRole }: MarketAnalysisV
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <button onClick={fetchAnalytics} className="font-semibold underline hover:text-red-900">
+          <button type="button" onClick={fetchAnalytics} className="font-semibold underline hover:text-red-900 shrink-0 whitespace-nowrap cursor-pointer">
             Retry
           </button>
         </div>
@@ -205,7 +207,7 @@ export function MarketAnalysisView({ onNavigateView, userRole }: MarketAnalysisV
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-[#E2E8F0] gap-4 text-xs font-semibold overflow-x-auto">
+      <div className="flex items-center border-b border-[#E2E8F0] gap-4 text-xs font-semibold overflow-x-auto">
         {(
           [
             ['DEMAND', 'Demand by Practice Area'],
@@ -216,9 +218,10 @@ export function MarketAnalysisView({ onNavigateView, userRole }: MarketAnalysisV
           ] as const
         ).map(([tabKey, label]) => (
           <button
+            type="button"
             key={tabKey}
             onClick={() => setActiveTab(tabKey)}
-            className={`pb-2.5 transition border-b-2 whitespace-nowrap cursor-pointer ${
+            className={`pb-2.5 pt-1 inline-flex items-center shrink-0 transition border-b-2 whitespace-nowrap cursor-pointer ${
               activeTab === tabKey
                 ? 'border-[#14213D] text-[#14213D]'
                 : 'border-transparent text-[#64748B] hover:text-[#14213D]'

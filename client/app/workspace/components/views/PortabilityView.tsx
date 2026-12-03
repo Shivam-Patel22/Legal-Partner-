@@ -149,12 +149,13 @@ export function PortabilityView({ userRole }: PortabilityViewProps) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {/* Candidate Ref Selector */}
           <select
             value={candidateRef}
             onChange={(e) => setCandidateRef(e.target.value)}
-            className="h-8 px-2.5 bg-white border border-[#E2E8F0] rounded text-xs font-semibold text-[#14213D] focus:outline-none cursor-pointer"
+            aria-label="Select candidate reference"
+            className="h-9 px-3 bg-white border border-[#E2E8F0] rounded text-xs font-semibold text-[#14213D] focus:outline-none cursor-pointer shrink-0"
           >
             <option value="REF-7718">Candidate REF-7718</option>
             <option value="REF-9021">Candidate REF-9021</option>
@@ -162,26 +163,29 @@ export function PortabilityView({ userRole }: PortabilityViewProps) {
           </select>
 
           {/* Scenario Buttons */}
-          <div className="flex flex-wrap items-center gap-1 bg-white p-1 rounded border border-[#E2E8F0]">
+          <div className="inline-flex flex-wrap items-center gap-1 bg-white p-1 rounded border border-[#E2E8F0] min-h-9 shrink-0">
             <button
+              type="button"
               onClick={() => setScenario('conservative')}
-              className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
+              className={`h-7 px-3 rounded text-xs font-semibold transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap ${
                 scenario === 'conservative' ? 'bg-[#14213D] text-white' : 'text-[#64748B] hover:text-[#14213D]'
               }`}
             >
               Conservative (75%)
             </button>
             <button
+              type="button"
               onClick={() => setScenario('expected')}
-              className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
+              className={`h-7 px-3 rounded text-xs font-semibold transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap ${
                 scenario === 'expected' ? 'bg-[#14213D] text-white' : 'text-[#64748B] hover:text-[#14213D]'
               }`}
             >
               Expected (100%)
             </button>
             <button
+              type="button"
               onClick={() => setScenario('optimistic')}
-              className={`px-3 py-1 rounded text-xs font-semibold transition cursor-pointer ${
+              className={`h-7 px-3 rounded text-xs font-semibold transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap ${
                 scenario === 'optimistic' ? 'bg-[#14213D] text-white' : 'text-[#64748B] hover:text-[#14213D]'
               }`}
             >
@@ -192,8 +196,9 @@ export function PortabilityView({ userRole }: PortabilityViewProps) {
           {/* Compliance Officer Adjudication Button */}
           {isComplianceOrAdmin && (
             <button
+              type="button"
               onClick={() => setReviewModalOpen(true)}
-              className="px-3.5 py-1.5 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition shadow-2xs cursor-pointer flex items-center gap-1.5"
+              className="h-9 px-3.5 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition shadow-2xs cursor-pointer inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <span className="text-[#FF6B5B]">&check;</span>
               <span>Adjudicate Assessment</span>
@@ -348,7 +353,9 @@ export function PortabilityView({ userRole }: PortabilityViewProps) {
                 <p className="text-xs text-[#64748B]">SRA Principles 2, 4 &amp; 5 Independent Compliance Assessment</p>
               </div>
               <button
+                type="button"
                 onClick={() => setReviewModalOpen(false)}
+                aria-label="Close modal"
                 className="text-[#94A3B8] hover:text-[#14213D] text-lg font-bold p-1 cursor-pointer"
               >
                 &times;

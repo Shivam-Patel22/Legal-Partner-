@@ -19,6 +19,7 @@ export interface UseActiveRoleScopeResult {
   switchScope: (newRole: PlatformRole) => Promise<{ success: boolean; error?: string }>;
   loadingScope: boolean;
   user: UserSession | null;
+  updateUserEmail: (newEmail: string, token?: string) => void;
 }
 
 export function useActiveRoleScope(): UseActiveRoleScopeResult {
@@ -152,6 +153,20 @@ export function useActiveRoleScope(): UseActiveRoleScopeResult {
     [canSwitch, activeRole]
   );
 
+  const updateUserEmail = useCallback((newEmail: string, token?: string) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, email: newEmail };
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('lp_user', JSON.stringify(updated));
+      }
+      return updated;
+    });
+    if (token && typeof window !== 'undefined') {
+      localStorage.setItem('lp_token', token);
+    }
+  }, []);
+
   return {
     actualRole,
     activeRole,
@@ -161,5 +176,6 @@ export function useActiveRoleScope(): UseActiveRoleScopeResult {
     switchScope,
     loadingScope,
     user,
+    updateUserEmail,
   };
 }

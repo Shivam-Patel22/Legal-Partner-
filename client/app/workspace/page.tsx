@@ -543,6 +543,7 @@ export default function WorkspacePage() {
     switchScope,
     loadingScope,
     user,
+    updateUserEmail,
   } = useActiveRoleScope();
   const loading = loadingScope;
 
@@ -2496,6 +2497,7 @@ export default function WorkspacePage() {
               activeRole={activeRole}
               roleName={roleConfig.name}
               roleDescription={roleConfig.description}
+              onEmailUpdated={updateUserEmail}
             />
           )}
 

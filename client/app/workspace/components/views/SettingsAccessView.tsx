@@ -54,6 +54,7 @@ interface SettingsAccessViewProps {
   activeRole: string;
   roleName: string;
   roleDescription: string;
+  onEmailUpdated?: (newEmail: string, token?: string) => void;
 }
 
 export function SettingsAccessView({
@@ -62,6 +63,7 @@ export function SettingsAccessView({
   activeRole,
   roleName,
   roleDescription,
+  onEmailUpdated,
 }: SettingsAccessViewProps) {
   const [permissions, setPermissions] = useState<string[]>([]);
   const [accessReview, setAccessReview] = useState<AccessReviewData | null>(null);
@@ -77,6 +79,22 @@ export function SettingsAccessView({
   const [settingsSuccess, setSettingsSuccess] = useState<string | null>(null);
   const [savingPrefs, setSavingPrefs] = useState(false);
   const [prefsSuccess, setPrefsSuccess] = useState<string | null>(null);
+
+  // Change Password state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Change Email state
+  const [newEmail, setNewEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const [emailOtp, setEmailOtp] = useState('');
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
+  const [savingEmail, setSavingEmail] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const isComplianceOrAdmin = ['COMPLIANCE_OFFICER', 'SUPER_ADMIN', 'PLATFORM_ADMIN'].includes(actualRole);
 
@@ -153,6 +171,121 @@ export function SettingsAccessView({
     }
   };
 
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordFeedback(null);
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordFeedback({ type: 'error', text: 'All password fields are required.' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordFeedback({ type: 'error', text: 'New password and confirmation do not match.' });
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const res = await apiClient.post<{ message: string }>('/auth/change-password', {
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
+      if (res.success) {
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setPasswordFeedback({
+          type: 'success',
+          text: res.data?.message || 'Password updated successfully.',
+        });
+      } else {
+        setPasswordFeedback({
+          type: 'error',
+          text: res.error?.message || 'Failed to update password.',
+        });
+      }
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleRequestEmailChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailFeedback(null);
+    const trimmed = newEmail.trim().toLowerCase();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setEmailFeedback({ type: 'error', text: 'Please enter a valid email address.' });
+      return;
+    }
+    if (!emailPassword) {
+      setEmailFeedback({ type: 'error', text: 'Current password is required to verify your identity.' });
+      return;
+    }
+
+    setSavingEmail(true);
+    try {
+      const res = await apiClient.post<{
+        pendingEmail: string;
+        devVerificationCode?: string;
+      }>('/auth/request-email-change', {
+        newEmail: trimmed,
+        currentPassword: emailPassword,
+      });
+      if (res.success && res.data) {
+        setPendingEmail(res.data.pendingEmail);
+        setDevOtpHint(res.data.devVerificationCode || null);
+        setEmailOtp('');
+        setEmailFeedback({
+          type: 'success',
+          text: `Verification OTP generated for ${res.data.pendingEmail}.`,
+        });
+      } else {
+        setEmailFeedback({
+          type: 'error',
+          text: res.error?.message || 'Failed to initiate email change.',
+        });
+      }
+    } finally {
+      setSavingEmail(false);
+    }
+  };
+
+  const handleConfirmEmailChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailFeedback(null);
+    if (!/^\d{6}$/.test(emailOtp.trim())) {
+      setEmailFeedback({ type: 'error', text: 'Enter the 6-digit verification code.' });
+      return;
+    }
+
+    setSavingEmail(true);
+    try {
+      const res = await apiClient.post<{ user: UserSession; token?: string }>(
+        '/auth/confirm-email-change',
+        { code: emailOtp.trim() }
+      );
+      if (res.success && res.data?.user?.email) {
+        onEmailUpdated?.(res.data.user.email, res.data.token);
+        setNewEmail('');
+        setEmailPassword('');
+        setEmailOtp('');
+        setPendingEmail(null);
+        setDevOtpHint(null);
+        setEmailFeedback({
+          type: 'success',
+          text: `Registered email updated to ${res.data.user.email}.`,
+        });
+      } else {
+        setEmailFeedback({
+          type: 'error',
+          text: res.error?.message || 'Failed to verify email change.',
+        });
+      }
+    } finally {
+      setSavingEmail(false);
+    }
+  };
+
   return (
     <div className="max-w-[1600px] w-full mx-auto px-6 md:px-8 py-6 space-y-6">
       {/* HEADER */}
@@ -202,6 +335,132 @@ export function SettingsAccessView({
                 <span className="text-emerald-700 font-mono font-semibold">ISO 27001 / SRA A.9</span>
               </div>
             </div>
+          </div>
+
+          {/* CARD 1B: CHANGE PASSWORD */}
+          <div className="bg-white rounded-lg border border-[#E2E8F0] p-5 shadow-sm space-y-3">
+            <h3 className="font-serif text-base font-bold text-[#14213D] pb-2 border-b border-[#E2E8F0]">
+              Change Password
+            </h3>
+            {passwordFeedback && (
+              <div
+                className={`p-2 rounded text-[11px] font-medium border ${
+                  passwordFeedback.type === 'success'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-red-50 text-red-700 border-red-200'
+                }`}
+              >
+                {passwordFeedback.text}
+              </div>
+            )}
+            <form onSubmit={handleChangePassword} className="space-y-2.5 text-xs">
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Current password"
+                className="w-full px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
+              />
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password (min 10 chars, upper, lower, digit, symbol)"
+                className="w-full px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
+              />
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm new password"
+                className="w-full px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
+              />
+              <button
+                type="submit"
+                disabled={savingPassword}
+                className="w-full py-1.5 px-3 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition disabled:opacity-50 cursor-pointer"
+              >
+                {savingPassword ? 'Updating...' : 'Update Password'}
+              </button>
+            </form>
+          </div>
+
+          {/* CARD 1C: CHANGE EMAIL ADDRESS */}
+          <div className="bg-white rounded-lg border border-[#E2E8F0] p-5 shadow-sm space-y-3">
+            <h3 className="font-serif text-base font-bold text-[#14213D] pb-2 border-b border-[#E2E8F0]">
+              Change Email Address
+            </h3>
+            <div className="text-[11px] text-[#64748B]">
+              Current: <span className="font-mono font-semibold text-[#14213D]">{user?.email || '—'}</span>
+            </div>
+            {emailFeedback && (
+              <div
+                className={`p-2 rounded text-[11px] font-medium border ${
+                  emailFeedback.type === 'success'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-red-50 text-red-700 border-red-200'
+                }`}
+              >
+                {emailFeedback.text}
+                {devOtpHint && <span className="block font-mono mt-0.5">Dev OTP: {devOtpHint}</span>}
+              </div>
+            )}
+            {!pendingEmail ? (
+              <form onSubmit={handleRequestEmailChange} className="space-y-2.5 text-xs">
+                <input
+                  type="email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="New email address"
+                  className="w-full px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
+                />
+                <input
+                  type="password"
+                  value={emailPassword}
+                  onChange={(e) => setEmailPassword(e.target.value)}
+                  placeholder="Current password for verification"
+                  className="w-full px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
+                />
+                <button
+                  type="submit"
+                  disabled={savingEmail}
+                  className="w-full py-1.5 px-3 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition disabled:opacity-50 cursor-pointer"
+                >
+                  {savingEmail ? 'Sending Code...' : 'Send Verification Code'}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleConfirmEmailChange} className="space-y-2.5 text-xs">
+                <input
+                  type="text"
+                  value={emailOtp}
+                  onChange={(e) => setEmailOtp(e.target.value)}
+                  placeholder="Enter 6-digit verification code"
+                  className="w-full px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs font-mono text-[#14213D] focus:outline-none focus:border-[#14213D]"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={savingEmail}
+                    className="flex-1 py-1.5 px-3 bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold rounded transition disabled:opacity-50 cursor-pointer"
+                  >
+                    {savingEmail ? 'Verifying...' : 'Verify & Update'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingEmail(null);
+                      setEmailOtp('');
+                      setDevOtpHint(null);
+                      setEmailFeedback(null);
+                    }}
+                    className="py-1.5 px-3 border border-[#E2E8F0] text-[#64748B] hover:text-[#14213D] text-xs font-semibold rounded cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           {/* CARD 2: NOTIFICATION PREFERENCES */}

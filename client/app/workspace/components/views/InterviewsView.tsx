@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   MapPin,
   CheckCircle2,
@@ -17,6 +19,47 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { apiClient } from '@/lib/api';
+
+function toLocalDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function toLocalDateTimeInput(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${d}T${hh}:${mm}`;
+}
+
+function isPastDateKey(dateKey: string): boolean {
+  return dateKey < toLocalDateKey(new Date());
+}
+
+function getMonthCalendarCells(year: number, monthIndex: number) {
+  const firstDay = new Date(year, monthIndex, 1);
+  const startOffset = (firstDay.getDay() + 6) % 7; // Monday-first
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const cells: Array<{ dateKey: string; day: number; isPast: boolean } | null> = [];
+  for (let i = 0; i < startOffset; i += 1) cells.push(null);
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const dateKey = toLocalDateKey(new Date(year, monthIndex, day));
+    cells.push({ dateKey, day, isPast: isPastDateKey(dateKey) });
+  }
+  while (cells.length % 7 !== 0) cells.push(null);
+  return cells;
+}
+
+interface MandateOption {
+  id: string;
+  title?: string;
+  firmName?: string;
+  candidateRef?: string;
+}
 
 export interface InterviewData {
   id: string;
@@ -56,9 +99,17 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'ALL' | 'UPCOMING' | 'COMPLETED' | 'PENDING_FEEDBACK' | 'CANCELLED'>('ALL');
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
 
   // Modals state
   const [isScheduleOpen, setIsScheduleOpen] = useState(false);
+  const [editingInterview, setEditingInterview] = useState<InterviewData | null>(null);
+  const [prefillDateKey, setPrefillDateKey] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [feedbackInterview, setFeedbackInterview] = useState<InterviewData | null>(null);
 
   const canSchedule = [
@@ -76,6 +127,8 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
       const res = await apiClient.get<InterviewData[]>('/interviews');
       if (res.data) {
         setInterviews(res.data);
+      } else if (!res.success && res.error?.message) {
+        setError(res.error.message);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load lateral interviews.');
@@ -88,13 +141,37 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
     fetchInterviews();
   }, [fetchInterviews]);
 
+  const scheduledCountsByDate = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of interviews) {
+      if (item.status === 'CANCELLED') continue;
+      const d = new Date(item.scheduledAt);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = toLocalDateKey(d);
+      counts[key] = (counts[key] || 0) + 1;
+    }
+    return counts;
+  }, [interviews]);
+
+  const todayKey = toLocalDateKey(new Date());
+  const calendarCells = useMemo(
+    () => getMonthCalendarCells(calendarMonth.getFullYear(), calendarMonth.getMonth()),
+    [calendarMonth]
+  );
+
   const filteredInterviews = useMemo(() => {
     const now = new Date();
     return interviews.filter((item) => {
       const interviewDate = new Date(item.scheduledAt);
+      if (selectedDateKey && toLocalDateKey(interviewDate) !== selectedDateKey) {
+        return false;
+      }
       if (activeTab === 'ALL') return true;
       if (activeTab === 'UPCOMING') {
-        return (item.status === 'SCHEDULED' || item.status === 'CONFIRMED') && interviewDate >= now;
+        return (
+          (item.status === 'SCHEDULED' || item.status === 'CONFIRMED' || item.status === 'RESCHEDULED') &&
+          interviewDate >= now
+        );
       }
       if (activeTab === 'COMPLETED') {
         return item.status === 'COMPLETED' || item.feedback !== null;
@@ -111,7 +188,34 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
       }
       return true;
     });
-  }, [interviews, activeTab]);
+  }, [interviews, activeTab, selectedDateKey]);
+
+  const openScheduleModal = (dateKey?: string | null, interviewToEdit?: InterviewData | null) => {
+    setEditingInterview(interviewToEdit || null);
+    setPrefillDateKey(dateKey || null);
+    setIsScheduleOpen(true);
+  };
+
+  const handleCancelInterview = async (interview: InterviewData) => {
+    try {
+      setCancellingId(interview.id);
+      setError(null);
+      const res = await apiClient.patch<InterviewData>(`/interviews/${interview.id}`, {
+        status: 'CANCELLED',
+      });
+      if (res.success && res.data) {
+        setInterviews((prev) =>
+          prev.map((item) => (item.id === interview.id ? res.data! : item))
+        );
+      } else {
+        setError(res.error?.message || 'Unable to cancel hearing.');
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to cancel hearing.');
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   const handleDownloadIcs = (interview: InterviewData) => {
     const startDate = new Date(interview.scheduledAt);
@@ -163,8 +267,9 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
 
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <button
+            type="button"
             onClick={fetchInterviews}
-            className="p-2 rounded border border-[#E2E8F0] text-[#64748B] hover:text-[#14213D] transition hover:bg-[#F8FAFC]"
+            className="h-9 w-9 inline-flex items-center justify-center rounded border border-[#E2E8F0] text-[#64748B] hover:text-[#14213D] transition hover:bg-[#F8FAFC]"
             title="Refresh interviews"
             aria-label="Refresh interviews"
           >
@@ -172,8 +277,9 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
           </button>
           {canSchedule && (
             <button
-              onClick={() => setIsScheduleOpen(true)}
-              className="px-4 py-2 bg-[#14213D] text-white rounded text-xs font-semibold hover:bg-[#000A24] transition flex items-center gap-1.5 shadow-sm"
+              type="button"
+              onClick={() => openScheduleModal(selectedDateKey)}
+              className="h-9 px-4 bg-[#14213D] text-white rounded text-xs font-semibold hover:bg-[#000A24] transition inline-flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Schedule Interview</span>
@@ -182,8 +288,109 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
         </div>
       </div>
 
+      {/* Monthly Hearing Calendar */}
+      <div className="bg-white p-4 md:p-5 rounded-lg border border-[#E2E8F0] shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Calendar className="w-4 h-4 text-[#FF6B5B]" />
+            <h3 className="font-serif text-base font-bold text-[#14213D]">
+              {calendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+            </h3>
+            {selectedDateKey && (
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#14213D]/10 text-[#14213D]">
+                {selectedDateKey} ({scheduledCountsByDate[selectedDateKey] || 0})
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5">
+            {selectedDateKey && (
+              <button
+                type="button"
+                onClick={() => setSelectedDateKey(null)}
+                className="h-8 px-2.5 rounded border border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] hover:text-[#14213D] hover:bg-[#F8FAFC] transition whitespace-nowrap"
+              >
+                All Dates
+              </button>
+            )}
+            {canSchedule && selectedDateKey && !isPastDateKey(selectedDateKey) && (
+              <button
+                type="button"
+                onClick={() => openScheduleModal(selectedDateKey)}
+                className="h-8 px-2.5 rounded bg-[#FF6B5B] text-white text-[11px] font-semibold hover:bg-[#E85B4C] transition inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <Plus className="w-3 h-3" />
+                <span>Schedule Date</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                setCalendarMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
+              }
+              aria-label="Previous month"
+              className="h-8 w-8 inline-flex items-center justify-center rounded border border-[#E2E8F0] text-[#64748B] hover:text-[#14213D] hover:bg-[#F8FAFC] transition"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setCalendarMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
+              }
+              aria-label="Next month"
+              className="h-8 w-8 inline-flex items-center justify-center rounded border border-[#E2E8F0] text-[#64748B] hover:text-[#14213D] hover:bg-[#F8FAFC] transition"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1 text-center">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((dow) => (
+            <div key={dow} className="text-[10px] font-mono uppercase tracking-wider text-[#64748B] py-1">
+              {dow}
+            </div>
+          ))}
+          {calendarCells.map((cell, idx) => {
+            if (!cell) {
+              return <div key={`empty-${idx}`} className="h-9 rounded" />;
+            }
+            const count = scheduledCountsByDate[cell.dateKey] || 0;
+            const isSelected = selectedDateKey === cell.dateKey;
+            const isToday = cell.dateKey === todayKey;
+            return (
+              <button
+                key={cell.dateKey}
+                type="button"
+                onClick={() =>
+                  setSelectedDateKey((prev) => (prev === cell.dateKey ? null : cell.dateKey))
+                }
+                className={`h-9 rounded text-xs font-medium transition relative flex flex-col items-center justify-center border ${
+                  isSelected
+                    ? 'bg-[#14213D] text-white border-[#14213D]'
+                    : isToday
+                    ? 'bg-[#F8FAFC] text-[#14213D] border-[#14213D]/50 font-bold'
+                    : cell.isPast
+                    ? 'bg-slate-50/70 text-slate-400 border-transparent hover:border-[#E2E8F0]'
+                    : 'bg-white text-[#14213D] border-transparent hover:border-[#CBD5E1] hover:bg-[#F8FAFC]'
+                }`}
+              >
+                <span>{cell.day}</span>
+                {count > 0 && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full mt-0.5 ${
+                      isSelected ? 'bg-[#FF6B5B]' : 'bg-[#FF6B5B]'
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Tabs */}
-      <div className="flex border-b border-[#E2E8F0] gap-4 text-xs font-semibold">
+      <div className="flex flex-wrap border-b border-[#E2E8F0] gap-4 text-xs font-semibold">
         {(
           [
             ['ALL', 'All Interviews'],
@@ -245,7 +452,8 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
           </p>
           {canSchedule && (
             <button
-              onClick={() => setIsScheduleOpen(true)}
+              type="button"
+              onClick={() => openScheduleModal(selectedDateKey)}
               className="mt-2 px-4 py-2 bg-[#14213D] text-white rounded text-xs font-semibold hover:bg-[#000A24] transition inline-flex items-center gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -348,19 +556,43 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
                 )}
               </div>
 
-              <div className="pt-3 border-t border-[#E2E8F0] flex gap-2">
+              <div className="pt-3 border-t border-[#E2E8F0] flex flex-wrap gap-2">
                 <button
+                  type="button"
                   onClick={() => handleDownloadIcs(interview)}
-                  className="flex-1 py-1.5 px-2.5 rounded border border-[#E2E8F0] hover:border-[#14213D] text-[11px] font-semibold text-[#14213D] hover:bg-[#F8FAFC] transition flex items-center justify-center gap-1"
+                  className="flex-1 min-w-[110px] py-1.5 px-2.5 rounded border border-[#E2E8F0] hover:border-[#14213D] text-[11px] font-semibold text-[#14213D] hover:bg-[#F8FAFC] transition flex items-center justify-center gap-1"
                 >
                   <Download className="w-3 h-3" />
                   <span>Calendar (.ics)</span>
                 </button>
 
-                {!interview.feedback && (
+                {canSchedule &&
+                  interview.status !== 'CANCELLED' &&
+                  interview.status !== 'COMPLETED' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openScheduleModal(null, interview)}
+                        className="py-1.5 px-2.5 rounded border border-[#E2E8F0] hover:border-[#14213D] text-[11px] font-semibold text-[#14213D] hover:bg-[#F8FAFC] transition flex items-center justify-center"
+                      >
+                        Reschedule
+                      </button>
+                      <button
+                        type="button"
+                        disabled={cancellingId === interview.id}
+                        onClick={() => handleCancelInterview(interview)}
+                        className="py-1.5 px-2.5 rounded border border-red-200 hover:bg-red-50 text-[11px] font-semibold text-red-700 transition disabled:opacity-50"
+                      >
+                        {cancellingId === interview.id ? 'Cancelling...' : 'Cancel'}
+                      </button>
+                    </>
+                  )}
+
+                {!interview.feedback && interview.status !== 'CANCELLED' && (
                   <button
+                    type="button"
                     onClick={() => setFeedbackInterview(interview)}
-                    className="flex-1 py-1.5 px-2.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-[11px] font-semibold transition flex items-center justify-center gap-1"
+                    className="flex-1 min-w-[120px] py-1.5 px-2.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-[11px] font-semibold transition flex items-center justify-center gap-1"
                   >
                     <FileText className="w-3 h-3" />
                     <span>Submit Feedback</span>
@@ -372,11 +604,23 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
         })}
       </div>
 
-      {/* Schedule Modal */}
+      {/* Schedule / Reschedule Modal */}
       <ScheduleInterviewModal
         isOpen={isScheduleOpen}
-        onClose={() => setIsScheduleOpen(false)}
-        onSuccess={(newItem) => setInterviews((prev) => [newItem, ...prev])}
+        editingInterview={editingInterview}
+        initialDateKey={prefillDateKey}
+        onClose={() => {
+          setIsScheduleOpen(false);
+          setEditingInterview(null);
+          setPrefillDateKey(null);
+        }}
+        onSuccess={(savedItem, isEdit) => {
+          setInterviews((prev) =>
+            isEdit
+              ? prev.map((item) => (item.id === savedItem.id ? savedItem : item))
+              : [savedItem, ...prev]
+          );
+        }}
       />
 
       {/* Feedback Modal */}
@@ -397,17 +641,23 @@ export function InterviewsView({ onNavigateView, userRole }: InterviewsViewProps
 }
 
 // -------------------------------------------------------------
-// Schedule Interview Modal
+// Schedule / Reschedule Interview Modal
 // -------------------------------------------------------------
 function ScheduleInterviewModal({
   isOpen,
+  editingInterview,
+  initialDateKey,
   onClose,
   onSuccess,
 }: {
   isOpen: boolean;
+  editingInterview?: InterviewData | null;
+  initialDateKey?: string | null;
   onClose: () => void;
-  onSuccess: (newItem: InterviewData) => void;
+  onSuccess: (savedItem: InterviewData, isEdit: boolean) => void;
 }) {
+  const [mandateOptions, setMandateOptions] = useState<MandateOption[]>([]);
+  const [mandateId, setMandateId] = useState('');
   const [candidateRef, setCandidateRef] = useState('');
   const [mandateTitle, setMandateTitle] = useState('');
   const [firmName, setFirmName] = useState('');
@@ -421,11 +671,60 @@ function ScheduleInterviewModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(null);
+    if (editingInterview) {
+      setMandateId(editingInterview.mandateId || '');
+      setCandidateRef(editingInterview.candidateRef || '');
+      setMandateTitle(editingInterview.mandateTitle || '');
+      setFirmName(editingInterview.firmName || '');
+      setStage(editingInterview.stage || 'PRELIMINARY_SCREENING');
+      setFormat(editingInterview.format || 'VIDEO');
+      setLocation(editingInterview.location || '');
+      const existingDt = new Date(editingInterview.scheduledAt);
+      setScheduledAt(Number.isNaN(existingDt.getTime()) ? '' : toLocalDateTimeInput(existingDt));
+      setDurationMinutes(editingInterview.durationMinutes || 60);
+      setInterviewerNames((editingInterview.interviewerNames || []).join(', '));
+      setNotes(editingInterview.notes || '');
+    } else {
+      setMandateId('');
+      setCandidateRef('');
+      setMandateTitle('');
+      setFirmName('');
+      setStage('PRELIMINARY_SCREENING');
+      setFormat('VIDEO');
+      setLocation('');
+      setScheduledAt(initialDateKey ? `${initialDateKey}T10:00` : '');
+      setDurationMinutes(60);
+      setInterviewerNames('');
+      setNotes('');
+    }
+    apiClient.get<MandateOption[]>('/mandates').then((res) => {
+      if (res.success && Array.isArray(res.data)) {
+        setMandateOptions(res.data);
+      }
+    }).catch(() => {});
+  }, [isOpen, editingInterview, initialDateKey]);
+
   if (!isOpen) return null;
+
+  const isEdit = Boolean(editingInterview);
+  const minDateTimeLocal = toLocalDateTimeInput(new Date());
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    const parsedDate = new Date(scheduledAt);
+    if (Number.isNaN(parsedDate.getTime())) {
+      setError('Please select a valid date and time.');
+      return;
+    }
+    if (parsedDate.getTime() < Date.now()) {
+      setError('Cannot schedule or reschedule a hearing in the past.');
+      return;
+    }
 
     const interviewers = interviewerNames
       .split(',')
@@ -440,24 +739,31 @@ function ScheduleInterviewModal({
     setLoading(true);
     try {
       const payload = {
+        ...(mandateId ? { mandateId } : {}),
         candidateRef: candidateRef.trim(),
         mandateTitle: mandateTitle.trim(),
         firmName: firmName.trim(),
         stage,
         format,
         location: location.trim(),
-        scheduledAt: new Date(scheduledAt).toISOString(),
+        scheduledAt: parsedDate.toISOString(),
         durationMinutes: Number(durationMinutes),
         interviewerNames: interviewers,
         notes: notes.trim() || undefined,
       };
 
-      const res = await apiClient.post<InterviewData>('/interviews', payload);
-      if (res.data) {
-        onSuccess(res.data);
+      const res = isEdit && editingInterview
+        ? await apiClient.patch<InterviewData>(`/interviews/${editingInterview.id}`, {
+            ...payload,
+            status: 'RESCHEDULED',
+          })
+        : await apiClient.post<InterviewData>('/interviews', payload);
+
+      if (res.success && res.data) {
+        onSuccess(res.data, isEdit);
         onClose();
       } else {
-        setError('Server returned empty response.');
+        setError(res.error?.message || 'Unable to schedule interview.');
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to schedule interview.');
@@ -479,11 +785,13 @@ function ScheduleInterviewModal({
             <div className="flex items-center gap-2.5">
               <Calendar className="w-5 h-5 text-[#FF6B5B]" />
               <div>
-                <h3 className="font-serif text-lg font-bold tracking-tight">Schedule Lateral Interview</h3>
-                <p className="text-[11px] text-slate-300">Confidential screening & panel coordination</p>
+                <h3 className="font-serif text-lg font-bold tracking-tight">
+                  {isEdit ? 'Reschedule Partner Hearing' : 'Schedule Lateral Interview'}
+                </h3>
+                <p className="text-[11px] text-slate-300">Confidential screening &amp; panel coordination</p>
               </div>
             </div>
-            <button onClick={onClose} className="text-slate-300 hover:text-white transition p-1">
+            <button type="button" onClick={onClose} className="text-slate-300 hover:text-white transition p-1">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -493,6 +801,36 @@ function ScheduleInterviewModal({
               <div className="p-3 rounded bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
+              </div>
+            )}
+
+            {mandateOptions.length > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-[#14213D] uppercase tracking-wider mb-1 font-mono">
+                  Associated Mandate / Case (Optional Quick-Fill)
+                </label>
+                <select
+                  value={mandateId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setMandateId(id);
+                    const found = mandateOptions.find((m) => m.id === id);
+                    if (found) {
+                      if (found.title) setMandateTitle(found.title);
+                      if (found.firmName) setFirmName(found.firmName);
+                      if (found.candidateRef) setCandidateRef(found.candidateRef);
+                    }
+                  }}
+                  className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-[#14213D] focus:outline-none focus:border-[#14213D] bg-white"
+                >
+                  <option value="">Select active mandate or enter manually below...</option>
+                  {mandateOptions.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.firmName ? `${m.firmName} — ` : ''}
+                      {m.title || m.id}
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
 

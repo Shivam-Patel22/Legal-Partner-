@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, Switch, Alert, Pressable, BackHandler } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Fingerprint, Shield, Bell, Lock, ArrowLeft, ShieldAlert } from 'lucide-react-native';
+import { Fingerprint, Shield, Bell, Lock, ArrowLeft, ShieldAlert, KeyRound, Mail } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
 import { Badge } from '../../src/components/common/Badge';
 import { Button } from '../../src/components/common/Button';
+import { TextField } from '../../src/components/common/TextField';
+import { Toast } from '../../src/components/common/Toast';
+import { apiClient } from '../../src/api/client';
+import { ENDPOINTS } from '../../src/api/endpoints';
+import { UserSession } from '../../src/api/types';
 import { useAuth } from '../../src/auth/authContext';
 import { useBiometrics } from '../../src/auth/useBiometrics';
 import { ROLE_DEFINITIONS } from '../../src/shared/roles';
@@ -14,13 +19,30 @@ import { typography } from '../../src/theme/typography';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { user, actualRole, activeRole } = useAuth();
+  const { user, actualRole, activeRole, updateSession } = useAuth();
   const isPermitted = ROLE_DEFINITIONS[activeRole]?.permittedViews.includes('settings');
   const { isEnabled, isEnrolled, hasHardware, biometricType, toggleBiometrics } = useBiometrics();
 
   const [togglingBiometrics, setTogglingBiometrics] = useState(false);
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [securityAlerts, setSecurityAlerts] = useState(true);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Change Password state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [savingPassword, setSavingPassword] = useState(false);
+
+  // Change Email state
+  const [newEmail, setNewEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const [emailOtp, setEmailOtp] = useState('');
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [savingEmail, setSavingEmail] = useState(false);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -44,6 +66,101 @@ export default function SettingsScreen() {
     setTogglingBiometrics(false);
     if (!res.success && res.error) {
       Alert.alert('Biometrics Unavailable', res.error);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    setPasswordError(null);
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError('All password fields are required.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New password and confirmation do not match.');
+      return;
+    }
+
+    setSavingPassword(true);
+    try {
+      const res = await apiClient.post<{ message: string }>(ENDPOINTS.CHANGE_PASSWORD, {
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
+      if (res.success) {
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setToastMessage(res.data?.message || 'Password updated successfully.');
+      } else {
+        setPasswordError(res.error?.message || 'Failed to update password.');
+      }
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const handleRequestEmailChange = async () => {
+    setEmailError(null);
+    const trimmed = newEmail.trim().toLowerCase();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setEmailError('Please enter a valid email address.');
+      return;
+    }
+    if (!emailPassword) {
+      setEmailError('Current password is required to verify your identity.');
+      return;
+    }
+
+    setSavingEmail(true);
+    try {
+      const res = await apiClient.post<{
+        pendingEmail: string;
+        devVerificationCode?: string;
+        message?: string;
+      }>(ENDPOINTS.REQUEST_EMAIL_CHANGE, {
+        newEmail: trimmed,
+        currentPassword: emailPassword,
+      });
+      if (res.success && res.data) {
+        setPendingEmail(res.data.pendingEmail);
+        setDevOtpHint(res.data.devVerificationCode || null);
+        setEmailOtp('');
+        setToastMessage('Verification OTP sent to confirm your new email address.');
+      } else {
+        setEmailError(res.error?.message || 'Failed to initiate email change.');
+      }
+    } finally {
+      setSavingEmail(false);
+    }
+  };
+
+  const handleConfirmEmailChange = async () => {
+    setEmailError(null);
+    if (!/^\d{6}$/.test(emailOtp.trim())) {
+      setEmailError('Enter the 6-digit verification code.');
+      return;
+    }
+
+    setSavingEmail(true);
+    try {
+      const res = await apiClient.post<{ user: UserSession; token?: string }>(
+        ENDPOINTS.CONFIRM_EMAIL_CHANGE,
+        { code: emailOtp.trim() }
+      );
+      if (res.success && res.data?.user) {
+        await updateSession(res.data.user, res.data.token);
+        setNewEmail('');
+        setEmailPassword('');
+        setEmailOtp('');
+        setPendingEmail(null);
+        setDevOtpHint(null);
+        setToastMessage('Registered email updated successfully.');
+      } else {
+        setEmailError(res.error?.message || 'Failed to verify email change.');
+      }
+    } finally {
+      setSavingEmail(false);
     }
   };
 
@@ -162,6 +279,114 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
+      {/* Change Password */}
+      <Card style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <KeyRound size={18} color={colors.navy.primary} />
+          <Text style={styles.sectionTitle}>Change Password</Text>
+        </View>
+        {Boolean(passwordError) && <Text style={styles.errorText}>{passwordError}</Text>}
+        <TextField
+          label="Current Password"
+          value={currentPassword}
+          onChangeText={setCurrentPassword}
+          secureTextEntry
+          placeholder="Enter current password"
+        />
+        <TextField
+          label="New Password"
+          value={newPassword}
+          onChangeText={setNewPassword}
+          secureTextEntry
+          placeholder="Min 10 chars, upper, lower, digit & symbol"
+        />
+        <TextField
+          label="Confirm New Password"
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          secureTextEntry
+          placeholder="Re-enter new password"
+        />
+        <Button
+          label="Update Password"
+          onPress={handleChangePassword}
+          loading={savingPassword}
+          disabled={savingPassword}
+        />
+      </Card>
+
+      {/* Change Email Address */}
+      <Card style={styles.sectionCard}>
+        <View style={styles.sectionHeader}>
+          <Mail size={18} color={colors.navy.primary} />
+          <Text style={styles.sectionTitle}>Change Email Address</Text>
+        </View>
+        <View style={styles.metaRow}>
+          <Text style={styles.metaLabel}>Registered Email:</Text>
+          <Text style={styles.metaValue}>{user?.email}</Text>
+        </View>
+        {Boolean(emailError) && <Text style={styles.errorText}>{emailError}</Text>}
+        {!pendingEmail ? (
+          <>
+            <TextField
+              label="New Email Address"
+              value={newEmail}
+              onChangeText={setNewEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              placeholder="name@firm.com"
+            />
+            <TextField
+              label="Current Password"
+              value={emailPassword}
+              onChangeText={setEmailPassword}
+              secureTextEntry
+              placeholder="Verify identity with current password"
+            />
+            <Button
+              label="Send Verification Code"
+              onPress={handleRequestEmailChange}
+              loading={savingEmail}
+              disabled={savingEmail}
+            />
+          </>
+        ) : (
+          <>
+            <Text style={styles.preferenceDescription}>
+              Enter the 6-digit verification code for {pendingEmail}.
+              {devOtpHint ? ` (Dev OTP: ${devOtpHint})` : ''}
+            </Text>
+            <TextField
+              label="Verification Code (OTP)"
+              value={emailOtp}
+              onChangeText={setEmailOtp}
+              keyboardType="number-pad"
+              placeholder="6-digit OTP"
+            />
+            <View style={styles.inlineActions}>
+              <Button
+                label="Verify & Update Email"
+                onPress={handleConfirmEmailChange}
+                loading={savingEmail}
+                disabled={savingEmail}
+                style={styles.inlineActionBtn}
+              />
+              <Button
+                label="Cancel"
+                variant="outline"
+                onPress={() => {
+                  setPendingEmail(null);
+                  setEmailOtp('');
+                  setDevOtpHint(null);
+                  setEmailError(null);
+                }}
+                disabled={savingEmail}
+              />
+            </View>
+          </>
+        )}
+      </Card>
+
       {/* Notifications Preferences */}
       <Card style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
@@ -199,6 +424,14 @@ export default function SettingsScreen() {
           />
         </View>
       </Card>
+
+      {Boolean(toastMessage) && (
+        <Toast
+          message={toastMessage || ''}
+          visible={Boolean(toastMessage)}
+          onDismiss={() => setToastMessage(null)}
+        />
+      )}
     </Screen>
   );
 }
@@ -327,5 +560,19 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.semantic.warning,
     marginTop: 4,
+  },
+  errorText: {
+    ...typography.caption,
+    color: colors.semantic.error,
+    marginBottom: spacing.xs,
+    fontWeight: '600',
+  },
+  inlineActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  inlineActionBtn: {
+    flex: 1,
   },
 });

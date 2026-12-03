@@ -59,13 +59,8 @@ function handleChange(filename, adb, serial) {
         console.error(`[ERROR] Build/install failed: ${err.message}`);
       }
     } else {
-      // JS / TS / asset changes: Fast Refresh handles live if dev server is running.
-      // We also trigger app reload via ADB key event / broadcast if needed.
-      console.log('[SYNC] Source updated. Fast Refresh syncing live over USB connection.');
-      try {
-        // Send reload key event (double tap R or dev menu reload)
-        execSync(`"${adb}" -s ${serial} shell input keyevent 82`, { stdio: 'ignore' });
-      } catch {}
+      // JS / TS / asset changes: Metro Fast Refresh applies updates directly without opening Dev Menu.
+      console.log('[SYNC] Source updated. Fast Refresh syncing live over USB/LAN connection.');
     }
 
     isBuilding = false;

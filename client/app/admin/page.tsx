@@ -586,7 +586,8 @@ export default function SuperAdminConsole() {
         userStatusFilter === 'ALL' ||
         (userStatusFilter === 'ACTIVE' && u.isActive && !u.isSuspended) ||
         (userStatusFilter === 'SUSPENDED' && u.isSuspended) ||
-        (userStatusFilter === 'INACTIVE' && !u.isActive);
+        (userStatusFilter === 'INACTIVE' && !u.isActive) ||
+        (userStatusFilter === 'LOCKED' && (!u.isActive || Boolean(u.isSuspended)));
 
       return matchSearch && matchRole && matchStatus;
     });
@@ -2353,6 +2354,7 @@ export default function SuperAdminConsole() {
                   >
                     <option value="ALL">All Statuses</option>
                     <option value="ACTIVE">Active</option>
+                    <option value="LOCKED">Locked / Restricted</option>
                     <option value="SUSPENDED">Suspended</option>
                     <option value="INACTIVE">Inactive</option>
                   </select>
@@ -2378,6 +2380,7 @@ export default function SuperAdminConsole() {
                         <th className="py-3 px-4 font-mono uppercase text-[10px]">Department</th>
                         <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
                         <th className="py-3 px-4 font-mono uppercase text-[10px]">MFA</th>
+                        <th className="py-3 px-4 font-mono uppercase text-[10px]">Activity</th>
                         <th className="py-3 px-4 text-right font-mono uppercase text-[10px]">Actions</th>
                       </tr>
                     </thead>
@@ -2429,6 +2432,10 @@ export default function SuperAdminConsole() {
                             ) : (
                               <span className="text-[#64748B] font-mono text-[11px]">Disabled</span>
                             )}
+                          </td>
+                          <td className="py-3 px-4 text-[11px] text-[#64748B] whitespace-nowrap">
+                            <div>Reg: {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A'}</div>
+                            <div>Last: {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString() : 'Never'}</div>
                           </td>
                           <td className="py-3 px-4 text-right space-x-1.5">
                             <button

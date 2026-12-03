@@ -65,13 +65,13 @@ export function AdminHome({ data }: AdminHomeProps) {
       router.push('/(app)/audit-logs');
     } else if (kpi.key === 'enrolledFirms' || kpi.link?.includes('firms')) {
       router.push('/(app)/more');
-    } else if (
-      kpi.key === 'lockedAccounts' ||
-      kpi.key === 'totalUsers' ||
-      kpi.key === 'activeUsers' ||
-      kpi.link?.includes('users') ||
-      kpi.link?.includes('access-requests')
-    ) {
+    } else if (kpi.key === 'activeUsers') {
+      router.push({ pathname: '/(app)/admin/users', params: { status: 'ACTIVE' } });
+    } else if (kpi.key === 'lockedAccounts') {
+      router.push({ pathname: '/(app)/admin/users', params: { status: 'LOCKED' } });
+    } else if (kpi.key === 'totalUsers' || kpi.link?.includes('users')) {
+      router.push({ pathname: '/(app)/admin/users', params: { status: 'ALL' } });
+    } else if (kpi.link?.includes('access-requests')) {
       router.push('/(app)/admin/access-requests');
     } else {
       router.push('/(app)/more');

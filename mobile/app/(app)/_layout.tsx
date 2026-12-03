@@ -129,6 +129,13 @@ export default function AppLayout() {
             tabBarButton: () => null,
           }}
         />
+        <Tabs.Screen
+          name="admin/users"
+          options={{
+            tabBarItemStyle: { display: 'none' },
+            tabBarButton: () => null,
+          }}
+        />
       </Tabs>
     </View>
   );

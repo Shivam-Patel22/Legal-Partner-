@@ -921,6 +921,7 @@ function ScheduleInterviewModal({
                 <input
                   type="datetime-local"
                   required
+                  min={minDateTimeLocal}
                   value={scheduledAt}
                   onChange={(e) => setScheduledAt(e.target.value)}
                   className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
@@ -971,6 +972,19 @@ function ScheduleInterviewModal({
               />
             </div>
 
+            <div>
+              <label className="block text-xs font-semibold text-[#14213D] uppercase tracking-wider mb-1 font-mono">
+                Hearing Notes / Briefing (Optional)
+              </label>
+              <textarea
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Preparation details, confidentiality protocol, or agenda..."
+                className="w-full px-3 py-2 rounded border border-[#E2E8F0] text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
+              />
+            </div>
+
             <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
               <button
                 type="button"
@@ -984,7 +998,13 @@ function ScheduleInterviewModal({
                 disabled={loading}
                 className="px-5 py-2 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition disabled:opacity-50"
               >
-                {loading ? 'Scheduling...' : 'Schedule Interview'}
+                {loading
+                  ? isEdit
+                    ? 'Saving...'
+                    : 'Scheduling...'
+                  : isEdit
+                  ? 'Save Reschedule'
+                  : 'Schedule Interview'}
               </button>
             </div>
           </form>

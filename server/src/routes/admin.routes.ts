@@ -90,7 +90,7 @@ adminRouter.get('/stats', async (req: Request, res: Response, next: NextFunction
       stats = {
         users: {
           total: totalUsers > 0 ? totalUsers : 8,
-          active: activeUsers > 0 ? activeUsers : 8,
+          active: totalUsers > 0 ? activeUsers : 8,
           suspended: suspendedUsers,
         },
         candidates: {
@@ -134,50 +134,104 @@ adminRouter.get('/stats', async (req: Request, res: Response, next: NextFunction
 
 adminRouter.get('/users', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { search, role, status } = req.query;
+    const { search, role, status, page: pageParam, limit: limitParam } = req.query;
+    const hasPagination = pageParam !== undefined || limitParam !== undefined;
+    const pageNum = Math.max(1, Number.parseInt(String(pageParam || '1'), 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, Number.parseInt(String(limitParam || '25'), 10) || 25));
 
     if (mongoose.connection.readyState === 1) {
-      const filter: Record<string, unknown> = {};
+      const andClauses: Record<string, unknown>[] = [];
       if (role && typeof role === 'string' && role !== 'ALL') {
-        filter.role = role;
+        andClauses.push({ role });
       }
       if (status === 'ACTIVE') {
-        filter.isActive = true;
-        filter.isSuspended = { $ne: true };
+        andClauses.push({ isActive: true, isSuspended: { $ne: true } });
       } else if (status === 'SUSPENDED') {
-        filter.isSuspended = true;
+        andClauses.push({ isSuspended: true });
       } else if (status === 'INACTIVE') {
-        filter.isActive = false;
+        andClauses.push({ isActive: false });
+      } else if (status === 'LOCKED') {
+        andClauses.push({ $or: [{ isActive: false }, { isSuspended: true }] });
       }
 
-      if (search && typeof search === 'string') {
-        const regex = new RegExp(search, 'i');
-        filter.$or = [{ fullName: regex }, { email: regex }, { department: regex }];
+      if (search && typeof search === 'string' && search.trim()) {
+        const regex = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        andClauses.push({ $or: [{ fullName: regex }, { email: regex }, { department: regex }] });
       }
 
-      const users = await UserModel.find(filter)
+      const filter = andClauses.length > 0 ? (andClauses.length === 1 ? andClauses[0] : { $and: andClauses }) : {};
+      const total = await UserModel.countDocuments(filter);
+
+      const query = UserModel.find(filter)
         .select('-passwordHash')
         .populate('firmId', 'name')
         .sort({ createdAt: -1 });
 
-      return res.status(200).json({ success: true, data: { users, count: users.length } });
+      if (hasPagination) {
+        query.skip((pageNum - 1) * limitNum).limit(limitNum);
+      }
+
+      const users = await query;
+      const totalPages = hasPagination ? Math.max(1, Math.ceil(total / limitNum)) : 1;
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          users,
+          count: users.length,
+          total,
+          page: hasPagination ? pageNum : 1,
+          totalPages,
+        },
+      });
     }
 
-    // Synthetic fallback users
+    // Synthetic fallback users (offline/test fallback only)
+    const now = new Date();
     const syntheticUsers = [
-      { _id: 'usr_root_01', email: 'superadmin@synthetic.legalpartner.local', role: 'SUPER_ADMIN', fullName: 'Master Super Administrator', department: 'Executive Governance', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
-      { _id: 'usr_recruiter_01', email: 'recruiter@synthetic.legalpartner.local', role: 'RECRUITER', fullName: 'Rahul Sharma', department: 'Partner Placement', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
-      { _id: 'usr_snr_consultant_01', email: 'senior.consultant@synthetic.legalpartner.local', role: 'SENIOR_CONSULTANT', fullName: 'Alistair Finch', department: 'Executive Search', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
-      { _id: 'usr_consultant_01', email: 'consultant@synthetic.legalpartner.local', role: 'CONSULTANT', fullName: 'Devika Rao', department: 'Associate & Counsel Practice', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
-      { _id: 'usr_admin_01', email: 'admin@synthetic.legalpartner.local', role: 'PLATFORM_ADMIN', fullName: 'Admin User', department: 'Operations', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: new Date() },
-      { _id: 'usr_compliance_01', email: 'compliance@synthetic.legalpartner.local', role: 'COMPLIANCE_OFFICER', fullName: 'Pooja Iyer', department: 'Risk & SRA Governance', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
-      { _id: 'usr_analyst_01', email: 'analyst@synthetic.legalpartner.local', role: 'RESEARCH_ANALYST', fullName: 'Ananya Roy', department: 'Market Intelligence', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: new Date() },
-      { _id: 'usr_am_01', email: 'account.manager@synthetic.legalpartner.local', role: 'ACCOUNT_MANAGER', fullName: 'Vikram Mehta', department: 'Client Relations', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: new Date() },
-      { _id: 'usr_firm_01', email: 'managing.partner@synthetic.apexfirm.local', role: 'FIRM_USER', fullName: 'Suresh Singhania', department: 'Apex Chambers MP', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: new Date() },
-      { _id: 'usr_candidate_01', email: 'candidate@synthetic.lawyer.local', role: 'CANDIDATE', fullName: 'Corporate Partner Candidate', department: 'Senior M&A Practice', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: new Date() },
-    ];
+      { _id: 'usr_root_01', email: 'superadmin@synthetic.legalpartner.local', role: 'SUPER_ADMIN', fullName: 'Master Super Administrator', department: 'Executive Governance', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: now, lastLoginAt: now },
+      { _id: 'usr_recruiter_01', email: 'recruiter@synthetic.legalpartner.local', role: 'RECRUITER', fullName: 'Rahul Sharma', department: 'Partner Placement', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: now, lastLoginAt: now },
+      { _id: 'usr_snr_consultant_01', email: 'senior.consultant@synthetic.legalpartner.local', role: 'SENIOR_CONSULTANT', fullName: 'Alistair Finch', department: 'Executive Search', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: now, lastLoginAt: now },
+      { _id: 'usr_consultant_01', email: 'consultant@synthetic.legalpartner.local', role: 'CONSULTANT', fullName: 'Devika Rao', department: 'Associate & Counsel Practice', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: now, lastLoginAt: now },
+      { _id: 'usr_admin_01', email: 'admin@synthetic.legalpartner.local', role: 'PLATFORM_ADMIN', fullName: 'Admin User', department: 'Operations', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: now, lastLoginAt: now },
+      { _id: 'usr_compliance_01', email: 'compliance@synthetic.legalpartner.local', role: 'COMPLIANCE_OFFICER', fullName: 'Pooja Iyer', department: 'Risk & SRA Governance', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: now, lastLoginAt: now },
+      { _id: 'usr_analyst_01', email: 'analyst@synthetic.legalpartner.local', role: 'RESEARCH_ANALYST', fullName: 'Ananya Roy', department: 'Market Intelligence', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: now, lastLoginAt: now },
+      { _id: 'usr_am_01', email: 'account.manager@synthetic.legalpartner.local', role: 'ACCOUNT_MANAGER', fullName: 'Vikram Mehta', department: 'Client Relations', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: now, lastLoginAt: now },
+      { _id: 'usr_firm_01', email: 'managing.partner@synthetic.apexfirm.local', role: 'FIRM_USER', fullName: 'Suresh Singhania', department: 'Apex Chambers MP', isActive: true, isSuspended: false, mfaEnabled: true, createdAt: now, lastLoginAt: now },
+      { _id: 'usr_candidate_01', email: 'candidate@synthetic.lawyer.local', role: 'CANDIDATE', fullName: 'Corporate Partner Candidate', department: 'Senior M&A Practice', isActive: true, isSuspended: false, mfaEnabled: false, createdAt: now, lastLoginAt: now },
+    ].filter((u) => {
+      if (role && typeof role === 'string' && role !== 'ALL' && u.role !== role) return false;
+      if (status === 'ACTIVE' && (!u.isActive || u.isSuspended)) return false;
+      if (status === 'SUSPENDED' && !u.isSuspended) return false;
+      if (status === 'INACTIVE' && u.isActive) return false;
+      if (status === 'LOCKED' && u.isActive && !u.isSuspended) return false;
+      if (search && typeof search === 'string' && search.trim()) {
+        const q = search.trim().toLowerCase();
+        return (
+          u.fullName.toLowerCase().includes(q) ||
+          u.email.toLowerCase().includes(q) ||
+          (u.department || '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
 
-    res.status(200).json({ success: true, data: { users: syntheticUsers, count: syntheticUsers.length } });
+    const total = syntheticUsers.length;
+    const pagedUsers = hasPagination
+      ? syntheticUsers.slice((pageNum - 1) * limitNum, pageNum * limitNum)
+      : syntheticUsers;
+    const totalPages = hasPagination ? Math.max(1, Math.ceil(total / limitNum)) : 1;
+
+    res.status(200).json({
+      success: true,
+      data: {
+        users: pagedUsers,
+        count: pagedUsers.length,
+        total,
+        page: hasPagination ? pageNum : 1,
+        totalPages,
+      },
+    });
   } catch (error) {
     next(error);
   }

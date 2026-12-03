@@ -86,10 +86,10 @@ function formatInterviewDto(item: {
     status: item.status,
     bilateralNDAsSealed: item.bilateralNDAsSealed,
     notes: item.notes || '',
-    feedback: item.feedback
+    feedback: item.feedback?.submittedAt
       ? {
           submittedBy: item.feedback.submittedBy,
-          submittedAt: item.feedback.submittedAt.toISOString(),
+          submittedAt: new Date(item.feedback.submittedAt).toISOString(),
           technicalScore: item.feedback.technicalScore,
           culturalScore: item.feedback.culturalScore,
           portabilityScore: item.feedback.portabilityScore,

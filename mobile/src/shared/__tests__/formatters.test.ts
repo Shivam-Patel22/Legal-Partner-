@@ -6,6 +6,9 @@ import {
   findMatchingCaseId,
   matchesCandidateContext,
   normalizeRouteParam,
+  toLocalDateKey,
+  isPastDateKey,
+  getMonthCalendarGrid,
 } from '../formatters';
 
 describe('Shared Formatters', () => {
@@ -67,5 +70,21 @@ describe('Shared Formatters', () => {
     expect(matchesCandidateContext(cases[0], { candidateRef: 'lp-mum-ma-001' })).toBe(true);
     expect(normalizeRouteParam([' CC-2026-MUM-001 ', 'extra'])).toBe('CC-2026-MUM-001');
     expect(normalizeRouteParam('   ')).toBeUndefined();
+  });
+
+  it('builds a Monday-first monthly calendar grid and detects past dates cleanly', () => {
+    const todayKey = toLocalDateKey(new Date());
+    expect(isPastDateKey('2000-01-01')).toBe(true);
+    expect(isPastDateKey('2099-12-31')).toBe(false);
+    expect(isPastDateKey(todayKey)).toBe(false);
+
+    const grid = getMonthCalendarGrid(2026, 3); // April 2026 (starts Wednesday -> 2 leading empty cells)
+    expect(grid.length % 7).toBe(0);
+    expect(grid[0]?.dateKey).toBeNull();
+    expect(grid[1]?.dateKey).toBeNull();
+    expect(grid[2]?.dateKey).toBe('2026-04-01');
+    const dayCells = grid.filter((c) => Boolean(c.dateKey));
+    expect(dayCells).toHaveLength(30);
+    expect(dayCells[dayCells.length - 1]?.dateKey).toBe('2026-04-30');
   });
 });

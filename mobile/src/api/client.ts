@@ -3,27 +3,51 @@ import { Platform } from 'react-native';
 import { ApiResponse } from './types';
 import { secureAuthStorage } from '../auth/secureStore';
 
-export function getApiBaseUrl(): string {
-  const envUrl = process.env.EXPO_PUBLIC_API_URL;
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '10.0.2.2', '::1']);
+const LAN_IPV4_RE = /^(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/;
 
-  // In development, dynamically resolve Metro host machine's LAN IP when available
-  // unless an explicit non-local HTTPS URL was configured.
+function isLoopbackUrl(url: string): boolean {
+  try {
+    const match = url.match(/^https?:\/\/([^/:?#]+)/i);
+    return match ? LOOPBACK_HOSTS.has(match[1].toLowerCase()) : false;
+  } catch {
+    return false;
+  }
+}
+
+function getMetroLanHost(): string | null {
+  try {
+    const expoGoConfig = (Constants as unknown as { expoGoConfig?: { debuggerHost?: string } })
+      ?.expoGoConfig;
+    const hostUri = Constants?.expoConfig?.hostUri || expoGoConfig?.debuggerHost;
+    if (!hostUri) return null;
+    const host = hostUri.split(':')[0]?.trim();
+    if (!host || LOOPBACK_HOSTS.has(host)) return null;
+    // Only auto-use LAN IPv4 addresses; ignore tunnel domains (*.exp.direct, ngrok)
+    return LAN_IPV4_RE.test(host) ? host : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getApiBaseUrl(): string {
+  const envUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
+
+  // Explicit non-loopback URL (production HTTPS or explicit LAN IP in .env) always takes precedence
+  if (envUrl && !isLoopbackUrl(envUrl)) {
+    return envUrl;
+  }
+
+  // In Expo Go development, resolve the Metro host machine's LAN IP when .env is unset or emulator-loopback
   if (typeof __DEV__ !== 'undefined' && __DEV__) {
-    try {
-      const hostUri = Constants?.expoConfig?.hostUri;
-      if (hostUri && (!envUrl || envUrl.startsWith('http://'))) {
-        const host = hostUri.split(':')[0];
-        if (host) {
-          return `http://${host}:5000/api/v1`;
-        }
-      }
-    } catch {
-      // Fallback if Constants is unavailable
+    const lanHost = getMetroLanHost();
+    if (lanHost) {
+      return `http://${lanHost}:5000/api/v1`;
     }
   }
 
   if (envUrl) {
-    return envUrl.replace(/\/+$/, '');
+    return envUrl;
   }
 
   // Default loopback fallbacks for emulator/simulator environments
@@ -57,11 +81,21 @@ export async function apiClient<T>(
   endpoint: string,
   options: RequestOptions = {}
 ): Promise<ApiResponse<T>> {
+  const {
+    timeoutMs: optTimeoutMs,
+    skipAuth,
+    retries,
+    signal: externalSignal,
+    headers: optHeaders,
+    ...fetchOptions
+  } = options;
+
   const baseUrl = getApiBaseUrl();
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = `${baseUrl}${cleanEndpoint}`;
+  const method = (fetchOptions.method || 'GET').toUpperCase();
 
-  const token = !options.skipAuth ? await secureAuthStorage.getToken() : null;
+  const token = !skipAuth ? await secureAuthStorage.getToken() : null;
   const activeScope = await secureAuthStorage.getActiveScope();
 
   const headers: Record<string, string> = {
@@ -77,10 +111,17 @@ export async function apiClient<T>(
     headers['X-Active-Role'] = activeScope;
   }
 
-  const timeoutMs = options.timeoutMs ?? 15000;
-  const maxAttempts = 1 + (options.retries ?? 0);
+  const timeoutMs = optTimeoutMs ?? 15000;
+  const maxAttempts = 1 + (retries ?? 0);
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (externalSignal?.aborted) {
+      return {
+        success: false,
+        error: { code: 'REQUEST_CANCELED', message: 'Request was canceled.' },
+      };
+    }
+
     const controller = new AbortController();
     let didTimeout = false;
     const timeoutId = setTimeout(() => {
@@ -88,25 +129,17 @@ export async function apiClient<T>(
       controller.abort();
     }, timeoutMs);
 
-    const externalSignal = options.signal;
     const onExternalAbort = () => controller.abort();
     if (externalSignal) {
-      if (externalSignal.aborted) {
-        clearTimeout(timeoutId);
-        return {
-          success: false,
-          error: { code: 'REQUEST_CANCELED', message: 'Request was canceled.' },
-        };
-      }
       externalSignal.addEventListener('abort', onExternalAbort, { once: true });
     }
 
     try {
       const response = await fetch(url, {
-        ...options,
+        ...fetchOptions,
         headers: {
           ...headers,
-          ...options.headers,
+          ...optHeaders,
         },
         signal: controller.signal,
       });
@@ -157,15 +190,9 @@ export async function apiClient<T>(
       clearTimeout(timeoutId);
       externalSignal?.removeEventListener('abort', onExternalAbort);
 
-      const errorStr = String(err);
+      const errorStr = err instanceof Error ? err.message : String(err);
+      const errorName = err instanceof Error ? err.name : '';
       const isExternalCancel = Boolean(externalSignal?.aborted);
-      const isAbort =
-        didTimeout ||
-        isExternalCancel ||
-        errorStr.includes('AbortError') ||
-        errorStr.includes('aborted') ||
-        errorStr.toLowerCase().includes('canceled') ||
-        errorStr.toLowerCase().includes('cancelled');
 
       if (isExternalCancel) {
         return {
@@ -178,24 +205,49 @@ export async function apiClient<T>(
         };
       }
 
-      // Controlled single retry for transient GET network/timeout failures
-      if (attempt < maxAttempts) {
+      const isTimeout =
+        didTimeout ||
+        /timed?\s*out|SocketTimeoutException|NSURLErrorTimedOut/i.test(errorStr);
+      const isUnexpectedCancel =
+        !isTimeout &&
+        (errorName === 'AbortError' || /\b(abort(ed)?|cancel(ed|led)?)\b/i.test(errorStr));
+
+      // Retry only transient connection errors (never re-wait on a full timeout or canceled request)
+      if (attempt < maxAttempts && !isTimeout && !isUnexpectedCancel) {
         await new Promise((r) => setTimeout(r, 400));
         continue;
       }
 
       if (__DEV__) {
-        console.warn(`[API] Network error connecting to ${url}:`, err);
+        if (isTimeout) {
+          console.warn(
+            `[API] Request timed out after ${timeoutMs}ms (${method} ${url}) — ensure backend is running and reachable on LAN/firewall.`
+          );
+        } else if (isUnexpectedCancel) {
+          console.warn(`[API] Request canceled (${method} ${url}): ${errorStr}`);
+        } else {
+          console.warn(`[API] Network error connecting to ${method} ${url}: ${errorStr}`);
+        }
+      }
+
+      if (isUnexpectedCancel) {
+        return {
+          success: false,
+          error: {
+            code: 'REQUEST_CANCELED',
+            message: 'Request was canceled before completing.',
+            details: { url, error: errorStr },
+          },
+        };
       }
 
       return {
         success: false,
         error: {
-          code: didTimeout || isAbort ? 'TIMEOUT' : 'NETWORK_ERROR',
-          message:
-            didTimeout || isAbort
-              ? `Request timed out after ${timeoutMs / 1000}s.`
-              : 'Unable to connect to the server. Please check your internet connection or try again later.',
+          code: isTimeout ? 'TIMEOUT' : 'NETWORK_ERROR',
+          message: isTimeout
+            ? `Request timed out after ${timeoutMs / 1000}s.`
+            : 'Unable to connect to the server. Please check your internet connection or try again later.',
           details: { url, error: errorStr },
         },
       };

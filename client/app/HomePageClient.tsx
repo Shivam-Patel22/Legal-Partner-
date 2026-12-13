@@ -12,11 +12,16 @@ import { HOMEPAGE_CONTENT } from '@/content/homepage';
 import { Hero } from '@/components/home/Hero';
 
 const BenefitCards = dynamic(() => import('@/components/home/BenefitCards').then((m) => m.BenefitCards));
+const ProfileShowcase = dynamic(() => import('@/components/marketing/ProfileShowcase').then((m) => m.ProfileShowcase));
 const HowItWorks = dynamic(() => import('@/components/home/HowItWorks').then((m) => m.HowItWorks));
 const ComparisonTable = dynamic(() => import('@/components/home/ComparisonTable').then((m) => m.ComparisonTable));
-const DarkFeatureBand = dynamic(() => import('@/components/home/DarkFeatureBand').then((m) => m.DarkFeatureBand));
+const AudienceShowcase = dynamic(() => import('@/components/marketing/AudienceShowcase').then((m) => m.AudienceShowcase));
 const RoleCards = dynamic(() => import('@/components/home/RoleCards').then((m) => m.RoleCards));
+const ConfidentialityTimeline = dynamic(() =>
+  import('@/components/marketing/ConfidentialityTimeline').then((m) => m.ConfidentialityTimeline)
+);
 const FAQ = dynamic(() => import('@/components/home/FAQ').then((m) => m.FAQ));
+const FinalCTA = dynamic(() => import('@/components/marketing/FinalCTA').then((m) => m.FinalCTA));
 const TrustFooter = dynamic(() => import('@/components/home/TrustFooter').then((m) => m.TrustFooter));
 
 export function HomePageClient() {
@@ -30,6 +35,7 @@ export function HomePageClient() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<string>('');
   const [scrollProgress, setScrollProgress] = useState<number>(0);
+  const [isScrolled, setIsScrolled] = useState<boolean>(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -113,8 +119,10 @@ export function HomePageClient() {
       if (rafId) return;
       rafId = window.requestAnimationFrame(() => {
         rafId = 0;
+        const y = window.scrollY;
         const max = document.documentElement.scrollHeight - window.innerHeight;
-        setScrollProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+        setScrollProgress(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0);
+        setIsScrolled(y > 24);
       });
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -152,7 +160,9 @@ export function HomePageClient() {
         />
         <nav
           aria-label="Primary navigation"
-          className="max-w-[1200px] mx-auto px-[16px] py-[14px] flex items-center justify-between gap-[16px]"
+          className={`marketing-header-nav max-w-[1200px] mx-auto px-[16px] flex items-center justify-between gap-[16px] ${
+            isScrolled ? 'py-[10px]' : 'py-[14px]'
+          }`}
         >
           <Link
             href="/"
@@ -236,11 +246,14 @@ export function HomePageClient() {
       <main className="flex-1">
         <Hero />
         <BenefitCards />
+        <ProfileShowcase />
         <HowItWorks />
         <ComparisonTable />
-        <DarkFeatureBand />
+        <AudienceShowcase />
         <RoleCards />
+        <ConfidentialityTimeline />
         <FAQ />
+        <FinalCTA />
       </main>
 
       <TrustFooter animateReveal />

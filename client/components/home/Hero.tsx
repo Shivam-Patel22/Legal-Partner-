@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
 
 export function Hero() {
@@ -26,8 +27,9 @@ export function Hero() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[12px] pt-[8px]">
-            <Link href={hero.primaryCta.href} className="lp-btn-primary marketing-primary-button lp-focus">
-              {hero.primaryCta.label}
+            <Link href={hero.primaryCta.href} className="lp-btn-primary marketing-primary-button lp-focus gap-[8px]">
+              <span>{hero.primaryCta.label}</span>
+              <ArrowRight className="w-[14px] h-[14px] marketing-arrow-icon" aria-hidden="true" />
             </Link>
             <Link href={hero.secondaryCta.href} className="lp-btn-secondary marketing-secondary-button lp-focus">
               {hero.secondaryCta.label}

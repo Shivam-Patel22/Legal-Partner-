@@ -62,7 +62,7 @@ export const HOMEPAGE_CONTENT = {
     ],
   },
   howItWorks: {
-    sectionLabel: '02 — Process',
+    sectionLabel: '03 — Process',
     titleLead: 'How',
     titleEmphasis: 'it works',
     subtitle: 'A straightforward four-step process from mandate brief to partner onboarding.',
@@ -94,7 +94,7 @@ export const HOMEPAGE_CONTENT = {
     ],
   },
   comparison: {
-    sectionLabel: '03 — Comparison',
+    sectionLabel: '04 — Comparison',
     titleLead: 'How Legal Partner',
     titleEmphasis: 'differs',
     subtitle: 'Designed around partner confidentiality and structured evidence rather than informal outreach.',
@@ -135,8 +135,103 @@ export const HOMEPAGE_CONTENT = {
       'Access restricted to approved firm leaders and candidates',
     ],
   },
+  profileShowcase: {
+    sectionLabel: '02 — Confidential Profile',
+    titleLead: 'Anonymised until',
+    titleEmphasis: 'both sides consent',
+    subtitle: 'Toggle between the initial anonymised dossier and the post-consent introduction view.',
+    badge: 'ILLUSTRATIVE PROFILE – NOT A REAL PERSON',
+    anonymisedTab: 'Anonymised View',
+    consentedTab: 'Post-Consent Preview',
+    profile: {
+      practiceArea: 'Corporate & Private Equity',
+      seniority: 'Equity Partner (14+ years PQE)',
+      portableBook: '£4.5M – £6.0M illustrative annual billings',
+      availability: 'Q2 / Q3 transition window',
+      anonymisedIdentity: 'Hidden — Reference LP-LON-042',
+      consentedIdentity: 'Disclosed only after bilateral NDA & conflict clearance',
+      anonymisedStatus: 'Confidential — Identity Protected',
+      consentedStatus: 'Mutual Consent Recorded — Introduction Enabled',
+    },
+  },
+  audienceShowcase: {
+    sectionLabel: '05 — Built For Both Sides',
+    titleLead: 'Tailored for firms and',
+    titleEmphasis: 'senior partners',
+    subtitle: 'Structured privacy and clear commercial context for every party to a lateral move.',
+    lawFirms: {
+      eyebrow: 'For Law Firms',
+      title: 'Law firm leadership',
+      description: 'Identify and assess relevant senior partners without premature market leaks.',
+      points: [
+        'Access to anonymised senior partner profiles aligned to your mandate',
+        'Structured summaries of portable client relationships and practice focus',
+        'Early conflict screening built into the introduction workflow',
+        'Coordinated committee interviews and post-placement follow-up',
+      ],
+      ctaLabel: 'Request Firm Access',
+      href: '/auth/signup',
+    },
+    seniorPartners: {
+      eyebrow: 'For Senior Partners',
+      title: 'Senior partner candidates',
+      description: 'Explore select firm opportunities privately while protecting your current practice.',
+      points: [
+        'Confidential exploration without disclosing your name or firm upfront',
+        'Clear representation of practice area, seniority, and transition timing',
+        'Full control over when your identity is shared with a hiring firm',
+        'Structured onboarding and scheduled check-ins after placement',
+      ],
+      ctaLabel: 'Request Partner Access',
+      href: '/auth/signup',
+    },
+  },
+  confidentialityTimeline: {
+    sectionLabel: '07 — Introduction Lifecycle',
+    titleLead: 'Step-by-step',
+    titleEmphasis: 'confidentiality',
+    subtitle: 'Click any stage to inspect how Legal Partner protects identities throughout an introduction.',
+    badge: 'ILLUSTRATIVE WORKFLOW – DEMONSTRATION ONLY',
+    stages: [
+      {
+        step: '01',
+        title: 'Profile submitted',
+        description: 'A partner profile or firm mandate is created inside an encrypted, access-controlled workspace. Identifying details remain masked.',
+      },
+      {
+        step: '02',
+        title: 'Potential match identified',
+        description: 'Firms review anonymised practice-area, seniority, and portable-book summaries without seeing candidate names or current firms.',
+      },
+      {
+        step: '03',
+        title: 'Initial interest recorded',
+        description: 'When both sides express interest in an introduction, preliminary conflict screening is initiated before identities are shared.',
+      },
+      {
+        step: '04',
+        title: 'Mutual consent obtained',
+        description: 'Both the partner and the law firm confirm explicit consent and sign bilateral confidentiality terms.',
+      },
+      {
+        step: '05',
+        title: 'Introduction enabled',
+        description: 'Identities are disclosed to the approved participants so formal committee discussions and transition planning can proceed.',
+      },
+    ],
+  },
+  finalCta: {
+    sectionLabel: 'Get Started',
+    titleLead: 'Begin a confidential',
+    titleEmphasis: 'partner conversation',
+    description: 'Request access for your law firm or partner profile, or sign in to continue in your existing workspace.',
+    primaryLabel: 'Request Access',
+    primaryHref: '/auth/signup',
+    secondaryLabel: 'Sign In',
+    secondaryHref: '/auth/login',
+  },
   roles: {
-    sectionLabel: '05 — Access by role',
+    sectionLabel: '06 — Access by role',
     titleLead: 'Who uses',
     titleEmphasis: 'Legal Partner',
     subtitle: 'Dedicated access for each party involved in a lateral partner hire.',
@@ -165,20 +260,30 @@ export const HOMEPAGE_CONTENT = {
     ],
   },
   faq: {
-    sectionLabel: '06 — Questions',
+    sectionLabel: '08 — Questions',
     titleLead: 'Frequently asked',
     titleEmphasis: 'questions',
     subtitle: 'Plain answers on confidentiality, book verification, conflict checks, and getting started.',
     items: [
       {
-        question: 'What is lateral partner recruitment and how does Legal Partner help?',
+        question: 'What is Legal Partner and how does it help?',
         answer:
-          'Lateral partner recruitment is the process of senior legal partners moving between law firms with their practice expertise and client relationships. Legal Partner gives law firm leadership and partner candidates a private, structured workspace to evaluate fit before identities are shared.',
+          'Legal Partner is a confidential lateral partner placement platform. It gives law firm leadership and senior partner candidates a private, structured workspace to evaluate fit before identities are shared.',
+      },
+      {
+        question: 'Who can use Legal Partner?',
+        answer:
+          'Access is restricted to administrator-approved participants: Managing Partners, Nominations Committee members, partner candidates, and authorised search or compliance specialists.',
       },
       {
         question: 'When are partner and law firm names revealed?',
         answer:
           'Profiles remain anonymous until both sides agree to reveal names. Identifiable details are shared only after mutual consent and signed confidentiality terms.',
+      },
+      {
+        question: 'How does mutual consent work?',
+        answer:
+          'Neither side can view the other’s identity unilaterally. Both the law firm and the partner candidate must record explicit consent and clear preliminary conflict checks before an introduction is enabled.',
       },
       {
         question: 'How is a partner’s book of business reviewed?',
@@ -191,14 +296,9 @@ export const HOMEPAGE_CONTENT = {
           'Conflict screening is built into the introduction workflow so potential client or adverse-party overlaps are checked early, before formal offer discussions.',
       },
       {
-        question: 'How is platform data protected?',
+        question: 'How do law firms or senior partners get started?',
         answer:
-          'All mandate briefs, partner summaries, and messages are encrypted and access-controlled so only authorised participants can view them.',
-      },
-      {
-        question: 'How do law firms or partners get started?',
-        answer:
-          'Managing Partners, Nominations Committee members, and partner candidates can request access online. Existing users can sign in directly to their workspace.',
+          'Managing Partners, Nominations Committee members, and partner candidates can submit a request via Request Access. Once approved by an administrator, users sign in directly to their role workspace.',
       },
     ],
   },

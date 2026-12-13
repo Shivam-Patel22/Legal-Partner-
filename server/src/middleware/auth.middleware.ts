@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { verifySessionToken } from '../utils/token.js';
 import { AppError } from './errorHandler.js';
 import { UserModel, UserRole } from '../models/user.model.js';
+import { hasPermission } from '../utils/permissions.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -107,4 +108,30 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
 
 export function requireSuperAdmin(req: Request, res: Response, next: NextFunction) {
   return requireRole('SUPER_ADMIN')(req, res, next);
+}
+
+/**
+ * Centralized permission-based access control backed by ROLE_PERMISSIONS_MATRIX.
+ * Passes if the authenticated user's role grants at least one of the required permissions.
+ */
+export function requirePermission(...requiredPermissions: string[]) {
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return next(new AppError('Authentication required.', 401, 'UNAUTHORIZED'));
+    }
+
+    const effectiveRole = req.activeRole || req.user.role;
+    const allowed = requiredPermissions.some((perm) => hasPermission(effectiveRole, perm));
+    if (!allowed) {
+      return next(
+        new AppError(
+          `Access denied for role '${effectiveRole}'. Missing permission: ${requiredPermissions.join(' or ')}`,
+          403,
+          'FORBIDDEN'
+        )
+      );
+    }
+
+    next();
+  };
 }

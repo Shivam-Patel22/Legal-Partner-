@@ -90,4 +90,8 @@ const UserSchema = new Schema<IUser>(
   { timestamps: true }
 );
 
+UserSchema.index({ role: 1, isActive: 1, isSuspended: 1 });
+UserSchema.index({ firmId: 1 });
+UserSchema.index({ candidateId: 1 });
+
 export const UserModel = mongoose.model<IUser>('User', UserSchema);

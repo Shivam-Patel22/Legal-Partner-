@@ -138,3 +138,8 @@ export const ROLE_PERMISSIONS_MATRIX: Record<string, string[]> = {
 export function getPermissionsForRole(role: string): string[] {
   return ROLE_PERMISSIONS_MATRIX[role] || [];
 }
+
+export function hasPermission(role: string, requiredPermission: string): boolean {
+  if (role === 'SUPER_ADMIN') return true;
+  return getPermissionsForRole(role).includes(requiredPermission);
+}

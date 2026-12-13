@@ -11,77 +11,16 @@ import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getPermissionsForRole } from '../utils/permissions.js';
-import { signupRateLimiter, loginRateLimiter } from '../utils/rateLimiter.js';
+import { signupRateLimiter, loginRateLimiter, accountUpdateRateLimiter } from '../utils/rateLimiter.js';
+import {
+  maskEmail,
+  emailSchema,
+  passwordPolicySchema,
+  signupSchema,
+  loginSchema,
+} from '../validators/auth.validator.js';
 
 export const authRouter = Router();
-
-const COMMON_PASSWORDS_DENYLIST = new Set([
-  'password123!',
-  'password1234!',
-  'admin123456!',
-  'welcome123!',
-  'qwerty12345!',
-  'letmein1234!',
-  'legalpartner123!',
-]);
-
-function maskEmail(email: string): string {
-  const [local, domain] = email.split('@');
-  if (!domain) return '***';
-  const maskedLocal = local.length > 2 ? `${local[0]}***${local[local.length - 1]}` : '***';
-  return `${maskedLocal}@${domain}`;
-}
-
-const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .email('Invalid email address')
-  .max(254, 'Email must not exceed 254 characters');
-
-const passwordPolicySchema = z
-  .string()
-  .min(10, 'Password must be at least 10 characters long')
-  .refine((val) => /[a-z]/.test(val), 'Password must contain at least one lowercase letter')
-  .refine((val) => /[A-Z]/.test(val), 'Password must contain at least one uppercase letter')
-  .refine((val) => /[0-9]/.test(val), 'Password must contain at least one digit')
-  .refine((val) => /[^A-Za-z0-9]/.test(val), 'Password must contain at least one symbol')
-  .refine(
-    (val) => {
-      const lower = val.toLowerCase();
-      if (COMMON_PASSWORDS_DENYLIST.has(lower)) return false;
-      if (env.DEMO_ACCOUNT_PASSWORD && val === env.DEMO_ACCOUNT_PASSWORD) return false;
-      return true;
-    },
-    { message: 'Password is too common or matches a reserved demo credential' }
-  );
-
-const signupSchema = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(2, 'Full name must be at least 2 characters')
-    .max(80, 'Full name must not exceed 80 characters')
-    .regex(/^[a-zA-Z\s'.-]+$/, 'Full name may only contain letters, spaces, apostrophes, hyphens, and dots'),
-  position: z.string().refine((val) => val in POSITION_LABEL_MAP, {
-    message: 'Invalid position selected',
-  }),
-  phone: z
-    .string()
-    .trim()
-    .transform((val) => val.replace(/[\s-]/g, ''))
-    .refine((val) => /^\+?[0-9]{10,15}$/.test(val), {
-      message: 'Phone number must be between 10 and 15 digits',
-    }),
-  email: emailSchema,
-  password: passwordPolicySchema,
-  website: z.string().optional(),
-});
-
-const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1, 'Password is required'),
-});
 
 const demoPassword = env.DEMO_ACCOUNT_PASSWORD || 'LegalPartnerDev2026!';
 
@@ -876,6 +815,17 @@ function hashVerificationCode(code: string): string {
 // POST /api/v1/auth/change-password
 authRouter.post('/change-password', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const rate = accountUpdateRateLimiter.check(`pwd:${req.user!.id}`, 10, 15 * 60 * 1000);
+    if (!rate.allowed) {
+      return next(
+        new AppError(
+          `Too many password change attempts. Please try again in ${rate.retryAfterSeconds} seconds.`,
+          429,
+          'RATE_LIMITED'
+        )
+      );
+    }
+
     const parsed = changePasswordSchema.safeParse(req.body);
     if (!parsed.success) {
       const msg = parsed.error.issues[0]?.message || 'Invalid password change request.';

@@ -1,0 +1,163 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Legal Partner API",
+    "version": "1.0.0",
+    "description": "Confidential Legal Lateral Placement Platform API (v1)."
+  },
+  "servers": [
+    {
+      "url": "/api/v1",
+      "description": "API v1 base path"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "lp_session"
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health check",
+        "tags": ["Health"],
+        "responses": { "200": { "description": "Service healthy" } }
+      }
+    },
+    "/auth/signup": {
+      "post": {
+        "summary": "Submit pending signup access request",
+        "tags": ["Auth"],
+        "responses": { "201": { "description": "Access request created" }, "429": { "description": "Rate limited" } }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Authenticate user and issue session",
+        "tags": ["Auth"],
+        "responses": { "200": { "description": "Authenticated" }, "401": { "description": "Invalid credentials" }, "429": { "description": "Rate limited" } }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "Retrieve current authenticated session user",
+        "tags": ["Auth"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Current user" }, "401": { "description": "Unauthorized" } }
+      }
+    },
+    "/auth/change-password": {
+      "post": {
+        "summary": "Change authenticated user password",
+        "tags": ["Auth"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Password updated" }, "401": { "description": "Invalid current password" }, "429": { "description": "Rate limited" } }
+      }
+    },
+    "/auth/change-email/request": {
+      "post": {
+        "summary": "Request email change verification OTP",
+        "tags": ["Auth"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Verification code issued" } }
+      }
+    },
+    "/auth/change-email/confirm": {
+      "post": {
+        "summary": "Confirm email change with 6-digit OTP",
+        "tags": ["Auth"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Email updated" } }
+      }
+    },
+    "/workspace/dashboard": {
+      "get": {
+        "summary": "Load role-specific workspace dashboard",
+        "tags": ["Workspace"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Dashboard payload" } }
+      }
+    },
+    "/mandates": {
+      "get": {
+        "summary": "List mandates accessible to current role",
+        "tags": ["Mandates"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Mandates list" } }
+      }
+    },
+    "/interviews": {
+      "get": {
+        "summary": "List scheduled partner hearings and interviews",
+        "tags": ["Interviews"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Interviews list" } }
+      }
+    },
+    "/messages/conversations": {
+      "get": {
+        "summary": "List encrypted message conversations",
+        "tags": ["Messages"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Conversations list" } }
+      }
+    },
+    "/compliance/conflicts": {
+      "get": {
+        "summary": "List SRA lateral conflict checks",
+        "tags": ["Compliance"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Conflict checks" } }
+      }
+    },
+    "/consents": {
+      "get": {
+        "summary": "List Stage 2 consent records",
+        "tags": ["Consents"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Consents list" } }
+      }
+    },
+    "/portability": {
+      "get": {
+        "summary": "List 10-dimension partner portability assessments",
+        "tags": ["Portability"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Portability assessments" } }
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "summary": "List platform users (admin only)",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Users list" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/admin/access-requests": {
+      "get": {
+        "summary": "List pending access requests (admin only)",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Access requests" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/admin/audit-logs": {
+      "get": {
+        "summary": "Read-only audit log entries (admin only)",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }, { "cookieAuth": [] }],
+        "responses": { "200": { "description": "Audit logs" }, "403": { "description": "Forbidden" } }
+      }
+    }
+  }
+}

@@ -1,0 +1,555 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import {
+  ShieldCheck,
+  Clock,
+  CheckCircle2,
+  FileText,
+  ArrowLeft,
+  Star,
+  MapPin,
+  Upload,
+  X,
+} from 'lucide-react';
+import { apiClient } from '@/lib/api';
+import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
+import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
+import { Button } from '@/components/ui/Button';
+import { Card, StatusBadge } from '@/components/ui/Card';
+
+interface ServiceDetail {
+  _id: string;
+  title: string;
+  slug: string;
+  shortDescription: string;
+  detailedDescription: string;
+  scopeOfWork: string[];
+  deliverables: string[];
+  customerRequirements: string[];
+  requiredDocuments: string[];
+  pricingModel: 'FIXED' | 'STARTING_FROM' | 'QUOTATION';
+  price?: number;
+  currency: string;
+  estimatedDeliveryDays?: number;
+  estimatedDeliveryText?: string;
+  faqs: Array<{ question: string; answer: string }>;
+  ratingAverage: number;
+  ratingCount: number;
+  categoryId?: { name: string; slug: string };
+  subcategoryId?: { name: string; slug: string };
+  companyId?: {
+    _id: string;
+    name: string;
+    slug: string;
+    headquarters: string;
+    locations: string[];
+    introduction?: string;
+    verificationStatus: string;
+    ratingAverage?: number;
+    ratingCount?: number;
+  };
+}
+
+interface ReviewItem {
+  _id: string;
+  overallRating: number;
+  comment: string;
+  createdAt: string;
+  customerId?: { fullName: string };
+  providerResponse?: { text: string };
+}
+
+export default function ServiceDetailPage() {
+  const params = useParams<{ slug: string }>();
+  const router = useRouter();
+  const [service, setService] = useState<ServiceDetail | null>(null);
+  const [similarServices, setSimilarServices] = useState<ServiceDetail[]>([]);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Booking modal state
+  const [bookingModalMode, setBookingModalMode] = useState<'BOOKING' | 'QUOTATION' | null>(null);
+  const [requirementsSummary, setRequirementsSummary] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [uploadedDocIds, setUploadedDocIds] = useState<Array<{ id: string; fileName: string }>>([]);
+  const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [bookingError, setBookingError] = useState('');
+  const [bookingSuccessCode, setBookingSuccessCode] = useState('');
+
+  useEffect(() => {
+    if (!params?.slug) return;
+    setLoading(true);
+    apiClient<{
+      service: ServiceDetail;
+      similarServices: ServiceDetail[];
+      reviews: ReviewItem[];
+    }>(`/services/${params.slug}`)
+      .then((res) => {
+        if (res.success && res.data?.service) {
+          setService(res.data.service);
+          setSimilarServices(res.data.similarServices || []);
+          setReviews(res.data.reviews || []);
+        } else {
+          setError(res.error?.message || 'Service not found.');
+        }
+      })
+      .finally(() => setLoading(false));
+  }, [params?.slug]);
+
+  const openBookingModal = (mode: 'BOOKING' | 'QUOTATION') => {
+    const rawUser = typeof window !== 'undefined' ? localStorage.getItem('lp_user') : null;
+    if (!rawUser) {
+      router.push(`/auth/login?redirect=${encodeURIComponent(`/services/${params.slug}`)}`);
+      return;
+    }
+    setBookingError('');
+    setBookingSuccessCode('');
+    setBookingModalMode(mode);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setBookingError('File size must be under 2 MB.');
+      return;
+    }
+    setUploading(true);
+    setBookingError('');
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const base64 = String(reader.result || '');
+      const res = await apiClient<{ _id: string; fileName: string }>('/documents', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: file.name,
+          fileName: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          contentBase64: base64,
+          visibility: 'BOOKING_PARTICIPANTS',
+        }),
+      });
+      if (res.success && res.data) {
+        setUploadedDocIds((prev) => [...prev, { id: res.data!._id, fileName: res.data!.fileName }]);
+      } else {
+        setBookingError(res.error?.message || 'Failed to upload document.');
+      }
+      setUploading(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmitBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!service || !bookingModalMode) return;
+    setSubmitting(true);
+    setBookingError('');
+
+    const res = await apiClient<{ bookingCode: string }>('/bookings', {
+      method: 'POST',
+      body: JSON.stringify({
+        serviceId: service._id,
+        requirementsSummary,
+        customerDetails: contactPhone ? { contactPhone } : undefined,
+        documentIds: uploadedDocIds.map((d) => d.id),
+        requestType: bookingModalMode,
+      }),
+    });
+
+    if (res.success && res.data) {
+      setBookingSuccessCode(res.data.bookingCode);
+      setRequirementsSummary('');
+      setUploadedDocIds([]);
+    } else {
+      setBookingError(res.error?.message || 'Could not submit booking request.');
+    }
+    setSubmitting(false);
+  };
+
+  return (
+    <div className="lp-editorial min-h-screen flex flex-col">
+      <MarketplaceNavbar />
+      <main className="flex-1 max-w-[1200px] w-full mx-auto px-4 sm:px-6 py-10">
+        <Link
+          href="/services"
+          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)] hover:text-[var(--lp-primary-highlight)] mb-6"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Back to Services
+        </Link>
+
+        {loading ? (
+          <div className="h-96 rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/50 animate-pulse" />
+        ) : error || !service ? (
+          <Card className="p-10 text-center space-y-3">
+            <h1 className="lp-font-serif text-3xl text-[var(--lp-inverse)]">Service Unavailable</h1>
+            <p className="text-sm text-[var(--lp-text)]">{error || 'This service listing could not be found.'}</p>
+            <Link href="/services">
+              <Button variant="primary">Browse All Services</Button>
+            </Link>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Main Content */}
+            <div className="lg:col-span-8 space-y-6">
+              <Card className="p-6 sm:p-8 space-y-5 bg-[var(--lp-background)]">
+                <div className="flex flex-wrap items-center gap-2">
+                  {service.categoryId?.name && <StatusBadge tone="neutral">{service.categoryId.name}</StatusBadge>}
+                  {service.subcategoryId?.name && <StatusBadge tone="neutral">{service.subcategoryId.name}</StatusBadge>}
+                  {service.companyId?.verificationStatus === 'VERIFIED' && (
+                    <StatusBadge tone="accent">
+                      <ShieldCheck className="w-3 h-3" /> Verified Provider
+                    </StatusBadge>
+                  )}
+                </div>
+
+                <h1 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] leading-tight">
+                  {service.title}
+                </h1>
+
+                <p className="text-base text-[var(--lp-text)] leading-relaxed">{service.shortDescription}</p>
+
+                <div className="pt-4 border-t border-[var(--lp-border)]/30 space-y-3">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                    Service Overview
+                  </h2>
+                  <p className="text-sm text-[var(--lp-text)] whitespace-pre-line leading-relaxed">
+                    {service.detailedDescription}
+                  </p>
+                </div>
+              </Card>
+
+              {service.scopeOfWork.length > 0 && (
+                <Card className="p-6 space-y-3 bg-[var(--lp-background)]">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                    Scope of Work
+                  </h2>
+                  <ul className="space-y-2">
+                    {service.scopeOfWork.map((item, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5 text-sm text-[var(--lp-text)]">
+                        <CheckCircle2 className="w-4 h-4 text-[var(--lp-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {service.deliverables.length > 0 && (
+                  <Card className="p-6 space-y-3 bg-[var(--lp-background)]">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                      Deliverables
+                    </h2>
+                    <ul className="space-y-2 text-sm text-[var(--lp-text)]">
+                      {service.deliverables.map((d, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="font-bold text-[var(--lp-primary-highlight)]">•</span>
+                          <span>{d}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                )}
+
+                {(service.customerRequirements.length > 0 || service.requiredDocuments.length > 0) && (
+                  <Card className="p-6 space-y-3 bg-[var(--lp-background)]">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                      Requirements & Documents
+                    </h2>
+                    <ul className="space-y-2 text-sm text-[var(--lp-text)]">
+                      {service.customerRequirements.map((r, i) => (
+                        <li key={`req-${i}`} className="flex items-start gap-2">
+                          <FileText className="w-4 h-4 text-[var(--lp-muted)] shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{r}</span>
+                        </li>
+                      ))}
+                      {service.requiredDocuments.map((doc, i) => (
+                        <li key={`doc-${i}`} className="flex items-start gap-2">
+                          <FileText className="w-4 h-4 text-[var(--lp-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                          <span>{doc}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                )}
+              </div>
+
+              {service.faqs.length > 0 && (
+                <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                    Service FAQs
+                  </h2>
+                  <div className="space-y-3">
+                    {service.faqs.map((faq, idx) => (
+                      <div key={idx} className="p-3.5 rounded-xl bg-[var(--lp-surface)]/50 border border-[var(--lp-border)]/40">
+                        <p className="text-sm font-bold text-[var(--lp-inverse)]">{faq.question}</p>
+                        <p className="text-sm text-[var(--lp-text)] mt-1">{faq.answer}</p>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {/* Reviews */}
+              <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                    Client Reviews ({reviews.length})
+                  </h2>
+                  {service.ratingCount > 0 && (
+                    <span className="inline-flex items-center gap-1 text-sm font-bold text-[var(--lp-inverse)]">
+                      <Star className="w-4 h-4 fill-current text-[var(--lp-primary-highlight)]" />
+                      {service.ratingAverage.toFixed(1)}
+                    </span>
+                  )}
+                </div>
+
+                {reviews.length === 0 ? (
+                  <p className="text-sm text-[var(--lp-muted)]">No client reviews yet for this service.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {reviews.map((rev) => (
+                      <div key={rev._id} className="p-4 rounded-xl border border-[var(--lp-border)]/40 bg-[var(--lp-surface)]/40 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-[var(--lp-inverse)]">
+                            {rev.customerId?.fullName || 'Verified Client'}
+                          </span>
+                          <span className="font-bold text-[var(--lp-accent)]">{rev.overallRating} / 5</span>
+                        </div>
+                        <p className="text-sm text-[var(--lp-text)]">{rev.comment}</p>
+                        {rev.providerResponse?.text && (
+                          <div className="pl-3 border-l-2 border-[var(--lp-accent)] text-xs text-[var(--lp-muted)]">
+                            <span className="font-bold text-[var(--lp-inverse)]">Provider response: </span>
+                            {rev.providerResponse.text}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </div>
+
+            {/* Sidebar Booking & Provider Card */}
+            <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+              <Card className="p-6 space-y-5 bg-[var(--lp-surface)]">
+                <div className="space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                    {service.pricingModel === 'FIXED'
+                      ? 'Fixed Price'
+                      : service.pricingModel === 'STARTING_FROM'
+                      ? 'Starting Price'
+                      : 'Custom Quotation'}
+                  </p>
+                  <p className="lp-font-serif text-3xl text-[var(--lp-inverse)]">
+                    {service.pricingModel === 'QUOTATION' || service.price === undefined
+                      ? 'Request Quote'
+                      : `${service.currency} ${service.price.toLocaleString()}`}
+                  </p>
+                </div>
+
+                {(service.estimatedDeliveryText || service.estimatedDeliveryDays) && (
+                  <div className="flex items-center gap-2 text-sm text-[var(--lp-inverse)]">
+                    <Clock className="w-4 h-4 text-[var(--lp-accent)]" aria-hidden="true" />
+                    <span>
+                      Estimated timeline:{' '}
+                      <strong>
+                        {service.estimatedDeliveryText || `${service.estimatedDeliveryDays} days`}
+                      </strong>
+                    </span>
+                  </div>
+                )}
+
+                <div className="space-y-2.5 pt-2">
+                  <Button
+                    variant="primary"
+                    className="w-full"
+                    onClick={() =>
+                      openBookingModal(service.pricingModel === 'QUOTATION' ? 'QUOTATION' : 'BOOKING')
+                    }
+                  >
+                    {service.pricingModel === 'QUOTATION' ? 'Request a Custom Quote' : 'Book This Service'}
+                  </Button>
+                  {service.pricingModel !== 'QUOTATION' && (
+                    <Button
+                      variant="secondary"
+                      className="w-full"
+                      onClick={() => openBookingModal('QUOTATION')}
+                    >
+                      Request a Custom Quote
+                    </Button>
+                  )}
+                </div>
+              </Card>
+
+              {service.companyId && (
+                <Card className="p-6 space-y-3 bg-[var(--lp-background)]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                    Service Provider
+                  </p>
+                  <h3 className="text-lg font-bold text-[var(--lp-inverse)]">{service.companyId.name}</h3>
+                  <p className="text-xs text-[var(--lp-muted)] flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5" aria-hidden="true" /> {service.companyId.headquarters}
+                  </p>
+                  {service.companyId.introduction && (
+                    <p className="text-sm text-[var(--lp-text)]">{service.companyId.introduction}</p>
+                  )}
+                  <Link href={`/companies/${service.companyId.slug}`} className="block pt-1">
+                    <Button variant="outline" className="w-full">
+                      View Company Profile
+                    </Button>
+                  </Link>
+                </Card>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Similar Services */}
+        {similarServices.length > 0 && (
+          <section className="mt-14 space-y-5">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Similar Legal Services</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {similarServices.map((sim) => (
+                <Card key={sim._id} interactive className="p-4 flex flex-col justify-between gap-3 bg-[var(--lp-background)]">
+                  <div>
+                    <h3 className="text-sm font-bold text-[var(--lp-inverse)]">{sim.title}</h3>
+                    <p className="text-xs text-[var(--lp-muted)] mt-1">{sim.companyId?.name}</p>
+                  </div>
+                  <Link href={`/services/${sim.slug}`}>
+                    <Button variant="compact" className="w-full">
+                      View Service
+                    </Button>
+                  </Link>
+                </Card>
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Booking / Quote Request Modal */}
+      {bookingModalMode && service && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Submit Service Request"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+        >
+          <Card className="w-full max-w-lg p-6 space-y-4 bg-[var(--lp-background)]">
+            <div className="flex items-center justify-between">
+              <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
+                {bookingModalMode === 'QUOTATION' ? 'Request Custom Quotation' : 'Book Legal Service'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setBookingModalMode(null)}
+                aria-label="Close modal"
+                className="p-1.5 rounded-lg border border-[var(--lp-border)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {bookingSuccessCode ? (
+              <div className="space-y-4 py-2">
+                <StatusBadge tone="accent">Request Submitted</StatusBadge>
+                <p className="text-sm text-[var(--lp-inverse)]">
+                  Your booking reference is <strong>{bookingSuccessCode}</strong>. You can track status updates, quotations, and messages in your dashboard.
+                </p>
+                <div className="flex gap-3">
+                  <Link href="/workspace" className="flex-1">
+                    <Button variant="primary" className="w-full">
+                      Go to My Bookings
+                    </Button>
+                  </Link>
+                  <Button variant="outline" onClick={() => setBookingModalMode(null)}>
+                    Close
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitBooking} className="space-y-4">
+                <div className="p-3 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] text-xs">
+                  <p className="font-bold text-[var(--lp-inverse)]">{service.title}</p>
+                  <p className="text-[var(--lp-muted)]">
+                    Provider: {service.companyId?.name} ·{' '}
+                    {bookingModalMode === 'BOOKING' && service.price !== undefined
+                      ? `${service.currency} ${service.price.toLocaleString()}`
+                      : 'Custom Quotation'}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="lp-label" htmlFor="req-summary">
+                    Describe Your Legal Requirements *
+                  </label>
+                  <textarea
+                    id="req-summary"
+                    required
+                    minLength={10}
+                    rows={4}
+                    value={requirementsSummary}
+                    onChange={(e) => setRequirementsSummary(e.target.value)}
+                    placeholder="Provide context, jurisdiction, timeline, or specific questions for the provider..."
+                    className="lp-input"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="lp-label" htmlFor="contact-phone">
+                    Contact Phone (optional)
+                  </label>
+                  <input
+                    id="contact-phone"
+                    type="text"
+                    value={contactPhone}
+                    onChange={(e) => setContactPhone(e.target.value)}
+                    placeholder="+91 98..."
+                    className="lp-input"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="lp-label">Supporting Documents (optional, max 2 MB)</label>
+                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] text-xs font-bold cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                    {uploading ? 'Uploading...' : 'Attach Document'}
+                    <input type="file" className="sr-only" onChange={handleFileUpload} disabled={uploading} />
+                  </label>
+                  {uploadedDocIds.length > 0 && (
+                    <ul className="text-xs text-[var(--lp-accent)] space-y-1 pt-1">
+                      {uploadedDocIds.map((d) => (
+                        <li key={d.id}>Attached: {d.fileName}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {bookingError && (
+                  <p className="text-xs font-semibold text-[var(--lp-primary-highlight)]">{bookingError}</p>
+                )}
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <Button type="button" variant="outline" onClick={() => setBookingModalMode(null)}>
+                    Cancel
+                  </Button>
+                  <Button type="submit" variant="primary" loading={submitting}>
+                    {bookingModalMode === 'QUOTATION' ? 'Submit Quote Request' : 'Submit Booking'}
+                  </Button>
+                </div>
+              </form>
+            )}
+          </Card>
+        </div>
+      )}
+
+      <MarketplaceFooter />
+    </div>
+  );
+}

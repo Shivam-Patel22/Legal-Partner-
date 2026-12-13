@@ -59,6 +59,16 @@ function isCommunicationAuthorized(
     return false;
   }
 
+  // Marketplace CUSTOMER and PROVIDER roles can communicate with each other and internal admins
+  const MARKETPLACE_CUSTOMER_ROLES = ['CUSTOMER', 'CANDIDATE'];
+  const MARKETPLACE_PROVIDER_ROLES = ['PROVIDER', 'PROVIDER_ADMIN', 'PROVIDER_MEMBER', 'FIRM_USER'];
+  if (MARKETPLACE_CUSTOMER_ROLES.includes(senderRole)) {
+    return INTERNAL_ROLES.includes(target.role) || MARKETPLACE_PROVIDER_ROLES.includes(target.role);
+  }
+  if (MARKETPLACE_PROVIDER_ROLES.includes(senderRole)) {
+    return INTERNAL_ROLES.includes(target.role) || MARKETPLACE_CUSTOMER_ROLES.includes(target.role) || MARKETPLACE_PROVIDER_ROLES.includes(target.role);
+  }
+
   return false;
 }
 

@@ -125,7 +125,112 @@ const SYNTHETIC_USERS: Array<{
     role: 'COMPLIANCE_OFFICER',
     fullName: 'Pooja Iyer (Synthetic Compliance)',
   },
+  {
+    id: 'user_customer_01',
+    email: 'customer@synthetic.legalpartner.local',
+    passwordHash: hashPasswordSync(demoPassword),
+    role: 'CUSTOMER',
+    fullName: 'Arjun Kapoor (Marketplace Customer)',
+  },
+  {
+    id: 'user_provider_01',
+    email: 'provider@synthetic.legalpartner.local',
+    passwordHash: hashPasswordSync(demoPassword),
+    role: 'PROVIDER',
+    fullName: 'Meera Nair (Legal Service Provider)',
+  },
 ];
+
+const marketplaceRegisterSchema = z.object({
+  fullName: z.string().trim().min(2).max(80),
+  email: emailSchema,
+  password: passwordPolicySchema,
+  phone: z.string().trim().min(8).max(20).optional(),
+  role: z.enum(['CUSTOMER', 'PROVIDER']).default('CUSTOMER'),
+  companyName: z.string().trim().min(2).max(120).optional(),
+  location: z.string().trim().max(100).optional(),
+});
+
+// POST /api/v1/auth/register - Direct marketplace registration for Customers and Service Providers
+authRouter.post('/register', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = marketplaceRegisterSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid registration data', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    const rawIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || 'unknown';
+    const ipCheck = signupRateLimiter.check(`reg:${rawIp}`, 10, 3600000);
+    if (!ipCheck.allowed) {
+      return next(new AppError(`Too many registration attempts. Try again in ${ipCheck.retryAfterSeconds}s.`, 429, 'RATE_LIMIT_EXCEEDED'));
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return next(new AppError('Database connection unavailable for registration.', 503, 'DATABASE_UNAVAILABLE'));
+    }
+
+    const { fullName, email, password, phone, role, companyName, location } = parsed.data;
+    const existing = await UserModel.findOne({ email }).lean();
+    if (existing) {
+      return next(new AppError('An account with this email already exists.', 409, 'DUPLICATE_EMAIL'));
+    }
+
+    const passwordHash = await hashPassword(password);
+    const created = await UserModel.create({
+      email,
+      passwordHash,
+      role,
+      fullName,
+      phone,
+      companyName,
+      location,
+      isActive: true,
+      mfaEnabled: false,
+      lastLoginAt: new Date(),
+    });
+
+    const userPayload = {
+      id: created._id.toString(),
+      email: created.email,
+      role: created.role,
+      fullName: created.fullName,
+      companyId: created.companyId?.toString(),
+    };
+
+    const token = createSessionToken(userPayload);
+    res.cookie('lp_session', token, {
+      httpOnly: true,
+      secure: env.isProduction,
+      sameSite: env.isProduction ? 'none' : 'lax',
+      maxAge: 24 * 60 * 60 * 1000,
+      path: '/',
+    });
+
+    try {
+      await AuditLogModel.createAuditEntry({
+        userId: userPayload.id,
+        userEmail: userPayload.email,
+        userRole: userPayload.role,
+        action: 'MARKETPLACE_USER_REGISTERED',
+        resource: 'AUTH',
+        resourceId: userPayload.id,
+        details: { role, companyName },
+        status: 'SUCCESS',
+        ipAddress: req.ip,
+        userAgent: req.get('user-agent'),
+      });
+    } catch {
+      // Non-fatal
+    }
+
+    return res.status(201).json({
+      success: true,
+      data: { user: userPayload, token },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // POST /api/v1/auth/signup
 authRouter.post('/signup', async (req: Request, res: Response, next: NextFunction) => {
@@ -251,6 +356,22 @@ authRouter.get('/demo-accounts', (req: Request, res: Response, next: NextFunctio
     isAdmin: boolean;
   }> = [
     {
+      role: 'CUSTOMER',
+      label: 'Marketplace Customer',
+      email: 'customer@synthetic.legalpartner.local',
+      password,
+      description: 'Browse legal services, book services, request quotations, and track orders',
+      isAdmin: false,
+    },
+    {
+      role: 'PROVIDER',
+      label: 'Legal Service Provider',
+      email: 'provider@synthetic.legalpartner.local',
+      password,
+      description: 'Manage law firm profile, publish legal services, send quotations & fulfill bookings',
+      isAdmin: false,
+    },
+    {
       role: 'RECRUITER',
       label: 'Recruiter',
       email: 'recruiter@synthetic.legalpartner.local',
@@ -371,6 +492,7 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
       email: string;
       role: UserRole;
       fullName: string;
+      companyId?: string;
       firmId?: string;
     } | null = null;
 
@@ -412,6 +534,7 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
             email: dbUser.email,
             role: dbUser.role,
             fullName: dbUser.fullName,
+            companyId: dbUser.companyId?.toString(),
             firmId: dbUser.firmId?.toString(),
           };
 
@@ -562,6 +685,7 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
           email: user.email,
           role: user.role,
           fullName: user.fullName,
+          companyId: user.companyId,
           firmId: user.firmId,
         },
         token, // Also return in body for client token storage fallback
@@ -609,7 +733,7 @@ authRouter.get('/me', authenticate, async (req: Request, res: Response) => {
   if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(currentUser.id)) {
     try {
       const dbUser = await UserModel.findById(currentUser.id)
-        .select('email fullName role firmId')
+        .select('email fullName role companyId firmId phone location bio companyName')
         .lean();
       if (dbUser) {
         currentUser = {
@@ -617,6 +741,7 @@ authRouter.get('/me', authenticate, async (req: Request, res: Response) => {
           email: dbUser.email,
           fullName: dbUser.fullName,
           role: dbUser.role,
+          companyId: dbUser.companyId?.toString() || currentUser.companyId,
           firmId: dbUser.firmId?.toString() || currentUser.firmId,
         };
       }

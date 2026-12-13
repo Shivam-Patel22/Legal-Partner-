@@ -6,6 +6,7 @@ interface TokenPayload {
   email: string;
   role: string;
   fullName: string;
+  companyId?: string;
   firmId?: string;
   exp: number;
 }
@@ -27,7 +28,7 @@ function base64UrlDecode(str: string): string {
 }
 
 export function createSessionToken(
-  user: { id: string; email: string; role: string; fullName: string; firmId?: string },
+  user: { id: string; email: string; role: string; fullName: string; companyId?: string; firmId?: string },
   expiresInSeconds = 24 * 60 * 60 // 24 hours
 ): string {
   const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
@@ -36,6 +37,7 @@ export function createSessionToken(
     email: user.email,
     role: user.role,
     fullName: user.fullName,
+    companyId: user.companyId,
     firmId: user.firmId,
     exp: Math.floor(Date.now() / 1000) + expiresInSeconds,
   };

@@ -10,6 +10,7 @@ export interface AuthenticatedUser {
   email: string;
   role: string;
   fullName: string;
+  companyId?: string;
   firmId?: string;
   candidateId?: string;
   candidateRef?: string;
@@ -45,9 +46,10 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   }
 
   let effectiveRole = payload.role;
+  let companyId = (payload as { companyId?: string }).companyId;
   if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(payload.sub)) {
     try {
-      const dbUser = await UserModel.findById(payload.sub).select('isActive isSuspended role');
+      const dbUser = await UserModel.findById(payload.sub).select('isActive isSuspended role companyId');
       if (dbUser) {
         if (!dbUser.isActive || dbUser.isSuspended) {
           return next(
@@ -59,6 +61,9 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
           );
         }
         effectiveRole = dbUser.role;
+        if (dbUser.companyId) {
+          companyId = String(dbUser.companyId);
+        }
       }
     } catch {
       // Preserve token-verified flow if transient DB lookup fails
@@ -70,6 +75,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     email: payload.email,
     role: effectiveRole,
     fullName: payload.fullName,
+    companyId,
     firmId: payload.firmId,
   };
 

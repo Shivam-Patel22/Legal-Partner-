@@ -1,6 +1,10 @@
 export type PlatformRole =
   | 'PLATFORM_ADMIN'
   | 'SUPER_ADMIN'
+  | 'CUSTOMER'
+  | 'PROVIDER'
+  | 'PROVIDER_ADMIN'
+  | 'PROVIDER_MEMBER'
   | 'RECRUITER'
   | 'SENIOR_CONSULTANT'
   | 'CONSULTANT'
@@ -15,6 +19,7 @@ export interface UserSession {
   email: string;
   role: PlatformRole;
   fullName: string;
+  companyId?: string;
   firmId?: string;
   firmName?: string;
 }

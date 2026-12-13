@@ -23,6 +23,14 @@ import { analyticsRouter } from './analytics.routes.js';
 import { consentRouter, ndaRouter } from './consent.routes.js';
 import { portabilityRouter } from './portability.routes.js';
 import { settingsRouter } from './settings.routes.js';
+import { categoriesRouter } from './categories.routes.js';
+import { companiesRouter } from './companies.routes.js';
+import { servicesRouter } from './services.routes.js';
+import { bookingsRouter } from './bookings.routes.js';
+import { documentsRouter } from './documents.routes.js';
+import { reviewsRouter } from './reviews.routes.js';
+import { notificationsRouter } from './notifications.routes.js';
+import { marketplaceAdminRouter } from './marketplaceAdmin.routes.js';
 
 export const v1Router = Router();
 
@@ -94,5 +102,15 @@ v1Router.use('/settings', settingsRouter);
 
 // Centralized Super Admin Panel endpoints
 v1Router.use('/admin', adminRouter);
+
+// Legal Services Marketplace endpoints
+v1Router.use('/categories', categoriesRouter);
+v1Router.use('/companies', companiesRouter);
+v1Router.use('/services', servicesRouter);
+v1Router.use('/bookings', bookingsRouter);
+v1Router.use('/documents', documentsRouter);
+v1Router.use('/reviews', reviewsRouter);
+v1Router.use('/notifications', notificationsRouter);
+v1Router.use('/marketplace-admin', marketplaceAdminRouter);
 
 

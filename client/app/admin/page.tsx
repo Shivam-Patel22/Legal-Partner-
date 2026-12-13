@@ -48,6 +48,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { AccessRequestsSection } from './components/AccessRequestsSection';
+import { MarketplaceAdminSection } from './components/MarketplaceAdminSection';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { ADMIN_CONTENT } from '@/content/admin';
@@ -58,6 +59,7 @@ import { ADMIN_CONTENT } from '@/content/admin';
 
 type AdminSection =
   | 'overview'
+  | 'marketplace'
   | 'users'
   | 'access-requests'
   | 'roles'
@@ -1460,6 +1462,7 @@ export default function SuperAdminConsole() {
       title: 'Administration',
       items: [
         { id: 'overview', label: 'Platform Overview', icon: Cpu },
+        { id: 'marketplace', label: 'Marketplace Governance', icon: Scale },
         { id: 'users', label: 'User Management', icon: Users, count: users.length },
         { id: 'access-requests', label: 'Access Requests', icon: UserPlus, count: pendingAccessRequestsCount },
         { id: 'roles', label: 'Roles & Permissions', icon: KeyRound },
@@ -1778,6 +1781,12 @@ export default function SuperAdminConsole() {
         {/*                               MAIN CONTENT AREA                            */}
         {/* -------------------------------------------------------------------------- */}
         <main className="flex-1 overflow-y-auto p-4 md:p-8 bg-[#F7F9FC]">
+          {activeSection === 'marketplace' && (
+            <div className="max-w-7xl mx-auto">
+              <MarketplaceAdminSection />
+            </div>
+          )}
+
           {/* ========================================================================= */}
           {/*                               VIEW: OVERVIEW                              */}
           {/* ========================================================================= */}

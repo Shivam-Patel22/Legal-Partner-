@@ -19,6 +19,8 @@ import { MessagesView } from './components/views/MessagesView';
 import { ConsentRegisterView } from './components/views/ConsentRegisterView';
 import { PortabilityView } from './components/views/PortabilityView';
 import { SettingsAccessView } from './components/views/SettingsAccessView';
+import { CustomerDashboard } from './components/marketplace/CustomerDashboard';
+import { ProviderDashboard } from './components/marketplace/ProviderDashboard';
 import { useActiveRoleScope } from './hooks/useActiveRoleScope';
 import type { PlatformRole, UserSession } from './types';
 
@@ -54,7 +56,7 @@ type WorkspaceView =
 /* -------------------------------------------------------------------------- */
 
 const ROLE_DEFINITIONS: Record<
-  PlatformRole,
+  string,
   {
     name: string;
     badge: string;
@@ -1291,6 +1293,14 @@ export default function WorkspacePage() {
         </div>
       </div>
     );
+  }
+
+  if (user?.role === 'CUSTOMER') {
+    return <CustomerDashboard user={user} onLogout={handleLogout} />;
+  }
+
+  if (user && ['PROVIDER', 'PROVIDER_ADMIN', 'PROVIDER_MEMBER'].includes(user.role)) {
+    return <ProviderDashboard user={user} onLogout={handleLogout} />;
   }
 
   return (

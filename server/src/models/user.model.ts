@@ -3,6 +3,10 @@ import mongoose, { Schema, Document } from 'mongoose';
 export type UserRole =
   | 'SUPER_ADMIN'
   | 'PLATFORM_ADMIN'
+  | 'CUSTOMER'
+  | 'PROVIDER'
+  | 'PROVIDER_ADMIN'
+  | 'PROVIDER_MEMBER'
   | 'RECRUITER'
   | 'SENIOR_CONSULTANT'
   | 'CONSULTANT'
@@ -17,6 +21,10 @@ export interface IUser extends Document {
   passwordHash: string;
   role: UserRole;
   fullName: string;
+  companyId?: mongoose.Types.ObjectId;
+  companyName?: string;
+  location?: string;
+  bio?: string;
   firmId?: mongoose.Types.ObjectId;
   candidateId?: mongoose.Types.ObjectId;
   candidateRef?: string;
@@ -52,6 +60,10 @@ const UserSchema = new Schema<IUser>(
       enum: [
         'SUPER_ADMIN',
         'PLATFORM_ADMIN',
+        'CUSTOMER',
+        'PROVIDER',
+        'PROVIDER_ADMIN',
+        'PROVIDER_MEMBER',
         'RECRUITER',
         'SENIOR_CONSULTANT',
         'CONSULTANT',
@@ -63,6 +75,10 @@ const UserSchema = new Schema<IUser>(
       ],
     },
     fullName: { type: String, required: true, trim: true },
+    companyId: { type: Schema.Types.ObjectId, ref: 'Company' },
+    companyName: { type: String, trim: true },
+    location: { type: String, trim: true },
+    bio: { type: String, trim: true },
     firmId: { type: Schema.Types.ObjectId, ref: 'Firm' },
     candidateId: { type: Schema.Types.ObjectId, ref: 'Candidate' },
     candidateRef: { type: String, trim: true },
@@ -91,6 +107,7 @@ const UserSchema = new Schema<IUser>(
 );
 
 UserSchema.index({ role: 1, isActive: 1, isSuspended: 1 });
+UserSchema.index({ companyId: 1 });
 UserSchema.index({ firmId: 1 });
 UserSchema.index({ candidateId: 1 });
 

@@ -1,0 +1,875 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
+import {
+  LayoutDashboard,
+  Search,
+  Briefcase,
+  FileText,
+  MessageSquare,
+  FolderOpen,
+  Star,
+  Receipt,
+  Bell,
+  LogOut,
+  ExternalLink,
+  CheckCircle2,
+  XCircle,
+  Download,
+  Send,
+  Menu,
+  X,
+} from 'lucide-react';
+import { apiClient, API_BASE_URL } from '@/lib/api';
+import { Button } from '@/components/ui/Button';
+import { Card, StatusBadge } from '@/components/ui/Card';
+
+type CustomerTab =
+  | 'overview'
+  | 'bookings'
+  | 'quotations'
+  | 'messages'
+  | 'documents'
+  | 'reviews'
+  | 'invoices'
+  | 'notifications';
+
+interface UserInfo {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+}
+
+interface BookingItem {
+  _id: string;
+  bookingCode: string;
+  pricingModel: string;
+  agreedPrice?: number;
+  currency: string;
+  status: string;
+  requirementsSummary: string;
+  conversationId?: string;
+  createdAt: string;
+  serviceId?: { _id: string; title: string; slug: string; pricingModel: string; price?: number; currency: string };
+  companyId?: { _id: string; name: string; slug: string; headquarters: string };
+}
+
+interface QuotationItem {
+  _id: string;
+  bookingId: string;
+  amount: number;
+  currency: string;
+  estimatedDeliveryDays?: number;
+  scopeNotes: string;
+  deliverables: string[];
+  status: string;
+  createdAt: string;
+}
+
+interface DocItem {
+  _id: string;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+interface InvoiceItem {
+  _id: string;
+  invoiceNumber: string;
+  totalAmount: number;
+  currency: string;
+  status: string;
+  issuedAt: string;
+  bookingId?: { bookingCode: string; status: string };
+  companyId?: { name: string };
+}
+
+interface ReviewItem {
+  _id: string;
+  overallRating: number;
+  serviceRating: number;
+  comment: string;
+  createdAt: string;
+  serviceId?: { title: string; slug: string };
+  companyId?: { name: string };
+}
+
+interface NotificationItem {
+  _id: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+interface ConversationItem {
+  _id: string;
+  title: string;
+  lastMessagePreview?: string;
+  lastMessageAt?: string;
+}
+
+interface MessageItem {
+  _id: string;
+  senderId: string;
+  senderName: string;
+  body: string;
+  createdAt: string;
+}
+
+export function CustomerDashboard({
+  user,
+  onLogout,
+}: {
+  user: UserInfo;
+  onLogout: () => void;
+}) {
+  const [tab, setTab] = useState<CustomerTab>('overview');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [selectedBooking, setSelectedBooking] = useState<{
+    booking: BookingItem & { statusHistory?: Array<{ status: string; note?: string; changedAt: string }> };
+    quotations: QuotationItem[];
+  } | null>(null);
+  const [documents, setDocuments] = useState<DocItem[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceItem[]>([]);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Messaging
+  const [conversations, setConversations] = useState<ConversationItem[]>([]);
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<MessageItem[]>([]);
+  const [messageText, setMessageText] = useState('');
+
+  // Review form
+  const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
+  const [overallRating, setOverallRating] = useState(5);
+  const [serviceRating, setServiceRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+  const [feedbackMsg, setFeedbackMsg] = useState('');
+
+  const loadAll = useCallback(async () => {
+    const [bkRes, docRes, billRes, revRes, notifRes, convRes] = await Promise.all([
+      apiClient<BookingItem[]>('/bookings/my'),
+      apiClient<DocItem[]>('/documents/my'),
+      apiClient<{ invoices: InvoiceItem[] }>('/documents/billing/my'),
+      apiClient<ReviewItem[]>('/reviews/my'),
+      apiClient<{ items: NotificationItem[]; unreadCount: number }>('/notifications'),
+      apiClient<ConversationItem[]>('/messages/conversations'),
+    ]);
+
+    if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
+    if (docRes.success && Array.isArray(docRes.data)) setDocuments(docRes.data);
+    if (billRes.success && billRes.data?.invoices) setInvoices(billRes.data.invoices);
+    if (revRes.success && Array.isArray(revRes.data)) setReviews(revRes.data);
+    if (notifRes.success && notifRes.data) {
+      setNotifications(notifRes.data.items);
+      setUnreadCount(notifRes.data.unreadCount);
+    }
+    if (convRes.success && Array.isArray(convRes.data)) {
+      setConversations(convRes.data);
+      if (!activeConvId && convRes.data.length > 0) {
+        setActiveConvId(convRes.data[0]._id);
+      }
+    }
+  }, [activeConvId]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    if (!activeConvId) return;
+    apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`).then((res) => {
+      if (res.success && Array.isArray(res.data)) setMessages(res.data);
+    });
+  }, [activeConvId]);
+
+  const openBookingDetail = async (id: string) => {
+    const res = await apiClient<{
+      booking: BookingItem & { statusHistory?: Array<{ status: string; note?: string; changedAt: string }> };
+      quotations: QuotationItem[];
+    }>(`/bookings/${id}`);
+    if (res.success && res.data) {
+      setSelectedBooking(res.data);
+    }
+  };
+
+  const respondQuotation = async (quotationId: string, action: 'ACCEPT' | 'REJECT') => {
+    const res = await apiClient(`/bookings/quotations/${quotationId}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    });
+    if (res.success) {
+      setFeedbackMsg(`Quotation ${action === 'ACCEPT' ? 'accepted' : 'declined'}.`);
+      await loadAll();
+      if (selectedBooking) await openBookingDetail(selectedBooking.booking._id);
+    } else {
+      setFeedbackMsg(res.error?.message || 'Failed to respond to quotation.');
+    }
+  };
+
+  const cancelBooking = async (bookingId: string) => {
+    const res = await apiClient(`/bookings/${bookingId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'CANCELLED', note: 'Cancelled by customer' }),
+    });
+    if (res.success) {
+      setFeedbackMsg('Booking cancelled.');
+      setSelectedBooking(null);
+      await loadAll();
+    }
+  };
+
+  const sendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeConvId || !messageText.trim()) return;
+    const res = await apiClient(`/messages/conversations/${activeConvId}`, {
+      method: 'POST',
+      body: JSON.stringify({ text: messageText.trim() }),
+    });
+    if (res.success) {
+      setMessageText('');
+      const msgRes = await apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`);
+      if (msgRes.success && Array.isArray(msgRes.data)) setMessages(msgRes.data);
+    }
+  };
+
+  const submitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reviewBookingId) return;
+    const res = await apiClient('/reviews', {
+      method: 'POST',
+      body: JSON.stringify({
+        bookingId: reviewBookingId,
+        overallRating,
+        serviceRating,
+        comment: reviewComment.trim(),
+      }),
+    });
+    if (res.success) {
+      setReviewBookingId(null);
+      setReviewComment('');
+      setFeedbackMsg('Thank you! Your review has been published.');
+      await loadAll();
+    } else {
+      setFeedbackMsg(res.error?.message || 'Unable to submit review.');
+    }
+  };
+
+  const pendingCount = bookings.filter((b) =>
+    ['PENDING', 'UNDER_REVIEW', 'QUOTATION_SENT', 'AWAITING_CUSTOMER_APPROVAL'].includes(b.status)
+  ).length;
+  const activeCount = bookings.filter((b) =>
+    ['ACCEPTED', 'IN_PROGRESS', 'ADDITIONAL_INFO_REQUIRED'].includes(b.status)
+  ).length;
+  const completedCount = bookings.filter((b) => b.status === 'COMPLETED').length;
+
+  const NAV_ITEMS: Array<{ id: CustomerTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'bookings', label: 'My Bookings', icon: Briefcase, badge: bookings.length },
+    { id: 'quotations', label: 'Quotations', icon: FileText },
+    { id: 'messages', label: 'Messages', icon: MessageSquare },
+    { id: 'documents', label: 'Documents', icon: FolderOpen },
+    { id: 'reviews', label: 'Reviews', icon: Star },
+    { id: 'invoices', label: 'Invoices & Billing', icon: Receipt },
+    { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
+  ];
+
+  return (
+    <div className="lp-app-shell min-h-screen flex flex-col lg:flex-row">
+      {/* Sidebar */}
+      <aside className="lg:w-64 border-b lg:border-b-0 lg:border-r border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <Link href="/" className="lp-font-serif text-xl font-bold text-[var(--lp-inverse)]">
+                Legal Partner
+              </Link>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-accent)]">
+                Customer Portal
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((p) => !p)}
+              className="lg:hidden p-2 rounded-lg border border-[var(--lp-border)]"
+              aria-label="Toggle dashboard menu"
+            >
+              {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
+
+          <nav className={`${mobileNavOpen ? 'block' : 'hidden'} lg:block space-y-1`}>
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(item.id);
+                    setMobileNavOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                    active
+                      ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
+                      : 'text-[var(--lp-inverse)] hover:bg-[var(--lp-background)]'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                    {item.label}
+                  </span>
+                  {typeof item.badge === 'number' && item.badge > 0 && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-[var(--lp-primary-highlight)] text-white">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+
+            <Link
+              href="/services"
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[var(--lp-accent)] hover:bg-[var(--lp-background)] mt-3 border border-[var(--lp-border)]"
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+              Explore Services
+              <ExternalLink className="w-3 h-3 ml-auto" aria-hidden="true" />
+            </Link>
+          </nav>
+        </div>
+
+        <div className="hidden lg:block pt-6 border-t border-[var(--lp-border)]/40 space-y-3">
+          <div className="text-xs">
+            <p className="font-bold text-[var(--lp-inverse)] truncate">{user.fullName}</p>
+            <p className="text-[var(--lp-muted)] truncate">{user.email}</p>
+          </div>
+          <Button
+            variant="outline"
+            onClick={onLogout}
+            className="w-full"
+            icon={<LogOut className="w-3.5 h-3.5" />}
+          >
+            Sign Out
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="lp-font-serif text-3xl text-[var(--lp-inverse)]">
+              Welcome, {user.fullName}
+            </h1>
+            <p className="text-sm text-[var(--lp-muted)]">
+              Track your legal service bookings, quotations, documents, and provider messages.
+            </p>
+          </div>
+          <Link href="/services">
+            <Button variant="primary" icon={<Search className="w-3.5 h-3.5" />}>
+              Book New Service
+            </Button>
+          </Link>
+        </div>
+
+        {feedbackMsg && (
+          <div className="p-3 rounded-xl border border-[var(--lp-accent)] bg-[var(--lp-surface)] text-xs font-bold text-[var(--lp-inverse)] flex items-center justify-between">
+            <span>{feedbackMsg}</span>
+            <button type="button" onClick={() => setFeedbackMsg('')}>
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* OVERVIEW */}
+        {tab === 'overview' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { label: 'Total Bookings', value: bookings.length },
+                { label: 'Pending Requests', value: pendingCount },
+                { label: 'Active Services', value: activeCount },
+                { label: 'Completed', value: completedCount },
+              ].map((stat) => (
+                <Card key={stat.label} className="p-5 bg-[var(--lp-surface)]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                    {stat.label}
+                  </p>
+                  <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">{stat.value}</p>
+                </Card>
+              ))}
+            </div>
+
+            <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+              <div className="flex items-center justify-between">
+                <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Recent Bookings</h2>
+                <Button variant="ghost" onClick={() => setTab('bookings')}>
+                  View All
+                </Button>
+              </div>
+              {bookings.length === 0 ? (
+                <div className="py-6 text-center space-y-3">
+                  <p className="text-sm text-[var(--lp-muted)]">You have not booked any legal services yet.</p>
+                  <Link href="/services">
+                    <Button variant="primary">Explore Marketplace</Button>
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {bookings.slice(0, 5).map((bk) => (
+                    <div
+                      key={bk._id}
+                      className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/50 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div>
+                        <p className="text-sm font-bold text-[var(--lp-inverse)]">
+                          {bk.serviceId?.title || 'Legal Service'}
+                        </p>
+                        <p className="text-xs text-[var(--lp-muted)]">
+                          {bk.bookingCode} · {bk.companyId?.name || 'Provider'}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <StatusBadge tone={bk.status === 'COMPLETED' ? 'accent' : 'neutral'}>
+                          {bk.status.replace(/_/g, ' ')}
+                        </StatusBadge>
+                        <Button variant="compact" onClick={() => openBookingDetail(bk._id)}>
+                          Details
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+        )}
+
+        {/* MY BOOKINGS & QUOTATIONS */}
+        {(tab === 'bookings' || tab === 'quotations') && (
+          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
+              {tab === 'quotations' ? 'Quotations & Service Requests' : 'My Bookings'}
+            </h2>
+            {bookings.length === 0 ? (
+              <p className="text-sm text-[var(--lp-muted)]">No bookings found.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--lp-border)]">
+                      <th className="py-2.5 px-3">Booking ID</th>
+                      <th className="py-2.5 px-3">Service</th>
+                      <th className="py-2.5 px-3">Provider</th>
+                      <th className="py-2.5 px-3">Amount</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bookings
+                      .filter((b) =>
+                        tab === 'quotations'
+                          ? b.pricingModel === 'QUOTATION' || b.status === 'QUOTATION_SENT'
+                          : true
+                      )
+                      .map((bk) => (
+                        <tr key={bk._id} className="border-b border-[var(--lp-border)]/30">
+                          <td className="py-3 px-3 font-bold text-[var(--lp-inverse)]">{bk.bookingCode}</td>
+                          <td className="py-3 px-3">{bk.serviceId?.title || '—'}</td>
+                          <td className="py-3 px-3">{bk.companyId?.name || '—'}</td>
+                          <td className="py-3 px-3">
+                            {bk.agreedPrice !== undefined
+                              ? `${bk.currency} ${bk.agreedPrice.toLocaleString()}`
+                              : 'Pending Quote'}
+                          </td>
+                          <td className="py-3 px-3">
+                            <StatusBadge tone={bk.status === 'COMPLETED' ? 'accent' : 'neutral'}>
+                              {bk.status.replace(/_/g, ' ')}
+                            </StatusBadge>
+                          </td>
+                          <td className="py-3 px-3 text-right space-x-2">
+                            <Button variant="compact" onClick={() => openBookingDetail(bk._id)}>
+                              View Details
+                            </Button>
+                            {bk.status === 'COMPLETED' && (
+                              <Button
+                                variant="compact"
+                                onClick={() => setReviewBookingId(bk._id)}
+                              >
+                                Leave Review
+                              </Button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        )}
+
+        {/* MESSAGES */}
+        {tab === 'messages' && (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+            <Card className="md:col-span-4 p-4 space-y-2 bg-[var(--lp-background)]">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)] mb-2">
+                Booking Conversations
+              </h2>
+              {conversations.length === 0 ? (
+                <p className="text-xs text-[var(--lp-muted)]">No conversations yet.</p>
+              ) : (
+                conversations.map((c) => (
+                  <button
+                    key={c._id}
+                    type="button"
+                    onClick={() => setActiveConvId(c._id)}
+                    className={`w-full text-left p-3 rounded-xl border text-xs ${
+                      activeConvId === c._id
+                        ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-[var(--lp-inverse)]'
+                        : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
+                    }`}
+                  >
+                    <p className="font-bold truncate">{c.title}</p>
+                    {c.lastMessagePreview && (
+                      <p className="opacity-75 truncate mt-0.5">{c.lastMessagePreview}</p>
+                    )}
+                  </button>
+                ))
+              )}
+            </Card>
+
+            <Card className="md:col-span-8 p-5 flex flex-col justify-between min-h-[380px] bg-[var(--lp-background)]">
+              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                {messages.length === 0 ? (
+                  <p className="text-xs text-[var(--lp-muted)]">Select a conversation or send a message below.</p>
+                ) : (
+                  messages.map((m) => (
+                    <div
+                      key={m._id}
+                      className={`p-3 rounded-xl border text-xs ${
+                        m.senderId === user.id
+                          ? 'bg-[var(--lp-surface)] border-[var(--lp-border)] ml-8'
+                          : 'bg-[var(--lp-background)] border-[var(--lp-border)] mr-8'
+                      }`}
+                    >
+                      <p className="font-bold text-[var(--lp-inverse)]">{m.senderName}</p>
+                      <p className="text-[var(--lp-text)] mt-1">{m.body}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {activeConvId && (
+                <form onSubmit={sendMessage} className="flex gap-2 pt-4 border-t border-[var(--lp-border)]/30">
+                  <input
+                    type="text"
+                    value={messageText}
+                    onChange={(e) => setMessageText(e.target.value)}
+                    placeholder="Write a message to the service provider..."
+                    className="lp-input"
+                  />
+                  <Button type="submit" variant="primary" icon={<Send className="w-3.5 h-3.5" />}>
+                    Send
+                  </Button>
+                </form>
+              )}
+            </Card>
+          </div>
+        )}
+
+        {/* DOCUMENTS */}
+        {tab === 'documents' && (
+          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">My Documents</h2>
+            {documents.length === 0 ? (
+              <p className="text-sm text-[var(--lp-muted)]">No uploaded documents yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {documents.map((doc) => (
+                  <div
+                    key={doc._id}
+                    className="p-3.5 rounded-xl border border-[var(--lp-border)] flex items-center justify-between text-xs"
+                  >
+                    <div>
+                      <p className="font-bold text-[var(--lp-inverse)]">{doc.title}</p>
+                      <p className="text-[var(--lp-muted)]">
+                        {doc.fileName} · {(doc.sizeBytes / 1024).toFixed(1)} KB
+                      </p>
+                    </div>
+                    <a
+                      href={`${API_BASE_URL}/documents/${doc._id}/download`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Button variant="compact" icon={<Download className="w-3.5 h-3.5" />}>
+                        Download
+                      </Button>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        )}
+
+        {/* REVIEWS */}
+        {tab === 'reviews' && (
+          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">My Reviews</h2>
+            {reviews.length === 0 ? (
+              <p className="text-sm text-[var(--lp-muted)]">
+                You can submit a review once a booking is marked Completed.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {reviews.map((rev) => (
+                  <div key={rev._id} className="p-4 rounded-xl border border-[var(--lp-border)] space-y-1">
+                    <div className="flex justify-between text-xs font-bold">
+                      <span>{rev.serviceId?.title}</span>
+                      <span className="text-[var(--lp-accent)]">{rev.overallRating} / 5</span>
+                    </div>
+                    <p className="text-sm text-[var(--lp-text)]">{rev.comment}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        )}
+
+        {/* INVOICES */}
+        {tab === 'invoices' && (
+          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Invoices & Payment Records</h2>
+            {invoices.length === 0 ? (
+              <p className="text-sm text-[var(--lp-muted)]">No invoices generated yet.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {invoices.map((inv) => (
+                  <div
+                    key={inv._id}
+                    className="p-4 rounded-xl border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <p className="font-bold text-[var(--lp-inverse)]">{inv.invoiceNumber}</p>
+                      <p className="text-[var(--lp-muted)]">
+                        {inv.bookingId?.bookingCode} · {inv.companyId?.name}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-bold text-sm text-[var(--lp-inverse)]">
+                        {inv.currency} {inv.totalAmount.toLocaleString()}
+                      </span>
+                      <StatusBadge tone="neutral">{inv.status}</StatusBadge>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        )}
+
+        {/* NOTIFICATIONS */}
+        {tab === 'notifications' && (
+          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+            <div className="flex items-center justify-between">
+              <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Notifications</h2>
+              <Button
+                variant="compact"
+                onClick={async () => {
+                  await apiClient('/notifications/read-all', { method: 'POST' });
+                  await loadAll();
+                }}
+              >
+                Mark All Read
+              </Button>
+            </div>
+            {notifications.length === 0 ? (
+              <p className="text-sm text-[var(--lp-muted)]">No notifications.</p>
+            ) : (
+              <div className="space-y-2">
+                {notifications.map((n) => (
+                  <div
+                    key={n._id}
+                    className={`p-3.5 rounded-xl border text-xs ${
+                      n.isRead ? 'border-[var(--lp-border)]/40 opacity-75' : 'border-[var(--lp-accent)] bg-[var(--lp-surface)]/50'
+                    }`}
+                  >
+                    <p className="font-bold text-[var(--lp-inverse)]">{n.title}</p>
+                    <p className="text-[var(--lp-text)] mt-0.5">{n.message}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        )}
+      </main>
+
+      {/* Booking Details Modal */}
+      {selectedBooking && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+        >
+          <Card className="w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6 space-y-5 bg-[var(--lp-background)]">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold text-[var(--lp-muted)]">{selectedBooking.booking.bookingCode}</p>
+                <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
+                  {selectedBooking.booking.serviceId?.title}
+                </h2>
+              </div>
+              <button type="button" onClick={() => setSelectedBooking(null)} className="p-1.5 rounded border border-[var(--lp-border)]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] text-xs space-y-1">
+              <p>
+                <strong>Status:</strong> {selectedBooking.booking.status.replace(/_/g, ' ')}
+              </p>
+              <p>
+                <strong>Requirements:</strong> {selectedBooking.booking.requirementsSummary}
+              </p>
+            </div>
+
+            {selectedBooking.quotations.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                  Quotations
+                </h3>
+                {selectedBooking.quotations.map((q) => (
+                  <div key={q._id} className="p-4 rounded-xl border border-[var(--lp-border)] space-y-2 text-xs">
+                    <div className="flex justify-between font-bold">
+                      <span>
+                        {q.currency} {q.amount.toLocaleString()}
+                      </span>
+                      <StatusBadge tone="neutral">{q.status}</StatusBadge>
+                    </div>
+                    <p>{q.scopeNotes}</p>
+                    {q.status === 'SENT' && (
+                      <div className="flex gap-2 pt-1">
+                        <Button
+                          variant="primary"
+                          onClick={() => respondQuotation(q._id, 'ACCEPT')}
+                          icon={<CheckCircle2 className="w-3.5 h-3.5" />}
+                        >
+                          Accept Quotation
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          onClick={() => respondQuotation(q._id, 'REJECT')}
+                          icon={<XCircle className="w-3.5 h-3.5" />}
+                        >
+                          Decline
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {selectedBooking.booking.statusHistory && selectedBooking.booking.statusHistory.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                  Booking Timeline
+                </h3>
+                <div className="space-y-1.5">
+                  {selectedBooking.booking.statusHistory.map((h, i) => (
+                    <div key={i} className="text-xs flex justify-between border-b border-[var(--lp-border)]/20 pb-1">
+                      <span>
+                        <strong>{h.status.replace(/_/g, ' ')}</strong> {h.note ? `— ${h.note}` : ''}
+                      </span>
+                      <span className="text-[var(--lp-muted)]">
+                        {new Date(h.changedAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-2">
+              {['PENDING', 'UNDER_REVIEW', 'QUOTATION_SENT'].includes(selectedBooking.booking.status) && (
+                <Button variant="destructive" onClick={() => cancelBooking(selectedBooking.booking._id)}>
+                  Cancel Booking
+                </Button>
+              )}
+              <Button variant="outline" onClick={() => setSelectedBooking(null)}>
+                Close
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Review Modal */}
+      {reviewBookingId && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-6 space-y-4 bg-[var(--lp-background)]">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Submit Service Review</h2>
+            <form onSubmit={submitReview} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="lp-label">Overall Rating (1–5)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={5}
+                    value={overallRating}
+                    onChange={(e) => setOverallRating(Number(e.target.value))}
+                    className="lp-input"
+                  />
+                </div>
+                <div>
+                  <label className="lp-label">Service Rating (1–5)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={5}
+                    value={serviceRating}
+                    onChange={(e) => setServiceRating(Number(e.target.value))}
+                    className="lp-input"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="lp-label">Written Feedback *</label>
+                <textarea
+                  required
+                  minLength={10}
+                  rows={3}
+                  value={reviewComment}
+                  onChange={(e) => setReviewComment(e.target.value)}
+                  className="lp-input"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" onClick={() => setReviewBookingId(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" variant="primary">
+                  Publish Review
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}

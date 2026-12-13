@@ -268,6 +268,129 @@
   background-color: var(--lp-on-inverse);
 }
 
+/* Website-wide button, card, table, sidebar & modal interaction enhancements */
+.lp-app-shell button,
+.lp-app-shell a[role='button'] {
+  transition:
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lp-app-shell button:focus-visible,
+.lp-app-shell a:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 2px;
+}
+
+/* Primary filled buttons in dashboards & admin */
+.lp-app-shell button.bg-\[\#14213D\]:not(:disabled):hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--lp-border);
+}
+
+.lp-app-shell button.bg-\[\#14213D\]:not(:disabled):active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--lp-border);
+}
+
+/* Destructive buttons */
+.lp-app-shell button.bg-red-600,
+.lp-app-shell button.bg-rose-600 {
+  background-color: var(--lp-primary-highlight);
+  color: var(--lp-on-inverse);
+  border-radius: 3px;
+}
+
+.lp-app-shell button.bg-red-600:not(:disabled):hover,
+.lp-app-shell button.bg-rose-600:not(:disabled):hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--lp-inverse);
+}
+
+.lp-app-shell button.bg-red-600:not(:disabled):active,
+.lp-app-shell button.bg-rose-600:not(:disabled):active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--lp-inverse);
+}
+
+/* Secondary / outline / pagination / icon buttons */
+.lp-app-shell button.border:not(.bg-\[\#14213D\]):not(.bg-red-600):not(.bg-rose-600):not(:disabled):hover {
+  background-color: var(--lp-surface);
+  border-color: var(--lp-inverse);
+  transform: translate(-1px, -1px);
+  box-shadow: 2px 2px 0 var(--lp-inverse);
+}
+
+.lp-app-shell button.border:not(.bg-\[\#14213D\]):not(.bg-red-600):not(.bg-rose-600):not(:disabled):active {
+  transform: translate(1px, 1px);
+  box-shadow: 0 0 0 var(--lp-inverse);
+}
+
+/* Sidebar navigation items */
+.lp-app-shell aside nav button:not(:disabled):hover,
+.lp-app-shell aside nav a:hover {
+  transform: translateX(2px);
+}
+
+/* Tables & data grids */
+.lp-app-shell table {
+  border-collapse: collapse;
+}
+
+.lp-app-shell table thead th {
+  background-color: var(--lp-surface);
+  color: var(--lp-inverse);
+  border-bottom: 1px solid var(--lp-border);
+}
+
+.lp-app-shell table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.lp-app-shell table tbody tr:hover {
+  background-color: var(--lp-surface);
+}
+
+/* Subtle modal entrance */
+@keyframes lpModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.lp-app-shell [role='dialog'],
+.lp-app-shell .fixed.inset-0 > div {
+  animation: lpModalIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-app-shell button,
+  .lp-app-shell a[role='button'],
+  .lp-app-shell table tbody tr {
+    transition: none !important;
+  }
+
+  .lp-app-shell button:hover,
+  .lp-app-shell button:active,
+  .lp-app-shell aside nav button:hover,
+  .lp-app-shell aside nav a:hover {
+    transform: none !important;
+  }
+
+  .lp-app-shell [role='dialog'],
+  .lp-app-shell .fixed.inset-0 > div {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-btn-primary,
   .lp-btn-secondary,

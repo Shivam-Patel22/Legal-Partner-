@@ -1283,11 +1283,11 @@ export default function WorkspacePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC]">
+      <div className="flex min-h-screen items-center justify-center bg-[var(--lp-background)]">
         <div className="text-center">
-          <div className="w-10 h-10 border-2 border-[#14213D] border-t-[#FF6B5B] rounded-full animate-spin mx-auto mb-4" />
-          <h2 className="text-sm font-semibold tracking-wide text-[#14213D] uppercase">Legal Partner</h2>
-          <p className="text-xs text-[#64748B] mt-1 font-mono">Loading Executive Workspace...</p>
+          <div className="w-10 h-10 border-2 border-[var(--lp-border)] border-t-[var(--lp-primary-highlight)] rounded-full animate-spin mx-auto mb-4" />
+          <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Legal Partner</h2>
+          <p className="text-xs text-[var(--lp-muted)] mt-1 font-mono">Loading Executive Workspace...</p>
         </div>
       </div>
     );
@@ -1323,17 +1323,17 @@ export default function WorkspacePage() {
           } absolute top-0 left-0 flex flex-col bg-white text-[#334155] transition-[width,box-shadow] duration-300 ease-in-out border-r border-[#E2E8F0] select-none z-50 h-screen overflow-x-hidden`}
         >
           {/* Brand Header */}
-          <div className="h-16 flex items-center px-4 border-b border-[#E2E8F0] bg-[#F1F5F9]/40 justify-between shrink-0">
+          <div className="h-16 flex items-center px-4 border-b border-[var(--lp-border)] bg-[var(--lp-surface)] justify-between shrink-0">
             {!sidebarCollapsed ? (
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded bg-[#14213D] flex items-center justify-center font-serif text-white font-bold text-base shrink-0 shadow-sm">
+                <div className="w-8 h-8 rounded-[3px] bg-[var(--lp-inverse)] flex items-center justify-center lp-font-serif text-[var(--lp-on-inverse)] text-base shrink-0">
                   LP
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="font-serif text-sm font-bold text-[#14213D] tracking-tight truncate">
+                  <span className="lp-font-serif text-base text-[var(--lp-inverse)] tracking-tight truncate">
                     Legal Partner
                   </span>
-                  <span className="text-[10px] text-[#64748B] uppercase tracking-wider font-semibold truncate font-mono">
+                  <span className="text-[10px] text-[var(--lp-muted)] uppercase tracking-[0.08em] font-semibold truncate font-mono">
                     Institutional Placements
                   </span>
                 </div>
@@ -1341,7 +1341,7 @@ export default function WorkspacePage() {
             ) : (
               <button
                 onClick={(e) => toggleSidebarPin(e)}
-                className="w-8 h-8 rounded bg-[#14213D] flex items-center justify-center font-serif text-white font-bold text-base mx-auto hover:bg-[#000A24] transition shadow-xs"
+                className="w-8 h-8 rounded-[3px] bg-[var(--lp-inverse)] flex items-center justify-center lp-font-serif text-[var(--lp-on-inverse)] text-base mx-auto transition"
                 title="Expand & Pin Sidebar"
                 aria-label="Expand & Pin Sidebar"
               >

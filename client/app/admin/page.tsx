@@ -1440,10 +1440,10 @@ export default function SuperAdminConsole() {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen bg-[#F7F9FC] flex items-center justify-center text-[#14213D]">
+      <div className="min-h-screen bg-[var(--lp-background)] flex items-center justify-center text-[var(--lp-inverse)]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#14213D] border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-mono tracking-wider text-[#64748B]">Verifying Root Governance Clearance...</span>
+          <div className="w-8 h-8 border-2 border-[var(--lp-border)] border-t-[var(--lp-primary-highlight)] rounded-full animate-spin" />
+          <span className="text-xs font-mono tracking-wider text-[var(--lp-muted)]">Verifying Root Governance Clearance...</span>
         </div>
       </div>
     );
@@ -1509,14 +1509,14 @@ export default function SuperAdminConsole() {
           </button>
 
           <Link href="/admin" className="flex items-center gap-2.5 hover:opacity-90 transition">
-            <div className="w-8 h-8 rounded-lg bg-[#14213D] text-white flex items-center justify-center font-serif text-lg font-bold shadow-xs">
+            <div className="w-8 h-8 rounded-[3px] bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] flex items-center justify-center lp-font-serif text-lg">
               LP
             </div>
             <div className="flex flex-col">
-              <span className="font-serif text-base font-bold text-[#14213D] tracking-tight leading-none">
+              <span className="lp-font-serif text-base text-[var(--lp-inverse)] tracking-tight leading-none">
                 Legal Partner
               </span>
-              <span className="text-[9px] tracking-widest text-amber-700 font-bold uppercase mt-0.5">
+              <span className="text-[10px] tracking-[0.08em] text-[var(--lp-primary-highlight)] font-bold uppercase mt-0.5">
                 Super Admin Console
               </span>
             </div>

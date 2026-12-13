@@ -26,10 +26,10 @@ export function Hero() {
           </p>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[12px] pt-[8px]">
-            <Link href={hero.primaryCta.href} className="lp-btn-primary lp-focus">
+            <Link href={hero.primaryCta.href} className="lp-btn-primary marketing-primary-button lp-focus">
               {hero.primaryCta.label}
             </Link>
-            <Link href={hero.secondaryCta.href} className="lp-btn-secondary lp-focus">
+            <Link href={hero.secondaryCta.href} className="lp-btn-secondary marketing-secondary-button lp-focus">
               {hero.secondaryCta.label}
             </Link>
           </div>

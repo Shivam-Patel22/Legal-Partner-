@@ -76,7 +76,7 @@ export function TrustFooter({ animateReveal = false }: TrustFooterProps) {
             </Link>
             <Link
               href={HOMEPAGE_CONTENT.nav.requestAccessHref}
-              className="lp-btn-on-inverse lp-focus"
+              className="lp-btn-on-inverse marketing-primary-button lp-focus"
             >
               {HOMEPAGE_CONTENT.nav.requestAccessLabel}
             </Link>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import '@/styles/marketing.css';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
 import { TrustFooter } from './TrustFooter';
 
@@ -18,10 +19,10 @@ export function PublicPageShell({ children }: { children: ReactNode }) {
           </Link>
 
           <div className="flex items-center gap-[12px]">
-            <Link href={nav.signInHref} className="lp-btn-secondary lp-focus">
+            <Link href={nav.signInHref} className="lp-btn-secondary marketing-secondary-button lp-focus">
               {nav.signInLabel}
             </Link>
-            <Link href={nav.requestAccessHref} className="lp-btn-primary lp-focus">
+            <Link href={nav.requestAccessHref} className="lp-btn-primary marketing-primary-button lp-focus">
               {nav.requestAccessLabel}
             </Link>
           </div>

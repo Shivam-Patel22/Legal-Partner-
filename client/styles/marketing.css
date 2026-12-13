@@ -1,0 +1,115 @@
+/* Isolated interaction & scroll enhancements for public marketing pages only.
+   Not imported by /workspace, /admin, or /auth routes. */
+
+.marketing-scroll-section {
+  scroll-margin-top: 76px;
+}
+
+.marketing-primary-button {
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.marketing-primary-button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--lp-inverse);
+}
+
+.marketing-primary-button:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--lp-inverse);
+}
+
+.marketing-secondary-button {
+  cursor: pointer;
+  transition:
+    background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.marketing-secondary-button:hover {
+  background-color: var(--lp-surface);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--lp-inverse);
+}
+
+.marketing-secondary-button:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--lp-inverse);
+}
+
+.marketing-nav-link {
+  position: relative;
+  transition: color 150ms ease;
+}
+
+.marketing-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -2px;
+  height: 2px;
+  background-color: var(--lp-primary-highlight);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.marketing-nav-link:hover::after,
+.marketing-nav-link[data-active='true']::after {
+  transform: scaleX(1);
+}
+
+.marketing-nav-link[data-active='true'] {
+  color: var(--lp-primary-highlight);
+}
+
+.marketing-card-interactive {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.marketing-card-interactive:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 7px 7px 0 var(--lp-inverse);
+}
+
+.marketing-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--lp-primary-highlight);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-primary-button,
+  .marketing-secondary-button,
+  .marketing-nav-link,
+  .marketing-nav-link::after,
+  .marketing-card-interactive {
+    transition: none !important;
+  }
+
+  .marketing-primary-button:hover,
+  .marketing-primary-button:active,
+  .marketing-secondary-button:hover,
+  .marketing-secondary-button:active,
+  .marketing-card-interactive:hover {
+    transform: none !important;
+  }
+
+  .marketing-progress-bar {
+    display: none;
+  }
+}

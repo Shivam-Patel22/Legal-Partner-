@@ -49,7 +49,7 @@ export function BenefitCards() {
     <section
       ref={rootRef}
       id="benefits"
-      className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
+      className="marketing-scroll-section w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
     >
       <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
         <div data-reveal className="flex flex-col gap-[12px] max-w-[720px]">
@@ -72,7 +72,7 @@ export function BenefitCards() {
               <article
                 key={item.id}
                 data-reveal
-                className="lp-card h-full p-[16px] flex flex-col gap-[12px]"
+                className="lp-card marketing-card-interactive h-full p-[16px] flex flex-col gap-[12px]"
               >
                 <span
                   className="inline-flex items-center justify-center w-[32px] h-[32px] rounded-full border border-[var(--lp-accent)] text-[var(--lp-accent)]"

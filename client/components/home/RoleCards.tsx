@@ -43,7 +43,7 @@ export function RoleCards() {
     <section
       ref={rootRef}
       id="roles"
-      className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
+      className="marketing-scroll-section w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
     >
       <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
         <div data-reveal className="flex flex-col gap-[12px] max-w-[720px]">
@@ -64,7 +64,7 @@ export function RoleCards() {
             <article
               key={role.title}
               data-reveal
-              className="lp-card h-full p-[16px] flex flex-col justify-between gap-[16px]"
+              className="lp-card marketing-card-interactive h-full p-[16px] flex flex-col justify-between gap-[16px]"
             >
               <div className="flex flex-col gap-[12px]">
                 <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">

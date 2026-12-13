@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
+import '@/styles/marketing.css';
 import { apiClient } from '@/lib/api';
 import { ScrollTrigger } from '@/lib/motion';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
@@ -27,6 +28,8 @@ export function HomePageClient() {
     return false;
   });
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [activeSection, setActiveSection] = useState<string>('');
+  const [scrollProgress, setScrollProgress] = useState<number>(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -85,8 +88,42 @@ export function HomePageClient() {
     document.fonts?.ready?.then(() => {
       if (active) ScrollTrigger.refresh();
     });
+
+    const sectionIds = ['benefits', 'how-it-works', 'comparison', 'roles', 'faq'];
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const visible = entries.find((entry) => entry.isIntersecting);
+              if (visible?.target?.id) {
+                setActiveSection(`#${visible.target.id}`);
+              }
+            },
+            { rootMargin: '-30% 0px -55% 0px' }
+          )
+        : null;
+
+    sectionIds.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && observer) observer.observe(el);
+    });
+
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        setScrollProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0);
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
     return () => {
       active = false;
+      observer?.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [isCheckingAuth]);
 
@@ -107,7 +144,12 @@ export function HomePageClient() {
 
   return (
     <div className="lp-editorial min-h-screen w-full antialiased flex flex-col overflow-x-hidden">
-      <header className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] sticky top-0 z-30">
+      <header className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] sticky top-0 z-30 relative">
+        <div
+          aria-hidden="true"
+          className="marketing-progress-bar"
+          style={{ transform: `scaleX(${scrollProgress})` }}
+        />
         <nav
           aria-label="Primary navigation"
           className="max-w-[1200px] mx-auto px-[16px] py-[14px] flex items-center justify-between gap-[16px]"
@@ -124,7 +166,8 @@ export function HomePageClient() {
               <a
                 key={link.href}
                 href={link.href}
-                className="lp-link lp-focus text-[14px] font-bold px-[4px] py-[2px] rounded-[3px]"
+                data-active={activeSection === link.href ? 'true' : 'false'}
+                className="marketing-nav-link lp-focus text-[14px] font-bold text-[var(--lp-inverse)] px-[4px] py-[2px] rounded-[3px]"
               >
                 {link.label}
               </a>
@@ -132,16 +175,16 @@ export function HomePageClient() {
           </div>
 
           <div className="hidden sm:flex items-center gap-[12px]">
-            <Link href={nav.signInHref} className="lp-btn-secondary lp-focus">
+            <Link href={nav.signInHref} className="lp-btn-secondary marketing-secondary-button lp-focus">
               {nav.signInLabel}
             </Link>
-            <Link href={nav.requestAccessHref} className="lp-btn-primary lp-focus">
+            <Link href={nav.requestAccessHref} className="lp-btn-primary marketing-primary-button lp-focus">
               {nav.requestAccessLabel}
             </Link>
           </div>
 
           <div className="flex sm:hidden items-center gap-[8px]">
-            <Link href={nav.requestAccessHref} className="lp-btn-primary lp-focus">
+            <Link href={nav.requestAccessHref} className="lp-btn-primary marketing-primary-button lp-focus">
               {nav.requestAccessLabel}
             </Link>
             <button
@@ -174,14 +217,14 @@ export function HomePageClient() {
               <Link
                 href={nav.signInHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className="lp-btn-secondary lp-focus w-full"
+                className="lp-btn-secondary marketing-secondary-button lp-focus w-full"
               >
                 {nav.signInLabel}
               </Link>
               <Link
                 href={nav.requestAccessHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className="lp-btn-primary lp-focus w-full"
+                className="lp-btn-primary marketing-primary-button lp-focus w-full"
               >
                 {nav.requestAccessLabel}
               </Link>

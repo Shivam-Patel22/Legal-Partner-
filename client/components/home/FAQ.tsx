@@ -43,7 +43,7 @@ export function FAQ() {
     <section
       ref={rootRef}
       id="faq"
-      className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
+      className="marketing-scroll-section w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
     >
       <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
         <div data-reveal className="flex flex-col gap-[12px] max-w-[720px]">

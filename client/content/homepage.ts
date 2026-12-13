@@ -14,15 +14,16 @@ export const HOMEPAGE_CONTENT = {
     requestAccessHref: '/auth/signup',
   },
   hero: {
-    headline: 'Lateral partner moves for law firm leadership.',
+    sectionLabel: 'Confidential lateral partner search',
+    headlineLead: 'Lateral partner moves for',
+    headlineEmphasis: 'law firm leadership.',
     supportingText:
       'Legal Partner connects firms and senior partners through confidential introductions. Names are shared only after both sides agree.',
     primaryCta: { label: 'Request Access', href: '/auth/signup' },
     secondaryCta: { label: 'Sign In', href: '/auth/login' },
     profileMockup: {
-      heading: 'Sample anonymised profile',
+      heading: 'Sample profile, illustrative',
       status: 'Open to confidential discussions',
-      illustrativeNote: 'Illustrative figures',
       fields: [
         { label: 'Practice area', value: 'Corporate & Private Equity' },
         { label: 'Portable book', value: '£4.5M – £6.0M annual billings' },
@@ -32,8 +33,9 @@ export const HOMEPAGE_CONTENT = {
     },
   },
   benefits: {
-    sectionNumber: '01',
-    title: 'Built for discreet, well-evidenced partner moves',
+    sectionLabel: '01 — Why Legal Partner',
+    titleLead: 'Built for discreet,',
+    titleEmphasis: 'well-evidenced moves',
     subtitle: 'Clear information for hiring committees, and privacy for partners considering a move.',
     items: [
       {
@@ -41,14 +43,14 @@ export const HOMEPAGE_CONTENT = {
         icon: 'shield',
         title: 'Confidential discovery',
         description:
-          'Anonymous profiles until both sides agree to reveal names. All mandate briefs and partner files are encrypted and access-controlled.',
+          'Anonymous profiles until both sides agree to reveal names, with encrypted and access-controlled mandate files.',
       },
       {
         id: 'verified-track-record',
         icon: 'file',
         title: 'Verified track record',
         description:
-          'Review structured summaries of a partner’s portable book of business, client continuity, and practice fit before formal discussions begin.',
+          'Structured summaries of a partner’s portable book of business, client continuity, and practice fit before formal discussions.',
       },
       {
         id: 'post-placement-followup',
@@ -60,8 +62,9 @@ export const HOMEPAGE_CONTENT = {
     ],
   },
   howItWorks: {
-    sectionNumber: '02',
-    title: 'How it works',
+    sectionLabel: '02 — Process',
+    titleLead: 'How',
+    titleEmphasis: 'it works',
     subtitle: 'A straightforward four-step process from mandate brief to partner onboarding.',
     steps: [
       {
@@ -91,8 +94,9 @@ export const HOMEPAGE_CONTENT = {
     ],
   },
   comparison: {
-    sectionNumber: '03',
-    title: 'How Legal Partner differs',
+    sectionLabel: '03 — Comparison',
+    titleLead: 'How Legal Partner',
+    titleEmphasis: 'differs',
     subtitle: 'Designed around partner confidentiality and structured evidence rather than informal outreach.',
     leftColumn: 'Generic recruiters',
     rightColumn: 'Our platform',
@@ -119,20 +123,33 @@ export const HOMEPAGE_CONTENT = {
       },
     ],
   },
+  confidentialityBand: {
+    sectionLabel: '04 — Confidentiality',
+    titleLead: 'Encrypted and',
+    titleEmphasis: 'access-controlled',
+    body: 'Every mandate brief, partner summary, and conflict check is restricted to approved participants. Identities remain hidden until both sides give explicit consent.',
+    statusText: 'Mutual-consent disclosure enforced',
+    points: [
+      'Anonymous profiles until both sides agree to reveal names',
+      'Early conflict screening before formal committee interviews',
+      'Access restricted to approved firm leaders and candidates',
+    ],
+  },
   roles: {
-    sectionNumber: '04',
-    title: 'Who uses Legal Partner',
+    sectionLabel: '05 — Access by role',
+    titleLead: 'Who uses',
+    titleEmphasis: 'Legal Partner',
     subtitle: 'Dedicated access for each party involved in a lateral partner hire.',
     items: [
       {
-        title: 'Managing Partners & Law Firm Leadership',
+        title: 'Managing Partners',
         description:
           'Register confidential hiring mandates, review anonymised partner profiles, and coordinate committee interviews.',
         ctaLabel: 'Request firm access',
         href: '/auth/signup',
       },
       {
-        title: 'Partner Candidates',
+        title: 'Partner candidates',
         description:
           'Explore select law firm opportunities privately without disclosing your name or current firm upfront.',
         ctaLabel: 'Request candidate access',
@@ -148,8 +165,9 @@ export const HOMEPAGE_CONTENT = {
     ],
   },
   faq: {
-    sectionNumber: '05',
-    title: 'Frequently asked questions',
+    sectionLabel: '06 — Questions',
+    titleLead: 'Frequently asked',
+    titleEmphasis: 'questions',
     subtitle: 'Plain answers on confidentiality, book verification, conflict checks, and getting started.',
     items: [
       {
@@ -186,9 +204,9 @@ export const HOMEPAGE_CONTENT = {
   },
   footer: {
     links: [
-      { label: 'About', href: '/about' },
-      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Privacy', href: '/privacy' },
       { label: 'Terms', href: '/terms' },
+      { label: 'About', href: '/about' },
       { label: 'Contact', href: '/contact' },
     ],
     disclaimer:

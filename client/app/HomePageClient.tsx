@@ -10,6 +10,7 @@ import { Hero } from '@/components/home/Hero';
 import { BenefitCards } from '@/components/home/BenefitCards';
 import { HowItWorks } from '@/components/home/HowItWorks';
 import { ComparisonTable } from '@/components/home/ComparisonTable';
+import { DarkFeatureBand } from '@/components/home/DarkFeatureBand';
 import { RoleCards } from '@/components/home/RoleCards';
 import { FAQ } from '@/components/home/FAQ';
 import { TrustFooter } from '@/components/home/TrustFooter';
@@ -74,11 +75,11 @@ export function HomePageClient() {
 
   if (isCheckingAuth) {
     return (
-      <div className="min-h-screen w-full bg-[#14213D] flex flex-col items-center justify-center p-6 text-center">
-        <p className="font-sans text-xl font-semibold text-[#F8FAFC] mb-2">
+      <div className="lp-editorial min-h-screen w-full flex flex-col items-center justify-center p-[16px] gap-[8px] text-center">
+        <p className="lp-font-serif text-[36px] leading-[1.0] text-[var(--lp-text)]">
           {HOMEPAGE_CONTENT.brandName}
         </p>
-        <p className="text-xs text-[#CBD5E1]">
+        <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)]">
           Checking your session...
         </p>
       </div>
@@ -88,93 +89,84 @@ export function HomePageClient() {
   const { nav, brandName } = HOMEPAGE_CONTENT;
 
   return (
-    <div className="min-h-screen w-full bg-[#14213D] text-[#CBD5E1] font-sans antialiased flex flex-col overflow-x-hidden">
-      <header className="w-full bg-[#14213D] border-b border-[#233862] sticky top-0 z-30">
+    <div className="lp-editorial min-h-screen w-full antialiased flex flex-col overflow-x-hidden">
+      <header className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] sticky top-0 z-30">
         <nav
           aria-label="Primary navigation"
-          className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4"
+          className="max-w-[1200px] mx-auto px-[16px] py-[14px] flex items-center justify-between gap-[16px]"
         >
           <Link
             href="/"
-            className="font-sans text-base font-semibold text-[#F8FAFC] hover:text-[#F4EDE0] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
+            className="lp-link lp-focus text-[16px] font-bold text-[var(--lp-text)] rounded-[3px]"
           >
             {brandName}
           </Link>
 
-          <div className="hidden md:flex items-center gap-6 text-sm text-[#CBD5E1]">
+          <div className="hidden md:flex items-center gap-[16px]">
             {nav.links.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className="hover:text-[#F8FAFC] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded px-1 py-0.5"
+                className="lp-link lp-focus text-[14px] font-bold px-[4px] py-[2px] rounded-[3px]"
               >
                 {link.label}
               </a>
             ))}
           </div>
 
-          <div className="hidden sm:flex items-center gap-3">
-            <Link
-              href={nav.requestAccessHref}
-              className="px-4 py-2 rounded border border-[#233862] hover:border-[#64748B] bg-[#1E2D4A] text-[#F8FAFC] text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0]"
-            >
-              {nav.requestAccessLabel}
-            </Link>
-            <Link
-              href={nav.signInHref}
-              className="px-4 py-2 rounded bg-[#F4EDE0] hover:bg-[#FAF6F0] text-[#14213D] text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0]"
-            >
+          <div className="hidden sm:flex items-center gap-[12px]">
+            <Link href={nav.signInHref} className="lp-btn-secondary lp-focus">
               {nav.signInLabel}
+            </Link>
+            <Link href={nav.requestAccessHref} className="lp-btn-primary lp-focus">
+              {nav.requestAccessLabel}
             </Link>
           </div>
 
-          <div className="flex sm:hidden items-center gap-2">
-            <Link
-              href={nav.signInHref}
-              className="px-3.5 py-1.5 rounded bg-[#F4EDE0] text-[#14213D] text-xs font-semibold"
-            >
-              {nav.signInLabel}
+          <div className="flex sm:hidden items-center gap-[8px]">
+            <Link href={nav.requestAccessHref} className="lp-btn-primary lp-focus">
+              {nav.requestAccessLabel}
             </Link>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="p-2 rounded text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1E2D4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0]"
+              className="lp-focus p-[8px] rounded-[3px] border border-[var(--lp-border)] text-[var(--lp-text)]"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="w-[16px] h-[16px]" /> : <Menu className="w-[16px] h-[16px]" />}
             </button>
           </div>
         </nav>
 
         {mobileMenuOpen && (
-          <div className="sm:hidden border-t border-[#233862] bg-[#14213D] px-4 py-4 space-y-3">
-            <div className="flex flex-col gap-2 text-sm text-[#CBD5E1]">
+          <div className="sm:hidden border-t border-[var(--lp-border)] bg-[var(--lp-surface)] px-[16px] py-[16px] flex flex-col gap-[12px]">
+            <div className="flex flex-col gap-[8px]">
               {nav.links.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-1.5 hover:text-[#F8FAFC] transition"
+                  className="lp-link lp-focus py-[4px] text-[14px] font-bold rounded-[3px]"
                 >
                   {link.label}
                 </a>
               ))}
             </div>
-            <div className="pt-3 border-t border-[#233862] flex flex-col gap-2">
-              <Link
-                href={nav.requestAccessHref}
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center px-4 py-2.5 rounded border border-[#233862] bg-[#1E2D4A] text-[#F8FAFC] text-sm font-semibold"
-              >
-                {nav.requestAccessLabel}
-              </Link>
+            <div className="pt-[12px] border-t border-[var(--lp-border)] flex flex-col gap-[10px]">
               <Link
                 href={nav.signInHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center px-4 py-2.5 rounded bg-[#F4EDE0] text-[#14213D] text-sm font-semibold"
+                className="lp-btn-secondary lp-focus w-full"
               >
                 {nav.signInLabel}
+              </Link>
+              <Link
+                href={nav.requestAccessHref}
+                onClick={() => setMobileMenuOpen(false)}
+                className="lp-btn-primary lp-focus w-full"
+              >
+                {nav.requestAccessLabel}
               </Link>
             </div>
           </div>
@@ -186,6 +178,7 @@ export function HomePageClient() {
         <BenefitCards />
         <HowItWorks />
         <ComparisonTable />
+        <DarkFeatureBand />
         <RoleCards />
         <FAQ />
       </main>

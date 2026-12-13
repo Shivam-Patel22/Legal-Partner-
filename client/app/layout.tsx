@@ -1,5 +1,22 @@
 import type { Metadata, Viewport } from 'next';
+import { Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import '../styles/tokens.css';
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  variable: '--font-lp-serif',
+  display: 'swap',
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-lp-sans',
+  display: 'swap',
+});
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://legal-partner.vercel.app';
 
@@ -96,7 +113,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en" className={`scroll-smooth ${instrumentSerif.variable} ${plusJakartaSans.variable}`}>
       <body className="antialiased font-sans bg-[#F8FAFC] text-[#334155] min-h-screen">
         {children}
       </body>

@@ -7,31 +7,32 @@ export function HowItWorks() {
   const { howItWorks } = HOMEPAGE_CONTENT;
 
   return (
-    <section id="how-it-works" className="w-full bg-[#14213D] border-b border-[#233862] py-14 sm:py-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1140px] mx-auto space-y-8">
-        <FadeInSection className="max-w-2xl space-y-2">
-          <p className="text-sm font-medium text-[#CBD5E1]">
-            {howItWorks.sectionNumber}. How it works
+    <section id="how-it-works" className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]">
+      <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
+        <FadeInSection className="flex flex-col gap-[12px] max-w-[720px]">
+          <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
+            {howItWorks.sectionLabel}
           </p>
-          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-[#F8FAFC]">
-            {howItWorks.title}
+          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+            {howItWorks.titleLead}{' '}
+            <em className="italic text-[var(--lp-primary)]">{howItWorks.titleEmphasis}</em>
           </h2>
-          <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
             {howItWorks.subtitle}
           </p>
         </FadeInSection>
 
-        <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ol className="flex flex-col border-t border-[var(--lp-border)] pt-[8px]">
           {howItWorks.steps.map((step) => (
             <FadeInSection key={step.number}>
-              <li className="h-full rounded bg-[#1E2D4A] border border-[#233862] p-6 space-y-3">
-                <span className="inline-block text-sm font-semibold text-[#F4EDE0]">
+              <li className="border-b border-[var(--lp-border)] py-[16px] grid grid-cols-1 md:grid-cols-12 gap-[12px] md:gap-[16px] items-baseline">
+                <span className="md:col-span-2 lp-font-serif italic text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-primary)]">
                   {step.number}
                 </span>
-                <h3 className="font-sans text-lg font-semibold text-[#F8FAFC]">
+                <h3 className="md:col-span-4 lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
                   {step.title}
                 </h3>
-                <p className="text-sm text-[#CBD5E1] leading-relaxed">
+                <p className="md:col-span-6 text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
                   {step.description}
                 </p>
               </li>

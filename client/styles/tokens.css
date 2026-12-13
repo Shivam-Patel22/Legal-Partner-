@@ -1,0 +1,134 @@
+:root {
+  --lp-background: #14213D;   /* main page canvas */
+  --lp-surface: #1B2B4D;      /* cards and panels on the canvas */
+  --lp-inverse: #0A1426;      /* dark feature bands, primary button fill */
+  --lp-text: #E6E9EF;         /* body text on navy */
+  --lp-muted: #A7B0C2;        /* captions and secondary text */
+  --lp-border: #2E3E62;       /* hairline rules and outlines */
+  --lp-primary: #C9A227;      /* the one key call to action and single highlight word */
+  --lp-on-primary: #0A1426;   /* text on primary buttons */
+  --lp-accent: #6FA8A0;       /* verified and status markers only */
+}
+
+/* Editorial homepage & footer scoped typography and component primitives */
+.lp-editorial {
+  background-color: var(--lp-background);
+  color: var(--lp-text);
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+}
+
+.lp-font-serif {
+  font-family: var(--font-lp-serif), Georgia, serif;
+}
+
+.lp-font-sans {
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Buttons: two variants only, hard offset shadows only */
+.lp-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--lp-primary);
+  color: var(--lp-on-primary);
+  border-radius: 3px;
+  padding: 6px 20px;
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  box-shadow: 3px 3px 0 var(--lp-inverse);
+  transition: box-shadow 120ms ease, transform 120ms ease;
+}
+
+.lp-btn-primary:hover {
+  box-shadow: 4px 4px 0 var(--lp-inverse);
+}
+
+.lp-btn-primary:active {
+  box-shadow: 0 0 0 var(--lp-inverse);
+  transform: translate(3px, 3px);
+}
+
+.lp-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  color: var(--lp-text);
+  border: 1px solid var(--lp-border);
+  border-radius: 3px;
+  padding: 13px 28px;
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  box-shadow: 3px 3px 0 var(--lp-inverse);
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+
+.lp-btn-secondary:hover {
+  border-color: var(--lp-primary);
+  box-shadow: 4px 4px 0 var(--lp-inverse);
+}
+
+.lp-btn-secondary:active {
+  box-shadow: 0 0 0 var(--lp-inverse);
+  transform: translate(3px, 3px);
+}
+
+/* Cards: surface background, hairline border, hard offset shadow */
+.lp-card {
+  background-color: var(--lp-surface);
+  border: 1px solid var(--lp-border);
+  box-shadow: 6px 6px 0 var(--lp-inverse);
+}
+
+/* Links: --lp-text with --lp-primary underline on hover */
+.lp-link {
+  color: var(--lp-text);
+  text-decoration: none;
+}
+
+.lp-link:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--lp-primary);
+  text-underline-offset: 4px;
+}
+
+/* Focus rings */
+.lp-focus:focus-visible {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 2px;
+}
+
+/* Restrained section reveal (12px upward once via IntersectionObserver) */
+.lp-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 400ms ease-out, transform 400ms ease-out;
+}
+
+.lp-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-btn-primary,
+  .lp-btn-secondary,
+  .lp-reveal {
+    transition: none !important;
+    transform: none !important;
+  }
+
+  .lp-btn-primary:active,
+  .lp-btn-secondary:active {
+    transform: none !important;
+  }
+
+  .lp-reveal {
+    opacity: 1 !important;
+  }
+}

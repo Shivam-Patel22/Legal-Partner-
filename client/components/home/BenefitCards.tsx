@@ -14,36 +14,37 @@ export function BenefitCards() {
   const { benefits } = HOMEPAGE_CONTENT;
 
   return (
-    <section id="benefits" className="w-full bg-[#14213D] border-b border-[#233862] py-14 sm:py-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1140px] mx-auto space-y-8">
-        <FadeInSection className="max-w-2xl space-y-2">
-          <p className="text-sm font-medium text-[#F4EDE0]">
-            {benefits.sectionNumber}. Benefits
+    <section id="benefits" className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]">
+      <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
+        <FadeInSection className="flex flex-col gap-[12px] max-w-[720px]">
+          <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
+            {benefits.sectionLabel}
           </p>
-          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-[#F8FAFC]">
-            {benefits.title}
+          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+            {benefits.titleLead}{' '}
+            <em className="italic text-[var(--lp-primary)]">{benefits.titleEmphasis}</em>
           </h2>
-          <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
             {benefits.subtitle}
           </p>
         </FadeInSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-[16px] pt-[16px]">
           {benefits.items.map((item) => {
             const Icon = ICONS[item.icon as keyof typeof ICONS] || ShieldCheck;
             return (
               <FadeInSection key={item.id}>
-                <article className="h-full rounded bg-[#1E2D4A] border border-[#233862] p-6 space-y-3.5">
-                  <div
-                    className="w-9 h-9 rounded bg-[#14213D] border border-[#233862] flex items-center justify-center text-[#F4EDE0]"
+                <article className="lp-card h-full p-[16px] flex flex-col gap-[12px]">
+                  <span
+                    className="inline-flex items-center justify-center w-[32px] h-[32px] rounded-full border border-[var(--lp-accent)] text-[var(--lp-accent)]"
                     aria-hidden="true"
                   >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <h3 className="font-sans text-lg font-semibold text-[#F8FAFC]">
+                    <Icon className="w-[16px] h-[16px]" />
+                  </span>
+                  <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-[#CBD5E1] leading-relaxed">
+                  <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
                     {item.description}
                   </p>
                 </article>

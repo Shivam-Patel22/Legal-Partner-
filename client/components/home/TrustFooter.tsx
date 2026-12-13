@@ -8,47 +8,47 @@ export function TrustFooter() {
   const verifiedClaims = getVerifiedClaims();
 
   return (
-    <footer className="w-full bg-[#14213D] py-12 px-4 sm:px-6 lg:px-8 text-[#CBD5E1]">
-      <div className="max-w-[1140px] mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#233862]">
+    <footer className="w-full bg-[var(--lp-inverse)] text-[var(--lp-text)] py-[64px] lp-font-sans">
+      <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] pb-[16px] border-b border-[var(--lp-border)]">
           <Link
             href="/"
-            className="font-sans text-base font-semibold text-[#F8FAFC] hover:text-[#F4EDE0] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
+            className="lp-link lp-focus text-[16px] font-bold text-[var(--lp-text)] rounded-[3px]"
           >
             {HOMEPAGE_CONTENT.brandName}
           </Link>
 
-          <div className="flex flex-wrap items-center gap-5 text-sm">
+          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-[16px]">
             {HOMEPAGE_CONTENT.footer.links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-[#CBD5E1] hover:text-[#F8FAFC] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
+                className="lp-link lp-focus text-[14px] font-bold rounded-[3px]"
               >
                 {link.label}
               </Link>
             ))}
             <Link
               href={HOMEPAGE_CONTENT.nav.signInHref}
-              className="text-[#CBD5E1] hover:text-[#F8FAFC] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
+              className="lp-link lp-focus text-[14px] font-bold rounded-[3px]"
             >
               {HOMEPAGE_CONTENT.nav.signInLabel}
             </Link>
             <Link
               href={HOMEPAGE_CONTENT.nav.requestAccessHref}
-              className="text-[#F4EDE0] hover:text-[#FAF6F0] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
+              className="lp-btn-primary lp-focus"
             >
               {HOMEPAGE_CONTENT.nav.requestAccessLabel}
             </Link>
-          </div>
+          </nav>
         </div>
 
         {verifiedClaims.length > 0 && (
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-[12px]">
             {verifiedClaims.map((claim) => (
               <span
                 key={claim.id}
-                className="px-3 py-1 rounded bg-[#1E2D4A] border border-[#233862] text-xs text-[#CBD5E1]"
+                className="px-[12px] py-[4px] rounded-full bg-[var(--lp-surface)] border border-[var(--lp-accent)] text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-accent)]"
               >
                 {claim.label}
               </span>
@@ -56,11 +56,11 @@ export function TrustFooter() {
           </div>
         )}
 
-        <p className="text-sm text-[#CBD5E1] leading-relaxed max-w-3xl">
+        <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] max-w-[72ch]">
           {HOMEPAGE_CONTENT.footer.disclaimer}
         </p>
 
-        <p className="text-xs text-[#94A3B8]">
+        <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)]">
           {HOMEPAGE_CONTENT.footer.copyright}
         </p>
       </div>

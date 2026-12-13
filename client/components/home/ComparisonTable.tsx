@@ -7,47 +7,48 @@ export function ComparisonTable() {
   const { comparison } = HOMEPAGE_CONTENT;
 
   return (
-    <section id="comparison" className="w-full bg-[#14213D] border-b border-[#233862] py-14 sm:py-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1140px] mx-auto space-y-8">
-        <FadeInSection className="max-w-2xl space-y-2">
-          <p className="text-sm font-medium text-[#CBD5E1]">
-            {comparison.sectionNumber}. Comparison
+    <section id="comparison" className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]">
+      <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
+        <FadeInSection className="flex flex-col gap-[12px] max-w-[720px]">
+          <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
+            {comparison.sectionLabel}
           </p>
-          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-[#F8FAFC]">
-            {comparison.title}
+          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+            {comparison.titleLead}{' '}
+            <em className="italic text-[var(--lp-primary)]">{comparison.titleEmphasis}</em>
           </h2>
-          <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
             {comparison.subtitle}
           </p>
         </FadeInSection>
 
-        <FadeInSection>
+        <FadeInSection className="pt-[16px]">
           {/* Desktop Table */}
-          <div className="hidden md:block rounded bg-[#1E2D4A] border border-[#233862] overflow-hidden">
+          <div className="hidden md:block lp-card rounded-[22px] overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#233862] bg-[#14213D]">
-                  <th scope="col" className="py-4 px-6 text-xs font-semibold text-[#94A3B8] w-1/4">
+                <tr className="border-b border-[var(--lp-border)] bg-[var(--lp-inverse)]">
+                  <th scope="col" className="py-[14px] px-[16px] text-[14px] font-bold text-[var(--lp-muted)] lp-font-sans w-1/4">
                     Area
                   </th>
-                  <th scope="col" className="py-4 px-6 text-xs font-semibold text-[#94A3B8] w-[37.5%]">
+                  <th scope="col" className="py-[14px] px-[16px] text-[14px] font-bold text-[var(--lp-muted)] lp-font-sans w-[37.5%]">
                     {comparison.leftColumn}
                   </th>
-                  <th scope="col" className="py-4 px-6 text-xs font-semibold text-[#F4EDE0] w-[37.5%]">
+                  <th scope="col" className="py-[14px] px-[16px] text-[14px] font-bold text-[var(--lp-text)] lp-font-sans w-[37.5%]">
                     {comparison.rightColumn}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#233862]">
+              <tbody className="divide-y divide-[var(--lp-border)]">
                 {comparison.rows.map((row) => (
                   <tr key={row.topic}>
-                    <th scope="row" className="py-4 px-6 text-sm font-semibold text-[#F8FAFC] align-top">
+                    <th scope="row" className="py-[16px] px-[16px] text-[14px] font-bold text-[var(--lp-text)] lp-font-sans align-top">
                       {row.topic}
                     </th>
-                    <td className="py-4 px-6 text-sm text-[#CBD5E1] align-top">
+                    <td className="py-[16px] px-[16px] text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans align-top">
                       {row.generic}
                     </td>
-                    <td className="py-4 px-6 text-sm text-[#F8FAFC] font-medium align-top">
+                    <td className="py-[16px] px-[16px] text-[15px] leading-[1.65] text-[var(--lp-text)] lp-font-sans align-top">
                       {row.platform}
                     </td>
                   </tr>
@@ -57,26 +58,27 @@ export function ComparisonTable() {
           </div>
 
           {/* Mobile Stacked Cards */}
-          <div className="md:hidden space-y-4">
+          <div className="md:hidden flex flex-col gap-[16px]">
             {comparison.rows.map((row) => (
-              <div
-                key={row.topic}
-                className="rounded bg-[#1E2D4A] border border-[#233862] p-5 space-y-3"
-              >
-                <h3 className="font-sans text-base font-semibold text-[#F8FAFC]">
+              <div key={row.topic} className="lp-card p-[16px] flex flex-col gap-[12px]">
+                <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
                   {row.topic}
                 </h3>
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-[#94A3B8]">
+                <div className="flex flex-col gap-[4px]">
+                  <p className="text-[14px] font-bold text-[var(--lp-muted)] lp-font-sans">
                     {comparison.leftColumn}
                   </p>
-                  <p className="text-sm text-[#CBD5E1]">{row.generic}</p>
+                  <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
+                    {row.generic}
+                  </p>
                 </div>
-                <div className="space-y-1 pt-2 border-t border-[#233862]">
-                  <p className="text-xs font-medium text-[#F4EDE0]">
+                <div className="flex flex-col gap-[4px] pt-[12px] border-t border-[var(--lp-border)]">
+                  <p className="text-[14px] font-bold text-[var(--lp-text)] lp-font-sans">
                     {comparison.rightColumn}
                   </p>
-                  <p className="text-sm font-medium text-[#F8FAFC]">{row.platform}</p>
+                  <p className="text-[15px] leading-[1.65] text-[var(--lp-text)] lp-font-sans">
+                    {row.platform}
+                  </p>
                 </div>
               </div>
             ))}

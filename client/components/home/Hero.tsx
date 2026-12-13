@@ -7,70 +7,71 @@ export function Hero() {
   const { hero } = HOMEPAGE_CONTENT;
 
   return (
-    <section className="w-full bg-[#14213D] border-b border-[#233862] pt-10 pb-14 sm:pt-12 sm:pb-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        <div className="lg:col-span-7 space-y-5">
-          <h1 className="font-sans text-3xl sm:text-4xl lg:text-[44px] font-semibold text-[#F8FAFC] leading-[1.15] tracking-tight">
-            {hero.headline}
+    <section className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]">
+      <div className="max-w-[1200px] mx-auto px-[16px] grid grid-cols-1 lg:grid-cols-12 gap-[16px] items-start">
+        <div className="lg:col-span-7 flex flex-col gap-[16px]">
+          <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
+            {hero.sectionLabel}
+          </p>
+
+          <h1 className="lp-font-serif font-normal text-[56px] md:text-[96px] leading-[0.95] tracking-[-0.03em] text-[var(--lp-text)]">
+            {hero.headlineLead}{' '}
+            <em className="italic text-[var(--lp-primary)]">{hero.headlineEmphasis}</em>
           </h1>
 
-          <p className="text-base sm:text-lg text-[#CBD5E1] leading-relaxed max-w-xl">
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-text)] lp-font-sans max-w-[60ch]">
             {hero.supportingText}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-            <Link
-              href={hero.primaryCta.href}
-              className="inline-flex items-center justify-center px-6 py-3 rounded bg-[#F4EDE0] hover:bg-[#FAF6F0] text-[#14213D] font-semibold text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14213D]"
-            >
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[12px] pt-[8px]">
+            <Link href={hero.primaryCta.href} className="lp-btn-primary lp-focus">
               {hero.primaryCta.label}
             </Link>
-
-            <Link
-              href={hero.secondaryCta.href}
-              className="inline-flex items-center justify-center px-6 py-3 rounded border border-[#233862] hover:border-[#64748B] bg-[#1E2D4A] text-[#F8FAFC] font-semibold text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14213D]"
-            >
+            <Link href={hero.secondaryCta.href} className="lp-btn-secondary lp-focus">
               {hero.secondaryCta.label}
             </Link>
           </div>
         </div>
 
         <div className="lg:col-span-5">
-          <div className="bg-[#1E2D4A] border border-[#233862] p-6 space-y-4">
-            <div className="flex items-baseline justify-between gap-3 border-b border-[#233862] pb-3.5">
-              <div>
-                <p className="text-sm font-semibold text-[#F8FAFC]">
-                  {hero.profileMockup.heading}
-                </p>
-                <p className="text-xs text-[#CBD5E1] mt-1">
-                  {hero.profileMockup.status}
-                </p>
-              </div>
-              <span className="text-xs text-[#94A3B8] shrink-0">
-                {hero.profileMockup.illustrativeNote}
+          <aside
+            aria-label={hero.profileMockup.heading}
+            className="lp-card rounded-[22px] p-[16px] flex flex-col gap-[16px] lg:rotate-[1deg]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-[8px] border-b border-[var(--lp-border)] pb-[12px]">
+              <p className="text-[14px] font-bold text-[var(--lp-text)] lp-font-sans">
+                {hero.profileMockup.heading}
+              </p>
+              <span className="inline-flex items-center gap-[6px] rounded-full border border-[var(--lp-accent)] px-[10px] py-[2px] text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-accent)] lp-font-sans">
+                <span className="w-[6px] h-[6px] rounded-full bg-[var(--lp-accent)]" aria-hidden="true" />
+                Illustrative
               </span>
             </div>
 
-            <dl className="space-y-3.5">
+            <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
+              {hero.profileMockup.status}
+            </p>
+
+            <dl className="flex flex-col gap-[12px]">
               {hero.profileMockup.fields.map((field) => (
                 <div
                   key={field.label}
-                  className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-[#233862]/70 pb-3 last:border-b-0 last:pb-0"
+                  className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-[4px] border-b border-[var(--lp-border)] pb-[12px] last:border-b-0 last:pb-0"
                 >
-                  <dt className="text-xs font-medium text-[#94A3B8]">
+                  <dt className="text-[14px] font-bold text-[var(--lp-muted)] lp-font-sans">
                     {field.label}
                   </dt>
-                  <dd className="text-sm font-semibold text-[#F8FAFC]">
+                  <dd className="text-[15px] leading-[1.65] text-[var(--lp-text)] lp-font-sans">
                     {field.value}
                   </dd>
                 </div>
               ))}
             </dl>
 
-            <p className="text-xs text-[#CBD5E1] leading-relaxed bg-[#14213D] border border-[#233862] px-3.5 py-2.5">
+            <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] bg-[var(--lp-inverse)] border border-[var(--lp-border)] rounded-[3px] p-[12px] lp-font-sans">
               {hero.profileMockup.note}
             </p>
-          </div>
+          </aside>
         </div>
       </div>
     </section>

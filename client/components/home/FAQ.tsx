@@ -8,39 +8,40 @@ export function FAQ() {
   const { faq } = HOMEPAGE_CONTENT;
 
   return (
-    <section id="faq" className="w-full bg-[#14213D] border-b border-[#233862] py-14 sm:py-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1140px] mx-auto space-y-8">
-        <FadeInSection className="max-w-2xl space-y-2">
-          <p className="text-sm font-medium text-[#CBD5E1]">
-            {faq.sectionNumber}. Frequently asked questions
+    <section id="faq" className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]">
+      <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
+        <FadeInSection className="flex flex-col gap-[12px] max-w-[720px]">
+          <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
+            {faq.sectionLabel}
           </p>
-          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-[#F8FAFC]">
-            {faq.title}
+          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+            {faq.titleLead}{' '}
+            <em className="italic text-[var(--lp-primary)]">{faq.titleEmphasis}</em>
           </h2>
-          <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
             {faq.subtitle}
           </p>
         </FadeInSection>
 
-        <FadeInSection className="space-y-3">
+        <FadeInSection className="flex flex-col gap-[12px] pt-[16px]">
           {faq.items.map((item, index) => (
             <details
               key={item.question}
               open={index === 0}
-              className="group rounded bg-[#1E2D4A] border border-[#233862] transition-colors"
+              className="group lp-card rounded-[3px]"
             >
-              <summary className="list-none cursor-pointer px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1E2D4A] rounded">
-                <h3 className="font-sans text-base sm:text-lg font-semibold text-[#F8FAFC] leading-snug">
+              <summary className="list-none cursor-pointer p-[16px] flex items-center justify-between gap-[16px] text-left lp-focus rounded-[3px]">
+                <span className="text-[16px] leading-[1.7] font-bold text-[var(--lp-text)] lp-font-sans">
                   {item.question}
-                </h3>
+                </span>
                 <span
                   aria-hidden="true"
-                  className="w-7 h-7 rounded bg-[#14213D] border border-[#233862] flex items-center justify-center shrink-0 text-[#F4EDE0] transition-transform duration-200 group-open:rotate-180"
+                  className="w-[28px] h-[28px] rounded-[3px] bg-[var(--lp-inverse)] border border-[var(--lp-border)] flex items-center justify-center shrink-0 text-[var(--lp-primary)] transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none motion-reduce:group-open:rotate-0"
                 >
-                  <ChevronDown className="w-4 h-4" />
+                  <ChevronDown className="w-[16px] h-[16px]" />
                 </span>
               </summary>
-              <div className="px-5 sm:px-6 pb-5 pt-2.5 border-t border-[#233862] text-sm text-[#CBD5E1] leading-relaxed">
+              <div className="px-[16px] pb-[16px] pt-[12px] border-t border-[var(--lp-border)] text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
                 <p>{item.answer}</p>
               </div>
             </details>

@@ -1,3 +1,4 @@
+
 import express, { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -27,41 +28,65 @@ const configuredOrigins = env.CLIENT_ORIGIN
 
 const allowedOrigins = Array.from(
   new Set([
+    // Local development
     'http://localhost:3000',
     'http://127.0.0.1:3000',
+
+    // Existing Vercel frontend deployments
     'https://legal-partner-frontend.vercel.app',
     'https://legal-partner.vercel.app',
+
+    // Legal Partner production domains
+    'https://mylegalteam.cv',
+    'https://www.mylegalteam.cv',
+
+    // Additional origins from environment configuration
     ...configuredOrigins,
   ])
 ).filter(Boolean);
 
 export const isAllowedOrigin = (origin: string | undefined): boolean => {
   if (!origin) return true;
+
   if (allowedOrigins.includes(origin)) return true;
-  // Allow official Legal Partner Vercel frontend deployments (production and preview branches)
+
+  // Allow official Legal Partner Vercel frontend deployments
   if (/^https:\/\/legal-partner(-frontend)?(-[a-z0-9-]+)?\.vercel\.app$/.test(origin)) {
     return true;
   }
+
   // In non-production environments, allow local development LAN origins and emulators
   if (!env.isProduction) {
-    if (/^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/.test(origin)) {
+    if (
+      /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/.test(
+        origin
+      )
+    ) {
       return true;
     }
   }
+
   return false;
 };
 
-// CORS configuration (MUST run first, before DB checks, so all responses including 503s carry CORS)
+// CORS configuration
+// MUST run before DB checks so all responses, including 503s, carry CORS headers.
 const corsOptions: cors.CorsOptions = {
   origin: (origin, callback) => {
     if (isAllowedOrigin(origin)) {
       return callback(null, true);
     }
+
     return callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-Active-Role'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Request-Id',
+    'X-Active-Role',
+  ],
   exposedHeaders: ['X-Request-Id', 'X-Effective-Role'],
 };
 
@@ -76,8 +101,10 @@ app.use(cookieParser());
 // Request ID attribution
 app.use((req: Request, res: Response, next: NextFunction) => {
   const reqId = (req.headers['x-request-id'] as string) || randomUUID();
+
   req.headers['x-request-id'] = reqId;
   res.setHeader('X-Request-Id', reqId);
+
   next();
 });
 
@@ -100,6 +127,7 @@ app.use(async (req: Request, _res: Response, next: NextFunction) => {
     req.path === '/api/v1/health' ||
     req.originalUrl?.includes('/health') ||
     req.path?.includes('/health');
+
   if (isBypassingDbWait) {
     if (mongoose.connection.readyState !== 1) {
       if (!dbConnection) {
@@ -109,12 +137,17 @@ app.use(async (req: Request, _res: Response, next: NextFunction) => {
           throw err;
         });
       }
+
       try {
-        await Promise.race([dbConnection, new Promise((r) => setTimeout(r, 2500))]);
+        await Promise.race([
+          dbConnection,
+          new Promise((r) => setTimeout(r, 2500)),
+        ]);
       } catch {
         // Reported gracefully in status body
       }
     }
+
     return next();
   }
 
@@ -127,16 +160,22 @@ app.use(async (req: Request, _res: Response, next: NextFunction) => {
           throw err;
         });
       }
+
       await dbConnection;
     }
+
     next();
   } catch (error) {
     dbConnection = null;
+
     logger.error('Database connection unavailable', { err: error });
 
-    // Allow /auth/login through to synthetic-user fallback when DB is down AND synthetic auth is enabled
+    // Allow /auth/login through to synthetic-user fallback
+    // when DB is down AND synthetic auth is enabled.
     const isLogin =
-      req.path?.includes('/auth/login') || req.originalUrl?.includes('/auth/login');
+      req.path?.includes('/auth/login') ||
+      req.originalUrl?.includes('/auth/login');
+
     if (isLogin && env.ENABLE_SYNTHETIC_AUTH) {
       return next();
     }
@@ -159,9 +198,16 @@ app.use('/api/v1', v1Router);
 
 // 404 fallback for unmapped routes
 app.use((req: Request, _res: Response, next: NextFunction) => {
-  next(new AppError(`Endpoint not found: ${req.method} ${req.originalUrl}`, 404, 'NOT_FOUND'));
+  next(
+    new AppError(
+      `Endpoint not found: ${req.method} ${req.originalUrl}`,
+      404,
+      'NOT_FOUND'
+    )
+  );
 });
 
 // Central error handler
 app.use(errorHandler);
+
 export default app;

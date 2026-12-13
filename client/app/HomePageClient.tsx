@@ -2,19 +2,21 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { ScrollTrigger } from '@/lib/motion';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
 import { Hero } from '@/components/home/Hero';
-import { BenefitCards } from '@/components/home/BenefitCards';
-import { HowItWorks } from '@/components/home/HowItWorks';
-import { ComparisonTable } from '@/components/home/ComparisonTable';
-import { DarkFeatureBand } from '@/components/home/DarkFeatureBand';
-import { RoleCards } from '@/components/home/RoleCards';
-import { FAQ } from '@/components/home/FAQ';
-import { TrustFooter } from '@/components/home/TrustFooter';
+
+const BenefitCards = dynamic(() => import('@/components/home/BenefitCards').then((m) => m.BenefitCards));
+const HowItWorks = dynamic(() => import('@/components/home/HowItWorks').then((m) => m.HowItWorks));
+const ComparisonTable = dynamic(() => import('@/components/home/ComparisonTable').then((m) => m.ComparisonTable));
+const DarkFeatureBand = dynamic(() => import('@/components/home/DarkFeatureBand').then((m) => m.DarkFeatureBand));
+const RoleCards = dynamic(() => import('@/components/home/RoleCards').then((m) => m.RoleCards));
+const FAQ = dynamic(() => import('@/components/home/FAQ').then((m) => m.FAQ));
+const TrustFooter = dynamic(() => import('@/components/home/TrustFooter').then((m) => m.TrustFooter));
 
 export function HomePageClient() {
   const router = useRouter();
@@ -49,28 +51,31 @@ export function HomePageClient() {
       }
     }
 
-    // Verify session with server GET /auth/me for fresh token validation
-    apiClient<{ user: { id: string; role: string } }>('/auth/me')
-      .then((res) => {
-        if (!isMounted) return;
-        if (res.success && res.data?.user) {
-          const targetRoute =
-            res.data.user.role === 'SUPER_ADMIN' || res.data.user.role === 'PLATFORM_ADMIN'
-              ? '/admin'
-              : '/workspace';
-          router.replace(targetRoute);
-        } else {
-          setIsCheckingAuth(false);
-        }
-      })
-      .catch(() => {
-        if (isMounted) {
-          setIsCheckingAuth(false);
-        }
-      });
+    // Defer background session check until after first paint so it never competes with hero rendering
+    const timer = window.setTimeout(() => {
+      apiClient<{ user: { id: string; role: string } }>('/auth/me')
+        .then((res) => {
+          if (!isMounted) return;
+          if (res.success && res.data?.user) {
+            const targetRoute =
+              res.data.user.role === 'SUPER_ADMIN' || res.data.user.role === 'PLATFORM_ADMIN'
+                ? '/admin'
+                : '/workspace';
+            router.replace(targetRoute);
+          } else {
+            setIsCheckingAuth(false);
+          }
+        })
+        .catch(() => {
+          if (isMounted) {
+            setIsCheckingAuth(false);
+          }
+        });
+    }, 0);
 
     return () => {
       isMounted = false;
+      window.clearTimeout(timer);
     };
   }, [router]);
 

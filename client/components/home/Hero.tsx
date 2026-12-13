@@ -1,84 +1,31 @@
 'use client';
 
-import { useRef } from 'react';
 import Link from 'next/link';
-import { useGSAP } from '@gsap/react';
-import { gsap, attachFocusReveal } from '@/lib/motion';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
 
 export function Hero() {
   const { hero } = HOMEPAGE_CONTENT;
-  const rootRef = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      const cleanupFocus = attachFocusReveal(rootRef.current);
-      const mm = gsap.matchMedia();
-
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        const tl = gsap.timeline();
-        tl.from('[data-hero-line]', {
-          opacity: 0,
-          y: 16,
-          duration: 0.7,
-          stagger: 0.1,
-          ease: 'power2.out',
-          clearProps: 'transform',
-        }).from(
-          '[data-hero-card]',
-          {
-            opacity: 0,
-            y: 16,
-            duration: 0.7,
-            ease: 'power2.out',
-            clearProps: 'transform',
-          },
-          '+=0.2'
-        );
-      });
-
-      return () => {
-        cleanupFocus();
-        mm.revert();
-      };
-    },
-    { scope: rootRef }
-  );
 
   return (
-    <section
-      ref={rootRef}
-      className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
-    >
+    <section className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]">
       <div className="max-w-[1200px] mx-auto px-[16px] grid grid-cols-1 lg:grid-cols-12 gap-[16px] items-start">
         <div className="lg:col-span-7 flex flex-col gap-[16px]">
-          <p
-            data-hero-line
-            className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans"
-          >
+          <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
             {hero.sectionLabel}
           </p>
 
           <h1 className="lp-font-serif font-normal text-[56px] md:text-[96px] leading-[0.95] tracking-[-0.03em] text-[var(--lp-inverse)]">
-            <span data-hero-line className="block">
-              {hero.headlineLead}
-            </span>
-            <em data-hero-line className="block italic text-[var(--lp-primary-highlight)]">
+            <span className="block">{hero.headlineLead}</span>
+            <em className="block italic text-[var(--lp-primary-highlight)]">
               {hero.headlineEmphasis}
             </em>
           </h1>
 
-          <p
-            data-hero-line
-            className="text-[16px] leading-[1.7] text-[var(--lp-text)] lp-font-sans max-w-[60ch]"
-          >
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-text)] lp-font-sans max-w-[60ch]">
             {hero.supportingText}
           </p>
 
-          <div
-            data-hero-line
-            className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[12px] pt-[8px]"
-          >
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-[12px] pt-[8px]">
             <Link href={hero.primaryCta.href} className="lp-btn-primary lp-focus">
               {hero.primaryCta.label}
             </Link>
@@ -90,7 +37,6 @@ export function Hero() {
 
         <div className="lg:col-span-5">
           <aside
-            data-hero-card
             aria-label={hero.profileMockup.heading}
             className="lp-card rounded-[22px] p-[16px] flex flex-col gap-[16px] lg:rotate-[1deg]"
           >

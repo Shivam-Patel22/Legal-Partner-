@@ -7,37 +7,28 @@ export function PublicPageShell({ children }: { children: ReactNode }) {
   const { nav, brandName } = HOMEPAGE_CONTENT;
 
   return (
-    <div className="min-h-screen w-full bg-[#0B1220] text-[#CBD5E1] font-sans antialiased flex flex-col">
-      <header className="w-full bg-[#0B1220]/95 backdrop-blur-md border-b border-[#1E2D4A] sticky top-0 z-30">
+    <div className="lp-editorial min-h-screen w-full antialiased flex flex-col overflow-x-hidden">
+      <header className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] sticky top-0 z-30">
         <nav
           aria-label="Primary navigation"
-          className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4"
+          className="max-w-[1200px] mx-auto px-[16px] py-[14px] flex items-center justify-between gap-[16px]"
         >
-          <Link
-            href="/"
-            className="font-serif text-lg font-semibold text-[#F8FAFC] hover:text-[#FF6B5B] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B] rounded"
-          >
+          <Link href="/" className="lp-link lp-focus text-[16px] font-bold rounded-[3px]">
             {brandName}
           </Link>
 
-          <div className="flex items-center gap-3 text-sm">
-            <Link
-              href={nav.requestAccessHref}
-              className="px-3.5 py-2 rounded-md border border-[#334155] hover:border-[#64748B] text-[#F8FAFC] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B]"
-            >
-              {nav.requestAccessLabel}
-            </Link>
-            <Link
-              href={nav.signInHref}
-              className="px-3.5 py-2 rounded-md bg-[#FF6B5B] hover:bg-[#FA5846] text-[#0B1220] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B]"
-            >
+          <div className="flex items-center gap-[12px]">
+            <Link href={nav.signInHref} className="lp-btn-secondary lp-focus">
               {nav.signInLabel}
+            </Link>
+            <Link href={nav.requestAccessHref} className="lp-btn-primary lp-focus">
+              {nav.requestAccessLabel}
             </Link>
           </div>
         </nav>
       </header>
 
-      <main className="flex-1 py-14 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-[#1E2D4A]">
+      <main className="flex-1 py-[64px] md:py-[96px] px-[16px] border-b border-[var(--lp-border)]">
         <div className="max-w-[820px] mx-auto">{children}</div>
       </main>
 

@@ -21,29 +21,29 @@ export function AttentionBanner({
   return (
     <section
       aria-label={DASHBOARD_CONTENT.attentionHeading}
-      className="bg-white rounded-lg border border-[#E2E8F0] p-4 sm:p-5 shadow-xs space-y-3"
+      className="lp-card rounded-[3px] p-4 sm:p-5 space-y-3"
     >
-      <h2 className="font-serif text-base sm:text-lg font-semibold text-[#14213D]">
+      <h2 className="lp-font-serif text-xl sm:text-2xl font-normal text-[var(--lp-inverse)]">
         {DASHBOARD_CONTENT.attentionHeading}
       </h2>
 
       {activeItems.length === 0 ? (
-        <p className="text-xs text-[#64748B]">{emptyText}</p>
+        <p className="text-xs text-[var(--lp-muted)]">{emptyText}</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {activeItems.map((item) => (
             <div
               key={item.label}
-              className="flex items-center justify-between gap-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5"
+              className="flex items-center justify-between gap-3 rounded-[3px] bg-[var(--lp-background)] border border-[var(--lp-border)] px-3.5 py-2.5"
             >
               <div>
-                <p className="text-lg font-bold text-[#14213D] leading-tight">{item.count}</p>
-                <p className="text-xs text-[#475569]">{item.label}</p>
+                <p className="lp-font-serif text-2xl font-normal text-[var(--lp-inverse)] leading-tight">{item.count}</p>
+                <p className="text-xs text-[var(--lp-text)]">{item.label}</p>
               </div>
               <button
                 type="button"
                 onClick={item.onAction}
-                className="px-2.5 py-1.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold transition shrink-0 cursor-pointer"
+                className="lp-btn-primary lp-focus shrink-0 cursor-pointer"
               >
                 {item.actionLabel}
               </button>

@@ -142,6 +142,132 @@
   outline-offset: 2px;
 }
 
+/* Form inputs & labels */
+.lp-label {
+  display: block;
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--lp-inverse);
+}
+
+.lp-input {
+  width: 100%;
+  background-color: var(--lp-background);
+  color: var(--lp-inverse);
+  border: 1px solid var(--lp-border);
+  border-radius: 3px;
+  padding: 10px 12px;
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.lp-input::placeholder {
+  color: var(--lp-muted);
+}
+
+.lp-input:focus {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 2px;
+  background-color: var(--lp-on-inverse);
+}
+
+/* Status badges */
+.lp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  padding: 2px 10px;
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--lp-border);
+  color: var(--lp-inverse);
+  background-color: var(--lp-background);
+}
+
+.lp-badge-accent {
+  border-color: var(--lp-accent);
+  color: var(--lp-accent);
+  background-color: var(--lp-surface);
+}
+
+.lp-badge-highlight {
+  border-color: var(--lp-primary-highlight);
+  color: var(--lp-primary-highlight);
+  background-color: var(--lp-background);
+}
+
+/* Unified warm-paper editorial theme layer for authenticated Workspace & Admin shells */
+.lp-app-shell {
+  background-color: var(--lp-background);
+  color: var(--lp-text);
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+}
+
+.lp-app-shell h1,
+.lp-app-shell h2 {
+  font-family: var(--font-lp-serif), Georgia, serif;
+}
+
+.lp-app-shell .bg-\[\#F8FAFC\],
+.lp-app-shell .bg-\[\#F7F9FC\],
+.lp-app-shell .bg-slate-50 {
+  background-color: var(--lp-background);
+}
+
+.lp-app-shell .bg-white,
+.lp-app-shell .bg-\[\#F1F5F9\],
+.lp-app-shell .bg-slate-100 {
+  background-color: var(--lp-surface);
+}
+
+.lp-app-shell .bg-\[\#14213D\] {
+  background-color: var(--lp-inverse);
+  color: var(--lp-on-inverse);
+}
+
+.lp-app-shell .text-\[\#14213D\] {
+  color: var(--lp-inverse);
+}
+
+.lp-app-shell .text-\[\#334155\],
+.lp-app-shell .text-\[\#475569\] {
+  color: var(--lp-text);
+}
+
+.lp-app-shell .text-\[\#64748B\] {
+  color: var(--lp-muted);
+}
+
+.lp-app-shell .border-\[\#E2E8F0\],
+.lp-app-shell .border-\[\#DCE4EF\],
+.lp-app-shell .border-\[\#CBD5E1\] {
+  border-color: var(--lp-border);
+}
+
+.lp-app-shell input:not([type='checkbox']):not([type='radio']),
+.lp-app-shell select,
+.lp-app-shell textarea {
+  background-color: var(--lp-background);
+  color: var(--lp-inverse);
+  border-color: var(--lp-border);
+  border-radius: 3px;
+}
+
+.lp-app-shell input:not([type='checkbox']):not([type='radio']):focus,
+.lp-app-shell select:focus,
+.lp-app-shell textarea:focus {
+  outline: 2px solid var(--lp-accent);
+  outline-offset: 1px;
+  background-color: var(--lp-on-inverse);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-btn-primary,
   .lp-btn-secondary,

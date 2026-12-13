@@ -23,14 +23,14 @@ export function ContactForm({ configuredInbox }: { configuredInbox: string }) {
 
   if (submitted) {
     return (
-      <div className="rounded-xl bg-[#111B2E] border border-[#1E2D4A] p-6 sm:p-8 space-y-3">
-        <div className="flex items-center gap-2 text-emerald-400">
-          <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-          <h2 className="font-serif text-xl font-semibold text-[#F8FAFC]">
+      <div className="lp-card rounded-[22px] p-[24px] flex flex-col gap-[12px]">
+        <div className="flex items-center gap-[8px] text-[var(--lp-accent)]">
+          <CheckCircle2 className="w-[20px] h-[20px]" aria-hidden="true" />
+          <h2 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">
             Message prepared
           </h2>
         </div>
-        <p className="text-sm text-[#CBD5E1] leading-relaxed">
+        <p className="text-[15px] leading-[1.65] text-[var(--lp-text)] lp-font-sans">
           {configuredInbox
             ? 'Your email client has been opened to send your message to the configured Legal Partner inbox.'
             : 'Your enquiry has been recorded. If a contact inbox is not yet configured in this environment, please follow up with your platform administrator.'}
@@ -40,12 +40,9 @@ export function ContactForm({ configuredInbox }: { configuredInbox: string }) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="rounded-xl bg-[#111B2E] border border-[#1E2D4A] p-6 sm:p-8 space-y-5"
-    >
-      <div>
-        <label htmlFor="contact-name" className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
+    <form onSubmit={handleSubmit} className="lp-card rounded-[22px] p-[24px] flex flex-col gap-[16px]">
+      <div className="flex flex-col gap-[6px]">
+        <label htmlFor="contact-name" className="lp-label">
           Full Name
         </label>
         <input
@@ -54,12 +51,12 @@ export function ContactForm({ configuredInbox }: { configuredInbox: string }) {
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-md border border-[#334155] bg-[#0B1220] text-[#F8FAFC] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B5B]"
+          className="lp-input"
         />
       </div>
 
-      <div>
-        <label htmlFor="contact-email" className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
+      <div className="flex flex-col gap-[6px]">
+        <label htmlFor="contact-email" className="lp-label">
           Work Email
         </label>
         <input
@@ -68,12 +65,12 @@ export function ContactForm({ configuredInbox }: { configuredInbox: string }) {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-md border border-[#334155] bg-[#0B1220] text-[#F8FAFC] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B5B]"
+          className="lp-input"
         />
       </div>
 
-      <div>
-        <label htmlFor="contact-subject" className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
+      <div className="flex flex-col gap-[6px]">
+        <label htmlFor="contact-subject" className="lp-label">
           Subject
         </label>
         <input
@@ -83,12 +80,12 @@ export function ContactForm({ configuredInbox }: { configuredInbox: string }) {
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
           placeholder="Access request, password reset, or general question"
-          className="w-full px-3.5 py-2.5 rounded-md border border-[#334155] bg-[#0B1220] text-[#F8FAFC] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B5B]"
+          className="lp-input"
         />
       </div>
 
-      <div>
-        <label htmlFor="contact-message" className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
+      <div className="flex flex-col gap-[6px]">
+        <label htmlFor="contact-message" className="lp-label">
           Message
         </label>
         <textarea
@@ -97,16 +94,15 @@ export function ContactForm({ configuredInbox }: { configuredInbox: string }) {
           required
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-md border border-[#334155] bg-[#0B1220] text-[#F8FAFC] text-sm focus:outline-none focus:ring-2 focus:ring-[#FF6B5B]"
+          className="lp-input"
         />
       </div>
 
-      <button
-        type="submit"
-        className="px-6 py-3 rounded-md bg-[#FF6B5B] hover:bg-[#FA5846] text-[#0B1220] text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B]"
-      >
-        Send Message
-      </button>
+      <div>
+        <button type="submit" className="lp-btn-primary lp-focus">
+          Send Message
+        </button>
+      </div>
     </form>
   );
 }

@@ -114,7 +114,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`scroll-smooth ${instrumentSerif.variable} ${plusJakartaSans.variable}`}>
-      <body className="antialiased font-sans bg-[#F8FAFC] text-[#334155] min-h-screen">
+      <body className="antialiased lp-font-sans bg-[var(--lp-background)] text-[var(--lp-text)] min-h-screen">
         {children}
       </body>
     </html>

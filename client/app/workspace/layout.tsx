@@ -23,5 +23,5 @@ export default function WorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return <div className="lp-app-shell min-h-screen">{children}</div>;
 }

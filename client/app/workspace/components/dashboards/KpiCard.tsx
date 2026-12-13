@@ -11,16 +11,14 @@ export function KpiCard({ kpi, onNavigate }: KpiCardProps) {
   const getBadgeClasses = (tone?: DashboardKpi['tone']) => {
     switch (tone) {
       case 'success':
-        return 'text-emerald-800 bg-emerald-100 border border-emerald-200';
+        return 'lp-badge-accent';
       case 'warning':
-        return 'text-amber-800 bg-amber-100 border border-amber-200';
       case 'alert':
-        return 'text-red-800 bg-red-100 border border-red-200';
+        return 'lp-badge-highlight';
       case 'accent':
-        return 'text-[#14213D] bg-[#F1F5F9] border border-[#CBD5E1]';
       case 'neutral':
       default:
-        return 'text-[#475569] bg-[#F8FAFC] border border-[#E2E8F0]';
+        return '';
     }
   };
 
@@ -33,8 +31,8 @@ export function KpiCard({ kpi, onNavigate }: KpiCardProps) {
           onNavigate(kpi.link);
         }
       }}
-      className={`bg-white rounded-lg p-3.5 border border-[#E2E8F0] shadow-2xs hover:border-[#CBD5E1] transition-colors flex flex-col justify-between min-h-[96px] ${
-        isClickable ? 'cursor-pointer hover:shadow-xs' : ''
+      className={`lp-card rounded-[3px] p-3.5 transition-colors flex flex-col justify-between min-h-[96px] ${
+        isClickable ? 'cursor-pointer hover:bg-[var(--lp-background)]' : ''
       }`}
       role={isClickable ? 'button' : undefined}
       tabIndex={isClickable ? 0 : undefined}
@@ -47,21 +45,21 @@ export function KpiCard({ kpi, onNavigate }: KpiCardProps) {
       aria-label={kpi.label}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-wider font-semibold text-[#64748B]">
+        <span className="text-[11px] uppercase tracking-[0.08em] font-semibold text-[var(--lp-muted)]">
           {kpi.label}
         </span>
         {isClickable && (
-          <span className="text-[#94A3B8] text-xs font-mono">&rarr;</span>
+          <span className="text-[var(--lp-inverse)] text-xs font-mono">&rarr;</span>
         )}
       </div>
 
       <div className="flex items-baseline gap-1.5 mt-1">
-        <span className="font-mono text-2xl font-bold text-[#14213D]">{kpi.value}</span>
+        <span className="lp-font-serif text-3xl font-normal text-[var(--lp-inverse)]">{kpi.value}</span>
       </div>
 
       {kpi.helper && (
         <div className="mt-1">
-          <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-medium leading-snug inline-block ${getBadgeClasses(kpi.tone)}`}>
+          <span className={`lp-badge ${getBadgeClasses(kpi.tone)}`}>
             {kpi.helper}
           </span>
         </div>

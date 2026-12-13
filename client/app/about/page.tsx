@@ -12,29 +12,26 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <PublicPageShell>
-      <div className="space-y-8">
-        <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF6B5B]">
+      <div className="flex flex-col gap-[32px]">
+        <div className="flex flex-col gap-[12px]">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--lp-muted)] lp-font-sans">
             {about.eyebrow}
           </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#F8FAFC]">
+          <h1 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">
             {about.title}
           </h1>
-          <p className="text-base text-[#CBD5E1] leading-relaxed">
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-text)] lp-font-sans">
             {about.intro}
           </p>
         </div>
 
-        <div className="space-y-6">
+        <div className="flex flex-col gap-[16px]">
           {about.sections.map((section) => (
-            <section
-              key={section.heading}
-              className="rounded-xl bg-[#111B2E] border border-[#1E2D4A] p-6 space-y-2"
-            >
-              <h2 className="font-serif text-xl font-semibold text-[#F8FAFC]">
+            <section key={section.heading} className="lp-card p-[24px] flex flex-col gap-[8px]">
+              <h2 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">
                 {section.heading}
               </h2>
-              <p className="text-sm text-[#CBD5E1] leading-relaxed">
+              <p className="text-[15px] leading-[1.65] text-[var(--lp-text)] lp-font-sans">
                 {section.body}
               </p>
             </section>

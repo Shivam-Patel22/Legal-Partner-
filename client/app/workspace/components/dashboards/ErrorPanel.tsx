@@ -8,12 +8,12 @@ interface ErrorPanelProps {
 
 export function ErrorPanel({ message, onRetry, retrying }: ErrorPanelProps) {
   return (
-    <div className="w-full bg-red-50 border border-red-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-red-900">
+    <div className="w-full bg-[var(--lp-surface)] border border-[var(--lp-primary-highlight)] rounded-[3px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--lp-inverse)]">
       <div className="flex items-start gap-2.5">
-        <span className="font-bold text-red-700 text-sm mt-0.5">!</span>
+        <span className="font-bold text-[var(--lp-primary-highlight)] text-sm mt-0.5">!</span>
         <div>
-          <p className="text-xs font-semibold">Dashboard Connection Issue</p>
-          <p className="text-[11px] text-red-700">
+          <p className="text-xs font-bold text-[var(--lp-inverse)]">Dashboard Connection Issue</p>
+          <p className="text-xs text-[var(--lp-primary-highlight)]">
             {message || 'Unable to establish secure connection with platform services. Database may be temporarily offline.'}
           </p>
         </div>
@@ -21,7 +21,7 @@ export function ErrorPanel({ message, onRetry, retrying }: ErrorPanelProps) {
       <button
         onClick={onRetry}
         disabled={retrying}
-        className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-semibold transition cursor-pointer self-start sm:self-auto disabled:opacity-50 shrink-0"
+        className="lp-btn-primary lp-focus cursor-pointer self-start sm:self-auto disabled:opacity-50 shrink-0"
       >
         {retrying ? 'Retrying...' : 'Retry Connection'}
       </button>

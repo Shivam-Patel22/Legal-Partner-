@@ -56,11 +56,11 @@ export function BenefitCards() {
           <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
             {benefits.sectionLabel}
           </p>
-          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">
             {benefits.titleLead}{' '}
-            <em className="italic text-[var(--lp-primary)]">{benefits.titleEmphasis}</em>
+            <em className="italic text-[var(--lp-primary-highlight)]">{benefits.titleEmphasis}</em>
           </h2>
-          <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-text)] lp-font-sans">
             {benefits.subtitle}
           </p>
         </div>
@@ -80,10 +80,10 @@ export function BenefitCards() {
                 >
                   <Icon className="w-[16px] h-[16px]" />
                 </span>
-                <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+                <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">
                   {item.title}
                 </h3>
-                <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
+                <p className="text-[15px] leading-[1.65] text-[var(--lp-text)] lp-font-sans">
                   {item.description}
                 </p>
               </article>

@@ -88,7 +88,7 @@ export function HomePageClient() {
   if (isCheckingAuth) {
     return (
       <div className="lp-editorial min-h-screen w-full flex flex-col items-center justify-center p-[16px] gap-[8px] text-center">
-        <p className="lp-font-serif text-[36px] leading-[1.0] text-[var(--lp-text)]">
+        <p className="lp-font-serif text-[36px] leading-[1.0] text-[var(--lp-inverse)]">
           {HOMEPAGE_CONTENT.brandName}
         </p>
         <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)]">
@@ -109,7 +109,7 @@ export function HomePageClient() {
         >
           <Link
             href="/"
-            className="lp-link lp-focus text-[16px] font-bold text-[var(--lp-text)] rounded-[3px]"
+            className="lp-link lp-focus text-[16px] font-bold rounded-[3px]"
           >
             {brandName}
           </Link>
@@ -144,7 +144,7 @@ export function HomePageClient() {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="lp-focus p-[8px] rounded-[3px] border border-[var(--lp-border)] text-[var(--lp-text)]"
+              className="lp-focus p-[8px] rounded-[3px] border border-[var(--lp-border)] text-[var(--lp-inverse)]"
             >
               {mobileMenuOpen ? <X className="w-[16px] h-[16px]" /> : <Menu className="w-[16px] h-[16px]" />}
             </button>

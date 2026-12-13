@@ -47,13 +47,13 @@ export function TrustFooter({ animateReveal = false }: TrustFooterProps) {
   return (
     <footer
       ref={rootRef}
-      className="w-full bg-[var(--lp-inverse)] text-[var(--lp-text)] py-[64px] lp-font-sans"
+      className="w-full bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] py-[64px] lp-font-sans"
     >
       <div data-reveal className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] pb-[16px] border-b border-[var(--lp-border)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] pb-[16px] border-b border-[var(--lp-text)]">
           <Link
             href="/"
-            className="lp-link lp-focus text-[16px] font-bold text-[var(--lp-text)] rounded-[3px]"
+            className="lp-link-inverse lp-focus text-[16px] font-bold rounded-[3px]"
           >
             {HOMEPAGE_CONTENT.brandName}
           </Link>
@@ -63,20 +63,20 @@ export function TrustFooter({ animateReveal = false }: TrustFooterProps) {
               <Link
                 key={link.href}
                 href={link.href}
-                className="lp-link lp-focus text-[14px] font-bold rounded-[3px]"
+                className="lp-link-inverse lp-focus text-[14px] font-bold rounded-[3px]"
               >
                 {link.label}
               </Link>
             ))}
             <Link
               href={HOMEPAGE_CONTENT.nav.signInHref}
-              className="lp-link lp-focus text-[14px] font-bold rounded-[3px]"
+              className="lp-link-inverse lp-focus text-[14px] font-bold rounded-[3px]"
             >
               {HOMEPAGE_CONTENT.nav.signInLabel}
             </Link>
             <Link
               href={HOMEPAGE_CONTENT.nav.requestAccessHref}
-              className="lp-btn-primary lp-focus"
+              className="lp-btn-on-inverse lp-focus"
             >
               {HOMEPAGE_CONTENT.nav.requestAccessLabel}
             </Link>
@@ -96,11 +96,11 @@ export function TrustFooter({ animateReveal = false }: TrustFooterProps) {
           </div>
         )}
 
-        <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] max-w-[72ch]">
+        <p className="text-[15px] leading-[1.65] text-[var(--lp-on-inverse)] max-w-[72ch]">
           {HOMEPAGE_CONTENT.footer.disclaimer}
         </p>
 
-        <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)]">
+        <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-on-inverse)]">
           {HOMEPAGE_CONTENT.footer.copyright}
         </p>
       </div>

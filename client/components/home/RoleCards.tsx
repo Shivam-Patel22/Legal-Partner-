@@ -50,11 +50,11 @@ export function RoleCards() {
           <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
             {roles.sectionLabel}
           </p>
-          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">
             {roles.titleLead}{' '}
-            <em className="italic text-[var(--lp-primary)]">{roles.titleEmphasis}</em>
+            <em className="italic text-[var(--lp-primary-highlight)]">{roles.titleEmphasis}</em>
           </h2>
-          <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-text)] lp-font-sans">
             {roles.subtitle}
           </p>
         </div>
@@ -67,10 +67,10 @@ export function RoleCards() {
               className="lp-card h-full p-[16px] flex flex-col justify-between gap-[16px]"
             >
               <div className="flex flex-col gap-[12px]">
-                <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+                <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">
                   {role.title}
                 </h3>
-                <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
+                <p className="text-[15px] leading-[1.65] text-[var(--lp-text)] lp-font-sans">
                   {role.description}
                 </p>
               </div>

@@ -59,11 +59,11 @@ export function Hero() {
             {hero.sectionLabel}
           </p>
 
-          <h1 className="lp-font-serif font-normal text-[56px] md:text-[96px] leading-[0.95] tracking-[-0.03em] text-[var(--lp-text)]">
+          <h1 className="lp-font-serif font-normal text-[56px] md:text-[96px] leading-[0.95] tracking-[-0.03em] text-[var(--lp-inverse)]">
             <span data-hero-line className="block">
               {hero.headlineLead}
             </span>
-            <em data-hero-line className="block italic text-[var(--lp-primary)]">
+            <em data-hero-line className="block italic text-[var(--lp-primary-highlight)]">
               {hero.headlineEmphasis}
             </em>
           </h1>
@@ -95,7 +95,7 @@ export function Hero() {
             className="lp-card rounded-[22px] p-[16px] flex flex-col gap-[16px] lg:rotate-[1deg]"
           >
             <div className="flex flex-wrap items-center justify-between gap-[8px] border-b border-[var(--lp-border)] pb-[12px]">
-              <p className="text-[14px] font-bold text-[var(--lp-text)] lp-font-sans">
+              <p className="text-[14px] font-bold text-[var(--lp-muted)] lp-font-sans">
                 {hero.profileMockup.heading}
               </p>
               <span className="inline-flex items-center gap-[6px] rounded-full border border-[var(--lp-accent)] px-[10px] py-[2px] text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-accent)] lp-font-sans">
@@ -117,14 +117,14 @@ export function Hero() {
                   <dt className="text-[14px] font-bold text-[var(--lp-muted)] lp-font-sans">
                     {field.label}
                   </dt>
-                  <dd className="text-[15px] leading-[1.65] text-[var(--lp-text)] lp-font-sans">
+                  <dd className="text-[15px] leading-[1.65] text-[var(--lp-inverse)] lp-font-sans">
                     {field.value}
                   </dd>
                 </div>
               ))}
             </dl>
 
-            <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] bg-[var(--lp-inverse)] border border-[var(--lp-border)] rounded-[3px] p-[12px] lp-font-sans">
+            <p className="text-[15px] leading-[1.65] text-[var(--lp-text)] bg-[var(--lp-background)] border border-[var(--lp-border)] rounded-[3px] p-[12px] lp-font-sans">
               {hero.profileMockup.note}
             </p>
           </aside>

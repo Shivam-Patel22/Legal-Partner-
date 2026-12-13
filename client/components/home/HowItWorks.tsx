@@ -92,11 +92,11 @@ export function HowItWorks() {
           <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
             {howItWorks.sectionLabel}
           </p>
-          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+          <h2 className="lp-font-serif font-normal text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">
             {howItWorks.titleLead}{' '}
-            <em className="italic text-[var(--lp-primary)]">{howItWorks.titleEmphasis}</em>
+            <em className="italic text-[var(--lp-primary-highlight)]">{howItWorks.titleEmphasis}</em>
           </h2>
-          <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
+          <p className="text-[16px] leading-[1.7] text-[var(--lp-text)] lp-font-sans">
             {howItWorks.subtitle}
           </p>
         </div>
@@ -105,12 +105,12 @@ export function HowItWorks() {
           <div
             data-line-horizontal
             aria-hidden="true"
-            className="hidden md:block absolute top-[44px] left-0 right-0 h-[1px] bg-[var(--lp-primary)] pointer-events-none"
+            className="hidden md:block absolute top-[44px] left-0 right-0 h-[1px] bg-[var(--lp-primary-highlight)] pointer-events-none"
           />
           <div
             data-line-vertical
             aria-hidden="true"
-            className="md:hidden absolute top-[16px] bottom-[16px] left-[16px] w-[1px] bg-[var(--lp-primary)] pointer-events-none"
+            className="md:hidden absolute top-[16px] bottom-[16px] left-[16px] w-[1px] bg-[var(--lp-primary-highlight)] pointer-events-none"
           />
 
           <ol className="relative grid grid-cols-1 md:grid-cols-4 gap-[16px]">
@@ -122,14 +122,14 @@ export function HowItWorks() {
               >
                 <span
                   data-step-num
-                  className="lp-font-serif italic text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-primary)]"
+                  className="lp-font-serif italic text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-primary-highlight)]"
                 >
                   {step.number}
                 </span>
-                <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+                <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-inverse)]">
                   {step.title}
                 </h3>
-                <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
+                <p className="text-[15px] leading-[1.65] text-[var(--lp-text)] lp-font-sans">
                   {step.description}
                 </p>
               </li>

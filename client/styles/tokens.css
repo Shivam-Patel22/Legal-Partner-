@@ -1,13 +1,13 @@
 :root {
-  --lp-background: #14213D;   /* main page canvas */
-  --lp-surface: #1B2B4D;      /* cards and panels on the canvas */
-  --lp-inverse: #0A1426;      /* dark feature bands, primary button fill */
-  --lp-text: #E6E9EF;         /* body text on navy */
-  --lp-muted: #A7B0C2;        /* captions and secondary text */
-  --lp-border: #2E3E62;       /* hairline rules and outlines */
-  --lp-primary: #C9A227;      /* the one key call to action and single highlight word */
-  --lp-on-primary: #0A1426;   /* text on primary buttons */
-  --lp-accent: #6FA8A0;       /* verified and status markers only */
+  --lp-background: #efe9dc;        /* main page canvas */
+  --lp-surface: #e3dac7;           /* cards and panels on the canvas */
+  --lp-inverse: #0e1726;           /* footer, dark feature band, primary button fill */
+  --lp-text: #484e55;              /* body text */
+  --lp-muted: #555b60;             /* captions and secondary text */
+  --lp-border: #0e1726;            /* hairline rules and outlines */
+  --lp-on-inverse: #f8f4ea;        /* text on dark bands and primary buttons */
+  --lp-accent: #0c6b63;            /* verified and status markers only (darkened from #0d9488 for 4.58:1 on --lp-surface) */
+  --lp-primary-highlight: #b5452a; /* single highlight word in each heading */
 }
 
 /* Editorial homepage & footer scoped typography and component primitives */
@@ -30,8 +30,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--lp-primary);
-  color: var(--lp-on-primary);
+  background-color: var(--lp-inverse);
+  color: var(--lp-on-inverse);
+  border: 1px solid var(--lp-inverse);
   border-radius: 3px;
   padding: 6px 20px;
   font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
@@ -56,7 +57,7 @@
   align-items: center;
   justify-content: center;
   background-color: transparent;
-  color: var(--lp-text);
+  color: var(--lp-inverse);
   border: 1px solid var(--lp-border);
   border-radius: 3px;
   padding: 13px 28px;
@@ -65,16 +66,43 @@
   font-weight: 700;
   line-height: 1.5;
   box-shadow: 3px 3px 0 var(--lp-inverse);
-  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 
 .lp-btn-secondary:hover {
-  border-color: var(--lp-primary);
+  background-color: var(--lp-surface);
   box-shadow: 4px 4px 0 var(--lp-inverse);
 }
 
 .lp-btn-secondary:active {
   box-shadow: 0 0 0 var(--lp-inverse);
+  transform: translate(3px, 3px);
+}
+
+/* Primary button variant when placed on --lp-inverse dark bands */
+.lp-btn-on-inverse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--lp-on-inverse);
+  color: var(--lp-inverse);
+  border: 1px solid var(--lp-on-inverse);
+  border-radius: 3px;
+  padding: 6px 20px;
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  box-shadow: 3px 3px 0 var(--lp-text);
+  transition: box-shadow 120ms ease, transform 120ms ease;
+}
+
+.lp-btn-on-inverse:hover {
+  box-shadow: 4px 4px 0 var(--lp-text);
+}
+
+.lp-btn-on-inverse:active {
+  box-shadow: 0 0 0 var(--lp-text);
   transform: translate(3px, 3px);
 }
 
@@ -85,15 +113,26 @@
   box-shadow: 6px 6px 0 var(--lp-inverse);
 }
 
-/* Links: --lp-text with --lp-primary underline on hover */
+/* Links: --lp-inverse on light canvas, --lp-on-inverse on dark bands */
 .lp-link {
-  color: var(--lp-text);
+  color: var(--lp-inverse);
   text-decoration: none;
 }
 
 .lp-link:hover {
   text-decoration: underline;
-  text-decoration-color: var(--lp-primary);
+  text-decoration-color: var(--lp-primary-highlight);
+  text-underline-offset: 4px;
+}
+
+.lp-link-inverse {
+  color: var(--lp-on-inverse);
+  text-decoration: none;
+}
+
+.lp-link-inverse:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--lp-primary-highlight);
   text-underline-offset: 4px;
 }
 
@@ -105,13 +144,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lp-btn-primary,
-  .lp-btn-secondary {
+  .lp-btn-secondary,
+  .lp-btn-on-inverse {
     transition: none !important;
     transform: none !important;
   }
 
   .lp-btn-primary:active,
-  .lp-btn-secondary:active {
+  .lp-btn-secondary:active,
+  .lp-btn-on-inverse:active {
     transform: none !important;
   }
 }

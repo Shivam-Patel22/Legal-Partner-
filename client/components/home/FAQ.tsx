@@ -1,16 +1,52 @@
 'use client';
 
+import { useRef } from 'react';
+import { useGSAP } from '@gsap/react';
 import { ChevronDown } from 'lucide-react';
+import { gsap, ScrollTrigger, attachFocusReveal } from '@/lib/motion';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
-import { FadeInSection } from './FadeInSection';
 
 export function FAQ() {
   const { faq } = HOMEPAGE_CONTENT;
+  const rootRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const cleanupFocus = attachFocusReveal(rootRef.current);
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('[data-reveal]', {
+          opacity: 0,
+          y: 24,
+          duration: 0.8,
+          stagger: 0.08,
+          ease: 'power2.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: 'top 85%',
+            toggleActions: 'play none none none',
+          },
+        });
+      });
+
+      return () => {
+        cleanupFocus();
+        mm.revert();
+      };
+    },
+    { scope: rootRef }
+  );
 
   return (
-    <section id="faq" className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]">
+    <section
+      ref={rootRef}
+      id="faq"
+      className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
+    >
       <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
-        <FadeInSection className="flex flex-col gap-[12px] max-w-[720px]">
+        <div data-reveal className="flex flex-col gap-[12px] max-w-[720px]">
           <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
             {faq.sectionLabel}
           </p>
@@ -21,13 +57,14 @@ export function FAQ() {
           <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
             {faq.subtitle}
           </p>
-        </FadeInSection>
+        </div>
 
-        <FadeInSection className="flex flex-col gap-[12px] pt-[16px]">
+        <div data-reveal className="flex flex-col gap-[12px] pt-[16px]">
           {faq.items.map((item, index) => (
             <details
               key={item.question}
               open={index === 0}
+              onToggle={() => ScrollTrigger.refresh()}
               className="group lp-card rounded-[3px]"
             >
               <summary className="list-none cursor-pointer p-[16px] flex items-center justify-between gap-[16px] text-left lp-focus rounded-[3px]">
@@ -46,7 +83,7 @@ export function FAQ() {
               </div>
             </details>
           ))}
-        </FadeInSection>
+        </div>
       </div>
     </section>
   );

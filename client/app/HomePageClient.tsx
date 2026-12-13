@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { ScrollTrigger } from '@/lib/motion';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
 import { Hero } from '@/components/home/Hero';
 import { BenefitCards } from '@/components/home/BenefitCards';
@@ -72,6 +73,17 @@ export function HomePageClient() {
       isMounted = false;
     };
   }, [router]);
+
+  useEffect(() => {
+    if (isCheckingAuth) return;
+    let active = true;
+    document.fonts?.ready?.then(() => {
+      if (active) ScrollTrigger.refresh();
+    });
+    return () => {
+      active = false;
+    };
+  }, [isCheckingAuth]);
 
   if (isCheckingAuth) {
     return (
@@ -183,7 +195,7 @@ export function HomePageClient() {
         <FAQ />
       </main>
 
-      <TrustFooter />
+      <TrustFooter animateReveal />
     </div>
   );
 }

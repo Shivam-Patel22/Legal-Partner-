@@ -1,20 +1,53 @@
 'use client';
 
+import { useRef } from 'react';
+import { useGSAP } from '@gsap/react';
 import { Check } from 'lucide-react';
+import { gsap, attachFocusReveal } from '@/lib/motion';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
-import { FadeInSection } from './FadeInSection';
 
 export function DarkFeatureBand() {
   const { confidentialityBand } = HOMEPAGE_CONTENT;
+  const rootRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const cleanupFocus = attachFocusReveal(rootRef.current);
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('[data-reveal]', {
+          opacity: 0,
+          y: 24,
+          duration: 0.8,
+          stagger: 0.08,
+          ease: 'power2.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: 'top 85%',
+            toggleActions: 'play none none none',
+          },
+        });
+      });
+
+      return () => {
+        cleanupFocus();
+        mm.revert();
+      };
+    },
+    { scope: rootRef }
+  );
 
   return (
     <section
+      ref={rootRef}
       aria-label="Confidentiality architecture"
       className="w-full bg-[var(--lp-inverse)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
     >
       <div className="max-w-[1200px] mx-auto px-[16px]">
-        <FadeInSection className="grid grid-cols-1 lg:grid-cols-12 gap-[16px] items-start">
-          <div className="lg:col-span-6 flex flex-col gap-[12px]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-[16px] items-start">
+          <div data-reveal className="lg:col-span-6 flex flex-col gap-[12px]">
             <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
               {confidentialityBand.sectionLabel}
             </p>
@@ -30,7 +63,7 @@ export function DarkFeatureBand() {
             </div>
           </div>
 
-          <div className="lg:col-span-6 flex flex-col gap-[16px]">
+          <div data-reveal className="lg:col-span-6 flex flex-col gap-[16px]">
             <p className="text-[16px] leading-[1.7] text-[var(--lp-text)] lp-font-sans">
               {confidentialityBand.body}
             </p>
@@ -46,7 +79,7 @@ export function DarkFeatureBand() {
               ))}
             </ul>
           </div>
-        </FadeInSection>
+        </div>
       </div>
     </section>
   );

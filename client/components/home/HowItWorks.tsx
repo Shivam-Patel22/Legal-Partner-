@@ -1,15 +1,94 @@
 'use client';
 
+import { useRef } from 'react';
+import { useGSAP } from '@gsap/react';
+import { gsap, attachFocusReveal } from '@/lib/motion';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
-import { FadeInSection } from './FadeInSection';
 
 export function HowItWorks() {
   const { howItWorks } = HOMEPAGE_CONTENT;
+  const rootRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useGSAP(
+    () => {
+      const cleanupFocus = attachFocusReveal(rootRef.current);
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('[data-reveal]', {
+          opacity: 0,
+          y: 24,
+          duration: 0.8,
+          stagger: 0.08,
+          ease: 'power2.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: 'top 85%',
+            toggleActions: 'play none none none',
+          },
+        });
+      });
+
+      mm.add('(prefers-reduced-motion: no-preference) and (min-width: 768px)', () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: listRef.current,
+            start: 'top 70%',
+            end: 'bottom 60%',
+            scrub: 0.6,
+          },
+        });
+        tl.fromTo(
+          '[data-line-horizontal]',
+          { scaleX: 0, transformOrigin: 'left center' },
+          { scaleX: 1, ease: 'none', duration: 1 }
+        ).fromTo(
+          '[data-step-num]',
+          { opacity: 0.25 },
+          { opacity: 1, stagger: 0.25, duration: 0.25, ease: 'power1.out' },
+          0
+        );
+      });
+
+      mm.add('(prefers-reduced-motion: no-preference) and (max-width: 767px)', () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: listRef.current,
+            start: 'top 70%',
+            end: 'bottom 60%',
+            scrub: 0.6,
+          },
+        });
+        tl.fromTo(
+          '[data-line-vertical]',
+          { scaleY: 0, transformOrigin: 'top center' },
+          { scaleY: 1, ease: 'none', duration: 1 }
+        ).fromTo(
+          '[data-step-num]',
+          { opacity: 0.25 },
+          { opacity: 1, stagger: 0.25, duration: 0.25, ease: 'power1.out' },
+          0
+        );
+      });
+
+      return () => {
+        cleanupFocus();
+        mm.revert();
+      };
+    },
+    { scope: rootRef }
+  );
 
   return (
-    <section id="how-it-works" className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]">
+    <section
+      ref={rootRef}
+      id="how-it-works"
+      className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
+    >
       <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
-        <FadeInSection className="flex flex-col gap-[12px] max-w-[720px]">
+        <div data-reveal className="flex flex-col gap-[12px] max-w-[720px]">
           <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
             {howItWorks.sectionLabel}
           </p>
@@ -20,25 +99,43 @@ export function HowItWorks() {
           <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
             {howItWorks.subtitle}
           </p>
-        </FadeInSection>
+        </div>
 
-        <ol className="flex flex-col border-t border-[var(--lp-border)] pt-[8px]">
-          {howItWorks.steps.map((step) => (
-            <FadeInSection key={step.number}>
-              <li className="border-b border-[var(--lp-border)] py-[16px] grid grid-cols-1 md:grid-cols-12 gap-[12px] md:gap-[16px] items-baseline">
-                <span className="md:col-span-2 lp-font-serif italic text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-primary)]">
+        <div ref={listRef} className="relative pt-[16px]">
+          <div
+            data-line-horizontal
+            aria-hidden="true"
+            className="hidden md:block absolute top-[44px] left-0 right-0 h-[1px] bg-[var(--lp-primary)] pointer-events-none"
+          />
+          <div
+            data-line-vertical
+            aria-hidden="true"
+            className="md:hidden absolute top-[16px] bottom-[16px] left-[16px] w-[1px] bg-[var(--lp-primary)] pointer-events-none"
+          />
+
+          <ol className="relative grid grid-cols-1 md:grid-cols-4 gap-[16px]">
+            {howItWorks.steps.map((step) => (
+              <li
+                key={step.number}
+                data-reveal
+                className="lp-card h-full p-[16px] flex flex-col gap-[12px]"
+              >
+                <span
+                  data-step-num
+                  className="lp-font-serif italic text-[36px] md:text-[56px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-primary)]"
+                >
                   {step.number}
                 </span>
-                <h3 className="md:col-span-4 lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
+                <h3 className="lp-font-serif font-normal text-[36px] leading-[1.0] tracking-[-0.02em] text-[var(--lp-text)]">
                   {step.title}
                 </h3>
-                <p className="md:col-span-6 text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
+                <p className="text-[15px] leading-[1.65] text-[var(--lp-muted)] lp-font-sans">
                   {step.description}
                 </p>
               </li>
-            </FadeInSection>
-          ))}
-        </ol>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );

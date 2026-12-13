@@ -103,22 +103,9 @@
   outline-offset: 2px;
 }
 
-/* Restrained section reveal (12px upward once via IntersectionObserver) */
-.lp-reveal {
-  opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 400ms ease-out, transform 400ms ease-out;
-}
-
-.lp-reveal-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lp-btn-primary,
-  .lp-btn-secondary,
-  .lp-reveal {
+  .lp-btn-secondary {
     transition: none !important;
     transform: none !important;
   }
@@ -126,9 +113,5 @@
   .lp-btn-primary:active,
   .lp-btn-secondary:active {
     transform: none !important;
-  }
-
-  .lp-reveal {
-    opacity: 1 !important;
   }
 }

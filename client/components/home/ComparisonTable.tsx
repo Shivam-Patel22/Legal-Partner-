@@ -1,15 +1,51 @@
 'use client';
 
+import { useRef } from 'react';
+import { useGSAP } from '@gsap/react';
+import { gsap, attachFocusReveal } from '@/lib/motion';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
-import { FadeInSection } from './FadeInSection';
 
 export function ComparisonTable() {
   const { comparison } = HOMEPAGE_CONTENT;
+  const rootRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const cleanupFocus = attachFocusReveal(rootRef.current);
+      const mm = gsap.matchMedia();
+
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('[data-reveal]', {
+          opacity: 0,
+          y: 24,
+          duration: 0.8,
+          stagger: 0.08,
+          ease: 'power2.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: 'top 85%',
+            toggleActions: 'play none none none',
+          },
+        });
+      });
+
+      return () => {
+        cleanupFocus();
+        mm.revert();
+      };
+    },
+    { scope: rootRef }
+  );
 
   return (
-    <section id="comparison" className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]">
+    <section
+      ref={rootRef}
+      id="comparison"
+      className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)] py-[64px] md:py-[96px]"
+    >
       <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
-        <FadeInSection className="flex flex-col gap-[12px] max-w-[720px]">
+        <div data-reveal className="flex flex-col gap-[12px] max-w-[720px]">
           <p className="text-[12px] font-semibold tracking-[0.08em] uppercase text-[var(--lp-muted)] lp-font-sans">
             {comparison.sectionLabel}
           </p>
@@ -20,9 +56,9 @@ export function ComparisonTable() {
           <p className="text-[16px] leading-[1.7] text-[var(--lp-muted)] lp-font-sans">
             {comparison.subtitle}
           </p>
-        </FadeInSection>
+        </div>
 
-        <FadeInSection className="pt-[16px]">
+        <div data-reveal className="pt-[16px]">
           {/* Desktop Table */}
           <div className="hidden md:block lp-card rounded-[22px] overflow-hidden">
             <table className="w-full text-left border-collapse">
@@ -83,7 +119,7 @@ export function ComparisonTable() {
               </div>
             ))}
           </div>
-        </FadeInSection>
+        </div>
       </div>
     </section>
   );

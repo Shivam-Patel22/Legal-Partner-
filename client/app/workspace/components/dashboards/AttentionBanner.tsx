@@ -1,6 +1,8 @@
 'use client';
 
 import { DASHBOARD_CONTENT } from '@/content/dashboard';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 
 export interface AttentionItem {
   label: string;
@@ -19,38 +21,38 @@ export function AttentionBanner({
   const activeItems = items.filter((item) => item.count > 0);
 
   return (
-    <section
-      aria-label={DASHBOARD_CONTENT.attentionHeading}
-      className="lp-card rounded-[3px] p-4 sm:p-5 space-y-3"
-    >
-      <h2 className="lp-font-serif text-xl sm:text-2xl font-normal text-[var(--lp-inverse)]">
-        {DASHBOARD_CONTENT.attentionHeading}
-      </h2>
+    <Card className="p-5 space-y-4">
+      <div className="flex items-center justify-between border-b border-[var(--lp-border)] pb-3">
+        <h2 className="lp-font-serif text-2xl font-normal text-[var(--lp-inverse)]">
+          {DASHBOARD_CONTENT.attentionHeading}
+        </h2>
+        <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[var(--lp-muted)]">
+          {activeItems.length} Active Items
+        </span>
+      </div>
 
       {activeItems.length === 0 ? (
-        <p className="text-xs text-[var(--lp-muted)]">{emptyText}</p>
+        <p className="text-sm text-[var(--lp-muted)]">{emptyText}</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {activeItems.map((item) => (
             <div
               key={item.label}
-              className="flex items-center justify-between gap-3 rounded-[3px] bg-[var(--lp-background)] border border-[var(--lp-border)] px-3.5 py-2.5"
+              className="flex items-center justify-between gap-3 rounded-xl bg-[var(--lp-background)] border border-[var(--lp-border)] px-4 py-3"
             >
               <div>
-                <p className="lp-font-serif text-2xl font-normal text-[var(--lp-inverse)] leading-tight">{item.count}</p>
-                <p className="text-xs text-[var(--lp-text)]">{item.label}</p>
+                <p className="lp-font-serif text-3xl font-normal text-[var(--lp-inverse)] leading-none">
+                  {item.count}
+                </p>
+                <p className="text-xs font-medium text-[var(--lp-text)] mt-1">{item.label}</p>
               </div>
-              <button
-                type="button"
-                onClick={item.onAction}
-                className="lp-btn-primary lp-focus shrink-0 cursor-pointer"
-              >
+              <Button variant="primary" onClick={item.onAction} className="shrink-0">
                 {item.actionLabel}
-              </button>
+              </Button>
             </div>
           ))}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

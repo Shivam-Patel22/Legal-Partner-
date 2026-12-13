@@ -1,6 +1,7 @@
 'use client';
 
 import { DashboardKpi } from './types';
+import { Card, StatusBadge } from '@/components/ui/Card';
 
 interface KpiCardProps {
   kpi: DashboardKpi;
@@ -8,19 +9,14 @@ interface KpiCardProps {
 }
 
 export function KpiCard({ kpi, onNavigate }: KpiCardProps) {
-  const getBadgeClasses = (tone?: DashboardKpi['tone']) => {
-    switch (tone) {
-      case 'success':
-        return 'lp-badge-accent';
-      case 'warning':
-      case 'alert':
-        return 'lp-badge-highlight';
-      case 'accent':
-      case 'neutral':
-      default:
-        return '';
-    }
-  };
+  const tone =
+    kpi.tone === 'success'
+      ? 'accent'
+      : kpi.tone === 'warning' || kpi.tone === 'alert'
+      ? 'highlight'
+      : kpi.tone === 'accent'
+      ? 'inverse'
+      : 'neutral';
 
   const isClickable = Boolean(kpi.link && onNavigate);
 
@@ -31,9 +27,6 @@ export function KpiCard({ kpi, onNavigate }: KpiCardProps) {
           onNavigate(kpi.link);
         }
       }}
-      className={`lp-card rounded-[3px] p-3.5 transition-colors flex flex-col justify-between min-h-[96px] ${
-        isClickable ? 'cursor-pointer hover:bg-[var(--lp-background)]' : ''
-      }`}
       role={isClickable ? 'button' : undefined}
       tabIndex={isClickable ? 0 : undefined}
       onKeyDown={(e) => {
@@ -43,27 +36,32 @@ export function KpiCard({ kpi, onNavigate }: KpiCardProps) {
         }
       }}
       aria-label={kpi.label}
+      className={isClickable ? 'cursor-pointer group' : ''}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-[0.08em] font-semibold text-[var(--lp-muted)]">
-          {kpi.label}
-        </span>
-        {isClickable && (
-          <span className="text-[var(--lp-inverse)] text-xs font-mono">&rarr;</span>
-        )}
-      </div>
+      <Card interactive={isClickable} className="p-4 flex flex-col justify-between min-h-[112px] h-full">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] uppercase tracking-[0.08em] font-semibold text-[var(--lp-muted)] font-mono">
+            {kpi.label}
+          </span>
+          {isClickable && (
+            <span className="w-6 h-6 rounded-full border border-[var(--lp-border)] bg-[var(--lp-background)] text-[var(--lp-inverse)] inline-flex items-center justify-center text-xs transition-transform duration-150 group-hover:translate-x-0.5">
+              &rarr;
+            </span>
+          )}
+        </div>
 
-      <div className="flex items-baseline gap-1.5 mt-1">
-        <span className="lp-font-serif text-3xl font-normal text-[var(--lp-inverse)]">{kpi.value}</span>
-      </div>
-
-      {kpi.helper && (
-        <div className="mt-1">
-          <span className={`lp-badge ${getBadgeClasses(kpi.tone)}`}>
-            {kpi.helper}
+        <div className="flex items-baseline gap-2 my-1.5">
+          <span className="lp-font-serif text-4xl leading-none font-normal text-[var(--lp-inverse)]">
+            {kpi.value}
           </span>
         </div>
-      )}
+
+        {kpi.helper && (
+          <div>
+            <StatusBadge tone={tone}>{kpi.helper}</StatusBadge>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

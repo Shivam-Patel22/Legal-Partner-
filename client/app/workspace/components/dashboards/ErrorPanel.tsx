@@ -1,5 +1,8 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+
 interface ErrorPanelProps {
   message?: string;
   onRetry: () => void;
@@ -8,9 +11,11 @@ interface ErrorPanelProps {
 
 export function ErrorPanel({ message, onRetry, retrying }: ErrorPanelProps) {
   return (
-    <div className="w-full bg-[var(--lp-surface)] border border-[var(--lp-primary-highlight)] rounded-[3px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[var(--lp-inverse)]">
-      <div className="flex items-start gap-2.5">
-        <span className="font-bold text-[var(--lp-primary-highlight)] text-sm mt-0.5">!</span>
+    <Card className="w-full border-[var(--lp-primary-highlight)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex items-start gap-3">
+        <span className="w-6 h-6 rounded-full bg-[var(--lp-primary-highlight)] text-[var(--lp-on-inverse)] font-bold text-xs flex items-center justify-center shrink-0">
+          !
+        </span>
         <div>
           <p className="text-xs font-bold text-[var(--lp-inverse)]">Dashboard Connection Issue</p>
           <p className="text-xs text-[var(--lp-primary-highlight)]">
@@ -18,13 +23,9 @@ export function ErrorPanel({ message, onRetry, retrying }: ErrorPanelProps) {
           </p>
         </div>
       </div>
-      <button
-        onClick={onRetry}
-        disabled={retrying}
-        className="lp-btn-primary lp-focus cursor-pointer self-start sm:self-auto disabled:opacity-50 shrink-0"
-      >
+      <Button variant="destructive" onClick={onRetry} loading={retrying} className="self-start sm:self-auto shrink-0">
         {retrying ? 'Retrying...' : 'Retry Connection'}
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }

@@ -286,9 +286,21 @@
 }
 
 /* Primary filled buttons in dashboards & admin */
+.lp-app-shell button.bg-\[\#14213D\] {
+  border-radius: 9999px;
+  box-shadow: 2px 2px 0 var(--lp-border);
+}
+
 .lp-app-shell button.bg-\[\#14213D\]:not(:disabled):hover {
   transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--lp-border);
+  box-shadow: 4px 4px 0 var(--lp-border);
+}
+
+/* Editorial card styling for remaining legacy white cards across all tabs */
+.lp-app-shell .rounded-xl.bg-white.border,
+.lp-app-shell .rounded-lg.bg-white.border {
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--lp-inverse);
 }
 
 .lp-app-shell button.bg-\[\#14213D\]:not(:disabled):active {

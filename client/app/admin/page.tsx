@@ -48,6 +48,8 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { AccessRequestsSection } from './components/AccessRequestsSection';
+import { Button } from '@/components/ui/Button';
+import { Card, StatusBadge } from '@/components/ui/Card';
 import { ADMIN_CONTENT } from '@/content/admin';
 
 /* -------------------------------------------------------------------------- */
@@ -1522,31 +1524,29 @@ export default function SuperAdminConsole() {
             </div>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-2 pl-4 border-l border-[#DCE4EF]">
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="hidden lg:flex items-center gap-2 pl-4 border-l border-[var(--lp-border)]">
+            <StatusBadge tone="accent">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--lp-accent)] animate-pulse" />
               SRA Audit Merkle Validated
-            </span>
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono text-[#64748B] border border-[#DCE4EF] bg-[#F8FAFC]">
-              Vault: AES-256-GCM
-            </span>
+            </StatusBadge>
+            <StatusBadge tone="neutral">Vault: AES-256-GCM</StatusBadge>
           </div>
         </div>
 
         {/* Right: Health Metrics, Switch to Workspace, Admin Profile */}
         <div className="flex items-center gap-2.5 md:gap-3">
           {stats?.systemHealth && (
-            <div className="hidden md:flex items-center gap-3 text-xs text-[#64748B] mr-1 bg-[#F8FAFC] px-3 py-1.5 rounded-lg border border-[#DCE4EF]">
+            <div className="hidden md:flex items-center gap-3 text-xs text-[var(--lp-muted)] mr-1 bg-[var(--lp-background)] px-3.5 py-1.5 rounded-full border border-[var(--lp-border)]">
               <div className="flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-amber-600" />
-                <span className="text-[11px] font-mono text-[#14213D] font-medium">
+                <Database className="w-3.5 h-3.5 text-[var(--lp-primary-highlight)]" />
+                <span className="text-[11px] font-mono text-[var(--lp-inverse)] font-medium">
                   {stats.systemHealth.database}
                 </span>
               </div>
-              <span>•</span>
+              <span>&bull;</span>
               <div className="flex items-center gap-1.5">
-                <Cpu className="w-3.5 h-3.5 text-blue-600" />
-                <span className="text-[11px] font-mono text-[#14213D] font-medium">
+                <Cpu className="w-3.5 h-3.5 text-[var(--lp-accent)]" />
+                <span className="text-[11px] font-mono text-[var(--lp-inverse)] font-medium">
                   {stats.systemHealth.memoryUsageMB}MB
                 </span>
               </div>
@@ -1555,34 +1555,30 @@ export default function SuperAdminConsole() {
 
           <Link
             href="/workspace"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#14213D] hover:text-[#000A24] bg-white hover:bg-[#F8FAFC] border border-[#DCE4EF] shadow-xs transition"
+            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold text-[var(--lp-inverse)] bg-[var(--lp-background)] hover:bg-[var(--lp-surface)] border border-[var(--lp-border)] shadow-[2px_2px_0_var(--lp-inverse)] hover:-translate-y-0.5 transition-all duration-150"
           >
-            <Briefcase className="w-3.5 h-3.5 text-amber-600" />
+            <Briefcase className="w-3.5 h-3.5 text-[var(--lp-primary-highlight)]" />
             <span>Recruiter Workspace</span>
-            <ExternalLink className="w-3 h-3 text-[#64748B]" />
+            <ExternalLink className="w-3 h-3 text-[var(--lp-muted)]" />
           </Link>
 
           {/* User Profile Pill */}
-          <div className="flex items-center gap-2 pl-2 border-l border-[#DCE4EF]">
-            <div className="w-8 h-8 rounded-full bg-amber-100 border border-amber-300 text-amber-900 font-bold flex items-center justify-center text-xs shadow-xs">
+          <div className="flex items-center gap-2 pl-2 border-l border-[var(--lp-border)]">
+            <div className="w-8 h-8 rounded-full bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] font-bold flex items-center justify-center text-xs">
               {currentUser?.fullName?.charAt(0) || 'A'}
             </div>
             <div className="hidden xl:flex flex-col text-left">
-              <span className="text-xs font-semibold text-[#14213D] leading-tight">
+              <span className="text-xs font-bold text-[var(--lp-inverse)] leading-tight">
                 {currentUser?.fullName}
               </span>
-              <span className="text-[10px] text-amber-800 font-mono font-medium">
+              <span className="text-[10px] text-[var(--lp-primary-highlight)] font-mono font-semibold">
                 {currentUser?.role}
               </span>
             </div>
-            <button
-              onClick={handleLogout}
-              title="Terminate Admin Session"
-              className="px-2.5 py-1.5 rounded-lg border border-[#DCE4EF] bg-white hover:bg-red-50 hover:border-red-200 text-[#14213D] hover:text-red-700 text-xs font-medium transition flex items-center gap-1.5 ml-1 shadow-2xs"
-            >
+            <Button variant="outline" onClick={handleLogout} title="Terminate Admin Session" className="ml-1">
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Sign Out</span>
-            </button>
+            </Button>
           </div>
         </div>
       </header>
@@ -1788,30 +1784,27 @@ export default function SuperAdminConsole() {
           {activeSection === 'overview' && (
             <div className="space-y-6 max-w-7xl mx-auto">
               {/* Header Title */}
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-[var(--lp-border)]">
                 <div>
-                  <h1 className="text-2xl font-bold font-serif text-[#14213D] tracking-tight">
+                  <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-[var(--lp-muted)] font-semibold">
+                    Root Governance
+                  </span>
+                  <h1 className="lp-font-serif text-3xl md:text-4xl font-normal text-[var(--lp-inverse)] tracking-tight mt-0.5">
                     Institutional Governance Command Center
                   </h1>
-                  <p className="text-xs text-[#64748B] mt-1">
+                  <p className="text-xs text-[var(--lp-text)] mt-1">
                     Centralized platform telemetry, user provisioning, mandate lifecycle, and SRA compliance verification.
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={loadData}
-                    className="p-2 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] transition text-xs flex items-center gap-1.5 border border-[#DCE4EF] shadow-xs font-medium"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 text-[#64748B] ${loading ? 'animate-spin' : ''}`} />
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Button variant="secondary" onClick={loadData}>
+                    <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                     <span>Refresh Telemetry</span>
-                  </button>
-                  <button
-                    onClick={() => handleExportData('compliance', 'csv')}
-                    className="py-2 px-3 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-sm"
-                  >
+                  </Button>
+                  <Button variant="primary" onClick={() => handleExportData('compliance', 'csv')}>
                     <Download className="w-3.5 h-3.5" />
                     <span>Export SRA Audit Pack</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -1828,24 +1821,28 @@ export default function SuperAdminConsole() {
                       switchSection('users');
                     }
                   }}
-                  className="p-5 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs flex flex-col justify-between cursor-pointer transition"
+                  className="cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-[#64748B] mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider font-mono">Total Platform Users</span>
-                    <Users className="w-4 h-4 text-amber-600" />
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold font-serif text-[#14213D]">
-                      {stats?.users.total ?? users.length}
-                    </span>
-                    <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      {stats?.users.active ?? users.filter((u) => u.isActive && !u.isSuspended).length} Active
-                    </span>
-                  </div>
-                  <div className="mt-3 text-[11px] text-[#64748B] flex justify-between items-center border-t border-[#DCE4EF]/80 pt-2 font-mono">
-                    <span>Suspended / On Hold</span>
-                    <span className="font-bold text-amber-700">{stats?.users.suspended ?? 0}</span>
-                  </div>
+                  <Card interactive className="p-5 flex flex-col justify-between h-full">
+                    <div className="flex items-center justify-between text-[var(--lp-muted)] mb-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">Total Platform Users</span>
+                      <span className="w-8 h-8 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-primary-highlight)]">
+                        <Users className="w-4 h-4" />
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2.5 my-1">
+                      <span className="text-4xl font-normal lp-font-serif text-[var(--lp-inverse)]">
+                        {stats?.users.total ?? users.length}
+                      </span>
+                      <StatusBadge tone="accent">
+                        {stats?.users.active ?? users.filter((u) => u.isActive && !u.isSuspended).length} Active
+                      </StatusBadge>
+                    </div>
+                    <div className="mt-3 text-[11px] text-[var(--lp-muted)] flex justify-between items-center border-t border-[var(--lp-border)] pt-2 font-mono">
+                      <span>Suspended / On Hold</span>
+                      <span className="font-bold text-[var(--lp-primary-highlight)]">{stats?.users.suspended ?? 0}</span>
+                    </div>
+                  </Card>
                 </div>
 
                 {/* Candidates KPI */}
@@ -1859,24 +1856,28 @@ export default function SuperAdminConsole() {
                       switchSection('candidates');
                     }
                   }}
-                  className="p-5 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs flex flex-col justify-between cursor-pointer transition"
+                  className="cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-[#64748B] mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider font-mono">Candidate Registry</span>
-                    <Award className="w-4 h-4 text-blue-600" />
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold font-serif text-[#14213D]">
-                      {stats?.candidates.total ?? candidates.length}
-                    </span>
-                    <span className="text-xs text-blue-700 font-semibold bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                      {stats?.candidates.partner ?? 8} Equity/Senior Partners
-                    </span>
-                  </div>
-                  <div className="mt-3 text-[11px] text-[#64748B] flex justify-between items-center border-t border-[#DCE4EF]/80 pt-2 font-mono">
-                    <span>Identity Vault Encrypted</span>
-                    <span className="font-bold text-emerald-700">100% AES-256</span>
-                  </div>
+                  <Card interactive className="p-5 flex flex-col justify-between h-full">
+                    <div className="flex items-center justify-between text-[var(--lp-muted)] mb-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">Candidate Registry</span>
+                      <span className="w-8 h-8 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-accent)]">
+                        <Award className="w-4 h-4" />
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2.5 my-1">
+                      <span className="text-4xl font-normal lp-font-serif text-[var(--lp-inverse)]">
+                        {stats?.candidates.total ?? candidates.length}
+                      </span>
+                      <StatusBadge tone="neutral">
+                        {stats?.candidates.partner ?? 8} Equity/Senior Partners
+                      </StatusBadge>
+                    </div>
+                    <div className="mt-3 text-[11px] text-[var(--lp-muted)] flex justify-between items-center border-t border-[var(--lp-border)] pt-2 font-mono">
+                      <span>Identity Vault Encrypted</span>
+                      <span className="font-bold text-[var(--lp-accent)]">100% AES-256</span>
+                    </div>
+                  </Card>
                 </div>
 
                 {/* Mandates KPI */}
@@ -1890,24 +1891,28 @@ export default function SuperAdminConsole() {
                       switchSection('mandates');
                     }
                   }}
-                  className="p-5 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs flex flex-col justify-between cursor-pointer transition"
+                  className="cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-[#64748B] mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider font-mono">Active Mandates</span>
-                    <Briefcase className="w-4 h-4 text-emerald-600" />
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold font-serif text-[#14213D]">
-                      {stats?.mandates.active ?? mandates.filter((m) => m.status === 'ACTIVE').length}
-                    </span>
-                    <span className="text-xs text-[#64748B] font-medium">
-                      of {stats?.mandates.total ?? mandates.length} Total
-                    </span>
-                  </div>
-                  <div className="mt-3 text-[11px] text-[#64748B] flex justify-between items-center border-t border-[#DCE4EF]/80 pt-2 font-mono">
-                    <span>Partner Interviews Running</span>
-                    <span className="font-bold text-[#14213D]">{interviews.length}</span>
-                  </div>
+                  <Card interactive className="p-5 flex flex-col justify-between h-full">
+                    <div className="flex items-center justify-between text-[var(--lp-muted)] mb-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">Active Mandates</span>
+                      <span className="w-8 h-8 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-inverse)]">
+                        <Briefcase className="w-4 h-4" />
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2.5 my-1">
+                      <span className="text-4xl font-normal lp-font-serif text-[var(--lp-inverse)]">
+                        {stats?.mandates.active ?? mandates.filter((m) => m.status === 'ACTIVE').length}
+                      </span>
+                      <span className="text-xs text-[var(--lp-muted)] font-medium">
+                        of {stats?.mandates.total ?? mandates.length} Total
+                      </span>
+                    </div>
+                    <div className="mt-3 text-[11px] text-[var(--lp-muted)] flex justify-between items-center border-t border-[var(--lp-border)] pt-2 font-mono">
+                      <span>Partner Interviews Running</span>
+                      <span className="font-bold text-[var(--lp-inverse)]">{interviews.length}</span>
+                    </div>
+                  </Card>
                 </div>
 
                 {/* Compliance KPI */}
@@ -1921,24 +1926,26 @@ export default function SuperAdminConsole() {
                       switchSection('conflicts');
                     }
                   }}
-                  className="p-5 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs flex flex-col justify-between cursor-pointer transition"
+                  className="cursor-pointer"
                 >
-                  <div className="flex items-center justify-between text-[#64748B] mb-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider font-mono">SRA Lateral Conflicts</span>
-                    <Scale className="w-4 h-4 text-purple-600" />
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-bold font-serif text-[#14213D]">
-                      {stats?.compliance.cleared ?? 11}
-                    </span>
-                    <span className="text-xs text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      Clear / Cleared
-                    </span>
-                  </div>
-                  <div className="mt-3 text-[11px] text-[#64748B] flex justify-between items-center border-t border-[#DCE4EF]/80 pt-2 font-mono">
-                    <span>Ethical Wall Intercepts</span>
-                    <span className="font-bold text-amber-700">{stats?.compliance.flagged ?? 2}</span>
-                  </div>
+                  <Card interactive className="p-5 flex flex-col justify-between h-full">
+                    <div className="flex items-center justify-between text-[var(--lp-muted)] mb-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">SRA Lateral Conflicts</span>
+                      <span className="w-8 h-8 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-accent)]">
+                        <Scale className="w-4 h-4" />
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2.5 my-1">
+                      <span className="text-4xl font-normal lp-font-serif text-[var(--lp-inverse)]">
+                        {stats?.compliance.cleared ?? 11}
+                      </span>
+                      <StatusBadge tone="accent">Clear / Cleared</StatusBadge>
+                    </div>
+                    <div className="mt-3 text-[11px] text-[var(--lp-muted)] flex justify-between items-center border-t border-[var(--lp-border)] pt-2 font-mono">
+                      <span>Ethical Wall Intercepts</span>
+                      <span className="font-bold text-[var(--lp-primary-highlight)]">{stats?.compliance.flagged ?? 2}</span>
+                    </div>
+                  </Card>
                 </div>
               </div>
 
@@ -1946,16 +1953,16 @@ export default function SuperAdminConsole() {
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <button
                   onClick={() => setCreateUserModal(true)}
-                  className="p-4 rounded-xl bg-white border border-[#DCE4EF] hover:border-[#14213D] shadow-xs transition text-left flex items-start gap-3.5 group"
+                  className="p-4 rounded-2xl bg-[var(--lp-surface)] border border-[var(--lp-border)] shadow-[4px_4px_0_var(--lp-inverse)] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_var(--lp-inverse)] transition-all duration-150 text-left flex items-start gap-3.5 group"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0 group-hover:bg-[#14213D] group-hover:text-white transition">
+                  <div className="w-10 h-10 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] text-[var(--lp-primary-highlight)] flex items-center justify-center shrink-0 group-hover:bg-[var(--lp-inverse)] group-hover:text-[var(--lp-on-inverse)] transition">
                     <UserPlus className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-[#14213D] group-hover:text-[#14213D] transition">
+                    <div className="text-xs font-bold text-[var(--lp-inverse)]">
                       Provision New User
                     </div>
-                    <div className="text-[11px] text-[#64748B] mt-0.5">
+                    <div className="text-[11px] text-[var(--lp-text)] mt-0.5">
                       Create recruiter, analyst, auditor or firm committee accounts.
                     </div>
                   </div>
@@ -1964,17 +1971,17 @@ export default function SuperAdminConsole() {
                 <button
                   onClick={handleVerifyAuditChain}
                   disabled={verifyingAudit}
-                  className="p-4 rounded-xl bg-white border border-[#DCE4EF] hover:border-emerald-600 shadow-xs transition text-left flex items-start gap-3.5 group disabled:opacity-75 cursor-pointer"
+                  className="p-4 rounded-2xl bg-[var(--lp-surface)] border border-[var(--lp-border)] shadow-[4px_4px_0_var(--lp-inverse)] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_var(--lp-inverse)] transition-all duration-150 text-left flex items-start gap-3.5 group disabled:opacity-75 cursor-pointer"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition">
+                  <div className="w-10 h-10 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] text-[var(--lp-accent)] flex items-center justify-center shrink-0 group-hover:bg-[var(--lp-accent)] group-hover:text-[var(--lp-on-inverse)] transition">
                     <ShieldCheck className={`w-4 h-4 ${verifyingAudit ? 'animate-spin' : ''}`} />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-[#14213D] group-hover:text-emerald-700 transition flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-[var(--lp-inverse)] flex items-center gap-1.5">
                       <span>Verify Cryptographic Chain</span>
-                      {verifyingAudit && <span className="text-[10px] text-emerald-600 font-mono font-normal">(Scanning...)</span>}
+                      {verifyingAudit && <span className="text-[10px] text-[var(--lp-accent)] font-mono font-normal">(Scanning...)</span>}
                     </div>
-                    <div className="text-[11px] text-[#64748B] mt-0.5">
+                    <div className="text-[11px] text-[var(--lp-text)] mt-0.5">
                       Execute full SHA-256 Merkle integrity scan across audit entries.
                     </div>
                   </div>
@@ -1982,16 +1989,16 @@ export default function SuperAdminConsole() {
 
                 <button
                   onClick={() => setBroadcastModal(true)}
-                  className="p-4 rounded-xl bg-white border border-[#DCE4EF] hover:border-blue-600 shadow-xs transition text-left flex items-start gap-3.5 group"
+                  className="p-4 rounded-2xl bg-[var(--lp-surface)] border border-[var(--lp-border)] shadow-[4px_4px_0_var(--lp-inverse)] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_var(--lp-inverse)] transition-all duration-150 text-left flex items-start gap-3.5 group"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center shrink-0 group-hover:bg-blue-600 group-hover:text-white transition">
+                  <div className="w-10 h-10 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] text-[var(--lp-inverse)] flex items-center justify-center shrink-0 group-hover:bg-[var(--lp-inverse)] group-hover:text-[var(--lp-on-inverse)] transition">
                     <Bell className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-[#14213D] group-hover:text-blue-700 transition">
+                    <div className="text-xs font-bold text-[var(--lp-inverse)]">
                       Post Platform Broadcast
                     </div>
-                    <div className="text-[11px] text-[#64748B] mt-0.5">
+                    <div className="text-[11px] text-[var(--lp-text)] mt-0.5">
                       Issue security notices or SRA compliance alerts to all active roles.
                     </div>
                   </div>
@@ -1999,16 +2006,16 @@ export default function SuperAdminConsole() {
 
                 <button
                   onClick={() => setActiveSection('settings')}
-                  className="p-4 rounded-xl bg-white border border-[#DCE4EF] hover:border-purple-600 shadow-xs transition text-left flex items-start gap-3.5 group"
+                  className="p-4 rounded-2xl bg-[var(--lp-surface)] border border-[var(--lp-border)] shadow-[4px_4px_0_var(--lp-inverse)] hover:-translate-y-0.5 hover:shadow-[6px_6px_0_var(--lp-inverse)] transition-all duration-150 text-left flex items-start gap-3.5 group"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center shrink-0 group-hover:bg-purple-600 group-hover:text-white transition">
+                  <div className="w-10 h-10 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] text-[var(--lp-inverse)] flex items-center justify-center shrink-0 group-hover:bg-[var(--lp-inverse)] group-hover:text-[var(--lp-on-inverse)] transition">
                     <Settings className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-[#14213D] group-hover:text-purple-700 transition">
-                      Security & Governance Policy
+                    <div className="text-xs font-bold text-[var(--lp-inverse)]">
+                      Security &amp; Governance Policy
                     </div>
-                    <div className="text-[11px] text-[#64748B] mt-0.5">
+                    <div className="text-[11px] text-[var(--lp-text)] mt-0.5">
                       Configure session timers, MFA mandates, and maintenance mode.
                     </div>
                   </div>

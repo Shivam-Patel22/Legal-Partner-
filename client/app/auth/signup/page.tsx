@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { AUTH_CONTENT } from '@/content/auth';
 
 export default function SignupPage() {
   const [fullName, setFullName] = useState('');
@@ -76,14 +77,8 @@ export default function SignupPage() {
   return (
     <main className="min-h-screen bg-[#F8FAFC] text-[#334155] flex flex-col justify-between p-6 md:p-12 font-sans antialiased">
       <header className="max-w-5xl mx-auto w-full flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-2.5 text-[#14213D] hover:opacity-90 transition">
-          <div className="w-8 h-8 rounded bg-[#14213D] text-white flex items-center justify-center font-serif text-lg font-bold">
-            LP
-          </div>
-          <div>
-            <span className="font-serif text-base font-semibold tracking-tight text-[#14213D]">Legal Partner</span>
-            <span className="text-[10px] font-mono text-[#64748B] block leading-none">Internal Platform</span>
-          </div>
+        <Link href="/" className="font-serif text-lg font-semibold text-[#14213D] hover:opacity-90 transition">
+          {AUTH_CONTENT.brandName}
         </Link>
         <Link
           href="/"
@@ -101,40 +96,64 @@ export default function SignupPage() {
           className="bg-white rounded-lg border border-[#E2E8F0] p-8 md:p-10 shadow-card"
         >
           <div className="text-center mb-8">
-            <div className="inline-block px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[10px] font-mono uppercase tracking-wider text-[#14213D] font-semibold mb-3">
-              Request Platform Access
+            <div className="inline-block px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[11px] uppercase tracking-wider text-[#14213D] font-semibold mb-3">
+              {AUTH_CONTENT.signup.badge}
             </div>
             <h1 className="font-serif text-2xl md:text-3xl font-medium text-[#14213D] tracking-tight">
-              Create Your Account Request
+              {AUTH_CONTENT.signup.title}
             </h1>
             <p className="text-xs text-[#64748B] mt-2">
-              An administrator reviews every request before access is granted.
+              {AUTH_CONTENT.signup.subtitle}
             </p>
           </div>
 
           {error && (
-            <div className="mb-6 p-3.5 rounded border border-[#FF6B5B]/30 bg-[#FF6B5B]/10 text-[#FF6B5B] text-xs font-medium">
+            <div role="alert" className="mb-6 p-3.5 rounded border border-[#FF6B5B]/40 bg-[#FF6B5B]/10 text-[#B91C1C] text-xs font-medium">
               {error}
             </div>
           )}
 
           {submitted ? (
-            <div className="text-center py-6 space-y-4">
-              <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-6 h-6" />
+            <div className="py-4 space-y-5">
+              <div className="text-center space-y-3">
+                <div className="w-12 h-12 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center mx-auto">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <h2 className="font-serif text-xl font-medium text-[#14213D]">
+                  {AUTH_CONTENT.signup.pendingScreen.title}
+                </h2>
+                <p className="text-xs text-[#64748B] max-w-md mx-auto leading-relaxed">
+                  {AUTH_CONTENT.signup.pendingScreen.summary}
+                </p>
               </div>
-              <h2 className="font-serif text-xl font-medium text-[#14213D]">
-                Request Submitted
-              </h2>
-              <p className="text-xs text-[#64748B] max-w-md mx-auto leading-relaxed">
-                Request submitted. You will be able to sign in after an administrator approves your request.
+
+              <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 space-y-2">
+                <h3 className="text-xs font-semibold text-[#14213D]">
+                  {AUTH_CONTENT.signup.pendingScreen.nextStepsTitle}
+                </h3>
+                <ul className="space-y-1.5 text-xs text-[#475569] list-disc pl-4">
+                  {AUTH_CONTENT.signup.pendingScreen.nextSteps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <p className="text-xs text-[#64748B] text-center">
+                {AUTH_CONTENT.signup.pendingScreen.contactPrompt}{' '}
+                <Link
+                  href={AUTH_CONTENT.signup.pendingScreen.contactHref}
+                  className="font-semibold text-[#14213D] underline"
+                >
+                  {AUTH_CONTENT.signup.pendingScreen.contactLinkLabel}
+                </Link>
               </p>
-              <div className="pt-4">
+
+              <div className="pt-2 text-center">
                 <Link
                   href="/auth/login"
                   className="inline-flex items-center justify-center px-5 py-2.5 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold uppercase tracking-wider transition shadow-sm"
                 >
-                  Back to Sign In
+                  {AUTH_CONTENT.signup.pendingScreen.backToLoginLabel}
                 </Link>
               </div>
             </div>
@@ -142,10 +161,11 @@ export default function SignupPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* 1. Full Name */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 font-mono">
+                <label htmlFor="signup-name" className="block text-xs font-semibold text-[#475569] mb-1.5">
                   Full Name
                 </label>
                 <input
+                  id="signup-name"
                   type="text"
                   name="fullName"
                   required
@@ -153,21 +173,22 @@ export default function SignupPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Jane Doe"
-                  className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-xs focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
+                  className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-sm focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
                 />
               </div>
 
               {/* 2. Position */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 font-mono">
+                <label htmlFor="signup-position" className="block text-xs font-semibold text-[#475569] mb-1.5">
                   Position
                 </label>
                 <select
+                  id="signup-position"
                   name="position"
                   required
                   value={position}
                   onChange={(e) => setPosition(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-xs focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
+                  className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-sm focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
                 >
                   <option value="">Select your platform role...</option>
                   <option value="Recruiter">Recruiter</option>
@@ -183,10 +204,11 @@ export default function SignupPage() {
 
               {/* 3. Mobile Number */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 font-mono">
-                  Mobile Number
+                <label htmlFor="signup-phone" className="block text-xs font-semibold text-[#475569] mb-1.5">
+                  Phone Number
                 </label>
                 <input
+                  id="signup-phone"
                   type="tel"
                   name="phone"
                   required
@@ -194,44 +216,46 @@ export default function SignupPage() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+44 7911 123456"
-                  className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-xs focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
+                  className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-sm focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
                 />
               </div>
 
               {/* 4. Work Email */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 font-mono">
+                <label htmlFor="signup-email" className="block text-xs font-semibold text-[#475569] mb-1.5">
                   Work Email Address
                 </label>
                 <input
+                  id="signup-email"
                   type="email"
                   name="email"
                   required
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="counsel@firm.com"
-                  className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-xs focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
+                  placeholder="name@firm.com"
+                  className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-sm focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
                 />
               </div>
 
               {/* 5. Password */}
               <div>
                 <div className="flex justify-between items-center mb-1.5">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] font-mono">
+                  <label htmlFor="signup-password" className="block text-xs font-semibold text-[#475569]">
                     Password
                   </label>
                   <span className="text-[11px] text-[#64748B]">Min. 10 chars</span>
                 </div>
                 <div className="relative">
                   <input
+                    id="signup-password"
                     type={showPassword ? 'text' : 'password'}
                     name="password"
                     required
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-3.5 pr-10 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-xs focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
+                    className="w-full pl-3.5 pr-10 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-sm focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
                   />
                   <button
                     type="button"
@@ -260,6 +284,18 @@ export default function SignupPage() {
                 />
               </div>
 
+              <p className="text-[11px] text-[#64748B] leading-relaxed">
+                {AUTH_CONTENT.signup.legalNotePrefix}{' '}
+                <Link href="/privacy" className="text-[#14213D] underline">
+                  {AUTH_CONTENT.signup.privacyLabel}
+                </Link>{' '}
+                and{' '}
+                <Link href="/terms" className="text-[#14213D] underline">
+                  {AUTH_CONTENT.signup.termsLabel}
+                </Link>
+                .
+              </p>
+
               <motion.button
                 type="submit"
                 disabled={loading}
@@ -267,7 +303,7 @@ export default function SignupPage() {
                 whileTap={{ scale: 0.985 }}
                 className="w-full py-3 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold tracking-wide uppercase transition shadow-sm flex items-center justify-center gap-2 mt-4 disabled:opacity-50"
               >
-                <span>{loading ? 'Submitting Request...' : 'Request Access'}</span>
+                <span>{loading ? AUTH_CONTENT.signup.submittingLabel : AUTH_CONTENT.signup.submitLabel}</span>
                 <span className="text-[#FF6B5B]">&rarr;</span>
               </motion.button>
 
@@ -285,8 +321,8 @@ export default function SignupPage() {
         </motion.div>
       </div>
 
-      <footer className="text-center text-xs text-[#64748B] max-w-xl mx-auto font-mono">
-        Strict ISO 27001 Access Control &bull; TLS 1.3 &bull; Staged Candidate Disclosure
+      <footer className="text-center text-xs text-[#64748B] max-w-xl mx-auto">
+        {AUTH_CONTENT.brandName} &bull; Encrypted and access-controlled
       </footer>
     </main>
   );

@@ -14,16 +14,16 @@ export function BenefitCards() {
   const { benefits } = HOMEPAGE_CONTENT;
 
   return (
-    <section id="benefits" className="w-full bg-[#0E1628] border-b border-[#1E2D4A] py-16 sm:py-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1140px] mx-auto space-y-10">
+    <section id="benefits" className="w-full bg-[#14213D] border-b border-[#233862] py-14 sm:py-16 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1140px] mx-auto space-y-8">
         <FadeInSection className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF6B5B]">
-            {benefits.sectionNumber} &mdash; Why Legal Partner
+          <p className="text-sm font-medium text-[#F4EDE0]">
+            {benefits.sectionNumber}. Benefits
           </p>
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#F8FAFC]">
+          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-[#F8FAFC]">
             {benefits.title}
           </h2>
-          <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
             {benefits.subtitle}
           </p>
         </FadeInSection>
@@ -33,14 +33,14 @@ export function BenefitCards() {
             const Icon = ICONS[item.icon as keyof typeof ICONS] || ShieldCheck;
             return (
               <FadeInSection key={item.id}>
-                <article className="h-full rounded-xl bg-[#111B2E] border border-[#1E2D4A] p-6 space-y-4">
+                <article className="h-full rounded bg-[#1E2D4A] border border-[#233862] p-6 space-y-3.5">
                   <div
-                    className="w-10 h-10 rounded-lg bg-[#0B1220] border border-[#1E2D4A] flex items-center justify-center text-[#FF6B5B]"
+                    className="w-9 h-9 rounded bg-[#14213D] border border-[#233862] flex items-center justify-center text-[#F4EDE0]"
                     aria-hidden="true"
                   >
-                    <Icon className="w-5 h-5" />
+                    <Icon className="w-4 h-4" />
                   </div>
-                  <h3 className="font-serif text-xl font-semibold text-[#F8FAFC]">
+                  <h3 className="font-sans text-lg font-semibold text-[#F8FAFC]">
                     {item.title}
                   </h3>
                   <p className="text-sm text-[#CBD5E1] leading-relaxed">

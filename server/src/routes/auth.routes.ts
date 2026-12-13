@@ -11,7 +11,7 @@ import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getPermissionsForRole } from '../utils/permissions.js';
-import { signupRateLimiter } from '../utils/rateLimiter.js';
+import { signupRateLimiter, loginRateLimiter } from '../utils/rateLimiter.js';
 
 export const authRouter = Router();
 
@@ -414,6 +414,18 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
 
     const { email, password } = parseResult.data;
     const normalizedEmail = email.toLowerCase().trim();
+    const clientIp = req.ip || 'unknown';
+    const ipLimit = loginRateLimiter.check(`login:ip:${clientIp}`, 100, 15 * 60 * 1000);
+    const emailLimit = loginRateLimiter.check(`login:email:${clientIp}:${normalizedEmail}`, 25, 15 * 60 * 1000);
+    if (!ipLimit.allowed || !emailLimit.allowed) {
+      return next(
+        new AppError(
+          'Too many sign-in attempts. Please wait a few minutes before trying again.',
+          429,
+          'RATE_LIMIT_EXCEEDED'
+        )
+      );
+    }
 
     let user: {
       id: string;

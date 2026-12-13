@@ -8,6 +8,8 @@ import { SectionPanel } from './SectionPanel';
 import { EmptyState } from './EmptyState';
 import { ErrorPanel } from './ErrorPanel';
 import { DashboardSkeleton } from './DashboardSkeleton';
+import { AttentionBanner } from './AttentionBanner';
+import { DASHBOARD_CONTENT } from '@/content/dashboard';
 import { RoleHomeProps, BaseDashboardData } from './types';
 
 interface ResearchSectionsData {
@@ -106,7 +108,7 @@ export function ResearchAnalystHome({
       <DashboardHeader
         activeRole={activeRole}
         user={user}
-        roleSubtitle="Market mapping, firm profiles, practice intelligence, structured legal taxonomy curation."
+        roleSubtitle={DASHBOARD_CONTENT.researchAnalyst.subtitle}
         actions={headerActions}
       />
 
@@ -117,6 +119,24 @@ export function ResearchAnalystHome({
 
         {data && (
           <>
+            <AttentionBanner
+              emptyText={DASHBOARD_CONTENT.researchAnalyst.emptyAttention}
+              items={[
+                {
+                  label: 'Profiles missing details',
+                  count: data.sections.dataQualityQueue.length,
+                  actionLabel: 'Review Pool',
+                  onAction: () => onNavigateView('candidates'),
+                },
+                {
+                  label: 'Recently updated firms',
+                  count: data.sections.recentlyUpdatedFirms.length,
+                  actionLabel: 'Directory',
+                  onAction: () => onNavigateView('firms'),
+                },
+              ]}
+            />
+
             {/* Top Row KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
               {data.kpis.map((kpi) => (

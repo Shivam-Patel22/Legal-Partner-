@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, Lock } from 'lucide-react';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
 import { FadeInSection } from './FadeInSection';
 
@@ -9,14 +8,10 @@ export function Hero() {
   const { hero } = HOMEPAGE_CONTENT;
 
   return (
-    <section className="w-full bg-[#0B1220] border-b border-[#1E2D4A] py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-        <FadeInSection className="lg:col-span-7 space-y-6">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF6B5B]">
-            {hero.eyebrow}
-          </p>
-
-          <h1 className="font-serif text-4xl sm:text-5xl lg:text-[52px] font-semibold text-[#F8FAFC] leading-[1.12] tracking-tight">
+    <section className="w-full bg-[#14213D] border-b border-[#233862] pt-10 pb-14 sm:pt-12 sm:pb-16 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        <FadeInSection className="lg:col-span-7 space-y-5">
+          <h1 className="font-sans text-3xl sm:text-4xl lg:text-[44px] font-semibold text-[#F8FAFC] leading-[1.15] tracking-tight">
             {hero.headline}
           </h1>
 
@@ -24,18 +19,17 @@ export function Hero() {
             {hero.supportingText}
           </p>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
             <Link
               href={hero.primaryCta.href}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-md bg-[#FF6B5B] hover:bg-[#FA5846] text-[#0B1220] font-semibold text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220]"
+              className="inline-flex items-center justify-center px-6 py-3 rounded bg-[#F4EDE0] hover:bg-[#FAF6F0] text-[#14213D] font-semibold text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14213D]"
             >
-              <span>{hero.primaryCta.label}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              {hero.primaryCta.label}
             </Link>
 
             <Link
               href={hero.secondaryCta.href}
-              className="inline-flex items-center justify-center px-6 py-3 rounded-md border border-[#334155] hover:border-[#64748B] bg-[#111B2E] hover:bg-[#16223A] text-[#F8FAFC] font-semibold text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220]"
+              className="inline-flex items-center justify-center px-6 py-3 rounded border border-[#233862] hover:border-[#64748B] bg-[#1E2D4A] text-[#F8FAFC] font-semibold text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#14213D]"
             >
               {hero.secondaryCta.label}
             </Link>
@@ -43,29 +37,26 @@ export function Hero() {
         </FadeInSection>
 
         <FadeInSection className="lg:col-span-5">
-          <div className="rounded-xl bg-[#111B2E] border border-[#1E2D4A] p-6 sm:p-7 shadow-xl space-y-5">
-            <div className="flex items-start justify-between gap-3 border-b border-[#1E2D4A] pb-4">
+          <div className="bg-[#1E2D4A] border border-[#233862] p-6 space-y-4">
+            <div className="flex items-baseline justify-between gap-3 border-b border-[#233862] pb-3.5">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-[#FF6B5B]">
+                <p className="text-sm font-semibold text-[#F8FAFC]">
                   {hero.profileMockup.heading}
                 </p>
-                <p className="text-sm text-[#CBD5E1] mt-1">
+                <p className="text-xs text-[#CBD5E1] mt-1">
                   {hero.profileMockup.status}
                 </p>
               </div>
-              <span
-                className="w-9 h-9 rounded-lg bg-[#0B1220] border border-[#1E2D4A] flex items-center justify-center text-[#FF6B5B] shrink-0"
-                aria-hidden="true"
-              >
-                <Lock className="w-4 h-4" />
+              <span className="text-xs text-[#94A3B8] shrink-0">
+                {hero.profileMockup.illustrativeNote}
               </span>
             </div>
 
-            <dl className="space-y-4">
+            <dl className="space-y-3.5">
               {hero.profileMockup.fields.map((field) => (
                 <div
                   key={field.label}
-                  className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-[#1E2D4A]/60 pb-3 last:border-b-0 last:pb-0"
+                  className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 border-b border-[#233862]/70 pb-3 last:border-b-0 last:pb-0"
                 >
                   <dt className="text-xs font-medium text-[#94A3B8]">
                     {field.label}
@@ -77,7 +68,7 @@ export function Hero() {
               ))}
             </dl>
 
-            <p className="text-xs text-[#94A3B8] leading-relaxed bg-[#0B1220] border border-[#1E2D4A] rounded-lg px-3.5 py-2.5">
+            <p className="text-xs text-[#CBD5E1] leading-relaxed bg-[#14213D] border border-[#233862] px-3.5 py-2.5">
               {hero.profileMockup.note}
             </p>
           </div>

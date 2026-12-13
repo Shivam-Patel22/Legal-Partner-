@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
+import mongoose from 'mongoose';
 import { verifySessionToken } from '../utils/token.js';
 import { AppError } from './errorHandler.js';
-import { UserRole } from '../models/user.model.js';
+import { UserModel, UserRole } from '../models/user.model.js';
 
 export interface AuthenticatedUser {
   id: string;
@@ -23,7 +24,7 @@ declare global {
   }
 }
 
-export function authenticate(req: Request, _res: Response, next: NextFunction): void {
+export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const cookieToken = req.cookies?.lp_session as string | undefined;
   const headerToken = req.headers.authorization?.startsWith('Bearer ')
     ? req.headers.authorization.slice(7)
@@ -42,10 +43,31 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
     return next(new AppError('Invalid or expired session. Please log in again.', 401, 'SESSION_EXPIRED'));
   }
 
+  let effectiveRole = payload.role;
+  if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(payload.sub)) {
+    try {
+      const dbUser = await UserModel.findById(payload.sub).select('isActive isSuspended role');
+      if (dbUser) {
+        if (!dbUser.isActive || dbUser.isSuspended) {
+          return next(
+            new AppError(
+              'Your account is inactive or pending approval. Please contact platform administration.',
+              403,
+              'ACCOUNT_INACTIVE'
+            )
+          );
+        }
+        effectiveRole = dbUser.role;
+      }
+    } catch {
+      // Preserve token-verified flow if transient DB lookup fails
+    }
+  }
+
   req.user = {
     id: payload.sub,
     email: payload.email,
-    role: payload.role,
+    role: effectiveRole,
     fullName: payload.fullName,
     firmId: payload.firmId,
   };

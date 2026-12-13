@@ -7,44 +7,44 @@ export function ComparisonTable() {
   const { comparison } = HOMEPAGE_CONTENT;
 
   return (
-    <section id="comparison" className="w-full bg-[#0E1628] border-b border-[#1E2D4A] py-16 sm:py-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1140px] mx-auto space-y-10">
+    <section id="comparison" className="w-full bg-[#14213D] border-b border-[#233862] py-14 sm:py-16 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1140px] mx-auto space-y-8">
         <FadeInSection className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#FF6B5B]">
-            {comparison.sectionNumber} &mdash; Comparison
+          <p className="text-sm font-medium text-[#CBD5E1]">
+            {comparison.sectionNumber}. Comparison
           </p>
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#F8FAFC]">
+          <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-[#F8FAFC]">
             {comparison.title}
           </h2>
-          <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
+          <p className="text-sm sm:text-base text-[#CBD5E1] leading-relaxed">
             {comparison.subtitle}
           </p>
         </FadeInSection>
 
         <FadeInSection>
           {/* Desktop Table */}
-          <div className="hidden md:block rounded-xl bg-[#111B2E] border border-[#1E2D4A] overflow-hidden">
+          <div className="hidden md:block rounded bg-[#1E2D4A] border border-[#233862] overflow-hidden">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#1E2D4A] bg-[#0B1220]">
-                  <th scope="col" className="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-[#94A3B8] w-1/4">
+                <tr className="border-b border-[#233862] bg-[#14213D]">
+                  <th scope="col" className="py-4 px-6 text-xs font-semibold text-[#94A3B8] w-1/4">
                     Area
                   </th>
-                  <th scope="col" className="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-[#94A3B8] w-[37.5%]">
+                  <th scope="col" className="py-4 px-6 text-xs font-semibold text-[#94A3B8] w-[37.5%]">
                     {comparison.leftColumn}
                   </th>
-                  <th scope="col" className="py-4 px-6 text-xs font-semibold uppercase tracking-wider text-[#FF6B5B] w-[37.5%]">
+                  <th scope="col" className="py-4 px-6 text-xs font-semibold text-[#F4EDE0] w-[37.5%]">
                     {comparison.rightColumn}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E2D4A]">
+              <tbody className="divide-y divide-[#233862]">
                 {comparison.rows.map((row) => (
                   <tr key={row.topic}>
                     <th scope="row" className="py-4 px-6 text-sm font-semibold text-[#F8FAFC] align-top">
                       {row.topic}
                     </th>
-                    <td className="py-4 px-6 text-sm text-[#94A3B8] align-top">
+                    <td className="py-4 px-6 text-sm text-[#CBD5E1] align-top">
                       {row.generic}
                     </td>
                     <td className="py-4 px-6 text-sm text-[#F8FAFC] font-medium align-top">
@@ -61,19 +61,19 @@ export function ComparisonTable() {
             {comparison.rows.map((row) => (
               <div
                 key={row.topic}
-                className="rounded-xl bg-[#111B2E] border border-[#1E2D4A] p-5 space-y-3"
+                className="rounded bg-[#1E2D4A] border border-[#233862] p-5 space-y-3"
               >
-                <h3 className="font-serif text-base font-semibold text-[#F8FAFC]">
+                <h3 className="font-sans text-base font-semibold text-[#F8FAFC]">
                   {row.topic}
                 </h3>
                 <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                  <p className="text-xs font-medium text-[#94A3B8]">
                     {comparison.leftColumn}
                   </p>
                   <p className="text-sm text-[#CBD5E1]">{row.generic}</p>
                 </div>
-                <div className="space-y-1 pt-2 border-t border-[#1E2D4A]">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#FF6B5B]">
+                <div className="space-y-1 pt-2 border-t border-[#233862]">
+                  <p className="text-xs font-medium text-[#F4EDE0]">
                     {comparison.rightColumn}
                   </p>
                   <p className="text-sm font-medium text-[#F8FAFC]">{row.platform}</p>

@@ -8,26 +8,35 @@ export function TrustFooter() {
   const verifiedClaims = getVerifiedClaims();
 
   return (
-    <footer className="w-full bg-[#0B1220] py-12 px-4 sm:px-6 lg:px-8 text-[#94A3B8]">
+    <footer className="w-full bg-[#14213D] py-12 px-4 sm:px-6 lg:px-8 text-[#CBD5E1]">
       <div className="max-w-[1140px] mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1E2D4A]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#233862]">
           <Link
             href="/"
-            className="font-serif text-lg font-semibold text-[#F8FAFC] hover:text-[#FF6B5B] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B] rounded"
+            className="font-sans text-base font-semibold text-[#F8FAFC] hover:text-[#F4EDE0] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
           >
             {HOMEPAGE_CONTENT.brandName}
           </Link>
 
           <div className="flex flex-wrap items-center gap-5 text-sm">
+            {HOMEPAGE_CONTENT.footer.links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="text-[#CBD5E1] hover:text-[#F8FAFC] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
+              >
+                {link.label}
+              </Link>
+            ))}
             <Link
               href={HOMEPAGE_CONTENT.nav.signInHref}
-              className="text-[#CBD5E1] hover:text-[#F8FAFC] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B] rounded"
+              className="text-[#CBD5E1] hover:text-[#F8FAFC] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
             >
               {HOMEPAGE_CONTENT.nav.signInLabel}
             </Link>
             <Link
               href={HOMEPAGE_CONTENT.nav.requestAccessHref}
-              className="text-[#FF6B5B] hover:text-[#FA5846] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B] rounded"
+              className="text-[#F4EDE0] hover:text-[#FAF6F0] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
             >
               {HOMEPAGE_CONTENT.nav.requestAccessLabel}
             </Link>
@@ -39,7 +48,7 @@ export function TrustFooter() {
             {verifiedClaims.map((claim) => (
               <span
                 key={claim.id}
-                className="px-3 py-1 rounded-full bg-[#111B2E] border border-[#1E2D4A] text-xs text-[#CBD5E1]"
+                className="px-3 py-1 rounded bg-[#1E2D4A] border border-[#233862] text-xs text-[#CBD5E1]"
               >
                 {claim.label}
               </span>
@@ -47,11 +56,11 @@ export function TrustFooter() {
           </div>
         )}
 
-        <p className="text-sm text-[#94A3B8] leading-relaxed max-w-3xl">
+        <p className="text-sm text-[#CBD5E1] leading-relaxed max-w-3xl">
           {HOMEPAGE_CONTENT.footer.disclaimer}
         </p>
 
-        <p className="text-xs text-[#64748B]">
+        <p className="text-xs text-[#94A3B8]">
           {HOMEPAGE_CONTENT.footer.copyright}
         </p>
       </div>

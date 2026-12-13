@@ -9,6 +9,8 @@ import { SectionPanel } from './SectionPanel';
 import { EmptyState } from './EmptyState';
 import { ErrorPanel } from './ErrorPanel';
 import { DashboardSkeleton } from './DashboardSkeleton';
+import { AttentionBanner } from './AttentionBanner';
+import { DASHBOARD_CONTENT } from '@/content/dashboard';
 import { RoleHomeProps, BaseDashboardData } from './types';
 
 interface ComplianceSectionsData {
@@ -147,7 +149,7 @@ export function ComplianceHome({
       <DashboardHeader
         activeRole={activeRole}
         user={user}
-        roleSubtitle="Independent oversight of consent registers, bilateral NDAs, conflict checks, and audit logs."
+        roleSubtitle={DASHBOARD_CONTENT.complianceOfficer.subtitle}
         actions={headerActions}
       />
 
@@ -158,6 +160,24 @@ export function ComplianceHome({
 
         {data && (
           <>
+            <AttentionBanner
+              emptyText={DASHBOARD_CONTENT.complianceOfficer.emptyAttention}
+              items={[
+                {
+                  label: 'Conflict checks to review',
+                  count: data.sections.conflictCheckQueue.checks.filter((c) => c.status !== 'CLEARED').length,
+                  actionLabel: 'Review',
+                  onAction: () => onNavigateView('conflicts'),
+                },
+                {
+                  label: 'Pending or expiring agreements',
+                  count: data.sections.ndaStatusTable.filter((n) => n.status !== 'SIGNED').length,
+                  actionLabel: 'Open Register',
+                  onAction: () => onNavigateView('consent-nda'),
+                },
+              ]}
+            />
+
             {/* Top Row KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
               {data.kpis.map((kpi) => (
@@ -187,6 +207,8 @@ export function ComplianceHome({
                     <EmptyState
                       title="No Active Conflict Reviews"
                       description="All candidate preliminary conflict screenings are cleared or completed."
+                      actionText="Open Conflict Screening"
+                      onAction={() => onNavigateView('conflicts')}
                     />
                   ) : (
                     <div className="divide-y divide-[#E2E8F0]">
@@ -321,16 +343,16 @@ export function ComplianceHome({
                   )}
                 </SectionPanel>
 
-                {/* Cryptographic Audit Integrity & Recent Events */}
+                {/* Activity Log Verification & Recent Events */}
                 <SectionPanel
-                  title="Audit-Chain Integrity & SRA Compliance Stream"
-                  subtitle="HMAC-SHA256 Merkle chain verification status and regulatory events"
+                  title={DASHBOARD_CONTENT.complianceOfficer.auditSectionTitle}
+                  subtitle={DASHBOARD_CONTENT.complianceOfficer.auditSectionSubtitle}
                   action={
                     <button
                       onClick={() => onNavigateView('audit-logs')}
                       className="text-xs text-[#14213D] font-semibold hover:underline cursor-pointer"
                     >
-                      Audit Trail &rarr;
+                      Activity Log &rarr;
                     </button>
                   }
                 >
@@ -339,10 +361,12 @@ export function ComplianceHome({
                       <span className="text-emerald-700 font-bold">&check;</span>
                       <div>
                         <span className="font-semibold">
-                          Audit Trail Verified: {data.sections.auditChainIntegrity.chainState}
+                          {data.sections.auditChainIntegrity.valid
+                            ? 'Activity log integrity verified'
+                            : 'Activity log requires attention'}
                         </span>
-                        <p className="text-[11px] text-emerald-800 font-mono mt-0.5 break-all">
-                          Root: {data.sections.auditChainIntegrity.merkleRoot}
+                        <p className="text-[11px] text-emerald-800 mt-0.5">
+                          {data.sections.auditChainIntegrity.totalChecked} recent entries checked
                         </p>
                       </div>
                     </div>

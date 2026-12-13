@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { AUTH_CONTENT } from '@/content/auth';
 
 interface DemoAccount {
   role: string;
@@ -20,11 +21,15 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectPath = searchParams.get('redirect') || '/workspace';
+  const sessionExpiredReason =
+    searchParams.get('reason') === 'session_expired' || searchParams.get('expired') === '1';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() =>
+    sessionExpiredReason ? AUTH_CONTENT.login.friendlyErrors.sessionExpired : null
+  );
   const [loading, setLoading] = useState(false);
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
 
@@ -61,7 +66,25 @@ function LoginContent() {
       );
 
       if (!res.success) {
-        setError(res.error?.message || 'Authentication failed. Please verify credentials.');
+        const code = res.error?.code;
+        const { friendlyErrors } = AUTH_CONTENT.login;
+        if (code === 'ACCESS_REQUEST_PENDING') {
+          setError(friendlyErrors.pending);
+        } else if (code === 'ACCESS_REQUEST_REJECTED') {
+          setError(res.error?.message || friendlyErrors.rejected);
+        } else if (code === 'ACCOUNT_INACTIVE') {
+          setError(friendlyErrors.inactive);
+        } else if (code === 'ACCOUNT_SUSPENDED') {
+          setError(friendlyErrors.suspended);
+        } else if (code === 'SESSION_EXPIRED') {
+          setError(friendlyErrors.sessionExpired);
+        } else if (code === 'RATE_LIMIT_EXCEEDED') {
+          setError(friendlyErrors.rateLimited);
+        } else if (code === 'INVALID_CREDENTIALS') {
+          setError(friendlyErrors.invalidCredentials);
+        } else {
+          setError(res.error?.message || friendlyErrors.invalidCredentials);
+        }
         setLoading(false);
         return;
       }
@@ -94,14 +117,8 @@ function LoginContent() {
   return (
     <main className="min-h-screen bg-[#F8FAFC] text-[#334155] flex flex-col justify-between p-6 md:p-12 font-sans antialiased">
       <header className="max-w-5xl mx-auto w-full flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-2.5 text-[#14213D] hover:opacity-90 transition">
-          <div className="w-8 h-8 rounded bg-[#14213D] text-white flex items-center justify-center font-serif text-lg font-bold">
-            LP
-          </div>
-          <div>
-            <span className="font-serif text-base font-semibold tracking-tight text-[#14213D]">Legal Partner</span>
-            <span className="text-[10px] font-mono text-[#64748B] block leading-none">Internal Platform</span>
-          </div>
+        <Link href="/" className="font-serif text-lg font-semibold text-[#14213D] hover:opacity-90 transition">
+          {AUTH_CONTENT.brandName}
         </Link>
         <Link
           href="/"
@@ -119,62 +136,61 @@ function LoginContent() {
           className="bg-white rounded-lg border border-[#E2E8F0] p-8 md:p-10 shadow-card"
         >
           <div className="text-center mb-8">
-            <div className="inline-block px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[10px] font-mono uppercase tracking-wider text-[#14213D] font-semibold mb-3">
-              Institutional Single Sign-On
+            <div className="inline-block px-2.5 py-1 rounded bg-[#F1F5F9] border border-[#E2E8F0] text-[11px] uppercase tracking-wider text-[#14213D] font-semibold mb-3">
+              {AUTH_CONTENT.login.badge}
             </div>
             <h1 className="font-serif text-2xl md:text-3xl font-medium text-[#14213D] tracking-tight">
-              Sign In to Your Workspace
+              {AUTH_CONTENT.login.title}
             </h1>
             <p className="text-xs text-[#64748B] mt-2">
-              Enter your credentials to access role-governed placement intelligence.
+              {AUTH_CONTENT.login.subtitle}
             </p>
           </div>
 
           {error && (
-            <div className="mb-6 p-3.5 rounded border border-[#FF6B5B]/30 bg-[#FF6B5B]/10 text-[#FF6B5B] text-xs font-medium">
+            <div role="alert" className="mb-6 p-3.5 rounded border border-[#FF6B5B]/40 bg-[#FF6B5B]/10 text-[#B91C1C] text-xs font-medium">
               {error}
             </div>
           )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 font-mono">
-                Work Email Address
+              <label htmlFor="login-email" className="block text-xs font-semibold text-[#475569] mb-1.5">
+                {AUTH_CONTENT.login.emailLabel}
               </label>
               <input
+                id="login-email"
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                autoComplete="off"
-                data-lpignore="true"
-                data-1p-ignore="true"
-                data-bwignore="true"
-                data-form-type="other"
-                placeholder="counsel@firm.com"
-                className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-xs focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
+                autoComplete="email"
+                placeholder="name@firm.com"
+                className="w-full px-3.5 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-sm focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
               />
             </div>
 
             <div>
               <div className="flex justify-between items-center mb-1.5">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#64748B] font-mono">
-                  Password
+                <label htmlFor="login-password" className="block text-xs font-semibold text-[#475569]">
+                  {AUTH_CONTENT.login.passwordLabel}
                 </label>
-                <span className="text-[11px] text-[#64748B]">Confidential Access</span>
+                <Link
+                  href={AUTH_CONTENT.login.forgotPasswordHref}
+                  className="text-xs text-[#14213D] hover:underline focus:outline-none focus:ring-1 focus:ring-[#14213D] rounded"
+                >
+                  {AUTH_CONTENT.login.forgotPasswordLabel}
+                </Link>
               </div>
               <div className="relative">
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  autoComplete="new-password"
-                  data-lpignore="true"
-                  data-1p-ignore="true"
-                  data-bwignore="true"
-                  data-form-type="other"
-                  className="w-full pl-3.5 pr-10 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-xs focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
+                  autoComplete="current-password"
+                  className="w-full pl-3.5 pr-10 py-2.5 rounded border border-[#E2E8F0] bg-white text-[#14213D] text-sm focus:outline-none focus:border-[#14213D] focus:ring-1 focus:ring-[#14213D] transition"
                 />
                 <button
                   type="button"
@@ -194,10 +210,14 @@ function LoginContent() {
               whileTap={{ scale: 0.985 }}
               className="w-full py-3 rounded bg-[#14213D] hover:bg-[#000A24] text-white text-xs font-semibold tracking-wide uppercase transition shadow-sm flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
             >
-              <span>{loading ? 'Authenticating Session...' : 'Authenticate & Enter Workspace'}</span>
+              <span>{loading ? AUTH_CONTENT.login.submittingLabel : AUTH_CONTENT.login.submitLabel}</span>
               <span className="text-[#FF6B5B]">&rarr;</span>
             </motion.button>
           </form>
+
+          <p className="mt-4 text-xs text-[#64748B] text-center bg-[#F8FAFC] border border-[#E2E8F0] rounded px-3 py-2">
+            {AUTH_CONTENT.login.pendingNotice}
+          </p>
 
           {/* New to Legal Partner? Request access */}
           <div className="mt-4 text-center">
@@ -205,8 +225,8 @@ function LoginContent() {
               href="/auth/signup"
               className="text-xs text-[#64748B] hover:text-[#14213D] transition"
             >
-              New to Legal Partner?{' '}
-              <span className="font-semibold text-[#14213D] underline">Request access</span>
+              {AUTH_CONTENT.login.newUserPrompt}{' '}
+              <span className="font-semibold text-[#14213D] underline">{AUTH_CONTENT.login.requestAccessLabel}</span>
             </Link>
           </div>
 

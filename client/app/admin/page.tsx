@@ -48,6 +48,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { AccessRequestsSection } from './components/AccessRequestsSection';
+import { ADMIN_CONTENT } from '@/content/admin';
 
 /* -------------------------------------------------------------------------- */
 /*                                    TYPES                                   */
@@ -3007,11 +3008,16 @@ export default function SuperAdminConsole() {
             <div className="space-y-6 max-w-7xl mx-auto">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
                 <div>
-                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                    Cryptographic Audit Trail & Merkle Hash Chaining
-                  </h1>
+                  <div className="flex items-center gap-2">
+                    <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
+                      {ADMIN_CONTENT.auditLog.title}
+                    </h1>
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-[#F1F5F9] border border-[#DCE4EF] text-[#475569]">
+                      {ADMIN_CONTENT.auditLog.readOnlyBadge}
+                    </span>
+                  </div>
                   <p className="text-xs text-[#64748B] mt-1">
-                    Every administrative action is sealed into a SHA-256 forward-linked chain.
+                    {ADMIN_CONTENT.auditLog.subtitle}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -3021,7 +3027,7 @@ export default function SuperAdminConsole() {
                     className="py-2 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
                   >
                     <ShieldCheck className={`w-3.5 h-3.5 ${verifyingAudit ? 'animate-spin' : ''}`} />
-                    <span>{verifyingAudit ? 'Verifying Merkle Tree...' : 'Verify Hash Chain'}</span>
+                    <span>{verifyingAudit ? 'Checking log...' : ADMIN_CONTENT.auditLog.verifyButton}</span>
                   </button>
                   <button
                     onClick={() => handleExportData('audit_logs', 'csv')}
@@ -3053,11 +3059,11 @@ export default function SuperAdminConsole() {
                     <div className="text-xs">
                       <span className="font-bold">
                         {verifyAuditResult.verified
-                          ? 'Chain Verified (CRYPTO_UNBROKEN)'
-                          : 'Integrity Violation Detected'}
+                          ? ADMIN_CONTENT.auditLog.verifiedPassed
+                          : ADMIN_CONTENT.auditLog.verifiedFailed}
                       </span>
-                      <span className="text-[11px] font-mono ml-2">
-                        Root: {verifyAuditResult.merkleRoot ? `${verifyAuditResult.merkleRoot.slice(0, 16)}...` : 'N/A'} &bull; {verifyAuditResult.entriesScanned} entries
+                      <span className="text-[11px] ml-2 text-[#475569]">
+                        {verifyAuditResult.entriesScanned} records checked
                       </span>
                     </div>
                   </div>

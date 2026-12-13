@@ -8,6 +8,8 @@ import { SectionPanel } from './SectionPanel';
 import { EmptyState } from './EmptyState';
 import { ErrorPanel } from './ErrorPanel';
 import { DashboardSkeleton } from './DashboardSkeleton';
+import { AttentionBanner } from './AttentionBanner';
+import { DASHBOARD_CONTENT } from '@/content/dashboard';
 import { RoleHomeProps, BaseDashboardData } from './types';
 
 interface AccountManagerSectionsData {
@@ -115,7 +117,7 @@ export function AccountManagerHome({
       <DashboardHeader
         activeRole={activeRole}
         user={user}
-        roleSubtitle="Law-firm client accounts, active mandate health, post-placement integration milestones."
+        roleSubtitle={DASHBOARD_CONTENT.accountManager.subtitle}
         actions={headerActions}
       />
 
@@ -126,6 +128,30 @@ export function AccountManagerHome({
 
         {data && (
           <>
+            <AttentionBanner
+              emptyText={DASHBOARD_CONTENT.accountManager.emptyAttention}
+              items={[
+                {
+                  label: 'Accounts needing attention',
+                  count: data.sections.accountHealth.filter((a) => a.statusBadge === 'ATTENTION_NEEDED').length,
+                  actionLabel: 'Review',
+                  onAction: () => onNavigateView('firms'),
+                },
+                {
+                  label: 'Upcoming partner interviews',
+                  count: data.sections.upcomingInterviews.length,
+                  actionLabel: 'Schedule',
+                  onAction: () => onNavigateView('interviews'),
+                },
+                {
+                  label: 'Post-placement check-ins',
+                  count: data.sections.integrationMilestones.length,
+                  actionLabel: 'Open',
+                  onAction: () => onNavigateView('firms'),
+                },
+              ]}
+            />
+
             {/* Top Row KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3.5">
               {data.kpis.map((kpi) => (

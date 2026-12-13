@@ -49,3 +49,4 @@ export class InMemoryRateLimiter {
 }
 
 export const signupRateLimiter = new InMemoryRateLimiter();
+export const loginRateLimiter = new InMemoryRateLimiter();

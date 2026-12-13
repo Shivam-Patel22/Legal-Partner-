@@ -74,11 +74,11 @@ export function HomePageClient() {
 
   if (isCheckingAuth) {
     return (
-      <div className="min-h-screen w-full bg-[#0B1220] flex flex-col items-center justify-center p-6 text-center">
-        <p className="font-serif text-xl font-semibold text-[#F8FAFC] mb-2">
+      <div className="min-h-screen w-full bg-[#14213D] flex flex-col items-center justify-center p-6 text-center">
+        <p className="font-sans text-xl font-semibold text-[#F8FAFC] mb-2">
           {HOMEPAGE_CONTENT.brandName}
         </p>
-        <p className="text-xs text-[#94A3B8]">
+        <p className="text-xs text-[#CBD5E1]">
           Checking your session...
         </p>
       </div>
@@ -88,15 +88,15 @@ export function HomePageClient() {
   const { nav, brandName } = HOMEPAGE_CONTENT;
 
   return (
-    <div className="min-h-screen w-full bg-[#0B1220] text-[#CBD5E1] font-sans antialiased flex flex-col overflow-x-hidden">
-      <header className="w-full bg-[#0B1220]/95 backdrop-blur-md border-b border-[#1E2D4A] sticky top-0 z-30">
+    <div className="min-h-screen w-full bg-[#14213D] text-[#CBD5E1] font-sans antialiased flex flex-col overflow-x-hidden">
+      <header className="w-full bg-[#14213D] border-b border-[#233862] sticky top-0 z-30">
         <nav
           aria-label="Primary navigation"
           className="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4"
         >
           <Link
             href="/"
-            className="font-serif text-lg font-semibold text-[#F8FAFC] hover:text-[#FF6B5B] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B] rounded"
+            className="font-sans text-base font-semibold text-[#F8FAFC] hover:text-[#F4EDE0] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded"
           >
             {brandName}
           </Link>
@@ -106,7 +106,7 @@ export function HomePageClient() {
               <a
                 key={link.href}
                 href={link.href}
-                className="hover:text-[#F8FAFC] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B] rounded px-1 py-0.5"
+                className="hover:text-[#F8FAFC] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0] rounded px-1 py-0.5"
               >
                 {link.label}
               </a>
@@ -116,13 +116,13 @@ export function HomePageClient() {
           <div className="hidden sm:flex items-center gap-3">
             <Link
               href={nav.requestAccessHref}
-              className="px-4 py-2 rounded-md border border-[#334155] hover:border-[#64748B] text-[#F8FAFC] text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B]"
+              className="px-4 py-2 rounded border border-[#233862] hover:border-[#64748B] bg-[#1E2D4A] text-[#F8FAFC] text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0]"
             >
               {nav.requestAccessLabel}
             </Link>
             <Link
               href={nav.signInHref}
-              className="px-4 py-2 rounded-md bg-[#FF6B5B] hover:bg-[#FA5846] text-[#0B1220] text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B]"
+              className="px-4 py-2 rounded bg-[#F4EDE0] hover:bg-[#FAF6F0] text-[#14213D] text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0]"
             >
               {nav.signInLabel}
             </Link>
@@ -131,7 +131,7 @@ export function HomePageClient() {
           <div className="flex sm:hidden items-center gap-2">
             <Link
               href={nav.signInHref}
-              className="px-3.5 py-1.5 rounded-md bg-[#FF6B5B] text-[#0B1220] text-xs font-semibold"
+              className="px-3.5 py-1.5 rounded bg-[#F4EDE0] text-[#14213D] text-xs font-semibold"
             >
               {nav.signInLabel}
             </Link>
@@ -140,7 +140,7 @@ export function HomePageClient() {
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileMenuOpen}
-              className="p-2 rounded-md text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#111B2E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B5B]"
+              className="p-2 rounded text-[#CBD5E1] hover:text-[#F8FAFC] hover:bg-[#1E2D4A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4EDE0]"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -148,7 +148,7 @@ export function HomePageClient() {
         </nav>
 
         {mobileMenuOpen && (
-          <div className="sm:hidden border-t border-[#1E2D4A] bg-[#0E1628] px-4 py-4 space-y-3">
+          <div className="sm:hidden border-t border-[#233862] bg-[#14213D] px-4 py-4 space-y-3">
             <div className="flex flex-col gap-2 text-sm text-[#CBD5E1]">
               {nav.links.map((link) => (
                 <a
@@ -161,18 +161,18 @@ export function HomePageClient() {
                 </a>
               ))}
             </div>
-            <div className="pt-3 border-t border-[#1E2D4A] flex flex-col gap-2">
+            <div className="pt-3 border-t border-[#233862] flex flex-col gap-2">
               <Link
                 href={nav.requestAccessHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center px-4 py-2.5 rounded-md border border-[#334155] text-[#F8FAFC] text-sm font-semibold"
+                className="w-full text-center px-4 py-2.5 rounded border border-[#233862] bg-[#1E2D4A] text-[#F8FAFC] text-sm font-semibold"
               >
                 {nav.requestAccessLabel}
               </Link>
               <Link
                 href={nav.signInHref}
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center px-4 py-2.5 rounded-md bg-[#FF6B5B] text-[#0B1220] text-sm font-semibold"
+                className="w-full text-center px-4 py-2.5 rounded bg-[#F4EDE0] text-[#14213D] text-sm font-semibold"
               >
                 {nav.signInLabel}
               </Link>

@@ -14,15 +14,15 @@ export const HOMEPAGE_CONTENT = {
     requestAccessHref: '/auth/signup',
   },
   hero: {
-    eyebrow: 'Confidential lateral partner search',
-    headline: 'Find your next lateral partner, discreetly.',
+    headline: 'Lateral partner moves for law firm leadership.',
     supportingText:
-      'Legal Partner helps law firm leadership and senior partners explore moves in confidence, with verified practice summaries shared before names are disclosed.',
+      'Legal Partner connects firms and senior partners through confidential introductions. Names are shared only after both sides agree.',
     primaryCta: { label: 'Request Access', href: '/auth/signup' },
     secondaryCta: { label: 'Sign In', href: '/auth/login' },
     profileMockup: {
-      heading: 'Anonymised Partner Profile',
-      status: 'Available for confidential discussion',
+      heading: 'Sample anonymised profile',
+      status: 'Open to confidential discussions',
+      illustrativeNote: 'Illustrative figures',
       fields: [
         { label: 'Practice area', value: 'Corporate & Private Equity' },
         { label: 'Portable book', value: '£4.5M – £6.0M annual billings' },
@@ -185,6 +185,12 @@ export const HOMEPAGE_CONTENT = {
     ],
   },
   footer: {
+    links: [
+      { label: 'About', href: '/about' },
+      { label: 'Privacy Policy', href: '/privacy' },
+      { label: 'Terms', href: '/terms' },
+      { label: 'Contact', href: '/contact' },
+    ],
     disclaimer:
       'Legal Partner is an encrypted and access-controlled platform for confidential lateral partner recruitment. Access is restricted to approved law firm leaders, partner candidates, and platform administrators, and no profile data is indexed on public directories.',
     copyright: `© ${new Date().getFullYear()} Legal Partner. All rights reserved.`,

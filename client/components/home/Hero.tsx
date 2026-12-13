@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
-import { FadeInSection } from './FadeInSection';
 
 export function Hero() {
   const { hero } = HOMEPAGE_CONTENT;
@@ -10,7 +9,7 @@ export function Hero() {
   return (
     <section className="w-full bg-[#14213D] border-b border-[#233862] pt-10 pb-14 sm:pt-12 sm:pb-16 px-4 sm:px-6 lg:px-8">
       <div className="max-w-[1140px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        <FadeInSection className="lg:col-span-7 space-y-5">
+        <div className="lg:col-span-7 space-y-5">
           <h1 className="font-sans text-3xl sm:text-4xl lg:text-[44px] font-semibold text-[#F8FAFC] leading-[1.15] tracking-tight">
             {hero.headline}
           </h1>
@@ -34,9 +33,9 @@ export function Hero() {
               {hero.secondaryCta.label}
             </Link>
           </div>
-        </FadeInSection>
+        </div>
 
-        <FadeInSection className="lg:col-span-5">
+        <div className="lg:col-span-5">
           <div className="bg-[#1E2D4A] border border-[#233862] p-6 space-y-4">
             <div className="flex items-baseline justify-between gap-3 border-b border-[#233862] pb-3.5">
               <div>
@@ -72,7 +71,7 @@ export function Hero() {
               {hero.profileMockup.note}
             </p>
           </div>
-        </FadeInSection>
+        </div>
       </div>
     </section>
   );

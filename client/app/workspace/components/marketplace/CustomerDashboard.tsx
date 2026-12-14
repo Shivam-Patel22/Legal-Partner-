@@ -26,6 +26,11 @@ import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
+import {
+  InvoiceDetailModal,
+  getInvoiceStatusTone,
+  type InvoiceRecord,
+} from '@/components/marketplace/InvoiceDetailModal';
 
 type CustomerTab =
   | 'overview'
@@ -139,7 +144,12 @@ export function CustomerDashboard({
     quotations: QuotationItem[];
   } | null>(null);
   const [documents, setDocuments] = useState<DocItem[]>([]);
-  const [invoices, setInvoices] = useState<InvoiceItem[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
+  const [invSearch, setInvSearch] = useState('');
+  const [invStatus, setInvStatus] = useState('ALL');
+  const [invProvider, setInvProvider] = useState('ALL');
+  const [invSort, setInvSort] = useState<'newest' | 'oldest' | 'amount_desc'>('newest');
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -161,7 +171,7 @@ export function CustomerDashboard({
     const [bkRes, docRes, billRes, revRes, notifRes, convRes] = await Promise.all([
       apiClient<BookingItem[]>('/bookings/my'),
       apiClient<DocItem[]>('/documents/my'),
-      apiClient<{ invoices: InvoiceItem[] }>('/documents/billing/my'),
+      apiClient<{ items: InvoiceRecord[] }>('/invoices/my?limit=50'),
       apiClient<ReviewItem[]>('/reviews/my'),
       apiClient<{ items: NotificationItem[]; unreadCount: number }>('/notifications'),
       apiClient<ConversationItem[]>('/messages/conversations'),
@@ -169,7 +179,7 @@ export function CustomerDashboard({
 
     if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
     if (docRes.success && Array.isArray(docRes.data)) setDocuments(docRes.data);
-    if (billRes.success && billRes.data?.invoices) setInvoices(billRes.data.invoices);
+    if (billRes.success && billRes.data?.items) setInvoices(billRes.data.items);
     if (revRes.success && Array.isArray(revRes.data)) setReviews(revRes.data);
     if (notifRes.success && notifRes.data) {
       setNotifications(notifRes.data.items);
@@ -507,6 +517,17 @@ export function CustomerDashboard({
                             <Button variant="compact" onClick={() => openBookingDetail(bk._id)}>
                               View Details
                             </Button>
+                            {(() => {
+                              const inv = invoices.find(
+                                (i) =>
+                                  (typeof i.bookingId === 'object' ? i.bookingId?._id : i.bookingId) === bk._id
+                              );
+                              return inv ? (
+                                <Button variant="compact" onClick={() => setSelectedInvoiceId(inv._id)}>
+                                  Invoice
+                                </Button>
+                              ) : null;
+                            })()}
                             {bk.status === 'COMPLETED' && (
                               <Button
                                 variant="compact"
@@ -656,32 +677,151 @@ export function CustomerDashboard({
         {/* INVOICES */}
         {tab === 'invoices' && (
           <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Invoices & Payment Records</h2>
-            {invoices.length === 0 ? (
-              <p className="text-sm text-[var(--lp-muted)]">No invoices generated yet.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {invoices.map((inv) => (
-                  <div
-                    key={inv._id}
-                    className="p-4 rounded-xl border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-3 text-xs"
-                  >
-                    <div>
-                      <p className="font-bold text-[var(--lp-inverse)]">{inv.invoiceNumber}</p>
-                      <p className="text-[var(--lp-muted)]">
-                        {inv.bookingId?.bookingCode} · {inv.companyId?.name}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-bold text-sm text-[var(--lp-inverse)]">
-                        {inv.currency} {inv.totalAmount.toLocaleString()}
-                      </span>
-                      <StatusBadge tone="neutral">{inv.status}</StatusBadge>
-                    </div>
-                  </div>
-                ))}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">My Invoices</h2>
+                <p className="text-xs text-[var(--lp-muted)]">
+                  View issued invoices, download PDFs, and track payment status.
+                </p>
               </div>
-            )}
+              <div className="flex flex-wrap gap-2">
+                <input
+                  value={invSearch}
+                  onChange={(e) => setInvSearch(e.target.value)}
+                  placeholder="Search invoice # or service..."
+                  className="px-3 py-1.5 text-xs rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)]"
+                />
+                <select
+                  value={invStatus}
+                  onChange={(e) => setInvStatus(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)]"
+                >
+                  <option value="ALL">All Statuses</option>
+                  <option value="ISSUED">Issued</option>
+                  <option value="UNPAID">Unpaid</option>
+                  <option value="PARTIALLY_PAID">Partially Paid</option>
+                  <option value="PAID">Paid</option>
+                  <option value="OVERDUE">Overdue</option>
+                  <option value="VOID">Void</option>
+                </select>
+                <select
+                  value={invProvider}
+                  onChange={(e) => setInvProvider(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)]"
+                >
+                  <option value="ALL">All Providers</option>
+                  {Array.from(
+                    new Set(
+                      invoices
+                        .map((i) => (typeof i.companyId === 'object' ? i.companyId?.name : undefined))
+                        .filter(Boolean) as string[]
+                    )
+                  ).map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={invSort}
+                  onChange={(e) => setInvSort(e.target.value as 'newest' | 'oldest' | 'amount_desc')}
+                  className="px-2.5 py-1.5 text-xs rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)]"
+                >
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                  <option value="amount_desc">Highest Amount</option>
+                </select>
+              </div>
+            </div>
+
+            {(() => {
+              const filtered = invoices
+                .filter((inv) => {
+                  const eff = inv.effectiveStatus || inv.status;
+                  if (invStatus !== 'ALL' && eff !== invStatus) return false;
+                  const provName = typeof inv.companyId === 'object' ? inv.companyId?.name || '' : '';
+                  if (invProvider !== 'ALL' && provName !== invProvider) return false;
+                  if (invSearch.trim()) {
+                    const q = invSearch.trim().toLowerCase();
+                    if (
+                      !inv.invoiceNumber.toLowerCase().includes(q) &&
+                      !(inv.serviceName || '').toLowerCase().includes(q)
+                    ) {
+                      return false;
+                    }
+                  }
+                  return true;
+                })
+                .sort((a, b) => {
+                  if (invSort === 'oldest') return new Date(a.issuedAt).getTime() - new Date(b.issuedAt).getTime();
+                  if (invSort === 'amount_desc') return b.totalAmount - a.totalAmount;
+                  return new Date(b.issuedAt).getTime() - new Date(a.issuedAt).getTime();
+                });
+
+              if (filtered.length === 0) {
+                return <p className="text-sm text-[var(--lp-muted)]">No matching invoices found.</p>;
+              }
+
+              return (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--lp-border)] text-[var(--lp-muted)]">
+                        <th className="py-2.5 px-3">Invoice #</th>
+                        <th className="py-2.5 px-3">Service</th>
+                        <th className="py-2.5 px-3">Provider</th>
+                        <th className="py-2.5 px-3">Booking</th>
+                        <th className="py-2.5 px-3">Issued / Due</th>
+                        <th className="py-2.5 px-3">Total</th>
+                        <th className="py-2.5 px-3">Status</th>
+                        <th className="py-2.5 px-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.map((inv) => {
+                        const eff = inv.effectiveStatus || inv.status;
+                        const bkObj = typeof inv.bookingId === 'object' ? inv.bookingId : undefined;
+                        const compObj = typeof inv.companyId === 'object' ? inv.companyId : undefined;
+                        return (
+                          <tr key={inv._id} className="border-b border-[var(--lp-border)]/60">
+                            <td className="py-3 px-3 font-mono font-bold text-[var(--lp-inverse)]">
+                              {inv.invoiceNumber}
+                            </td>
+                            <td className="py-3 px-3">{inv.serviceName || 'Legal Service'}</td>
+                            <td className="py-3 px-3">{compObj?.name || '—'}</td>
+                            <td className="py-3 px-3 font-mono">{bkObj?.bookingCode || '—'}</td>
+                            <td className="py-3 px-3 text-[var(--lp-muted)]">
+                              {new Date(inv.issuedAt).toLocaleDateString()}
+                              {inv.dueDate && (
+                                <span className="block text-[11px]">
+                                  Due: {new Date(inv.dueDate).toLocaleDateString()}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 font-bold text-[var(--lp-inverse)]">
+                              {inv.currency} {inv.totalAmount.toLocaleString()}
+                            </td>
+                            <td className="py-3 px-3">
+                              <StatusBadge tone={getInvoiceStatusTone(eff)}>{eff}</StatusBadge>
+                            </td>
+                            <td className="py-3 px-3 text-right space-x-1.5 whitespace-nowrap">
+                              <Button variant="compact" onClick={() => setSelectedInvoiceId(inv._id)}>
+                                View Invoice
+                              </Button>
+                              {bkObj?._id && (
+                                <Button variant="compact" onClick={() => openBookingDetail(bkObj._id!)}>
+                                  Booking
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </Card>
         )}
 
@@ -874,6 +1014,12 @@ export function CustomerDashboard({
           </Card>
         </div>
       )}
+      <InvoiceDetailModal
+        invoiceId={selectedInvoiceId}
+        role="customer"
+        onClose={() => setSelectedInvoiceId(null)}
+        onUpdated={loadAll}
+      />
     </div>
   );
 }

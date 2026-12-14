@@ -25,6 +25,12 @@ import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
+import {
+  InvoiceDetailModal,
+  getInvoiceStatusTone,
+  type InvoiceRecord,
+  type PaymentRecord,
+} from '@/components/marketplace/InvoiceDetailModal';
 import type { WizardCompany, WizardService } from './CompanyOnboardingWizard';
 
 const CompanyOnboardingWizard = dynamic(() =>
@@ -157,7 +163,32 @@ export function ProviderDashboard({
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [bookings, setBookings] = useState<ProviderBooking[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
-  const [invoices, setInvoices] = useState<InvoiceItem[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [paymentsHistory, setPaymentsHistory] = useState<PaymentRecord[]>([]);
+  const [invoiceMetrics, setInvoiceMetrics] = useState({
+    totalInvoiced: 0,
+    amountReceived: 0,
+    outstandingAmount: 0,
+    paidCount: 0,
+    pendingCount: 0,
+    overdueCount: 0,
+  });
+  const [billingSubTab, setBillingSubTab] = useState<
+    'ALL' | 'CREATE' | 'DRAFT' | 'ISSUED' | 'PAID' | 'UNPAID' | 'OVERDUE' | 'PAYMENTS'
+  >('ALL');
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
+  const [invBookingId, setInvBookingId] = useState('');
+  const [invItems, setInvItems] = useState<Array<{ description: string; quantity: number; unitPrice: number }>>([
+    { description: '', quantity: 1, unitPrice: 0 },
+  ]);
+  const [invDiscount, setInvDiscount] = useState('0');
+  const [invTaxRate, setInvTaxRate] = useState('18');
+  const [invDueDate, setInvDueDate] = useState('');
+  const [invTerms, setInvTerms] = useState('Due within 14 days of issue');
+  const [invNotes, setInvNotes] = useState('');
+  const [invProviderGstin, setInvProviderGstin] = useState('');
+  const [invCustomerGstin, setInvCustomerGstin] = useState('');
+  const [invCreating, setInvCreating] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -213,7 +244,18 @@ export function ProviderDashboard({
       apiClient<ServiceItem[]>('/services/my'),
       apiClient<ProviderBooking[]>('/bookings/company'),
       apiClient<ReviewItem[]>('/reviews/my'),
-      apiClient<{ invoices: InvoiceItem[] }>('/documents/billing/my'),
+      apiClient<{
+        items: InvoiceRecord[];
+        payments: PaymentRecord[];
+        metrics: {
+          totalInvoiced: number;
+          amountReceived: number;
+          outstandingAmount: number;
+          paidCount: number;
+          pendingCount: number;
+          overdueCount: number;
+        };
+      }>('/invoices/company'),
       apiClient<{ items: NotificationItem[]; unreadCount: number }>('/notifications'),
       apiClient<ConversationItem[]>('/messages/conversations'),
     ]);
@@ -248,7 +290,11 @@ export function ProviderDashboard({
     if (svcRes.success && Array.isArray(svcRes.data)) setServices(svcRes.data);
     if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
     if (revRes.success && Array.isArray(revRes.data)) setReviews(revRes.data);
-    if (billRes.success && billRes.data?.invoices) setInvoices(billRes.data.invoices);
+    if (billRes.success && billRes.data) {
+      setInvoices(billRes.data.items || []);
+      setPaymentsHistory(billRes.data.payments || []);
+      if (billRes.data.metrics) setInvoiceMetrics(billRes.data.metrics);
+    }
     if (notifRes.success && notifRes.data) {
       setNotifications(notifRes.data.items);
       setUnreadCount(notifRes.data.unreadCount);
@@ -970,21 +1016,325 @@ export function ProviderDashboard({
           </Card>
         )}
 
-        {/* INVOICES */}
+        {/* INVOICES & BILLING */}
         {tab === 'invoices' && (
-          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Issued Invoices</h2>
-            {invoices.length === 0 ? (
-              <p className="text-sm text-[var(--lp-muted)]">No invoices yet.</p>
-            ) : (
-              invoices.map((inv) => (
-                <div key={inv._id} className="p-4 rounded-xl border border-[var(--lp-border)] flex justify-between text-xs">
-                  <span className="font-bold">{inv.invoiceNumber} ({inv.bookingId?.bookingCode})</span>
-                  <span>{inv.currency} {inv.totalAmount.toLocaleString()} · {inv.status}</span>
+          <div className="space-y-6">
+            {/* Financial Metrics */}
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              {[
+                { label: 'Total Invoiced', val: `INR ${invoiceMetrics.totalInvoiced.toLocaleString()}` },
+                { label: 'Amount Received', val: `INR ${invoiceMetrics.amountReceived.toLocaleString()}` },
+                { label: 'Outstanding', val: `INR ${invoiceMetrics.outstandingAmount.toLocaleString()}` },
+                { label: 'Paid Invoices', val: String(invoiceMetrics.paidCount) },
+                { label: 'Pending / Overdue', val: `${invoiceMetrics.pendingCount} (${invoiceMetrics.overdueCount} overdue)` },
+              ].map((m) => (
+                <Card key={m.label} className="p-4 bg-[var(--lp-background)]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">{m.label}</p>
+                  <p className="text-lg font-bold text-[var(--lp-inverse)] mt-1">{m.val}</p>
+                </Card>
+              ))}
+            </div>
+
+            <Card className="p-6 space-y-5 bg-[var(--lp-background)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Invoices & Billing</h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ['ALL', 'All Invoices'],
+                      ['CREATE', '+ Create Invoice'],
+                      ['DRAFT', 'Drafts'],
+                      ['ISSUED', 'Issued'],
+                      ['PAID', 'Paid'],
+                      ['UNPAID', 'Unpaid'],
+                      ['OVERDUE', 'Overdue'],
+                      ['PAYMENTS', 'Payment History'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <Button
+                      key={id}
+                      variant={billingSubTab === id ? 'primary' : 'outline'}
+                      onClick={() => setBillingSubTab(id)}
+                    >
+                      {label}
+                    </Button>
+                  ))}
                 </div>
-              ))
-            )}
-          </Card>
+              </div>
+
+              {billingSubTab === 'CREATE' ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!invBookingId) return;
+                    setInvCreating(true);
+                    const res = await apiClient('/invoices', {
+                      method: 'POST',
+                      body: JSON.stringify({
+                        bookingId: invBookingId,
+                        lineItems: invItems,
+                        discountAmount: Number(invDiscount) || 0,
+                        taxRate: Number(invTaxRate) || 0,
+                        dueDate: invDueDate || undefined,
+                        paymentTerms: invTerms,
+                        notes: invNotes || undefined,
+                        providerGstin: invProviderGstin || undefined,
+                        customerGstin: invCustomerGstin || undefined,
+                        status: 'ISSUED',
+                      }),
+                    });
+                    setInvCreating(false);
+                    if (res.success) {
+                      setFeedback('Invoice generated and issued to customer.');
+                      setBillingSubTab('ALL');
+                      await loadAll();
+                    }
+                  }}
+                  className="space-y-4 p-4 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)]"
+                >
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="lp-label">Select Billable Booking *</label>
+                      <select
+                        required
+                        value={invBookingId}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setInvBookingId(id);
+                          const bk = bookings.find((b) => b._id === id);
+                          if (bk) {
+                            setInvItems([
+                              {
+                                description: `${bk.serviceId?.title || 'Legal Service'} (${bk.bookingCode})`,
+                                quantity: 1,
+                                unitPrice: bk.agreedPrice ?? 0,
+                              },
+                            ]);
+                          }
+                        }}
+                        className="lp-input"
+                      >
+                        <option value="">Choose a booking...</option>
+                        {bookings
+                          .filter((b) => !['CANCELLED', 'REJECTED'].includes(b.status))
+                          .map((b) => (
+                            <option key={b._id} value={b._id}>
+                              {b.bookingCode} — {b.serviceId?.title} ({b.customerId?.fullName}) [{b.status}]
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="lp-label">Due Date</label>
+                      <input
+                        type="date"
+                        value={invDueDate}
+                        onChange={(e) => setInvDueDate(e.target.value)}
+                        className="lp-input"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="lp-label mb-0">Line Items</label>
+                      <Button
+                        type="button"
+                        variant="compact"
+                        onClick={() => setInvItems((prev) => [...prev, { description: '', quantity: 1, unitPrice: 0 }])}
+                      >
+                        + Add Line Item
+                      </Button>
+                    </div>
+                    {invItems.map((item, idx) => (
+                      <div key={idx} className="grid sm:grid-cols-12 gap-2 items-center">
+                        <input
+                          required
+                          placeholder="Service / deliverable description"
+                          value={item.description}
+                          onChange={(e) =>
+                            setInvItems((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, description: e.target.value } : it))
+                            )
+                          }
+                          className="lp-input sm:col-span-6"
+                        />
+                        <input
+                          type="number"
+                          min={1}
+                          required
+                          value={item.quantity}
+                          onChange={(e) =>
+                            setInvItems((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, quantity: Number(e.target.value) || 1 } : it))
+                            )
+                          }
+                          className="lp-input sm:col-span-2"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          required
+                          value={item.unitPrice}
+                          onChange={(e) =>
+                            setInvItems((prev) =>
+                              prev.map((it, i) => (i === idx ? { ...it, unitPrice: Number(e.target.value) || 0 } : it))
+                            )
+                          }
+                          className="lp-input sm:col-span-3"
+                        />
+                        {invItems.length > 1 && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => setInvItems((prev) => prev.filter((_, i) => i !== idx))}
+                            className="sm:col-span-1"
+                          >
+                            ×
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="grid sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="lp-label">Discount</label>
+                      <input type="number" min={0} value={invDiscount} onChange={(e) => setInvDiscount(e.target.value)} className="lp-input" />
+                    </div>
+                    <div>
+                      <label className="lp-label">Tax Rate (%)</label>
+                      <input type="number" min={0} max={100} value={invTaxRate} onChange={(e) => setInvTaxRate(e.target.value)} className="lp-input" />
+                    </div>
+                    <div>
+                      <label className="lp-label">Provider GSTIN (Optional)</label>
+                      <input value={invProviderGstin} onChange={(e) => setInvProviderGstin(e.target.value)} className="lp-input" />
+                    </div>
+                    <div>
+                      <label className="lp-label">Customer GSTIN (Optional)</label>
+                      <input value={invCustomerGstin} onChange={(e) => setInvCustomerGstin(e.target.value)} className="lp-input" />
+                    </div>
+                  </div>
+
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="lp-label">Payment Terms</label>
+                      <input value={invTerms} onChange={(e) => setInvTerms(e.target.value)} className="lp-input" />
+                    </div>
+                    <div>
+                      <label className="lp-label">Notes</label>
+                      <input value={invNotes} onChange={(e) => setInvNotes(e.target.value)} className="lp-input" />
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={() => setBillingSubTab('ALL')}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" variant="primary" loading={invCreating}>
+                      Generate & Issue Invoice
+                    </Button>
+                  </div>
+                </form>
+              ) : billingSubTab === 'PAYMENTS' ? (
+                paymentsHistory.length === 0 ? (
+                  <p className="text-sm text-[var(--lp-muted)]">No payment transactions recorded yet.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[var(--lp-border)] text-[var(--lp-muted)]">
+                          <th className="py-2.5 px-3">Date</th>
+                          <th className="py-2.5 px-3">Receipt #</th>
+                          <th className="py-2.5 px-3">Method</th>
+                          <th className="py-2.5 px-3">Reference</th>
+                          <th className="py-2.5 px-3">Amount</th>
+                          <th className="py-2.5 px-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {paymentsHistory.map((p) => (
+                          <tr key={p._id} className="border-b border-[var(--lp-border)]/60">
+                            <td className="py-3 px-3">{new Date(p.paidAt || p.createdAt).toLocaleDateString()}</td>
+                            <td className="py-3 px-3 font-mono">{p.receiptNumber || '—'}</td>
+                            <td className="py-3 px-3">{p.paymentMethod || p.gateway}</td>
+                            <td className="py-3 px-3 font-mono">{p.externalReference || '—'}</td>
+                            <td className="py-3 px-3 font-bold">{p.currency} {p.amount.toLocaleString()}</td>
+                            <td className="py-3 px-3">
+                              <StatusBadge tone={p.status === 'PAID' ? 'accent' : p.status === 'PENDING' ? 'highlight' : 'neutral'}>
+                                {p.status}
+                              </StatusBadge>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )
+              ) : (
+                (() => {
+                  const filtered = invoices.filter((inv) => {
+                    const eff = inv.effectiveStatus || inv.status;
+                    if (billingSubTab === 'ALL') return true;
+                    if (billingSubTab === 'UNPAID') return ['ISSUED', 'UNPAID', 'PARTIALLY_PAID', 'OVERDUE'].includes(eff);
+                    return eff === billingSubTab;
+                  });
+                  if (filtered.length === 0) {
+                    return <p className="text-sm text-[var(--lp-muted)]">No invoices in this view.</p>;
+                  }
+                  return (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-[var(--lp-border)] text-[var(--lp-muted)]">
+                            <th className="py-2.5 px-3">Invoice #</th>
+                            <th className="py-2.5 px-3">Customer</th>
+                            <th className="py-2.5 px-3">Service</th>
+                            <th className="py-2.5 px-3">Booking</th>
+                            <th className="py-2.5 px-3">Total / Paid</th>
+                            <th className="py-2.5 px-3">Status</th>
+                            <th className="py-2.5 px-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filtered.map((inv) => {
+                            const eff = inv.effectiveStatus || inv.status;
+                            const bkObj = typeof inv.bookingId === 'object' ? inv.bookingId : undefined;
+                            const custObj = typeof inv.customerId === 'object' ? inv.customerId : undefined;
+                            return (
+                              <tr key={inv._id} className="border-b border-[var(--lp-border)]/60">
+                                <td className="py-3 px-3 font-mono font-bold text-[var(--lp-inverse)]">{inv.invoiceNumber}</td>
+                                <td className="py-3 px-3">{custObj?.fullName || inv.customerSnapshot?.name || '—'}</td>
+                                <td className="py-3 px-3">{inv.serviceName || 'Legal Service'}</td>
+                                <td className="py-3 px-3 font-mono">{bkObj?.bookingCode || '—'}</td>
+                                <td className="py-3 px-3">
+                                  <span className="font-bold text-[var(--lp-inverse)]">
+                                    {inv.currency} {inv.totalAmount.toLocaleString()}
+                                  </span>
+                                  <span className="block text-[11px] text-[var(--lp-muted)]">
+                                    Paid: {inv.currency} {(inv.amountPaid ?? 0).toLocaleString()}
+                                  </span>
+                                </td>
+                                <td className="py-3 px-3">
+                                  <StatusBadge tone={getInvoiceStatusTone(eff)}>{eff}</StatusBadge>
+                                </td>
+                                <td className="py-3 px-3 text-right">
+                                  <Button variant="compact" onClick={() => setSelectedInvoiceId(inv._id)}>
+                                    Manage / PDF
+                                  </Button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                })()
+              )}
+            </Card>
+          </div>
         )}
 
         {/* NOTIFICATIONS */}
@@ -1053,6 +1403,12 @@ export function ProviderDashboard({
           </Card>
         </div>
       )}
+      <InvoiceDetailModal
+        invoiceId={selectedInvoiceId}
+        role="provider"
+        onClose={() => setSelectedInvoiceId(null)}
+        onUpdated={loadAll}
+      />
     </div>
   );
 }

@@ -160,6 +160,7 @@ export default function SuperAdminConsole() {
 
   // Authentication State
   const [currentUser, setCurrentUser] = useState<{ id: string; email: string; role: string; fullName: string } | null>(null);
+  const [legacyLoaded, setLegacyLoaded] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
 
   // Data States
@@ -407,8 +408,26 @@ export default function SuperAdminConsole() {
   const [retryingAudit, setRetryingAudit] = useState(false);
   const AUDIT_LOGS_PER_PAGE = 10;
 
-  // Verify Authentication & Role Clearance on mount via server /auth/me
+  // Verify Authentication & Role Clearance on mount via server /auth/me (hydrate immediately from localStorage to avoid serial waterfall)
   useEffect(() => {
+    let hydrated = false;
+    if (typeof window !== 'undefined') {
+      const storedUser = localStorage.getItem('lp_user');
+      const storedToken = localStorage.getItem('lp_token');
+      if (storedUser && storedToken) {
+        try {
+          const parsed = JSON.parse(storedUser);
+          if (parsed?.role === 'SUPER_ADMIN' || parsed?.role === 'PLATFORM_ADMIN') {
+            setCurrentUser(parsed);
+            setAuthChecked(true);
+            hydrated = true;
+          }
+        } catch {
+          // Ignore malformed stored user
+        }
+      }
+    }
+
     async function verifyAdminAuth() {
       try {
         const res = await apiClient<{
@@ -424,26 +443,15 @@ export default function SuperAdminConsole() {
         } else if (
           res.error?.code !== 'UNAUTHORIZED' &&
           res.error?.code !== 'SESSION_EXPIRED' &&
-          typeof window !== 'undefined'
+          hydrated
         ) {
-          const storedUser = localStorage.getItem('lp_user');
-          const storedToken = localStorage.getItem('lp_token');
-          if (storedUser && storedToken) {
-            try {
-              const parsed = JSON.parse(storedUser);
-              if (parsed?.role === 'SUPER_ADMIN' || parsed?.role === 'PLATFORM_ADMIN') {
-                setCurrentUser(parsed);
-                setAuthChecked(true);
-                return;
-              }
-            } catch {
-              // Ignore malformed stored user
-            }
-          }
+          return;
         }
         router.push('/admin/login');
       } catch {
-        router.push('/admin/login');
+        if (!hydrated) {
+          router.push('/admin/login');
+        }
       }
     }
     verifyAdminAuth();
@@ -551,10 +559,11 @@ export default function SuperAdminConsole() {
   }, []);
 
   useEffect(() => {
-    if (authChecked) {
+    if (authChecked && activeSection !== 'marketplace' && !legacyLoaded) {
+      setLegacyLoaded(true);
       loadData();
     }
-  }, [authChecked]);
+  }, [authChecked, activeSection, legacyLoaded]);
 
   useEffect(() => {
     if (authChecked && activeSection === 'users') {

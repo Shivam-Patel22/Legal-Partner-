@@ -126,35 +126,51 @@ export function HomePageClient() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      apiClient<CategoryItem[]>('/categories'),
-      apiClient<{ items: CompanyItem[]; total?: number }>('/companies?limit=6'),
-      apiClient<{ items: ServiceItem[]; total?: number }>('/services?limit=6&sort=relevant'),
-    ])
-      .then(([catRes, compRes, svcRes]) => {
+    const p1 = apiClient<CategoryItem[]>('/categories').then((catRes) => {
+      if (!active) return;
+      const catList = catRes.success && Array.isArray(catRes.data) ? catRes.data : [];
+      setCategories(catList);
+      const subCount = catList.reduce(
+        (acc, c) => acc + (Array.isArray(c.subcategories) ? c.subcategories.length : 0),
+        0
+      );
+      setTotals((prev) => ({
+        providers: prev?.providers ?? 0,
+        services: prev?.services ?? 0,
+        categories: catList.length,
+        subcategories: subCount,
+      }));
+    });
+
+    const p2 = apiClient<{ items: CompanyItem[]; total?: number }>('/companies?limit=6').then((compRes) => {
+      if (!active) return;
+      const compList = compRes.success && compRes.data?.items ? compRes.data.items : [];
+      setCompanies(compList);
+      setTotals((prev) => ({
+        providers: compRes.data?.total ?? compList.length,
+        services: prev?.services ?? 0,
+        categories: prev?.categories ?? 0,
+        subcategories: prev?.subcategories ?? 0,
+      }));
+    });
+
+    const p3 = apiClient<{ items: ServiceItem[]; total?: number }>('/services?limit=6&sort=relevant').then(
+      (svcRes) => {
         if (!active) return;
-        const catList = catRes.success && Array.isArray(catRes.data) ? catRes.data : [];
-        const compList = compRes.success && compRes.data?.items ? compRes.data.items : [];
         const svcList = svcRes.success && svcRes.data?.items ? svcRes.data.items : [];
-
-        setCategories(catList);
-        setCompanies(compList);
         setServices(svcList);
-
-        const subCount = catList.reduce(
-          (acc, c) => acc + (Array.isArray(c.subcategories) ? c.subcategories.length : 0),
-          0
-        );
-        setTotals({
-          providers: compRes.data?.total ?? compList.length,
+        setTotals((prev) => ({
+          providers: prev?.providers ?? 0,
           services: svcRes.data?.total ?? svcList.length,
-          categories: catList.length,
-          subcategories: subCount,
-        });
-      })
-      .finally(() => {
-        if (active) setLoadingData(false);
-      });
+          categories: prev?.categories ?? 0,
+          subcategories: prev?.subcategories ?? 0,
+        }));
+      }
+    );
+
+    Promise.allSettled([p1, p2, p3]).finally(() => {
+      if (active) setLoadingData(false);
+    });
     return () => {
       active = false;
     };

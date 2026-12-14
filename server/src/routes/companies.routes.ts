@@ -104,6 +104,7 @@ companiesRouter.get('/', async (req: Request, res: Response, next: NextFunction)
       activeServicesCount: countMap.get(String(c._id)) || 0,
     }));
 
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     res.json({
       success: true,
       data: {
@@ -171,6 +172,7 @@ companiesRouter.get('/:slug', async (req: Request, res: Response, next: NextFunc
         .lean(),
     ]);
 
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     res.json({
       success: true,
       data: {

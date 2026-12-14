@@ -37,9 +37,34 @@ export function useActiveRoleScope(): UseActiveRoleScopeResult {
     return canSwitch && (activeRole === 'FIRM_USER' || activeRole === 'CANDIDATE');
   }, [canSwitch, activeRole]);
 
-  // Initialise session and scopes from server GET /auth/me
+  // Initialise session and scopes: hydrate immediately from localStorage when present to avoid serial /auth/me waterfall
   useEffect(() => {
     let isMounted = true;
+
+    if (typeof window !== 'undefined') {
+      const storedUser = localStorage.getItem('lp_user');
+      const storedToken = localStorage.getItem('lp_token');
+      if (storedUser && storedToken) {
+        try {
+          const parsed = JSON.parse(storedUser) as UserSession;
+          if (parsed?.id && parsed?.role) {
+            const isAdmin = parsed.role === 'SUPER_ADMIN' || parsed.role === 'PLATFORM_ADMIN';
+            const savedScope = sessionStorage.getItem('lp_active_scope') as PlatformRole | null;
+            setUser(parsed);
+            setActualRole(parsed.role);
+            setAllowedScopes(
+              isAdmin
+                ? ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'SENIOR_CONSULTANT', 'CONSULTANT', 'RESEARCH_ANALYST', 'ACCOUNT_MANAGER', 'FIRM_USER', 'CANDIDATE', 'COMPLIANCE_OFFICER']
+                : [parsed.role]
+            );
+            setActiveRole(isAdmin && savedScope ? savedScope : isAdmin ? 'RECRUITER' : parsed.role);
+            setLoadingScope(false);
+          }
+        } catch {
+          // Ignore malformed stored user
+        }
+      }
+    }
 
     async function initScope() {
       try {
@@ -79,28 +104,9 @@ export function useActiveRoleScope(): UseActiveRoleScopeResult {
               sessionStorage.removeItem('lp_active_scope');
             }
           }
-        } else if (
-          res.error?.code !== 'UNAUTHORIZED' &&
-          res.error?.code !== 'SESSION_EXPIRED' &&
-          typeof window !== 'undefined'
-        ) {
-          // Preserve active local session on transient network/503 failures instead of forcing a login redirect
-          const storedUser = localStorage.getItem('lp_user');
-          const storedToken = localStorage.getItem('lp_token');
-          if (storedUser && storedToken && isMounted) {
-            try {
-              const parsed = JSON.parse(storedUser) as UserSession;
-              if (parsed?.id && parsed?.role) {
-                const isAdmin = parsed.role === 'SUPER_ADMIN' || parsed.role === 'PLATFORM_ADMIN';
-                const savedScope = sessionStorage.getItem('lp_active_scope') as PlatformRole | null;
-                setUser(parsed);
-                setActualRole(parsed.role);
-                setAllowedScopes(isAdmin ? ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'RECRUITER', 'SENIOR_CONSULTANT', 'CONSULTANT', 'RESEARCH_ANALYST', 'ACCOUNT_MANAGER', 'FIRM_USER', 'CANDIDATE', 'COMPLIANCE_OFFICER'] : [parsed.role]);
-                setActiveRole(isAdmin && savedScope ? savedScope : isAdmin ? 'RECRUITER' : parsed.role);
-              }
-            } catch {
-              // Ignore malformed stored user
-            }
+        } else if (res.error?.code === 'UNAUTHORIZED' || res.error?.code === 'SESSION_EXPIRED') {
+          if (isMounted) {
+            setUser(null);
           }
         }
       } catch {

@@ -105,6 +105,16 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   req.headers['x-request-id'] = reqId;
   res.setHeader('X-Request-Id', reqId);
 
+  const startNs = process.hrtime.bigint();
+  const origJson = res.json.bind(res);
+  res.json = ((body?: unknown) => {
+    if (!res.headersSent) {
+      const durMs = Number(process.hrtime.bigint() - startNs) / 1e6;
+      res.setHeader('Server-Timing', `total;dur=${durMs.toFixed(1)}`);
+    }
+    return origJson(body);
+  }) as typeof res.json;
+
   next();
 });
 

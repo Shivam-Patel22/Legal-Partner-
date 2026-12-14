@@ -34,12 +34,18 @@ export interface ApiResponse<T> {
 
 const inflightGetRequests = new Map<string, Promise<ApiResponse<unknown>>>();
 const publicGetCache = new Map<string, { expiresAt: number; value: ApiResponse<unknown> }>();
-const PUBLIC_CACHEABLE_PREFIXES = ['/categories', '/catalogue'];
+const PUBLIC_CACHEABLE_PREFIXES = ['/categories', '/catalogue', '/companies', '/services'];
 
 function isPublicCacheableEndpoint(cleanEndpoint: string): boolean {
-  return (
-    PUBLIC_CACHEABLE_PREFIXES.some((p) => cleanEndpoint === p || cleanEndpoint.startsWith(`${p}?`)) &&
-    !cleanEndpoint.includes('/admin')
+  if (
+    cleanEndpoint.includes('/admin') ||
+    cleanEndpoint.startsWith('/companies/me') ||
+    cleanEndpoint.startsWith('/services/my')
+  ) {
+    return false;
+  }
+  return PUBLIC_CACHEABLE_PREFIXES.some(
+    (p) => cleanEndpoint === p || cleanEndpoint.startsWith(`${p}?`) || cleanEndpoint.startsWith(`${p}/`)
   );
 }
 

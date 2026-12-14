@@ -72,6 +72,7 @@ servicesRouter.get('/suggestions', async (req: Request, res: Response, next: Nex
         .lean(),
     ]);
 
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     res.json({ success: true, data: { services, categories, companies } });
   } catch (err) {
     next(err);
@@ -205,6 +206,7 @@ servicesRouter.get('/', async (req: Request, res: Response, next: NextFunction) 
       ServiceListingModel.countDocuments(filter),
     ]);
 
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     res.json({
       success: true,
       data: {
@@ -282,6 +284,7 @@ servicesRouter.get('/:slug', async (req: Request, res: Response, next: NextFunct
         .lean(),
     ]);
 
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     res.json({
       success: true,
       data: {

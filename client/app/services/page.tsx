@@ -14,6 +14,15 @@ import {
   ChevronRight,
   Briefcase,
   X,
+  Building2,
+  Lightbulb,
+  FileSignature,
+  Receipt,
+  Users,
+  Scale,
+  Gavel,
+  Rocket,
+  Lock,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
@@ -52,10 +61,34 @@ interface ServiceItem {
   };
 }
 
+interface CatalogueItem {
+  _id: string;
+  title: string;
+  slug: string;
+  categoryName: string;
+  shortDescription: string;
+  icon?: string;
+  providerCount: number;
+}
+
+const CAT_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Building2,
+  Lightbulb,
+  FileSignature,
+  Receipt,
+  ShieldCheck,
+  Users,
+  Scale,
+  Gavel,
+  Rocket,
+  Lock,
+};
+
 function ServicesDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -77,6 +110,11 @@ function ServicesDirectoryContent() {
     apiClient<CategoryNode[]>('/categories').then((res) => {
       if (res.success && Array.isArray(res.data)) {
         setCategories(res.data);
+      }
+    });
+    apiClient<CatalogueItem[]>('/catalogue').then((res) => {
+      if (res.success && Array.isArray(res.data)) {
+        setCatalogue(res.data);
       }
     });
   }, []);
@@ -287,9 +325,56 @@ function ServicesDirectoryContent() {
         </div>
       </Card>
 
+      {/* Standard Legal Services Catalogue */}
+      {catalogue.length > 0 && !search && !category && !location && !pricingModel && (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
+              Standard Legal Services ({catalogue.length})
+            </h2>
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+              Global Catalogue
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {catalogue.map((catSvc) => {
+              const Icon = (catSvc.icon && CAT_ICON_MAP[catSvc.icon]) || Scale;
+              return (
+                <SpotlightCard key={catSvc._id} className="p-5">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="w-9 h-9 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-inverse)]">
+                        <Icon className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                      <StatusBadge tone={catSvc.providerCount > 0 ? 'accent' : 'neutral'}>
+                        {catSvc.providerCount > 0
+                          ? `${catSvc.providerCount} Provider${catSvc.providerCount === 1 ? '' : 's'}`
+                          : 'Enquiry Open'}
+                      </StatusBadge>
+                    </div>
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-primary-highlight)]">
+                        {catSvc.categoryName}
+                      </p>
+                      <h3 className="text-base font-bold text-[var(--lp-inverse)] mt-0.5">{catSvc.title}</h3>
+                    </div>
+                    <p className="text-xs text-[var(--lp-text)] line-clamp-2">{catSvc.shortDescription}</p>
+                  </div>
+                  <Link href={`/services/${catSvc.slug}`} className="pt-4 block">
+                    <Button variant="outline" className="w-full" trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+                      Explore Services
+                    </Button>
+                  </Link>
+                </SpotlightCard>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Results Header */}
       <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
-        <span>{loading ? 'Loading services...' : `${total} Service${total === 1 ? '' : 's'} Found`}</span>
+        <span>{loading ? 'Loading provider offerings...' : `${total} Provider Offering${total === 1 ? '' : 's'} Found`}</span>
       </div>
 
       {/* Results Grid */}

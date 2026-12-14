@@ -52,10 +52,11 @@ interface CategoryItem {
 }
 
 export function MarketplaceAdminSection() {
-  const [subTab, setSubTab] = useState<'overview' | 'providers' | 'services' | 'categories' | 'bookings' | 'reports'>('overview');
+  const [subTab, setSubTab] = useState<'overview' | 'providers' | 'services' | 'catalogue' | 'categories' | 'bookings' | 'reports'>('overview');
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [providers, setProviders] = useState<ProviderCompany[]>([]);
   const [services, setServices] = useState<ServiceListing[]>([]);
+  const [catalogueItems, setCatalogueItems] = useState<Array<{ _id: string; title: string; slug: string; categoryName: string; shortDescription: string; status: string; order: number; subServices: string[] }>>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [bookings, setBookings] = useState<Array<{ _id: string; bookingCode: string; status: string; serviceId?: { title: string }; companyId?: { name: string }; customerId?: { fullName: string } }>>([]);
   const [reports, setReports] = useState<Array<{ _id: string; targetType: string; reason: string; status: string }>>([]);
@@ -64,10 +65,11 @@ export function MarketplaceAdminSection() {
   const [feedback, setFeedback] = useState('');
 
   const loadData = useCallback(async () => {
-    const [ovRes, provRes, svcRes, catRes, bkRes, repRes] = await Promise.all([
+    const [ovRes, provRes, svcRes, catLogRes, catRes, bkRes, repRes] = await Promise.all([
       apiClient<OverviewStats>('/marketplace-admin/overview'),
       apiClient<ProviderCompany[]>('/marketplace-admin/providers'),
       apiClient<ServiceListing[]>('/marketplace-admin/services'),
+      apiClient<typeof catalogueItems>('/catalogue/admin/all'),
       apiClient<CategoryItem[]>('/categories?includeInactive=true'),
       apiClient<Array<{ _id: string; bookingCode: string; status: string; serviceId?: { title: string }; companyId?: { name: string }; customerId?: { fullName: string } }>>('/marketplace-admin/bookings'),
       apiClient<Array<{ _id: string; targetType: string; reason: string; status: string }>>('/marketplace-admin/reports'),
@@ -75,6 +77,7 @@ export function MarketplaceAdminSection() {
     if (ovRes.success && ovRes.data) setStats(ovRes.data);
     if (provRes.success && Array.isArray(provRes.data)) setProviders(provRes.data);
     if (svcRes.success && Array.isArray(svcRes.data)) setServices(svcRes.data);
+    if (catLogRes.success && Array.isArray(catLogRes.data)) setCatalogueItems(catLogRes.data);
     if (catRes.success && Array.isArray(catRes.data)) setCategories(catRes.data);
     if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
     if (repRes.success && Array.isArray(repRes.data)) setReports(repRes.data);
@@ -132,7 +135,7 @@ export function MarketplaceAdminSection() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {(['overview', 'providers', 'services', 'categories', 'bookings', 'reports'] as const).map((t) => (
+          {(['overview', 'providers', 'services', 'catalogue', 'categories', 'bookings', 'reports'] as const).map((t) => (
             <Button
               key={t}
               variant={subTab === t ? 'primary' : 'outline'}
@@ -251,6 +254,57 @@ export function MarketplaceAdminSection() {
               </div>
             ))
           )}
+        </Card>
+      )}
+
+      {subTab === 'catalogue' && (
+        <Card className="p-5 space-y-3 bg-[var(--lp-background)]">
+          <h3 className="lp-font-serif text-xl text-[var(--lp-inverse)]">
+            Global Service Catalogue ({catalogueItems.length})
+          </h3>
+          {catalogueItems.map((item) => (
+            <div key={item._id} className="p-4 rounded-xl border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <p className="font-bold text-sm text-[var(--lp-inverse)]">
+                  #{item.order} · {item.title}
+                </p>
+                <p className="text-[var(--lp-muted)]">
+                  {item.categoryName} · {item.subServices.length} sub-services
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <StatusBadge tone={item.status === 'ACTIVE' ? 'accent' : 'neutral'}>{item.status}</StatusBadge>
+                {item.status !== 'ACTIVE' && (
+                  <Button
+                    variant="primary"
+                    onClick={async () => {
+                      await apiClient(`/catalogue/admin/${item._id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ status: 'ACTIVE' }),
+                      });
+                      await loadData();
+                    }}
+                  >
+                    Activate / Approve
+                  </Button>
+                )}
+                {item.status === 'ACTIVE' && (
+                  <Button
+                    variant="outline"
+                    onClick={async () => {
+                      await apiClient(`/catalogue/admin/${item._id}`, {
+                        method: 'PATCH',
+                        body: JSON.stringify({ status: 'INACTIVE' }),
+                      });
+                      await loadData();
+                    }}
+                  >
+                    Deactivate
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
         </Card>
       )}
 

@@ -174,10 +174,26 @@ export function CompanyOnboardingWizard({
   const [docUploading, setDocUploading] = useState(false);
 
   // Step 2: Service catalogue & custom service modal
+  const [globalCatalogue, setGlobalCatalogue] = useState<
+    Array<{
+      _id: string;
+      title: string;
+      slug: string;
+      categoryId?: string;
+      categoryName: string;
+      shortDescription: string;
+      detailedDescription: string;
+      scopeOfWork: string[];
+      deliverables: string[];
+      typicalRequirements: string[];
+    }>
+  >([]);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState(categories[0]?._id || '');
   const [serviceModalOpen, setServiceModalOpen] = useState(false);
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [svcForm, setSvcForm] = useState({
+    catalogueServiceId: '',
+    isCustom: true,
     title: '',
     categoryId: categories[0]?._id || '',
     suggestNewCategory: false,
@@ -234,6 +250,14 @@ export function CompanyOnboardingWizard({
       setCurrentStep(company.onboardingStep);
     }
   }, [company, user.email, user.fullName]);
+
+  useEffect(() => {
+    apiClient<typeof globalCatalogue>('/catalogue').then((res) => {
+      if (res.success && Array.isArray(res.data)) {
+        setGlobalCatalogue(res.data);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     if (!selectedCategoryFilter && categories.length > 0) {
@@ -477,12 +501,37 @@ export function CompanyOnboardingWizard({
     }
   };
 
+  const openPredefinedServiceConfig = (catSvc: (typeof globalCatalogue)[0]) => {
+    setSvcModalError('');
+    setEditingServiceId(null);
+    setSvcForm({
+      catalogueServiceId: catSvc._id,
+      isCustom: false,
+      title: catSvc.title,
+      categoryId: catSvc.categoryId || categories[0]?._id || '',
+      suggestNewCategory: false,
+      suggestedCategoryName: '',
+      shortDescription: catSvc.shortDescription,
+      detailedDescription: catSvc.detailedDescription,
+      scopeStr: (catSvc.scopeOfWork || []).join('\n'),
+      deliverablesStr: (catSvc.deliverables || []).join('\n'),
+      reqsStr: (catSvc.typicalRequirements || []).join('\n'),
+      pricingModel: 'FIXED',
+      price: '',
+      currency: 'INR',
+      deliveryDays: '7',
+    });
+    setServiceModalOpen(true);
+  };
+
   const openCustomServiceModal = (svc?: WizardService) => {
     setSvcModalError('');
     if (svc) {
       const catId = typeof svc.categoryId === 'object' ? svc.categoryId?._id || '' : svc.categoryId || '';
       setEditingServiceId(svc._id);
       setSvcForm({
+        catalogueServiceId: '',
+        isCustom: Boolean(svc.isCustom),
         title: svc.title,
         categoryId: catId || categories[0]?._id || '',
         suggestNewCategory: Boolean(svc.suggestedCategoryName),
@@ -500,6 +549,8 @@ export function CompanyOnboardingWizard({
     } else {
       setEditingServiceId(null);
       setSvcForm({
+        catalogueServiceId: '',
+        isCustom: true,
         title: '',
         categoryId: categories[0]?._id || '',
         suggestNewCategory: false,
@@ -546,8 +597,9 @@ export function CompanyOnboardingWizard({
     const splitLines = (v: string) => v.split('\n').map((s) => s.trim()).filter(Boolean);
     const payload = {
       title: svcForm.title.trim(),
+      catalogueServiceId: svcForm.catalogueServiceId || undefined,
       categoryId: svcForm.suggestNewCategory ? undefined : svcForm.categoryId,
-      isCustom: true,
+      isCustom: svcForm.isCustom,
       suggestedCategoryName: svcForm.suggestNewCategory ? svcForm.suggestedCategoryName.trim() : undefined,
       shortDescription: svcForm.shortDescription.trim(),
       detailedDescription:
@@ -886,6 +938,49 @@ export function CompanyOnboardingWizard({
                       + Add Custom Service
                     </Button>
                   </div>
+
+                  {/* Select Services You Provide (10 Predefined Global Services) */}
+                  {globalCatalogue.length > 0 && (
+                    <div className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/45 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                          Select Services You Provide ({globalCatalogue.length})
+                        </span>
+                        <span className="text-[11px] text-[var(--lp-muted)]">
+                          Click any service to configure pricing &amp; timeline
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {globalCatalogue.map((catSvc) => {
+                          const alreadyAdded = services.some(
+                            (s) =>
+                              (s as unknown as { catalogueServiceId?: string }).catalogueServiceId === catSvc._id ||
+                              s.title.toLowerCase() === catSvc.title.toLowerCase()
+                          );
+                          return (
+                            <button
+                              key={catSvc._id}
+                              type="button"
+                              onClick={() => openPredefinedServiceConfig(catSvc)}
+                              className={`p-3 rounded-xl border text-left transition-colors flex items-start justify-between gap-2 ${
+                                alreadyAdded
+                                  ? 'border-[var(--lp-accent)] bg-[var(--lp-background)]'
+                                  : 'border-[var(--lp-border)] bg-[var(--lp-background)] hover:bg-[var(--lp-surface)]'
+                              }`}
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-[var(--lp-inverse)] truncate">{catSvc.title}</p>
+                                <p className="text-[11px] text-[var(--lp-muted)] truncate">{catSvc.categoryName}</p>
+                              </div>
+                              <StatusBadge tone={alreadyAdded ? 'accent' : 'neutral'}>
+                                {alreadyAdded ? 'Added' : '+ Configure'}
+                              </StatusBadge>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Catalogue Quick-Select */}
                   <div className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/45 space-y-3">

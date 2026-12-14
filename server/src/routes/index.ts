@@ -31,6 +31,7 @@ import { documentsRouter } from './documents.routes.js';
 import { reviewsRouter } from './reviews.routes.js';
 import { notificationsRouter } from './notifications.routes.js';
 import { marketplaceAdminRouter } from './marketplaceAdmin.routes.js';
+import { catalogueRouter } from './catalogue.routes.js';
 
 export const v1Router = Router();
 
@@ -112,5 +113,6 @@ v1Router.use('/documents', documentsRouter);
 v1Router.use('/reviews', reviewsRouter);
 v1Router.use('/notifications', notificationsRouter);
 v1Router.use('/marketplace-admin', marketplaceAdminRouter);
+v1Router.use('/catalogue', catalogueRouter);
 
 

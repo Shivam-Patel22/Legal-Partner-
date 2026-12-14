@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "seed": "tsx src/scripts/seed.ts",
+    "seed:catalogue": "tsx src/scripts/seedCatalogue.ts",
     "seed:demo": "tsx src/scripts/seedDemoAccounts.ts",
     "seed:marketplace": "tsx src/scripts/seedMarketplaceDemo.ts",
     "seed:marketplace:cleanup": "tsx src/scripts/cleanupMarketplaceDemo.ts",

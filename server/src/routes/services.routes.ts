@@ -296,6 +296,7 @@ servicesRouter.get('/:slug', async (req: Request, res: Response, next: NextFunct
 
 const serviceCreateSchema = z.object({
   title: z.string().trim().min(3).max(160),
+  catalogueServiceId: z.string().optional(),
   categoryId: z.string().optional(),
   subcategoryId: z.string().optional(),
   isCustom: z.boolean().default(false),
@@ -352,6 +353,10 @@ servicesRouter.post(
         ...parsed.data,
         companyId: company._id,
         createdBy: new mongoose.Types.ObjectId(req.user!.id),
+        catalogueServiceId:
+          parsed.data.catalogueServiceId && mongoose.Types.ObjectId.isValid(parsed.data.catalogueServiceId)
+            ? new mongoose.Types.ObjectId(parsed.data.catalogueServiceId)
+            : undefined,
         slug,
         categoryId: hasValidCategory ? new mongoose.Types.ObjectId(parsed.data.categoryId!) : undefined,
         subcategoryId:

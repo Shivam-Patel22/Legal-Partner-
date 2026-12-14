@@ -17,6 +17,7 @@ export interface IServiceFaq {
 export interface IServiceListing extends Document {
   companyId: mongoose.Types.ObjectId;
   createdBy: mongoose.Types.ObjectId;
+  catalogueServiceId?: mongoose.Types.ObjectId;
   title: string;
   slug: string;
   categoryId?: mongoose.Types.ObjectId;
@@ -55,6 +56,7 @@ const ServiceListingSchema = new Schema<IServiceListing>(
   {
     companyId: { type: Schema.Types.ObjectId, ref: 'Company', required: true },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    catalogueServiceId: { type: Schema.Types.ObjectId, ref: 'ServiceCatalogue' },
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     categoryId: { type: Schema.Types.ObjectId, ref: 'ServiceCategory' },
@@ -109,6 +111,7 @@ const ServiceListingSchema = new Schema<IServiceListing>(
 );
 
 ServiceListingSchema.index({ status: 1, categoryId: 1, subcategoryId: 1 });
+ServiceListingSchema.index({ catalogueServiceId: 1, status: 1 });
 ServiceListingSchema.index({ companyId: 1, status: 1 });
 ServiceListingSchema.index({ pricingModel: 1, price: 1 });
 ServiceListingSchema.index({ isFeatured: 1, status: 1, createdAt: -1 });

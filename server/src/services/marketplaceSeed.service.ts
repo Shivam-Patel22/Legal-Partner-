@@ -1,4 +1,5 @@
 import { ServiceCategoryModel, ServiceSubcategoryModel } from '../models/serviceCategory.model.js';
+import { ServiceCatalogueModel } from '../models/serviceCatalogue.model.js';
 
 export interface CategorySeedItem {
   name: string;
@@ -308,4 +309,400 @@ export async function ensureDefaultCategoriesSeeded(): Promise<void> {
     seedPromise = null;
   });
   return seedPromise;
+}
+
+export const PREDEFINED_GLOBAL_SERVICES = [
+  {
+    title: 'Company Registration and Incorporation',
+    slug: 'company-registration',
+    categorySlug: 'corporate-commercial-law',
+    categoryName: 'Corporate & Commercial Law',
+    icon: 'Building2',
+    order: 1,
+    shortDescription: 'Incorporate a Private Limited company, LLP, or partnership with end-to-end statutory filings.',
+    detailedDescription:
+      'Complete business incorporation support covering entity structure selection, name reservation, constitutional documents (MOA/AOA or LLP Agreement), director identification, and statutory tax registrations.',
+    subServices: [
+      'Private Limited Company Registration',
+      'LLP Registration',
+      'Partnership Registration',
+      'Business Incorporation Assistance',
+    ],
+    scopeOfWork: [
+      'Entity structure advisory & name availability check',
+      'Drafting of MOA, AOA, or LLP Agreement',
+      'Preparation and filing of incorporation forms with MCA/ROC',
+      'PAN, TAN, and initial statutory registration support',
+    ],
+    deliverables: [
+      'Certificate of Incorporation',
+      'Executed MOA & AOA / LLP Agreement',
+      'PAN & TAN allotment confirmation',
+    ],
+    typicalRequirements: [
+      'Director / Partner PAN and identity proofs',
+      'Registered office address proof & NOC',
+      'Proposed business name options & shareholding split',
+    ],
+    faqs: [
+      {
+        question: 'How long does Private Limited or LLP incorporation take?',
+        answer: 'Typical timelines range from 7 to 12 business days depending on name approval and document readiness.',
+      },
+    ],
+    seoTitle: 'Company Registration & Incorporation Services | Legal Partner',
+    seoDescription: 'Compare verified legal providers for Private Limited, LLP, and Partnership registration on Legal Partner.',
+  },
+  {
+    title: 'Trademark Registration',
+    slug: 'trademark-registration',
+    categorySlug: 'intellectual-property',
+    categoryName: 'Intellectual Property',
+    icon: 'Lightbulb',
+    order: 2,
+    shortDescription: 'Protect your brand name, logo, or slogan with trademark search, filing, and renewal.',
+    detailedDescription:
+      'Structured brand protection services including comprehensive trademark clearance searches, Nice classification mapping, application filing, objection response guidance, and renewal management.',
+    subServices: [
+      'Trademark Search',
+      'Trademark Application Filing',
+      'Trademark Registration Assistance',
+      'Trademark Renewal',
+    ],
+    scopeOfWork: [
+      'Identical and phonetic trademark clearance search',
+      'Class selection under the Nice Classification',
+      'Drafting and filing of TM-A application',
+      'Status tracking and examination report guidance',
+    ],
+    deliverables: [
+      'Trademark Search Report',
+      'Official TM Application Filing Receipt',
+      'Application number for ™ usage',
+    ],
+    typicalRequirements: [
+      'Brand name / logo artwork',
+      'Description of goods or services',
+      'Applicant details & signed authorization',
+    ],
+    faqs: [
+      {
+        question: 'When can I start using the ™ symbol?',
+        answer: 'You can typically use the ™ symbol immediately after receiving the official filing receipt.',
+      },
+    ],
+    seoTitle: 'Trademark Registration & Search Services | Legal Partner',
+    seoDescription: 'Find verified IP law firms for trademark search, filing, registration, and renewal.',
+  },
+  {
+    title: 'Contract Drafting and Review',
+    slug: 'contract-drafting',
+    categorySlug: 'contract-agreement-services',
+    categoryName: 'Contract & Agreement Services',
+    icon: 'FileSignature',
+    order: 3,
+    shortDescription: 'Custom drafting, redlining, and risk review for business agreements, NDAs, and vendor contracts.',
+    detailedDescription:
+      'Tailored commercial contract drafting and clause-by-clause legal review to protect intellectual property, limit liability, clarify payment terms, and reduce commercial disputes.',
+    subServices: [
+      'Business Agreement Drafting',
+      'Contract Review',
+      'NDA Drafting',
+      'Vendor and Partnership Agreements',
+    ],
+    scopeOfWork: [
+      'Commercial requirement & risk intake',
+      'Bespoke drafting or redline markup of existing draft',
+      'Alignment on indemnity, IP, termination, and jurisdiction clauses',
+      'Up to two rounds of revision',
+    ],
+    deliverables: [
+      'Clean execution-ready agreement (DOCX/PDF)',
+      'Redlined risk summary (for contract reviews)',
+    ],
+    typicalRequirements: [
+      'Party details and commercial terms',
+      'Existing draft document (if requesting review)',
+    ],
+    faqs: [
+      {
+        question: 'Are revisions included?',
+        answer: 'Most providers include 1–2 revision rounds; confirm exact scope on the provider listing.',
+      },
+    ],
+    seoTitle: 'Contract Drafting & Review Legal Services | Legal Partner',
+    seoDescription: 'Book verified legal providers for NDA drafting, vendor agreements, and commercial contract reviews.',
+  },
+  {
+    title: 'GST Registration and Compliance',
+    slug: 'gst-compliance',
+    categorySlug: 'taxation-financial-legal',
+    categoryName: 'Taxation & Financial Legal Services',
+    icon: 'Receipt',
+    order: 4,
+    shortDescription: 'GSTIN registration, ongoing return compliance, and legal advisory on GST notices.',
+    detailedDescription:
+      'End-to-end Goods and Services Tax legal and compliance support covering new registrations, multi-state GSTIN setup, return filing assistance, and responses to show-cause notices.',
+    subServices: [
+      'GST Registration Assistance',
+      'GST Compliance',
+      'GST Return Legal Assistance',
+      'GST Notice Advisory',
+    ],
+    scopeOfWork: [
+      'Eligibility & HSN/SAC classification review',
+      'GST registration application and ARN tracking',
+      'Compliance calendar & notice response drafting',
+    ],
+    deliverables: [
+      'GSTIN Registration Certificate',
+      'Written notice reply / compliance summary',
+    ],
+    typicalRequirements: [
+      'Business PAN & incorporation certificate',
+      'Principal place of business proof & bank details',
+    ],
+    faqs: [],
+    seoTitle: 'GST Registration & Compliance Services | Legal Partner',
+    seoDescription: 'Connect with verified legal and tax providers for GST registration, compliance, and notice advisory.',
+  },
+  {
+    title: 'Corporate Legal Compliance',
+    slug: 'corporate-compliance',
+    categorySlug: 'regulatory-compliance',
+    categoryName: 'Regulatory & Compliance Services',
+    icon: 'ShieldCheck',
+    order: 5,
+    shortDescription: 'Annual ROC filings, corporate governance, statutory registers, and board documentation.',
+    detailedDescription:
+      'Ongoing corporate secretarial and statutory compliance management for companies and LLPs, ensuring timely annual ROC filings, board resolutions, and clean statutory records.',
+    subServices: [
+      'Annual ROC Filing Assistance',
+      'Corporate Governance',
+      'Statutory Compliance Advisory',
+      'Company Documentation',
+    ],
+    scopeOfWork: [
+      'Annual compliance health check',
+      'Preparation of board/shareholder minutes & resolutions',
+      'ROC annual return & financial statement filing assistance',
+    ],
+    deliverables: [
+      'Filed ROC forms & challan receipts',
+      'Updated statutory minutes & compliance tracker',
+    ],
+    typicalRequirements: [
+      'CIN / LLPIN and audited financials',
+      'Prior year filing records',
+    ],
+    faqs: [],
+    seoTitle: 'Corporate Legal Compliance & ROC Filing | Legal Partner',
+    seoDescription: 'Book verified corporate compliance providers for annual ROC filings and governance advisory.',
+  },
+  {
+    title: 'Employment and Labour Law',
+    slug: 'employment-labour-law',
+    categorySlug: 'employment-labour-law',
+    categoryName: 'Employment & Labour Law',
+    icon: 'Users',
+    order: 6,
+    shortDescription: 'Employment contracts, HR policy handbooks, POSH & labour compliance, and dispute advisory.',
+    detailedDescription:
+      'Comprehensive workplace legal services covering executive and staff employment agreements, employee handbooks, statutory labour law audits, and termination or dispute advisory.',
+    subServices: [
+      'Employment Agreement Drafting',
+      'HR Policy Preparation',
+      'Labour Law Compliance',
+      'Employee Dispute Advisory',
+    ],
+    scopeOfWork: [
+      'Role-specific employment & confidentiality agreement drafting',
+      'HR handbook & workplace policy alignment',
+      'Statutory labour law & POSH compliance check',
+    ],
+    deliverables: [
+      'Customizable Employment Agreement templates',
+      'HR Policy & Compliance Manual',
+    ],
+    typicalRequirements: [
+      'Headcount and office state(s)',
+      'Compensation & IP/non-compete preferences',
+    ],
+    faqs: [],
+    seoTitle: 'Employment & Labour Law Services | Legal Partner',
+    seoDescription: 'Engage verified employment law providers for contracts, HR policies, and labour compliance.',
+  },
+  {
+    title: 'Intellectual Property Services',
+    slug: 'intellectual-property',
+    categorySlug: 'intellectual-property',
+    categoryName: 'Intellectual Property',
+    icon: 'Scale',
+    order: 7,
+    shortDescription: 'Copyright registration, patent filing assistance, IP licensing agreements, and portfolio strategy.',
+    detailedDescription:
+      'Full-spectrum intellectual property protection beyond trademarks, helping creators, software companies, and R&D teams secure copyrights, navigate patent filings, and monetize IP through licensing.',
+    subServices: [
+      'Copyright Registration Assistance',
+      'Patent Filing Assistance',
+      'IP Licensing Agreements',
+      'Intellectual Property Advisory',
+    ],
+    scopeOfWork: [
+      'IP asset classification & ownership audit',
+      'Copyright or provisional/complete patent filing support',
+      'IP assignment and licensing agreement drafting',
+    ],
+    deliverables: [
+      'Filing acknowledgment & diary number',
+      'Executed IP licensing or assignment agreement',
+    ],
+    typicalRequirements: [
+      'Work samples / technical invention disclosure',
+      'Creator / inventor details',
+    ],
+    faqs: [],
+    seoTitle: 'Intellectual Property Legal Services | Legal Partner',
+    seoDescription: 'Discover verified IP providers for copyright, patent filing assistance, and IP licensing.',
+  },
+  {
+    title: 'Legal Notice and Dispute Resolution',
+    slug: 'legal-notice-dispute-resolution',
+    categorySlug: 'litigation-dispute-resolution',
+    categoryName: 'Litigation & Dispute Resolution',
+    icon: 'Gavel',
+    order: 8,
+    shortDescription: 'Formal legal notices, commercial dispute advisory, arbitration, and mediation support.',
+    detailedDescription:
+      'Structured pre-litigation and alternative dispute resolution services including demand/recovery notices, breach of contract responses, arbitration representation, and mediation strategy.',
+    subServices: [
+      'Legal Notice Drafting',
+      'Commercial Dispute Advisory',
+      'Arbitration Assistance',
+      'Mediation Support',
+    ],
+    scopeOfWork: [
+      'Case & documentary evidence review',
+      'Drafting and dispatch of formal legal notice (or reply)',
+      'Dispute resolution / arbitration strategy roadmap',
+    ],
+    deliverables: [
+      'Formal Legal Notice & dispatch proof',
+      'Written legal opinion & dispute roadmap',
+    ],
+    typicalRequirements: [
+      'Underlying contract, invoices, and correspondence',
+      'Counterparty details & claim summary',
+    ],
+    faqs: [],
+    seoTitle: 'Legal Notice & Dispute Resolution Services | Legal Partner',
+    seoDescription: 'Book verified legal providers for legal notice drafting, arbitration, and mediation support.',
+  },
+  {
+    title: 'Startup and Business Legal Advisory',
+    slug: 'startup-legal-advisory',
+    categorySlug: 'startup-business-advisory',
+    categoryName: 'Startup & Business Advisory',
+    icon: 'Rocket',
+    order: 9,
+    shortDescription: 'Founder agreements, ESOP documentation, SAFE/SHA review, and fundraising legal support.',
+    detailedDescription:
+      'Dedicated legal advisory for early-stage and growth startups covering co-founder equity splits, vesting schedules, angel/VC fundraising instruments, and cap-table legal readiness.',
+    subServices: [
+      'Startup Incorporation Advisory',
+      'Founder Agreement Drafting',
+      'Investment Agreement Assistance',
+      'Fundraising Documentation',
+    ],
+    scopeOfWork: [
+      'Founder equity, vesting, and IP assignment structuring',
+      'Term sheet, SAFE, or Shareholders Agreement review',
+      'Fundraising closing checklist & diligence prep',
+    ],
+    deliverables: [
+      'Executed Founders Agreement / ESOP policy',
+      'Reviewed investment & closing documentation',
+    ],
+    typicalRequirements: [
+      'Cap table & founder split details',
+      'Term sheet or investor draft (if fundraising)',
+    ],
+    faqs: [],
+    seoTitle: 'Startup & Business Legal Advisory | Legal Partner',
+    seoDescription: 'Find verified startup legal advisors for founder agreements, ESOPs, and fundraising.',
+  },
+  {
+    title: 'Data Protection and Privacy Compliance',
+    slug: 'data-protection-privacy',
+    categorySlug: 'data-protection-technology-law',
+    categoryName: 'Data Protection & Technology Law',
+    icon: 'Lock',
+    order: 10,
+    shortDescription: 'Privacy policies, DPDP/GDPR readiness, Data Processing Agreements, and tech contract review.',
+    detailedDescription:
+      'Practical privacy and technology law compliance for SaaS, fintech, and digital businesses, including DPDP Act alignment, GDPR-ready Data Processing Agreements, and terms of service.',
+    subServices: [
+      'Privacy Policy Drafting',
+      'Data Protection Advisory',
+      'Data Processing Agreements',
+      'Technology Contract Review',
+    ],
+    scopeOfWork: [
+      'Data flow & consent mechanism review',
+      'Drafting of Privacy Policy, Terms of Service, and DPA',
+      'Technology / SaaS vendor contract compliance review',
+    ],
+    deliverables: [
+      'Custom Privacy Policy & DPA',
+      'Data protection gap & compliance checklist',
+    ],
+    typicalRequirements: [
+      'Product/platform data collection overview',
+      'Target user jurisdictions (India / EU / US)',
+    ],
+    faqs: [],
+    seoTitle: 'Data Protection & Privacy Compliance Services | Legal Partner',
+    seoDescription: 'Book verified technology lawyers for privacy policies, DPAs, and DPDP/GDPR compliance.',
+  },
+];
+
+let catalogueSeedPromise: Promise<void> | null = null;
+
+export async function ensureDefaultCatalogueSeeded(): Promise<void> {
+  if (catalogueSeedPromise) return catalogueSeedPromise;
+  catalogueSeedPromise = (async () => {
+    await ensureDefaultCategoriesSeeded();
+    const cats = await ServiceCategoryModel.find().select('_id slug').lean();
+    const catBySlug = new Map(cats.map((c) => [c.slug, c._id]));
+
+    for (const item of PREDEFINED_GLOBAL_SERVICES) {
+      await ServiceCatalogueModel.findOneAndUpdate(
+        { slug: item.slug },
+        {
+          $setOnInsert: {
+            title: item.title,
+            slug: item.slug,
+            categoryId: catBySlug.get(item.categorySlug),
+            categoryName: item.categoryName,
+            shortDescription: item.shortDescription,
+            detailedDescription: item.detailedDescription,
+            subServices: item.subServices,
+            icon: item.icon,
+            typicalRequirements: item.typicalRequirements,
+            scopeOfWork: item.scopeOfWork,
+            deliverables: item.deliverables,
+            faqs: item.faqs,
+            status: 'ACTIVE',
+            order: item.order,
+            seoTitle: item.seoTitle,
+            seoDescription: item.seoDescription,
+          },
+        },
+        { upsert: true, new: true }
+      );
+    }
+  })().finally(() => {
+    catalogueSeedPromise = null;
+  });
+  return catalogueSeedPromise;
 }

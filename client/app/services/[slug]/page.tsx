@@ -64,9 +64,46 @@ interface ReviewItem {
   providerResponse?: { text: string };
 }
 
+interface CatalogueDetail {
+  _id: string;
+  title: string;
+  slug: string;
+  categoryName: string;
+  shortDescription: string;
+  detailedDescription: string;
+  subServices: string[];
+  scopeOfWork: string[];
+  deliverables: string[];
+  typicalRequirements: string[];
+  faqs: Array<{ question: string; answer: string }>;
+}
+
+interface CatalogueProviderOffering {
+  _id: string;
+  title: string;
+  slug: string;
+  shortDescription: string;
+  pricingModel: 'FIXED' | 'STARTING_FROM' | 'QUOTATION';
+  price?: number;
+  currency: string;
+  estimatedDeliveryDays?: number;
+  estimatedDeliveryText?: string;
+  companyId?: {
+    name: string;
+    slug: string;
+    headquarters: string;
+    verificationStatus: string;
+  };
+}
+
 export default function ServiceDetailPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
+  const [catalogueService, setCatalogueService] = useState<CatalogueDetail | null>(null);
+  const [providerOfferings, setProviderOfferings] = useState<CatalogueProviderOffering[]>([]);
+  const [enquiryForm, setEnquiryForm] = useState({ name: '', email: '', phone: '', requirements: '' });
+  const [enquirySubmitting, setEnquirySubmitting] = useState(false);
+  const [enquiryResult, setEnquiryResult] = useState('');
   const [service, setService] = useState<ServiceDetail | null>(null);
   const [similarServices, setSimilarServices] = useState<ServiceDetail[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
@@ -88,18 +125,32 @@ export default function ServiceDetailPage() {
   useEffect(() => {
     if (!params?.slug) return;
     setLoading(true);
+    setError('');
+    setCatalogueService(null);
+    setService(null);
+
+    // Check Global Service Catalogue first, then fall back to individual provider ServiceListing
     apiClient<{
-      service: ServiceDetail;
-      similarServices: ServiceDetail[];
-      reviews: ReviewItem[];
-    }>(`/services/${params.slug}`)
-      .then((res) => {
-        if (res.success && res.data?.service) {
-          setService(res.data.service);
-          setSimilarServices(res.data.similarServices || []);
-          setReviews(res.data.reviews || []);
+      catalogueService: CatalogueDetail;
+      providerOfferings: CatalogueProviderOffering[];
+    }>(`/catalogue/${params.slug}`)
+      .then(async (catRes) => {
+        if (catRes.success && catRes.data?.catalogueService) {
+          setCatalogueService(catRes.data.catalogueService);
+          setProviderOfferings(catRes.data.providerOfferings || []);
+          return;
+        }
+        const svcRes = await apiClient<{
+          service: ServiceDetail;
+          similarServices: ServiceDetail[];
+          reviews: ReviewItem[];
+        }>(`/services/${params.slug}`);
+        if (svcRes.success && svcRes.data?.service) {
+          setService(svcRes.data.service);
+          setSimilarServices(svcRes.data.similarServices || []);
+          setReviews(svcRes.data.reviews || []);
         } else {
-          setError(res.error?.message || 'Service not found.');
+          setError(svcRes.error?.message || 'Service not found.');
         }
       })
       .finally(() => setLoading(false));
@@ -205,6 +256,174 @@ export default function ServiceDetailPage() {
 
         {loading ? (
           <div className="h-96 rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/50 animate-pulse" />
+        ) : catalogueService ? (
+          <div className="space-y-8">
+            <Card className="p-6 sm:p-8 space-y-5 bg-[var(--lp-background)]">
+              <StatusBadge tone="accent">{catalogueService.categoryName}</StatusBadge>
+              <h1 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] leading-tight">
+                {catalogueService.title}
+              </h1>
+              <p className="text-base text-[var(--lp-text)] leading-relaxed">
+                {catalogueService.detailedDescription}
+              </p>
+
+              {catalogueService.subServices.length > 0 && (
+                <div className="space-y-2 pt-2">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                    Included Sub-Services
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {catalogueService.subServices.map((sub) => (
+                      <span
+                        key={sub}
+                        className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--lp-surface)] border border-[var(--lp-border)] text-[var(--lp-inverse)]"
+                      >
+                        {sub}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </Card>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {catalogueService.scopeOfWork.length > 0 && (
+                <Card className="p-5 space-y-2.5 bg-[var(--lp-background)]">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">Scope of Work</h2>
+                  <ul className="space-y-1.5 text-sm text-[var(--lp-text)]">
+                    {catalogueService.scopeOfWork.map((s, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-[var(--lp-accent)] shrink-0 mt-0.5" />
+                        <span>{s}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+              {catalogueService.deliverables.length > 0 && (
+                <Card className="p-5 space-y-2.5 bg-[var(--lp-background)]">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">Deliverables</h2>
+                  <ul className="space-y-1.5 text-sm text-[var(--lp-text)]">
+                    {catalogueService.deliverables.map((d, i) => (
+                      <li key={i}>• {d}</li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+              {catalogueService.typicalRequirements.length > 0 && (
+                <Card className="p-5 space-y-2.5 bg-[var(--lp-background)]">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                    Typical Requirements
+                  </h2>
+                  <ul className="space-y-1.5 text-sm text-[var(--lp-text)]">
+                    {catalogueService.typicalRequirements.map((r, i) => (
+                      <li key={i}>• {r}</li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+            </div>
+
+            {/* Companies Offering This Service */}
+            <section className="space-y-4">
+              <h2 className="lp-font-serif text-2xl sm:text-3xl text-[var(--lp-inverse)]">
+                Verified Providers Offering This Service ({providerOfferings.length})
+              </h2>
+
+              {providerOfferings.length === 0 ? (
+                <Card className="p-6 sm:p-8 space-y-5 bg-[var(--lp-surface)]/50">
+                  <div className="space-y-1">
+                    <p className="text-base font-bold text-[var(--lp-inverse)]">
+                      No service providers available yet. You can submit a service enquiry.
+                    </p>
+                    <p className="text-xs text-[var(--lp-muted)]">
+                      Submitting an enquiry records your interest and is not a confirmed booking.
+                    </p>
+                  </div>
+
+                  {enquiryResult ? (
+                    <p className="text-sm font-bold text-[var(--lp-accent)]">{enquiryResult}</p>
+                  ) : (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        setEnquirySubmitting(true);
+                        const res = await apiClient(`/catalogue/${catalogueService.slug}/enquiry`, {
+                          method: 'POST',
+                          body: JSON.stringify(enquiryForm),
+                        });
+                        setEnquirySubmitting(false);
+                        if (res.success) {
+                          setEnquiryResult('Your service enquiry has been submitted.');
+                          setEnquiryForm({ name: '', email: '', phone: '', requirements: '' });
+                        }
+                      }}
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                    >
+                      <input
+                        required
+                        placeholder="Your Name *"
+                        value={enquiryForm.name}
+                        onChange={(e) => setEnquiryForm((p) => ({ ...p, name: e.target.value }))}
+                        className="lp-input"
+                      />
+                      <input
+                        required
+                        type="email"
+                        placeholder="Email Address *"
+                        value={enquiryForm.email}
+                        onChange={(e) => setEnquiryForm((p) => ({ ...p, email: e.target.value }))}
+                        className="lp-input"
+                      />
+                      <textarea
+                        required
+                        minLength={10}
+                        rows={3}
+                        placeholder="Describe your legal requirements *"
+                        value={enquiryForm.requirements}
+                        onChange={(e) => setEnquiryForm((p) => ({ ...p, requirements: e.target.value }))}
+                        className="lp-input sm:col-span-2"
+                      />
+                      <div className="sm:col-span-2">
+                        <Button type="submit" variant="primary" loading={enquirySubmitting}>
+                          Submit Service Enquiry
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {providerOfferings.map((off) => (
+                    <Card key={off._id} interactive className="p-5 flex flex-col justify-between gap-4 bg-[var(--lp-background)]">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-[var(--lp-inverse)]">{off.companyId?.name}</span>
+                          <span className="font-bold text-[var(--lp-accent)]">
+                            {off.pricingModel === 'QUOTATION' || off.price === undefined
+                              ? 'Custom Quote'
+                              : `${off.currency} ${off.price.toLocaleString()}`}
+                          </span>
+                        </div>
+                        <h3 className="text-base font-bold text-[var(--lp-inverse)]">{off.title}</h3>
+                        <p className="text-xs text-[var(--lp-text)] line-clamp-2">{off.shortDescription}</p>
+                        {off.companyId?.headquarters && (
+                          <p className="text-xs text-[var(--lp-muted)] flex items-center gap-1">
+                            <MapPin className="w-3 h-3" /> {off.companyId.headquarters}
+                          </p>
+                        )}
+                      </div>
+                      <Link href={`/services/${off.slug}`}>
+                        <Button variant="primary" className="w-full">
+                          {off.pricingModel === 'QUOTATION' ? 'Request Quote' : 'Book Service'}
+                        </Button>
+                      </Link>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
         ) : error || !service ? (
           <Card className="p-10 text-center space-y-3">
             <h1 className="lp-font-serif text-3xl text-[var(--lp-inverse)]">Service Unavailable</h1>

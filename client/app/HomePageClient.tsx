@@ -219,15 +219,15 @@ export function HomePageClient() {
 
       <main className="flex-1">
         {/* SECTION 2: HERO */}
-        <section className="border-b border-[var(--lp-border)] py-14 md:py-20 px-4 sm:px-6">
-          <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7 space-y-6">
+        <section className="border-b border-[var(--lp-border)] lg:min-h-[calc(100svh-4rem)] lg:flex lg:items-center py-8 sm:py-10 lg:py-[clamp(1.25rem,3vh,3rem)] px-4 sm:px-6 overflow-x-clip">
+          <div className="max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            <div className="lg:col-span-7 space-y-[clamp(0.85rem,2vh,1.5rem)]">
               <StatusBadge tone="accent">
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
                 Legal Services Marketplace
               </StatusBadge>
 
-              <h1 className="lp-font-serif text-4xl sm:text-5xl lg:text-[56px] leading-[1.06] text-[var(--lp-inverse)] tracking-tight">
+              <h1 className="lp-font-serif text-[clamp(2.15rem,4.1vw,3.5rem)] leading-[1.06] text-[var(--lp-inverse)] tracking-tight">
                 <SplitText
                   text="Find the Right Legal Expertise for Your Business."
                   highlightWord="Expertise"
@@ -238,7 +238,7 @@ export function HomePageClient() {
                 initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.2 }}
-                className="text-base sm:text-lg text-[var(--lp-text)] max-w-2xl leading-relaxed"
+                className="text-[clamp(0.95rem,1.1vw,1.125rem)] text-[var(--lp-text)] max-w-2xl leading-relaxed"
               >
                 Discover trusted legal service providers, explore professional services and get the legal support your business needs, all in one place.
               </motion.p>
@@ -249,23 +249,30 @@ export function HomePageClient() {
                 className="p-2 rounded-2xl bg-[var(--lp-surface)] border border-[var(--lp-border)] shadow-[4px_4px_0_var(--lp-inverse)] grid grid-cols-1 sm:grid-cols-12 gap-2"
               >
                 <div className="sm:col-span-5 relative flex items-center">
-                  <Search className="w-4 h-4 text-[var(--lp-muted)] absolute left-3 pointer-events-none" aria-hidden="true" />
+                  <Search
+                    className="w-4 h-4 text-[var(--lp-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search service or law firm..."
                     aria-label="Search legal services or law firms"
-                    className="lp-input pl-9 bg-[var(--lp-background)]"
+                    className="lp-input h-11 !pl-10 !pr-3 bg-[var(--lp-background)] text-sm"
                   />
                 </div>
 
-                <div className="sm:col-span-3">
+                <div className="sm:col-span-3 relative flex items-center">
+                  <Layers
+                    className="w-4 h-4 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
                   <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
                     aria-label="Select legal service category"
-                    className="lp-input bg-[var(--lp-background)]"
+                    className="lp-input h-11 !pl-9 !pr-8 appearance-none bg-[var(--lp-background)] text-sm cursor-pointer"
                   >
                     <option value="">All Categories</option>
                     {categories.map((cat) => (
@@ -274,22 +281,34 @@ export function HomePageClient() {
                       </option>
                     ))}
                   </select>
+                  <ChevronDown
+                    className="w-4 h-4 text-[var(--lp-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
                 </div>
 
                 <div className="sm:col-span-2 relative flex items-center">
-                  <MapPin className="w-4 h-4 text-[var(--lp-muted)] absolute left-3 pointer-events-none" aria-hidden="true" />
+                  <MapPin
+                    className="w-4 h-4 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
                   <input
                     type="text"
                     value={locationFilter}
                     onChange={(e) => setLocationFilter(e.target.value)}
                     placeholder="City"
                     aria-label="Location filter"
-                    className="lp-input pl-9 bg-[var(--lp-background)]"
+                    className="lp-input h-11 !pl-9 !pr-3 bg-[var(--lp-background)] text-sm"
                   />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <Button type="submit" variant="primary" className="w-full h-full min-h-[44px]">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    className="w-full h-11 !py-0"
+                    icon={<Search className="w-3.5 h-3.5" aria-hidden="true" />}
+                  >
                     Search
                   </Button>
                 </div>
@@ -314,7 +333,7 @@ export function HomePageClient() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.15 }}
             >
-              <Card className="p-6 space-y-5 bg-[var(--lp-surface)]">
+              <Card className="p-[clamp(1.1rem,2.2vh,1.5rem)] space-y-[clamp(0.75rem,1.5vh,1.25rem)] bg-[var(--lp-surface)]">
                 <div className="flex items-center justify-between border-b border-[var(--lp-border)] pb-3">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--lp-muted)]">
@@ -327,12 +346,12 @@ export function HomePageClient() {
                   <StatusBadge tone="accent">Live Catalog</StatusBadge>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   {[
                     {
                       step: '01',
                       title: 'Compare Verified Providers',
-                      desc: 'Review practice areas, office locations, and service scopes.',
+                      desc: 'Review practice areas, office locations, and verified firm profiles.',
                     },
                     {
                       step: '02',
@@ -347,14 +366,14 @@ export function HomePageClient() {
                   ].map((row) => (
                     <div
                       key={row.step}
-                      className="p-3.5 rounded-xl bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-start gap-3"
+                      className="p-3.5 rounded-xl bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-start gap-3 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:transform-none"
                     >
-                      <span className="text-xs font-bold px-2 py-1 rounded bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]">
+                      <span className="w-8 h-8 shrink-0 rounded-md bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] text-xs font-bold flex items-center justify-center">
                         {row.step}
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-sm font-bold text-[var(--lp-inverse)]">{row.title}</p>
-                        <p className="text-xs text-[var(--lp-muted)] mt-0.5">{row.desc}</p>
+                        <p className="text-xs text-[var(--lp-muted)] mt-0.5 leading-relaxed">{row.desc}</p>
                       </div>
                     </div>
                   ))}

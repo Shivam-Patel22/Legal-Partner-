@@ -32,6 +32,17 @@ export interface ApiResponse<T> {
   };
 }
 
+const inflightGetRequests = new Map<string, Promise<ApiResponse<unknown>>>();
+const publicGetCache = new Map<string, { expiresAt: number; value: ApiResponse<unknown> }>();
+const PUBLIC_CACHEABLE_PREFIXES = ['/categories', '/catalogue'];
+
+function isPublicCacheableEndpoint(cleanEndpoint: string): boolean {
+  return (
+    PUBLIC_CACHEABLE_PREFIXES.some((p) => cleanEndpoint === p || cleanEndpoint.startsWith(`${p}?`)) &&
+    !cleanEndpoint.includes('/admin')
+  );
+}
+
 export async function apiClient<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -39,6 +50,11 @@ export async function apiClient<T>(
   const baseUrl = getApiBaseUrl();
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = `${baseUrl}${cleanEndpoint}`;
+  const method = (options.method || 'GET').toUpperCase();
+
+  if (method !== 'GET') {
+    publicGetCache.clear();
+  }
 
   let token: string | null = null;
   let activeScope: string | null = null;
@@ -46,6 +62,24 @@ export async function apiClient<T>(
     token = localStorage.getItem('lp_token');
     activeScope = sessionStorage.getItem('lp_active_scope');
   }
+
+  const isDedupableGet = method === 'GET' && !options.signal && typeof window !== 'undefined';
+  if (isDedupableGet && isPublicCacheableEndpoint(cleanEndpoint)) {
+    const cached = publicGetCache.get(url);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value as ApiResponse<T>;
+    }
+  }
+
+  const dedupeKey = `${url}::${token || ''}::${activeScope || ''}`;
+  if (isDedupableGet) {
+    const existing = inflightGetRequests.get(dedupeKey);
+    if (existing) {
+      return existing as Promise<ApiResponse<T>>;
+    }
+  }
+
+  const runRequest = async (): Promise<ApiResponse<T>> => {
 
   const defaultHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -102,6 +136,9 @@ export async function apiClient<T>(
 
     try {
       const json = (await response.json()) as ApiResponse<T>;
+      if (isDedupableGet && json.success && isPublicCacheableEndpoint(cleanEndpoint)) {
+        publicGetCache.set(url, { expiresAt: Date.now() + 30000, value: json });
+      }
       return json;
     } catch {
       return {
@@ -131,6 +168,17 @@ export async function apiClient<T>(
       },
     };
   }
+  };
+
+  if (isDedupableGet) {
+    const pending = runRequest().finally(() => {
+      inflightGetRequests.delete(dedupeKey);
+    });
+    inflightGetRequests.set(dedupeKey, pending);
+    return pending;
+  }
+
+  return runRequest();
 }
 
 apiClient.get = function <T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {

@@ -265,12 +265,17 @@ export const LEGAL_SERVICE_TAXONOMY: CategorySeedItem[] = [
 ];
 
 let seedPromise: Promise<void> | null = null;
+let categoriesSeeded = false;
 
 export async function ensureDefaultCategoriesSeeded(): Promise<void> {
+  if (categoriesSeeded) return;
   if (seedPromise) return seedPromise;
   seedPromise = (async () => {
     const existingCount = await ServiceCategoryModel.countDocuments();
-    if (existingCount > 0) return;
+    if (existingCount > 0) {
+      categoriesSeeded = true;
+      return;
+    }
 
     for (const cat of LEGAL_SERVICE_TAXONOMY) {
       const createdCat = await ServiceCategoryModel.findOneAndUpdate(
@@ -305,6 +310,7 @@ export async function ensureDefaultCategoriesSeeded(): Promise<void> {
         );
       }
     }
+    categoriesSeeded = true;
   })().finally(() => {
     seedPromise = null;
   });
@@ -667,11 +673,18 @@ export const PREDEFINED_GLOBAL_SERVICES = [
 ];
 
 let catalogueSeedPromise: Promise<void> | null = null;
+let catalogueSeeded = false;
 
 export async function ensureDefaultCatalogueSeeded(): Promise<void> {
+  if (catalogueSeeded) return;
   if (catalogueSeedPromise) return catalogueSeedPromise;
   catalogueSeedPromise = (async () => {
     await ensureDefaultCategoriesSeeded();
+    const existingCatalogueCount = await ServiceCatalogueModel.countDocuments();
+    if (existingCatalogueCount >= PREDEFINED_GLOBAL_SERVICES.length) {
+      catalogueSeeded = true;
+      return;
+    }
     const cats = await ServiceCategoryModel.find().select('_id slug').lean();
     const catBySlug = new Map(cats.map((c) => [c.slug, c._id]));
 
@@ -701,6 +714,7 @@ export async function ensureDefaultCatalogueSeeded(): Promise<void> {
         { upsert: true, new: true }
       );
     }
+    catalogueSeeded = true;
   })().finally(() => {
     catalogueSeedPromise = null;
   });

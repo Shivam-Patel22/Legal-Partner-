@@ -2,25 +2,57 @@
 
 import { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'motion/react';
 import { apiClient } from '@/lib/api';
-import { RoleHome } from './components/RoleHome';
-import { PlacementsCalibrationView } from './components/PlacementsCalibrationView';
-import { FirmReadinessIntegrationView } from './components/FirmReadinessIntegrationView';
-import { ClearancePacksView } from './components/ClearancePacksView';
-import { PrivacyRegisterView } from './components/PrivacyRegisterView';
-import { CandidatePortalExtraView } from './components/CandidatePortalExtraView';
-import { TeamLiftOutView } from './components/TeamLiftOutView';
-import { BenchDepthView } from './components/BenchDepthView';
-import { FirmsView } from './components/views/FirmsView';
-import { InterviewsView } from './components/views/InterviewsView';
-import { MarketAnalysisView } from './components/views/MarketAnalysisView';
-import { MessagesView } from './components/views/MessagesView';
-import { ConsentRegisterView } from './components/views/ConsentRegisterView';
-import { PortabilityView } from './components/views/PortabilityView';
-import { SettingsAccessView } from './components/views/SettingsAccessView';
-import { CustomerDashboard } from './components/marketplace/CustomerDashboard';
-import { ProviderDashboard } from './components/marketplace/ProviderDashboard';
+
+const RoleHome = dynamic(() => import('./components/RoleHome').then((m) => m.RoleHome));
+const PlacementsCalibrationView = dynamic(() =>
+  import('./components/PlacementsCalibrationView').then((m) => m.PlacementsCalibrationView)
+);
+const FirmReadinessIntegrationView = dynamic(() =>
+  import('./components/FirmReadinessIntegrationView').then((m) => m.FirmReadinessIntegrationView)
+);
+const ClearancePacksView = dynamic(() =>
+  import('./components/ClearancePacksView').then((m) => m.ClearancePacksView)
+);
+const PrivacyRegisterView = dynamic(() =>
+  import('./components/PrivacyRegisterView').then((m) => m.PrivacyRegisterView)
+);
+const CandidatePortalExtraView = dynamic(() =>
+  import('./components/CandidatePortalExtraView').then((m) => m.CandidatePortalExtraView)
+);
+const TeamLiftOutView = dynamic(() =>
+  import('./components/TeamLiftOutView').then((m) => m.TeamLiftOutView)
+);
+const BenchDepthView = dynamic(() =>
+  import('./components/BenchDepthView').then((m) => m.BenchDepthView)
+);
+const FirmsView = dynamic(() => import('./components/views/FirmsView').then((m) => m.FirmsView));
+const InterviewsView = dynamic(() =>
+  import('./components/views/InterviewsView').then((m) => m.InterviewsView)
+);
+const MarketAnalysisView = dynamic(() =>
+  import('./components/views/MarketAnalysisView').then((m) => m.MarketAnalysisView)
+);
+const MessagesView = dynamic(() =>
+  import('./components/views/MessagesView').then((m) => m.MessagesView)
+);
+const ConsentRegisterView = dynamic(() =>
+  import('./components/views/ConsentRegisterView').then((m) => m.ConsentRegisterView)
+);
+const PortabilityView = dynamic(() =>
+  import('./components/views/PortabilityView').then((m) => m.PortabilityView)
+);
+const SettingsAccessView = dynamic(() =>
+  import('./components/views/SettingsAccessView').then((m) => m.SettingsAccessView)
+);
+const CustomerDashboard = dynamic(() =>
+  import('./components/marketplace/CustomerDashboard').then((m) => m.CustomerDashboard)
+);
+const ProviderDashboard = dynamic(() =>
+  import('./components/marketplace/ProviderDashboard').then((m) => m.ProviderDashboard)
+);
 import { useActiveRoleScope } from './hooks/useActiveRoleScope';
 import type { PlatformRole, UserSession } from './types';
 

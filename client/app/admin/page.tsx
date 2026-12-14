@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Shield,
@@ -47,9 +48,14 @@ import {
   Hash,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
-import { AccessRequestsSection } from './components/AccessRequestsSection';
-import { MarketplaceAdminSection } from './components/MarketplaceAdminSection';
 import { Button } from '@/components/ui/Button';
+
+const AccessRequestsSection = dynamic(() =>
+  import('./components/AccessRequestsSection').then((m) => m.AccessRequestsSection)
+);
+const MarketplaceAdminSection = dynamic(() =>
+  import('./components/MarketplaceAdminSection').then((m) => m.MarketplaceAdminSection)
+);
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { ADMIN_CONTENT } from '@/content/admin';
 

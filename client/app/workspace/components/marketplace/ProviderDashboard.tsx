@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {
   LayoutDashboard,
   Building2,
@@ -24,7 +25,11 @@ import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
-import { CompanyOnboardingWizard, type WizardCompany, type WizardService } from './CompanyOnboardingWizard';
+import type { WizardCompany, WizardService } from './CompanyOnboardingWizard';
+
+const CompanyOnboardingWizard = dynamic(() =>
+  import('./CompanyOnboardingWizard').then((m) => m.CompanyOnboardingWizard)
+);
 
 type ProviderTab =
   | 'overview'
@@ -235,7 +240,10 @@ export function ProviderDashboard({
     }
     if (catRes.success && Array.isArray(catRes.data)) {
       setCategories(catRes.data);
-      if (!svcCatId && catRes.data.length > 0) setSvcCatId(catRes.data[0]._id);
+      if (catRes.data.length > 0) {
+        const firstCatId = catRes.data[0]._id;
+        setSvcCatId((prev) => prev || firstCatId);
+      }
     }
     if (svcRes.success && Array.isArray(svcRes.data)) setServices(svcRes.data);
     if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
@@ -247,9 +255,12 @@ export function ProviderDashboard({
     }
     if (convRes.success && Array.isArray(convRes.data)) {
       setConversations(convRes.data);
-      if (!activeConvId && convRes.data.length > 0) setActiveConvId(convRes.data[0]._id);
+      if (convRes.data.length > 0) {
+        const firstConvId = convRes.data[0]._id;
+        setActiveConvId((prev) => prev ?? firstConvId);
+      }
     }
-  }, [user.email, svcCatId, activeConvId]);
+  }, [user.email]);
 
   useEffect(() => {
     loadAll();

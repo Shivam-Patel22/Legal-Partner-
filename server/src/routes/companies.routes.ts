@@ -83,7 +83,7 @@ companiesRouter.get('/', async (req: Request, res: Response, next: NextFunction)
 
     const [items, total] = await Promise.all([
       CompanyModel.find(filter)
-        .select('-verificationDocuments -verificationNotes')
+        .select('name slug logoUrl introduction headquarters locations practiceAreas verificationStatus ratingAverage ratingCount')
         .sort(sortStage)
         .skip(skip)
         .limit(limitNum)

@@ -177,11 +177,12 @@ export function CustomerDashboard({
     }
     if (convRes.success && Array.isArray(convRes.data)) {
       setConversations(convRes.data);
-      if (!activeConvId && convRes.data.length > 0) {
-        setActiveConvId(convRes.data[0]._id);
+      if (convRes.data.length > 0) {
+        const firstId = convRes.data[0]._id;
+        setActiveConvId((prev) => prev ?? firstId);
       }
     }
-  }, [activeConvId]);
+  }, []);
 
   useEffect(() => {
     loadAll();

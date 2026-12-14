@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   Search,
@@ -36,12 +37,13 @@ import { Card, StatusBadge } from '@/components/ui/Card';
 import { CategoryCombobox } from '@/components/ui/CategoryCombobox';
 import { SplitText } from '@/components/reactbits/SplitText';
 import { SpecularButton } from '@/components/reactbits/SpecularButton';
-import { MagicBento } from '@/components/reactbits/MagicBento';
 import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
-import { ScrollStack } from '@/components/reactbits/ScrollStack';
 import { ScrollReveal } from '@/components/reactbits/ScrollReveal';
 import { CountUp } from '@/components/reactbits/CountUp';
 import { FAQ_ITEMS } from './faq-data';
+
+const MagicBento = dynamic(() => import('@/components/reactbits/MagicBento').then((m) => m.MagicBento));
+const ScrollStack = dynamic(() => import('@/components/reactbits/ScrollStack').then((m) => m.ScrollStack));
 
 interface CategoryItem {
   _id: string;
@@ -433,7 +435,16 @@ export function HomePageClient() {
               </Link>
             </ScrollReveal>
 
-            {!loadingData && companies.length === 0 ? (
+            {loadingData ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    className="h-52 rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-background)]/60 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : companies.length === 0 ? (
               <Card className="p-8 text-center space-y-3 bg-[var(--lp-background)]">
                 <Building2 className="w-8 h-8 mx-auto text-[var(--lp-muted)]" aria-hidden="true" />
                 <h3 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
@@ -517,7 +528,16 @@ export function HomePageClient() {
               </Link>
             </ScrollReveal>
 
-            {!loadingData && services.length === 0 ? (
+            {loadingData ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {[1, 2, 3].map((n) => (
+                  <div
+                    key={n}
+                    className="h-56 rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/50 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : services.length === 0 ? (
               <Card className="p-8 text-center space-y-3">
                 <Briefcase className="w-8 h-8 mx-auto text-[var(--lp-muted)]" aria-hidden="true" />
                 <h3 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">

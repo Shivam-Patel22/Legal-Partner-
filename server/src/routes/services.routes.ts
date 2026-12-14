@@ -194,6 +194,7 @@ servicesRouter.get('/', async (req: Request, res: Response, next: NextFunction) 
 
     const [items, total] = await Promise.all([
       ServiceListingModel.find(filter)
+        .select('title slug shortDescription pricingModel price currency estimatedDeliveryDays estimatedDeliveryText ratingAverage ratingCount isFeatured companyId categoryId subcategoryId')
         .populate('companyId', 'name slug logoUrl headquarters verificationStatus ratingAverage ratingCount')
         .populate('categoryId', 'name slug icon')
         .populate('subcategoryId', 'name slug')

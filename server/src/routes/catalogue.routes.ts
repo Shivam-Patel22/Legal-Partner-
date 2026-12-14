@@ -65,6 +65,7 @@ catalogueRouter.get('/', async (req: Request, res: Response, next: NextFunction)
       providerCount: countMap.get(String(item._id)) || 0,
     }));
 
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
     res.json({ success: true, data: enriched });
   } catch (err) {
     next(err);

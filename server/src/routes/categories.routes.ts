@@ -53,6 +53,9 @@ categoriesRouter.get('/', async (req: Request, res: Response, next: NextFunction
       subcategories: subMap.get(String(cat._id)) || [],
     }));
 
+    if (!includeInactive) {
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=180');
+    }
     res.json({ success: true, data });
   } catch (err) {
     next(err);

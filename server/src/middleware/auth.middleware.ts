@@ -49,7 +49,9 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   let companyId = (payload as { companyId?: string }).companyId;
   if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(payload.sub)) {
     try {
-      const dbUser = await UserModel.findById(payload.sub).select('isActive isSuspended role companyId');
+      const dbUser = await UserModel.findById(payload.sub)
+        .select('isActive isSuspended role companyId')
+        .lean();
       if (dbUser) {
         if (!dbUser.isActive || dbUser.isSuspended) {
           return next(

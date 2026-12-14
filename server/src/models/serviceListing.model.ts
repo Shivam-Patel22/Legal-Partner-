@@ -19,8 +19,11 @@ export interface IServiceListing extends Document {
   createdBy: mongoose.Types.ObjectId;
   title: string;
   slug: string;
-  categoryId: mongoose.Types.ObjectId;
+  categoryId?: mongoose.Types.ObjectId;
   subcategoryId?: mongoose.Types.ObjectId;
+  isCustom?: boolean;
+  suggestedCategoryName?: string;
+  suggestedCategoryStatus?: 'NONE' | 'PENDING' | 'APPROVED' | 'REJECTED';
   shortDescription: string;
   detailedDescription: string;
   scopeOfWork: string[];
@@ -54,8 +57,15 @@ const ServiceListingSchema = new Schema<IServiceListing>(
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    categoryId: { type: Schema.Types.ObjectId, ref: 'ServiceCategory', required: true },
+    categoryId: { type: Schema.Types.ObjectId, ref: 'ServiceCategory' },
     subcategoryId: { type: Schema.Types.ObjectId, ref: 'ServiceSubcategory' },
+    isCustom: { type: Boolean, default: false },
+    suggestedCategoryName: { type: String, trim: true },
+    suggestedCategoryStatus: {
+      type: String,
+      enum: ['NONE', 'PENDING', 'APPROVED', 'REJECTED'],
+      default: 'NONE',
+    },
     shortDescription: { type: String, required: true, trim: true, maxlength: 320 },
     detailedDescription: { type: String, required: true, trim: true },
     scopeOfWork: [{ type: String, trim: true }],

@@ -33,6 +33,7 @@ import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { CategoryCombobox } from '@/components/ui/CategoryCombobox';
 import { SplitText } from '@/components/reactbits/SplitText';
 import { SpecularButton } from '@/components/reactbits/SpecularButton';
 import { MagicBento } from '@/components/reactbits/MagicBento';
@@ -263,27 +264,12 @@ export function HomePageClient() {
                   />
                 </div>
 
-                <div className="sm:col-span-3 relative flex items-center">
-                  <Layers
-                    className="w-4 h-4 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <select
+                <div className="sm:col-span-3">
+                  <CategoryCombobox
+                    categories={categories}
                     value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value)}
-                    aria-label="Select legal service category"
-                    className="lp-input h-11 !pl-9 !pr-8 appearance-none bg-[var(--lp-background)] text-sm cursor-pointer"
-                  >
-                    <option value="">All Categories</option>
-                    {categories.map((cat) => (
-                      <option key={cat._id} value={cat.slug}>
-                        {cat.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="w-4 h-4 text-[var(--lp-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
+                    onChange={setSelectedCategory}
+                    placeholder="All Categories"
                   />
                 </div>
 

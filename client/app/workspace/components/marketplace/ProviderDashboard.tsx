@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
+import { CompanyOnboardingWizard, type WizardCompany, type WizardService } from './CompanyOnboardingWizard';
 
 type ProviderTab =
   | 'overview'
@@ -621,91 +622,15 @@ export function ProviderDashboard({
           </div>
         )}
 
-        {/* COMPANY PROFILE & VERIFICATION */}
+        {/* COMPANY PROFILE & VERIFICATION (5-STEP ONBOARDING WIZARD) */}
         {tab === 'company' && (
-          <Card className="p-6 space-y-6 bg-[var(--lp-background)]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Company Profile & Verification</h2>
-              {company && company.verificationStatus !== 'VERIFIED' && (
-                <div className="flex items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] text-xs font-bold cursor-pointer">
-                    <Upload className="w-3.5 h-3.5" />
-                    {verificationDocName ? `Uploaded: ${verificationDocName}` : 'Upload Verification Doc'}
-                    <input type="file" className="sr-only" onChange={handleUploadVerificationDoc} />
-                  </label>
-                  <Button variant="primary" onClick={handleSubmitVerification}>
-                    Submit for Verification
-                  </Button>
-                </div>
-              )}
-            </div>
-
-            <form onSubmit={handleSaveCompany} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="lp-label">Company / Firm Name *</label>
-                  <input required value={compName} onChange={(e) => setCompName(e.target.value)} className="lp-input" />
-                </div>
-                <div>
-                  <label className="lp-label">Legal Entity Type *</label>
-                  <input required value={legalEntityType} onChange={(e) => setLegalEntityType(e.target.value)} className="lp-input" />
-                </div>
-                <div>
-                  <label className="lp-label">Registration / Bar Number</label>
-                  <input value={regNumber} onChange={(e) => setRegNumber(e.target.value)} className="lp-input" />
-                </div>
-                <div>
-                  <label className="lp-label">Headquarters City *</label>
-                  <input required value={headquarters} onChange={(e) => setHeadquarters(e.target.value)} className="lp-input" />
-                </div>
-                <div>
-                  <label className="lp-label">Office Locations (comma-separated)</label>
-                  <input value={locationsStr} onChange={(e) => setLocationsStr(e.target.value)} placeholder="Mumbai, Delhi, Bengaluru" className="lp-input" />
-                </div>
-                <div>
-                  <label className="lp-label">Practice Areas (comma-separated)</label>
-                  <input value={practiceAreasStr} onChange={(e) => setPracticeAreasStr(e.target.value)} placeholder="Corporate Law, IP, Tax" className="lp-input" />
-                </div>
-                <div>
-                  <label className="lp-label">Contact Email *</label>
-                  <input required type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} className="lp-input" />
-                </div>
-                <div>
-                  <label className="lp-label">Website</label>
-                  <input value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." className="lp-input" />
-                </div>
-              </div>
-
-              <div>
-                <label className="lp-label">Short Introduction</label>
-                <input value={intro} onChange={(e) => setIntro(e.target.value)} maxLength={320} className="lp-input" />
-              </div>
-
-              <div>
-                <label className="lp-label">About the Company</label>
-                <textarea rows={4} value={description} onChange={(e) => setDescription(e.target.value)} className="lp-input" />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[var(--lp-border)]/30">
-                <div>
-                  <label className="lp-label">Authorized Representative *</label>
-                  <input required value={repName} onChange={(e) => setRepName(e.target.value)} className="lp-input" />
-                </div>
-                <div>
-                  <label className="lp-label">Representative Title *</label>
-                  <input required value={repTitle} onChange={(e) => setRepTitle(e.target.value)} className="lp-input" />
-                </div>
-                <div>
-                  <label className="lp-label">Representative Email *</label>
-                  <input required type="email" value={repEmail} onChange={(e) => setRepEmail(e.target.value)} className="lp-input" />
-                </div>
-              </div>
-
-              <Button type="submit" variant="primary">
-                {company ? 'Update Company Profile' : 'Create Company Profile'}
-              </Button>
-            </form>
-          </Card>
+          <CompanyOnboardingWizard
+            user={user}
+            company={company as unknown as WizardCompany | null}
+            categories={categories}
+            services={services as unknown as WizardService[]}
+            onReload={loadAll}
+          />
         )}
 
         {/* MY SERVICES */}

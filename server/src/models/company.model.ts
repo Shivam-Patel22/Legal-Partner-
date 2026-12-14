@@ -12,8 +12,10 @@ export interface ICompanyTeamMember {
   name: string;
   title: string;
   practiceArea?: string;
+  experienceYears?: number;
   bio?: string;
   avatarUrl?: string;
+  credentials?: string;
 }
 
 export interface ICompanyVerificationDoc {
@@ -28,14 +30,23 @@ export interface ICompany extends Document {
   slug: string;
   legalEntityType: string;
   registrationNumber?: string;
+  yearEstablished?: number;
+  registrationCountry?: string;
+  registeredAddress?: string;
   introduction?: string;
   description?: string;
   logoUrl?: string;
   coverImageUrl?: string;
   headquarters: string;
+  primaryOfficeAddress?: string;
+  city?: string;
+  stateProvince?: string;
+  country?: string;
+  postalCode?: string;
   locations: string[];
   contactEmail: string;
   contactPhone?: string;
+  preferredContactMethod?: string;
   website?: string;
   authorizedRepresentative: {
     name: string;
@@ -43,9 +54,16 @@ export interface ICompany extends Document {
     email: string;
   };
   practiceAreas: string[];
+  industriesServed?: string[];
+  yearsExperience?: number;
+  specializations?: string[];
+  languagesSupported?: string[];
+  teamSize?: string;
   categoryIds: mongoose.Types.ObjectId[];
   teamMembers: ICompanyTeamMember[];
   operatingHours?: string;
+  onboardingStep?: number;
+  profileCompletion?: number;
   verificationStatus: VerificationStatus;
   verificationDocuments: ICompanyVerificationDoc[];
   verificationNotes?: string;
@@ -65,14 +83,23 @@ const CompanySchema = new Schema<ICompany>(
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     legalEntityType: { type: String, required: true, trim: true, default: 'Law Firm / LLP' },
     registrationNumber: { type: String, trim: true },
+    yearEstablished: { type: Number, min: 1800, max: 2100 },
+    registrationCountry: { type: String, trim: true },
+    registeredAddress: { type: String, trim: true },
     introduction: { type: String, trim: true, maxlength: 320 },
     description: { type: String, trim: true },
     logoUrl: { type: String, trim: true },
     coverImageUrl: { type: String, trim: true },
-    headquarters: { type: String, required: true, trim: true },
+    headquarters: { type: String, required: true, trim: true, default: 'Pending' },
+    primaryOfficeAddress: { type: String, trim: true },
+    city: { type: String, trim: true },
+    stateProvince: { type: String, trim: true },
+    country: { type: String, trim: true },
+    postalCode: { type: String, trim: true },
     locations: [{ type: String, trim: true }],
     contactEmail: { type: String, required: true, trim: true, lowercase: true },
     contactPhone: { type: String, trim: true },
+    preferredContactMethod: { type: String, trim: true },
     website: { type: String, trim: true },
     authorizedRepresentative: {
       name: { type: String, required: true, trim: true },
@@ -80,17 +107,26 @@ const CompanySchema = new Schema<ICompany>(
       email: { type: String, required: true, trim: true, lowercase: true },
     },
     practiceAreas: [{ type: String, trim: true }],
+    industriesServed: [{ type: String, trim: true }],
+    yearsExperience: { type: Number, min: 0 },
+    specializations: [{ type: String, trim: true }],
+    languagesSupported: [{ type: String, trim: true }],
+    teamSize: { type: String, trim: true },
     categoryIds: [{ type: Schema.Types.ObjectId, ref: 'ServiceCategory' }],
     teamMembers: [
       {
         name: { type: String, required: true, trim: true },
         title: { type: String, required: true, trim: true },
         practiceArea: { type: String, trim: true },
+        experienceYears: { type: Number, min: 0 },
         bio: { type: String, trim: true },
         avatarUrl: { type: String, trim: true },
+        credentials: { type: String, trim: true },
       },
     ],
     operatingHours: { type: String, trim: true },
+    onboardingStep: { type: Number, default: 0, min: 0, max: 4 },
+    profileCompletion: { type: Number, default: 0, min: 0, max: 100 },
     verificationStatus: {
       type: String,
       required: true,

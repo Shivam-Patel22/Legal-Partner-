@@ -296,8 +296,10 @@ servicesRouter.get('/:slug', async (req: Request, res: Response, next: NextFunct
 
 const serviceCreateSchema = z.object({
   title: z.string().trim().min(3).max(160),
-  categoryId: z.string(),
+  categoryId: z.string().optional(),
   subcategoryId: z.string().optional(),
+  isCustom: z.boolean().default(false),
+  suggestedCategoryName: z.string().trim().min(2).max(100).optional(),
   shortDescription: z.string().trim().min(10).max(320),
   detailedDescription: z.string().trim().min(20).max(6000),
   scopeOfWork: z.array(z.string().trim()).default([]),
@@ -325,7 +327,10 @@ servicesRouter.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = serviceCreateSchema.safeParse(req.body);
-      if (!parsed.success || !mongoose.Types.ObjectId.isValid(parsed.data.categoryId)) {
+      const hasValidCategory = Boolean(parsed.success && parsed.data.categoryId && mongoose.Types.ObjectId.isValid(parsed.data.categoryId));
+      const hasSuggestedCategory = Boolean(parsed.success && parsed.data.suggestedCategoryName);
+
+      if (!parsed.success || (!hasValidCategory && !hasSuggestedCategory)) {
         return next(new AppError('Invalid service listing payload', 400, 'VALIDATION_ERROR', parsed.success ? undefined : parsed.error.flatten()));
       }
 
@@ -348,11 +353,12 @@ servicesRouter.post(
         companyId: company._id,
         createdBy: new mongoose.Types.ObjectId(req.user!.id),
         slug,
-        categoryId: new mongoose.Types.ObjectId(parsed.data.categoryId),
+        categoryId: hasValidCategory ? new mongoose.Types.ObjectId(parsed.data.categoryId!) : undefined,
         subcategoryId:
           parsed.data.subcategoryId && mongoose.Types.ObjectId.isValid(parsed.data.subcategoryId)
             ? new mongoose.Types.ObjectId(parsed.data.subcategoryId)
             : undefined,
+        suggestedCategoryStatus: hasSuggestedCategory ? 'PENDING' : 'NONE',
         status: initialStatus,
       });
 

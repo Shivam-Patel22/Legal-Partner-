@@ -188,14 +188,23 @@ const companyUpsertSchema = z.object({
   name: z.string().trim().min(2).max(140),
   legalEntityType: z.string().trim().min(2).max(80).default('Law Firm / LLP'),
   registrationNumber: z.string().trim().max(80).optional(),
+  yearEstablished: z.number().int().min(1800).max(2100).optional(),
+  registrationCountry: z.string().trim().max(100).optional(),
+  registeredAddress: z.string().trim().max(500).optional(),
   introduction: z.string().trim().max(320).optional(),
   description: z.string().trim().max(4000).optional(),
-  logoUrl: z.string().trim().max(500).optional(),
+  logoUrl: z.string().trim().max(250000).optional(),
   coverImageUrl: z.string().trim().max(500).optional(),
-  headquarters: z.string().trim().min(2).max(120),
+  headquarters: z.string().trim().min(2).max(120).default('Pending'),
+  primaryOfficeAddress: z.string().trim().max(500).optional(),
+  city: z.string().trim().max(120).optional(),
+  stateProvince: z.string().trim().max(120).optional(),
+  country: z.string().trim().max(100).optional(),
+  postalCode: z.string().trim().max(30).optional(),
   locations: z.array(z.string().trim()).default([]),
   contactEmail: z.string().trim().email(),
   contactPhone: z.string().trim().max(30).optional(),
+  preferredContactMethod: z.string().trim().max(60).optional(),
   website: z.string().trim().max(240).optional(),
   authorizedRepresentative: z.object({
     name: z.string().trim().min(2).max(80),
@@ -203,6 +212,11 @@ const companyUpsertSchema = z.object({
     email: z.string().trim().email(),
   }),
   practiceAreas: z.array(z.string().trim()).default([]),
+  industriesServed: z.array(z.string().trim()).default([]),
+  yearsExperience: z.number().int().min(0).max(200).optional(),
+  specializations: z.array(z.string().trim()).default([]),
+  languagesSupported: z.array(z.string().trim()).default([]),
+  teamSize: z.string().trim().max(60).optional(),
   categoryIds: z.array(z.string()).default([]),
   teamMembers: z
     .array(
@@ -210,13 +224,119 @@ const companyUpsertSchema = z.object({
         name: z.string().trim().min(2).max(80),
         title: z.string().trim().min(2).max(80),
         practiceArea: z.string().trim().optional(),
+        experienceYears: z.number().int().min(0).max(100).optional(),
         bio: z.string().trim().max(600).optional(),
         avatarUrl: z.string().trim().optional(),
+        credentials: z.string().trim().max(300).optional(),
       })
     )
     .default([]),
+  verificationDocuments: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(140),
+        documentId: z.string().optional(),
+        fileName: z.string().trim().optional(),
+      })
+    )
+    .optional(),
   operatingHours: z.string().trim().max(160).optional(),
+  onboardingStep: z.number().int().min(0).max(4).optional(),
+  profileCompletion: z.number().int().min(0).max(100).optional(),
 });
+
+// PUT /api/v1/companies/me/draft - Idempotent save & resume draft for multi-step onboarding
+companiesRouter.put(
+  '/me/draft',
+  authenticate,
+  requireRole(PROVIDER_ROLES),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(req.user!.id)) {
+        return next(new AppError('Database user account required', 400, 'INVALID_USER'));
+      }
+
+      const parsed = companyUpsertSchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return next(new AppError('Invalid draft details', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+      }
+
+      const existing =
+        (req.user!.companyId && (await CompanyModel.findById(req.user!.companyId))) ||
+        (await CompanyModel.findOne({ ownerId: req.user!.id }));
+
+      const payload: Record<string, unknown> = { ...parsed.data };
+      if (parsed.data.categoryIds) {
+        payload.categoryIds = parsed.data.categoryIds
+          .filter((id) => mongoose.Types.ObjectId.isValid(id))
+          .map((id) => new mongoose.Types.ObjectId(id));
+      }
+      if (parsed.data.verificationDocuments) {
+        payload.verificationDocuments = parsed.data.verificationDocuments.map((d) => ({
+          title: d.title,
+          documentId:
+            d.documentId && mongoose.Types.ObjectId.isValid(d.documentId)
+              ? new mongoose.Types.ObjectId(d.documentId)
+              : undefined,
+          fileName: d.fileName,
+          uploadedAt: new Date(),
+        }));
+      }
+
+      if (existing) {
+        const updated = await CompanyModel.findByIdAndUpdate(
+          existing._id,
+          { $set: payload },
+          { new: true }
+        );
+        return res.json({ success: true, data: updated });
+      }
+
+      const draftName = parsed.data.name || `${req.user!.fullName} Legal Practice`;
+      const slug = await generateUniqueCompanySlug(draftName);
+
+      const created = await CompanyModel.create({
+        name: draftName,
+        slug,
+        legalEntityType: parsed.data.legalEntityType || 'Law Firm / LLP',
+        headquarters: parsed.data.city || parsed.data.headquarters || 'Pending',
+        contactEmail: parsed.data.contactEmail || req.user!.email,
+        authorizedRepresentative: parsed.data.authorizedRepresentative || {
+          name: req.user!.fullName,
+          title: 'Authorized Representative',
+          email: req.user!.email,
+        },
+        ...payload,
+        ownerId: new mongoose.Types.ObjectId(req.user!.id),
+        verificationStatus: 'DRAFT',
+      });
+
+      await Promise.all([
+        CompanyMembershipModel.findOneAndUpdate(
+          { companyId: created._id, userId: new mongoose.Types.ObjectId(req.user!.id) },
+          {
+            $setOnInsert: {
+              companyId: created._id,
+              userId: new mongoose.Types.ObjectId(req.user!.id),
+              role: 'OWNER',
+              title: created.authorizedRepresentative.title,
+              status: 'ACTIVE',
+            },
+          },
+          { upsert: true }
+        ),
+        UserModel.findByIdAndUpdate(req.user!.id, {
+          companyId: created._id,
+          companyName: created.name,
+        }),
+      ]);
+
+      return res.status(201).json({ success: true, data: created });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 // POST /api/v1/companies - Provider registers their company profile
 companiesRouter.post(

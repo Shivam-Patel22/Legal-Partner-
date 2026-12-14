@@ -1,55 +1,13 @@
-'use client';
-
-import { useRef } from 'react';
 import Link from 'next/link';
-import { useGSAP } from '@gsap/react';
-import { gsap, attachFocusReveal } from '@/lib/motion';
 import { HOMEPAGE_CONTENT } from '@/content/homepage';
 import { getVerifiedClaims } from '@/content/claims';
 
-interface TrustFooterProps {
-  animateReveal?: boolean;
-}
-
-export function TrustFooter({ animateReveal = false }: TrustFooterProps) {
+export function TrustFooter() {
   const verifiedClaims = getVerifiedClaims();
-  const rootRef = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      if (!animateReveal) return;
-      const cleanupFocus = attachFocusReveal(rootRef.current);
-      const mm = gsap.matchMedia();
-
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        gsap.from('[data-reveal]', {
-          opacity: 0,
-          y: 24,
-          duration: 0.8,
-          ease: 'power2.out',
-          clearProps: 'transform',
-          scrollTrigger: {
-            trigger: rootRef.current,
-            start: 'top 85%',
-            toggleActions: 'play none none none',
-          },
-        });
-      });
-
-      return () => {
-        cleanupFocus();
-        mm.revert();
-      };
-    },
-    { scope: rootRef, dependencies: [animateReveal] }
-  );
 
   return (
-    <footer
-      ref={rootRef}
-      className="w-full bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] py-[64px] lp-font-sans"
-    >
-      <div data-reveal className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
+    <footer className="w-full bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] py-[64px] lp-font-sans">
+      <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] pb-[16px] border-b border-[var(--lp-text)]">
           <Link
             href="/"

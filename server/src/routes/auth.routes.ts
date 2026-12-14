@@ -139,6 +139,55 @@ const SYNTHETIC_USERS: Array<{
     role: 'PROVIDER',
     fullName: 'Meera Nair (Legal Service Provider)',
   },
+  {
+    id: 'user_demo_admin',
+    email: 'admin@legalpartner.example.com',
+    passwordHash: hashPasswordSync(process.env.DEMO_ADMIN_PASSWORD || 'Admin123!'),
+    role: 'PLATFORM_ADMIN',
+    fullName: 'Platform Administrator (DEMO)',
+  },
+  {
+    id: 'user_demo_customer',
+    email: 'customer@legalpartner.example.com',
+    passwordHash: hashPasswordSync(process.env.DEMO_USER_PASSWORD || 'Demo123!'),
+    role: 'CUSTOMER',
+    fullName: 'Aarav Patel (DEMO Individual)',
+  },
+  {
+    id: 'user_demo_provider1',
+    email: 'provider1@legalpartner.example.com',
+    passwordHash: hashPasswordSync(process.env.DEMO_USER_PASSWORD || 'Demo123!'),
+    role: 'PROVIDER',
+    fullName: 'Siddharth Rao (DEMO)',
+  },
+  {
+    id: 'user_demo_provider2',
+    email: 'provider2@legalpartner.example.com',
+    passwordHash: hashPasswordSync(process.env.DEMO_USER_PASSWORD || 'Demo123!'),
+    role: 'PROVIDER',
+    fullName: 'Ananya Deshmukh (DEMO)',
+  },
+  {
+    id: 'user_demo_provider3',
+    email: 'provider3@legalpartner.example.com',
+    passwordHash: hashPasswordSync(process.env.DEMO_USER_PASSWORD || 'Demo123!'),
+    role: 'PROVIDER',
+    fullName: 'Vikramaditya Sen (DEMO)',
+  },
+  {
+    id: 'user_demo_provider4',
+    email: 'provider4@legalpartner.example.com',
+    passwordHash: hashPasswordSync(process.env.DEMO_USER_PASSWORD || 'Demo123!'),
+    role: 'PROVIDER',
+    fullName: 'Kavita Krishnan (DEMO)',
+  },
+  {
+    id: 'user_demo_provider5',
+    email: 'provider5@legalpartner.example.com',
+    passwordHash: hashPasswordSync(process.env.DEMO_USER_PASSWORD || 'Demo123!'),
+    role: 'PROVIDER',
+    fullName: 'Nikhil Malhotra (DEMO)',
+  },
 ];
 
 const marketplaceRegisterSchema = z.object({
@@ -562,7 +611,8 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
     const isSyntheticEmail =
       normalizedEmail.includes('@synthetic.') ||
       normalizedEmail.endsWith('.local') ||
-      normalizedEmail.endsWith('@legalpartner.com');
+      normalizedEmail.endsWith('@legalpartner.com') ||
+      normalizedEmail.endsWith('@legalpartner.example.com');
     const isExplicitlyDisabled = process.env.ENABLE_SYNTHETIC_AUTH === 'false' || process.env.ENABLE_SYNTHETIC_AUTH === '0';
     const allowSynthetic =
       !isExplicitlyDisabled &&
@@ -590,6 +640,7 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
                     email: existing.email,
                     role: existing.role,
                     fullName: existing.fullName,
+                    companyId: existing.companyId?.toString(),
                     firmId: existing.firmId?.toString(),
                   };
                 } else {

@@ -32,8 +32,8 @@ describe('Seeded Marketplace Demo Accounts & Workflows', () => {
   });
 
   it('logs in Customer, Provider 1, and Admin and verifies seeded marketplace workflows', async () => {
-    // 1. Login all 3 roles via real /auth/login
-    const [custLogin, provLogin, admLogin] = await Promise.all([
+    // 1. Login all demo roles via real /auth/login (including provider2 & provider3)
+    const [custLogin, provLogin, prov2Login, prov3Login, admLogin] = await Promise.all([
       api('/auth/login', {
         method: 'POST',
         body: JSON.stringify({ email: 'customer@legalpartner.example.com', password: 'Demo123!' }),
@@ -44,9 +44,22 @@ describe('Seeded Marketplace Demo Accounts & Workflows', () => {
       }),
       api('/auth/login', {
         method: 'POST',
+        body: JSON.stringify({ email: 'provider2@legalpartner.example.com', password: 'Demo123!' }),
+      }),
+      api('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: 'provider3@legalpartner.example.com', password: 'Demo123!' }),
+      }),
+      api('/auth/login', {
+        method: 'POST',
         body: JSON.stringify({ email: 'admin@legalpartner.example.com', password: 'Admin123!' }),
       }),
     ]);
+
+    expect(prov2Login.status).toBe(200);
+    expect(prov2Login.body.data.user.role).toBe('PROVIDER');
+    expect(prov3Login.status).toBe(200);
+    expect(prov3Login.body.data.user.role).toBe('PROVIDER');
 
     expect(custLogin.status).toBe(200);
     expect(custLogin.body.data.user.role).toBe('CUSTOMER');

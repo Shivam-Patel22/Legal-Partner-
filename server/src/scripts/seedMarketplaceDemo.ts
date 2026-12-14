@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import mongoose from 'mongoose';
 import { connectDB } from '../config/db.js';
 import { ensureDefaultCategoriesSeeded } from '../services/marketplaceSeed.service.js';

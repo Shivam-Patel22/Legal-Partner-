@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, Scale, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { PillNav } from '@/components/reactbits/PillNav';
+import { SpecularButton } from '@/components/reactbits/SpecularButton';
 
 interface StoredUser {
   id: string;
@@ -14,7 +16,7 @@ interface StoredUser {
 
 const NAV_LINKS = [
   { label: 'Explore Services', href: '/services' },
-  { label: 'Browse Law Firms', href: '/companies' },
+  { label: 'Companies', href: '/companies' },
   { label: 'How It Works', href: '/#how-it-works' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -55,33 +57,21 @@ export function MarketplaceNavbar() {
           <span className="lp-font-serif text-xl tracking-tight">Legal Partner</span>
         </Link>
 
-        {/* Desktop Links */}
-        <div className="hidden lg:flex items-center gap-6">
-          {NAV_LINKS.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`text-sm font-semibold transition-colors ${
-                  active
-                    ? 'text-[var(--lp-primary-highlight)] underline underline-offset-4'
-                    : 'text-[var(--lp-inverse)] hover:text-[var(--lp-primary-highlight)]'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+        {/* Desktop Pill Nav */}
+        <div className="hidden lg:flex items-center">
+          <PillNav items={NAV_LINKS} activeHref={pathname || '/'} />
         </div>
 
         {/* Desktop CTAs */}
         <div className="hidden lg:flex items-center gap-3">
           {user ? (
             <Link href={dashboardHref}>
-              <Button variant="primary" icon={<LayoutDashboard className="w-3.5 h-3.5" aria-hidden="true" />}>
+              <SpecularButton
+                className="!px-4 !py-2"
+                icon={<LayoutDashboard className="w-3.5 h-3.5" aria-hidden="true" />}
+              >
                 Dashboard
-              </Button>
+              </SpecularButton>
             </Link>
           ) : (
             <>
@@ -89,9 +79,12 @@ export function MarketplaceNavbar() {
                 <Button variant="outline">Login</Button>
               </Link>
               <Link href="/auth/signup">
-                <Button variant="primary" trailingIcon={<ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />}>
+                <SpecularButton
+                  className="!px-4 !py-2"
+                  trailingIcon={<ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
                   Get Started
-                </Button>
+                </SpecularButton>
               </Link>
             </>
           )}

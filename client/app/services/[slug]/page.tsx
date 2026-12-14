@@ -19,6 +19,8 @@ import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { Stepper } from '@/components/reactbits/Stepper';
+import { SpecularButton } from '@/components/reactbits/SpecularButton';
 
 interface ServiceDetail {
   _id: string;
@@ -71,10 +73,12 @@ export default function ServiceDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Booking modal state
+  // Booking stepper modal state
   const [bookingModalMode, setBookingModalMode] = useState<'BOOKING' | 'QUOTATION' | null>(null);
+  const [bookingStep, setBookingStep] = useState(0);
   const [requirementsSummary, setRequirementsSummary] = useState('');
   const [contactPhone, setContactPhone] = useState('');
+  const [organizationName, setOrganizationName] = useState('');
   const [uploadedDocIds, setUploadedDocIds] = useState<Array<{ id: string; fileName: string }>>([]);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -107,6 +111,7 @@ export default function ServiceDetailPage() {
       router.push(`/auth/login?redirect=${encodeURIComponent(`/services/${params.slug}`)}`);
       return;
     }
+    setBookingStep(0);
     setBookingError('');
     setBookingSuccessCode('');
     setBookingModalMode(mode);
@@ -144,9 +149,22 @@ export default function ServiceDetailPage() {
     reader.readAsDataURL(file);
   };
 
-  const handleSubmitBooking = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const validateBookingStep = (stepIndex: number): string | null => {
+    setBookingError('');
+    if (stepIndex === 2 && requirementsSummary.trim().length < 10) {
+      const msg = 'Please describe your legal requirements in at least 10 characters.';
+      setBookingError(msg);
+      return msg;
+    }
+    return null;
+  };
+
+  const handleSubmitBooking = async () => {
     if (!service || !bookingModalMode) return;
+    if (requirementsSummary.trim().length < 10) {
+      setBookingError('Please describe your legal requirements in at least 10 characters.');
+      return;
+    }
     setSubmitting(true);
     setBookingError('');
 
@@ -154,8 +172,11 @@ export default function ServiceDetailPage() {
       method: 'POST',
       body: JSON.stringify({
         serviceId: service._id,
-        requirementsSummary,
-        customerDetails: contactPhone ? { contactPhone } : undefined,
+        requirementsSummary: requirementsSummary.trim(),
+        customerDetails:
+          contactPhone || organizationName
+            ? { contactPhone: contactPhone || undefined, organizationName: organizationName || undefined }
+            : undefined,
         documentIds: uploadedDocIds.map((d) => d.id),
         requestType: bookingModalMode,
       }),
@@ -366,15 +387,14 @@ export default function ServiceDetailPage() {
                 )}
 
                 <div className="space-y-2.5 pt-2">
-                  <Button
-                    variant="primary"
+                  <SpecularButton
                     className="w-full"
                     onClick={() =>
                       openBookingModal(service.pricingModel === 'QUOTATION' ? 'QUOTATION' : 'BOOKING')
                     }
                   >
                     {service.pricingModel === 'QUOTATION' ? 'Request a Custom Quote' : 'Book This Service'}
-                  </Button>
+                  </SpecularButton>
                   {service.pricingModel !== 'QUOTATION' && (
                     <Button
                       variant="secondary"
@@ -474,76 +494,122 @@ export default function ServiceDetailPage() {
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleSubmitBooking} className="space-y-4">
-                <div className="p-3 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] text-xs">
-                  <p className="font-bold text-[var(--lp-inverse)]">{service.title}</p>
-                  <p className="text-[var(--lp-muted)]">
-                    Provider: {service.companyId?.name} ·{' '}
-                    {bookingModalMode === 'BOOKING' && service.price !== undefined
-                      ? `${service.currency} ${service.price.toLocaleString()}`
-                      : 'Custom Quotation'}
-                  </p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="lp-label" htmlFor="req-summary">
-                    Describe Your Legal Requirements *
-                  </label>
-                  <textarea
-                    id="req-summary"
-                    required
-                    minLength={10}
-                    rows={4}
-                    value={requirementsSummary}
-                    onChange={(e) => setRequirementsSummary(e.target.value)}
-                    placeholder="Provide context, jurisdiction, timeline, or specific questions for the provider..."
-                    className="lp-input"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="lp-label" htmlFor="contact-phone">
-                    Contact Phone (optional)
-                  </label>
-                  <input
-                    id="contact-phone"
-                    type="text"
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    placeholder="+91 98..."
-                    className="lp-input"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="lp-label">Supporting Documents (optional, max 2 MB)</label>
-                  <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] text-xs font-bold cursor-pointer">
-                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                    {uploading ? 'Uploading...' : 'Attach Document'}
-                    <input type="file" className="sr-only" onChange={handleFileUpload} disabled={uploading} />
-                  </label>
-                  {uploadedDocIds.length > 0 && (
-                    <ul className="text-xs text-[var(--lp-accent)] space-y-1 pt-1">
-                      {uploadedDocIds.map((d) => (
-                        <li key={d.id}>Attached: {d.fileName}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                {bookingError && (
-                  <p className="text-xs font-semibold text-[var(--lp-primary-highlight)]">{bookingError}</p>
-                )}
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <Button type="button" variant="outline" onClick={() => setBookingModalMode(null)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" variant="primary" loading={submitting}>
-                    {bookingModalMode === 'QUOTATION' ? 'Submit Quote Request' : 'Submit Booking'}
-                  </Button>
-                </div>
-              </form>
+              <Stepper
+                currentStep={bookingStep}
+                onStepChange={(next) => {
+                  setBookingError('');
+                  setBookingStep(next);
+                }}
+                onValidateStep={validateBookingStep}
+                onComplete={handleSubmitBooking}
+                submitting={submitting}
+                error={bookingError}
+                completeLabel={bookingModalMode === 'QUOTATION' ? 'Submit Quote Request' : 'Confirm & Submit Booking'}
+                steps={[
+                  {
+                    title: 'Service',
+                    content: (
+                      <div className="p-4 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-2 text-xs">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                          Selected Service
+                        </p>
+                        <p className="text-base font-bold text-[var(--lp-inverse)]">{service.title}</p>
+                        <p className="text-[var(--lp-text)]">Provider: {service.companyId?.name}</p>
+                        <p className="font-bold text-[var(--lp-accent)]">
+                          {bookingModalMode === 'BOOKING' && service.price !== undefined
+                            ? `Fixed / Starting Price: ${service.currency} ${service.price.toLocaleString()}`
+                            : 'Mode: Custom Quotation Request'}
+                        </p>
+                      </div>
+                    ),
+                  },
+                  {
+                    title: 'Details',
+                    content: (
+                      <div className="space-y-3">
+                        <div className="space-y-1.5">
+                          <label className="lp-label" htmlFor="org-name">
+                            Company / Organization Name (optional)
+                          </label>
+                          <input
+                            id="org-name"
+                            type="text"
+                            value={organizationName}
+                            onChange={(e) => setOrganizationName(e.target.value)}
+                            placeholder="Acme Technologies Pvt Ltd"
+                            className="lp-input"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="lp-label" htmlFor="contact-phone">
+                            Contact Phone (optional)
+                          </label>
+                          <input
+                            id="contact-phone"
+                            type="text"
+                            value={contactPhone}
+                            onChange={(e) => setContactPhone(e.target.value)}
+                            placeholder="+91 98..."
+                            className="lp-input"
+                          />
+                        </div>
+                      </div>
+                    ),
+                  },
+                  {
+                    title: 'Requirements',
+                    content: (
+                      <div className="space-y-1.5">
+                        <label className="lp-label" htmlFor="req-summary">
+                          Describe Your Legal Requirements *
+                        </label>
+                        <textarea
+                          id="req-summary"
+                          required
+                          minLength={10}
+                          rows={4}
+                          value={requirementsSummary}
+                          onChange={(e) => setRequirementsSummary(e.target.value)}
+                          placeholder="Provide context, jurisdiction, timeline, or specific questions for the provider..."
+                          className="lp-input"
+                        />
+                      </div>
+                    ),
+                  },
+                  {
+                    title: 'Documents',
+                    content: (
+                      <div className="space-y-2">
+                        <label className="lp-label">Supporting Documents (optional, max 2 MB)</label>
+                        <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] text-xs font-bold cursor-pointer">
+                          <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                          {uploading ? 'Uploading...' : 'Attach Document'}
+                          <input type="file" className="sr-only" onChange={handleFileUpload} disabled={uploading} />
+                        </label>
+                        {uploadedDocIds.length > 0 && (
+                          <ul className="text-xs text-[var(--lp-accent)] space-y-1 pt-1">
+                            {uploadedDocIds.map((d) => (
+                              <li key={d.id}>Attached: {d.fileName}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ),
+                  },
+                  {
+                    title: 'Confirm',
+                    content: (
+                      <div className="p-4 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-2 text-xs">
+                        <p className="font-bold text-sm text-[var(--lp-inverse)]">Review Before Submitting</p>
+                        <p><strong>Service:</strong> {service.title}</p>
+                        <p><strong>Request Type:</strong> {bookingModalMode === 'QUOTATION' ? 'Custom Quotation' : 'Fixed-Price Booking'}</p>
+                        <p><strong>Requirements:</strong> {requirementsSummary}</p>
+                        <p><strong>Attached Files:</strong> {uploadedDocIds.length}</p>
+                      </div>
+                    ),
+                  },
+                ]}
+              />
             )}
           </Card>
         </div>

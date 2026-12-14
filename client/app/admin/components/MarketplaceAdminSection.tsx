@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { CountUp } from '@/components/reactbits/CountUp';
+import { AnimatedList } from '@/components/reactbits/AnimatedList';
 
 interface OverviewStats {
   totalCustomers: number;
@@ -165,7 +167,9 @@ export function MarketplaceAdminSection() {
           ].map((k) => (
             <Card key={k.label} className="p-4 bg-[var(--lp-surface)]">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">{k.label}</p>
-              <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">{k.value}</p>
+              <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">
+                <CountUp to={k.value} />
+              </p>
             </Card>
           ))}
         </div>
@@ -177,31 +181,35 @@ export function MarketplaceAdminSection() {
           {providers.length === 0 ? (
             <p className="text-xs text-[var(--lp-muted)]">No registered companies yet.</p>
           ) : (
-            providers.map((p) => (
-              <div key={p._id} className="p-4 rounded-xl border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-3 text-xs">
-                <div>
-                  <p className="font-bold text-sm text-[var(--lp-inverse)]">{p.name}</p>
-                  <p className="text-[var(--lp-muted)]">
-                    {p.legalEntityType} · {p.headquarters} · Owner: {p.ownerId?.email || '—'}
-                  </p>
+            <AnimatedList
+              items={providers}
+              keyExtractor={(p) => p._id}
+              renderItem={(p) => (
+                <div className="p-4 rounded-xl border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <p className="font-bold text-sm text-[var(--lp-inverse)]">{p.name}</p>
+                    <p className="text-[var(--lp-muted)]">
+                      {p.legalEntityType} · {p.headquarters} · Owner: {p.ownerId?.email || '—'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <StatusBadge tone={p.verificationStatus === 'VERIFIED' ? 'accent' : 'neutral'}>
+                      {p.verificationStatus}
+                    </StatusBadge>
+                    {p.verificationStatus !== 'VERIFIED' && (
+                      <Button variant="primary" onClick={() => verifyProvider(p._id, 'VERIFIED')}>
+                        Approve
+                      </Button>
+                    )}
+                    {p.verificationStatus !== 'REJECTED' && (
+                      <Button variant="destructive" onClick={() => verifyProvider(p._id, 'REJECTED')}>
+                        Reject
+                      </Button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <StatusBadge tone={p.verificationStatus === 'VERIFIED' ? 'accent' : 'neutral'}>
-                    {p.verificationStatus}
-                  </StatusBadge>
-                  {p.verificationStatus !== 'VERIFIED' && (
-                    <Button variant="primary" onClick={() => verifyProvider(p._id, 'VERIFIED')}>
-                      Approve
-                    </Button>
-                  )}
-                  {p.verificationStatus !== 'REJECTED' && (
-                    <Button variant="destructive" onClick={() => verifyProvider(p._id, 'REJECTED')}>
-                      Reject
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))
+              )}
+            />
           )}
         </Card>
       )}

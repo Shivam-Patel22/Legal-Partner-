@@ -24,6 +24,8 @@ import {
 import { apiClient, API_BASE_URL } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { CountUp } from '@/components/reactbits/CountUp';
+import { AnimatedList } from '@/components/reactbits/AnimatedList';
 
 type CustomerTab =
   | 'overview'
@@ -406,7 +408,9 @@ export function CustomerDashboard({
                   <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
                     {stat.label}
                   </p>
-                  <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">{stat.value}</p>
+                  <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">
+                    <CountUp to={stat.value} />
+                  </p>
                 </Card>
               ))}
             </div>
@@ -426,12 +430,11 @@ export function CustomerDashboard({
                   </Link>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {bookings.slice(0, 5).map((bk) => (
-                    <div
-                      key={bk._id}
-                      className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/50 flex flex-wrap items-center justify-between gap-3"
-                    >
+                <AnimatedList
+                  items={bookings.slice(0, 5)}
+                  keyExtractor={(bk) => bk._id}
+                  renderItem={(bk) => (
+                    <div className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/50 flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-bold text-[var(--lp-inverse)]">
                           {bk.serviceId?.title || 'Legal Service'}
@@ -449,8 +452,8 @@ export function CustomerDashboard({
                         </Button>
                       </div>
                     </div>
-                  ))}
-                </div>
+                  )}
+                />
               )}
             </Card>
           </div>

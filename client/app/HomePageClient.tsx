@@ -33,6 +33,13 @@ import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { SplitText } from '@/components/reactbits/SplitText';
+import { SpecularButton } from '@/components/reactbits/SpecularButton';
+import { MagicBento } from '@/components/reactbits/MagicBento';
+import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
+import { ScrollStack } from '@/components/reactbits/ScrollStack';
+import { ScrollReveal } from '@/components/reactbits/ScrollReveal';
+import { CountUp } from '@/components/reactbits/CountUp';
 import { FAQ_ITEMS } from './faq-data';
 
 interface CategoryItem {
@@ -42,6 +49,7 @@ interface CategoryItem {
   description: string;
   icon?: string;
   serviceCount?: number;
+  subcategories?: Array<{ _id: string }>;
 }
 
 interface CompanyItem {
@@ -100,6 +108,12 @@ export function HomePageClient() {
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [companies, setCompanies] = useState<CompanyItem[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
+  const [totals, setTotals] = useState<{
+    providers: number;
+    services: number;
+    categories: number;
+    subcategories: number;
+  } | null>(null);
   const [loadingData, setLoadingData] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -111,20 +125,29 @@ export function HomePageClient() {
     let active = true;
     Promise.all([
       apiClient<CategoryItem[]>('/categories'),
-      apiClient<{ items: CompanyItem[] }>('/companies?limit=6'),
-      apiClient<{ items: ServiceItem[] }>('/services?limit=6&sort=relevant'),
+      apiClient<{ items: CompanyItem[]; total?: number }>('/companies?limit=6'),
+      apiClient<{ items: ServiceItem[]; total?: number }>('/services?limit=6&sort=relevant'),
     ])
       .then(([catRes, compRes, svcRes]) => {
         if (!active) return;
-        if (catRes.success && Array.isArray(catRes.data)) {
-          setCategories(catRes.data);
-        }
-        if (compRes.success && compRes.data?.items) {
-          setCompanies(compRes.data.items);
-        }
-        if (svcRes.success && svcRes.data?.items) {
-          setServices(svcRes.data.items);
-        }
+        const catList = catRes.success && Array.isArray(catRes.data) ? catRes.data : [];
+        const compList = compRes.success && compRes.data?.items ? compRes.data.items : [];
+        const svcList = svcRes.success && svcRes.data?.items ? svcRes.data.items : [];
+
+        setCategories(catList);
+        setCompanies(compList);
+        setServices(svcList);
+
+        const subCount = catList.reduce(
+          (acc, c) => acc + (Array.isArray(c.subcategories) ? c.subcategories.length : 0),
+          0
+        );
+        setTotals({
+          providers: compRes.data?.total ?? compList.length,
+          services: svcRes.data?.total ?? svcList.length,
+          categories: catList.length,
+          subcategories: subCount,
+        });
       })
       .finally(() => {
         if (active) setLoadingData(false);
@@ -144,15 +167,51 @@ export function HomePageClient() {
     router.push(qs ? `/services?${qs}` : '/services');
   };
 
-  const revealProps = (delay = 0) =>
-    prefersReduced
-      ? {}
-      : {
-          initial: { opacity: 0, y: 18 },
-          whileInView: { opacity: 1, y: 0 },
-          viewport: { once: true, margin: '-40px' },
-          transition: { duration: 0.45, delay },
-        };
+  const bentoItems = categories.slice(0, 11).map((cat) => {
+    const Icon = (cat.icon && ICON_MAP[cat.icon]) || Scale;
+    return {
+      id: cat._id,
+      title: cat.name,
+      description: cat.description,
+      href: `/services?category=${cat.slug}`,
+      badge:
+        typeof cat.serviceCount === 'number' && cat.serviceCount > 0
+          ? `${cat.serviceCount} Services`
+          : undefined,
+      icon: <Icon className="w-5 h-5" aria-hidden="true" />,
+    };
+  });
+
+  const scrollStackSteps = [
+    {
+      number: '01',
+      title: 'Explore Legal Services',
+      description:
+        'Search across structured legal categories and subcategories to find the exact service your business needs.',
+      icon: <Search className="w-5 h-5" aria-hidden="true" />,
+    },
+    {
+      number: '02',
+      title: 'Compare Service Providers',
+      description:
+        'Review verified firm profiles, practice areas, transparent scope of work, and pricing models.',
+      icon: <Building2 className="w-5 h-5" aria-hidden="true" />,
+    },
+    {
+      number: '03',
+      title: 'Book or Request a Service',
+      description:
+        'Book fixed-price packages directly or submit your requirements and documents for a custom quotation.',
+      icon: <ClipboardCheck className="w-5 h-5" aria-hidden="true" />,
+    },
+    {
+      number: '04',
+      title: 'Track Your Booking',
+      description:
+        'Follow real-time booking status milestones, exchange secure messages, and manage invoices in one place.',
+      icon: <CheckCircle2 className="w-5 h-5" aria-hidden="true" />,
+    },
+  ];
 
   return (
     <div className="lp-editorial min-h-screen flex flex-col">
@@ -162,24 +221,27 @@ export function HomePageClient() {
         {/* SECTION 2: HERO */}
         <section className="border-b border-[var(--lp-border)] py-14 md:py-20 px-4 sm:px-6">
           <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <motion.div
-              className="lg:col-span-7 space-y-6"
-              initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45 }}
-            >
+            <div className="lg:col-span-7 space-y-6">
               <StatusBadge tone="accent">
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
                 Legal Services Marketplace
               </StatusBadge>
 
               <h1 className="lp-font-serif text-4xl sm:text-5xl lg:text-[56px] leading-[1.06] text-[var(--lp-inverse)] tracking-tight">
-                Find the Right <span className="italic text-[var(--lp-primary-highlight)]">Legal Expertise</span> for Your Business.
+                <SplitText
+                  text="Find the Right Legal Expertise for Your Business."
+                  highlightWord="Expertise"
+                />
               </h1>
 
-              <p className="text-base sm:text-lg text-[var(--lp-text)] max-w-2xl leading-relaxed">
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.2 }}
+                className="text-base sm:text-lg text-[var(--lp-text)] max-w-2xl leading-relaxed"
+              >
                 Discover trusted legal service providers, explore professional services and get the legal support your business needs, all in one place.
-              </p>
+              </motion.p>
 
               {/* Prominent Search Bar */}
               <form
@@ -235,22 +297,22 @@ export function HomePageClient() {
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link href="/services">
-                  <Button variant="primary" trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
+                  <SpecularButton trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
                     Explore Services
-                  </Button>
+                  </SpecularButton>
                 </Link>
                 <Link href="/auth/signup?role=PROVIDER">
                   <Button variant="secondary">Register as a Provider</Button>
                 </Link>
               </div>
-            </motion.div>
+            </div>
 
-            {/* Elegant Marketplace Preview Illustration */}
+            {/* Marketplace Preview Card */}
             <motion.div
               className="lg:col-span-5"
               initial={prefersReduced ? false : { opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
+              transition={{ duration: 0.5, delay: 0.15 }}
             >
               <Card className="p-6 space-y-5 bg-[var(--lp-surface)]">
                 <div className="flex items-center justify-between border-b border-[var(--lp-border)] pb-3">
@@ -302,10 +364,36 @@ export function HomePageClient() {
           </div>
         </section>
 
-        {/* SECTION 3: BROWSE LEGAL SERVICES (CATEGORIES) */}
+        {/* REAL MARKETPLACE STATISTICS (COUNT UP) */}
+        {totals && (totals.categories > 0 || totals.providers > 0 || totals.services > 0) && (
+          <section className="border-b border-[var(--lp-border)] py-10 px-4 sm:px-6 bg-[var(--lp-surface)]/45">
+            <div className="max-w-[1200px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-5">
+              {[
+                { label: 'Available Categories', value: totals.categories },
+                { label: 'Practice Subcategories', value: totals.subcategories },
+                { label: 'Verified Providers', value: totals.providers },
+                { label: 'Active Service Listings', value: totals.services },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-background)]"
+                >
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                    {stat.label}
+                  </p>
+                  <p className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
+                    <CountUp to={stat.value} />
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* SECTION 3: BROWSE LEGAL SERVICES (MAGIC BENTO) */}
         <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6">
           <div className="max-w-[1200px] mx-auto space-y-8">
-            <motion.div {...revealProps()} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                   Practice Taxonomy
@@ -317,43 +405,16 @@ export function HomePageClient() {
               <Link href="/services" className="lp-link text-sm font-bold inline-flex items-center gap-1.5">
                 View All Services <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
-            </motion.div>
+            </ScrollReveal>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {categories.slice(0, 12).map((cat, idx) => {
-                const Icon = (cat.icon && ICON_MAP[cat.icon]) || Scale;
-                return (
-                  <motion.div key={cat._id} {...revealProps(idx * 0.03)}>
-                    <Link href={`/services?category=${cat.slug}`} className="block h-full">
-                      <Card interactive className="p-5 h-full flex flex-col justify-between gap-4">
-                        <div className="space-y-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="w-10 h-10 rounded-xl bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-inverse)]">
-                              <Icon className="w-5 h-5" aria-hidden="true" />
-                            </span>
-                            {typeof cat.serviceCount === 'number' && cat.serviceCount > 0 && (
-                              <StatusBadge tone="neutral">{cat.serviceCount} Services</StatusBadge>
-                            )}
-                          </div>
-                          <h3 className="text-base font-bold text-[var(--lp-inverse)]">{cat.name}</h3>
-                          <p className="text-sm text-[var(--lp-text)] line-clamp-2">{cat.description}</p>
-                        </div>
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--lp-primary-highlight)]">
-                          Explore Services <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                        </span>
-                      </Card>
-                    </Link>
-                  </motion.div>
-                );
-              })}
-            </div>
+            <MagicBento items={bentoItems} />
           </div>
         </section>
 
-        {/* SECTION 4: FEATURED LEGAL SERVICE PROVIDERS */}
+        {/* SECTION 4: FEATURED LEGAL SERVICE PROVIDERS (SPOTLIGHT CARD) */}
         <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6 bg-[var(--lp-surface)]/45">
           <div className="max-w-[1200px] mx-auto space-y-8">
-            <motion.div {...revealProps()} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-accent)]">
                   Verified Directory
@@ -365,7 +426,7 @@ export function HomePageClient() {
               <Link href="/companies" className="lp-link text-sm font-bold inline-flex items-center gap-1.5">
                 Browse All Law Firms <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
-            </motion.div>
+            </ScrollReveal>
 
             {!loadingData && companies.length === 0 ? (
               <Card className="p-8 text-center space-y-3 bg-[var(--lp-background)]">
@@ -378,14 +439,14 @@ export function HomePageClient() {
                 </p>
                 <div className="pt-2">
                   <Link href="/auth/signup?role=PROVIDER">
-                    <Button variant="primary">Register as a Provider</Button>
+                    <SpecularButton>Register as a Provider</SpecularButton>
                   </Link>
                 </div>
               </Card>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {companies.map((comp) => (
-                  <Card key={comp._id} interactive className="p-5 flex flex-col justify-between gap-4 bg-[var(--lp-background)]">
+                  <SpotlightCard key={comp._id} className="p-5">
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
@@ -422,22 +483,22 @@ export function HomePageClient() {
                       )}
                     </div>
 
-                    <Link href={`/companies/${comp.slug}`}>
+                    <Link href={`/companies/${comp.slug}`} className="pt-4 block">
                       <Button variant="outline" className="w-full">
                         View Profile
                       </Button>
                     </Link>
-                  </Card>
+                  </SpotlightCard>
                 ))}
               </div>
             )}
           </div>
         </section>
 
-        {/* SECTION 5: POPULAR LEGAL SERVICES */}
+        {/* SECTION 5: POPULAR LEGAL SERVICES (SPOTLIGHT CARD) */}
         <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6">
           <div className="max-w-[1200px] mx-auto space-y-8">
-            <motion.div {...revealProps()} className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                   Published Offerings
@@ -449,7 +510,7 @@ export function HomePageClient() {
               <Link href="/services" className="lp-link text-sm font-bold inline-flex items-center gap-1.5">
                 Explore Marketplace <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
-            </motion.div>
+            </ScrollReveal>
 
             {!loadingData && services.length === 0 ? (
               <Card className="p-8 text-center space-y-3">
@@ -464,7 +525,7 @@ export function HomePageClient() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {services.map((svc) => (
-                  <Card key={svc._id} interactive className="p-5 flex flex-col justify-between gap-4">
+                  <SpotlightCard key={svc._id} className="p-5">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         {svc.categoryId?.name && <StatusBadge tone="neutral">{svc.categoryId.name}</StatusBadge>}
@@ -492,80 +553,50 @@ export function HomePageClient() {
                       )}
                     </div>
 
-                    <Link href={`/services/${svc.slug}`}>
-                      <Button variant="primary" className="w-full">
-                        Book Service
-                      </Button>
-                    </Link>
-                  </Card>
+                    <div className="pt-4 flex items-center gap-2">
+                      <Link href={`/services/${svc.slug}`} className="flex-1">
+                        <Button variant="primary" className="w-full">
+                          Book Service
+                        </Button>
+                      </Link>
+                      <Link href={`/services/${svc.slug}`}>
+                        <Button variant="outline">View Details</Button>
+                      </Link>
+                    </div>
+                  </SpotlightCard>
                 ))}
               </div>
             )}
           </div>
         </section>
 
-        {/* SECTION 6: HOW LEGAL PARTNER WORKS */}
+        {/* SECTION 6: HOW LEGAL PARTNER WORKS (SCROLL STACK) */}
         <section id="how-it-works" className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6 bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]">
-          <div className="max-w-[1200px] mx-auto space-y-10">
-            <motion.div {...revealProps()} className="max-w-2xl space-y-2">
+          <div className="max-w-[1040px] mx-auto space-y-10">
+            <ScrollReveal className="max-w-2xl space-y-2">
               <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-on-inverse)]/70">
                 Simple, Structured Process
               </p>
               <h2 className="lp-font-serif text-3xl sm:text-4xl">
                 How Legal Partner Works
               </h2>
-            </motion.div>
+            </ScrollReveal>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {[
-                {
-                  num: '01',
-                  title: 'Explore Legal Services',
-                  desc: 'Search across 18+ legal categories and subcategories to find the exact service you need.',
-                },
-                {
-                  num: '02',
-                  title: 'Compare Service Providers',
-                  desc: 'Review verified firm profiles, practice areas, transparent scope, and pricing models.',
-                },
-                {
-                  num: '03',
-                  title: 'Book or Request a Service',
-                  desc: 'Book fixed-price services directly or submit requirements for a custom quotation.',
-                },
-                {
-                  num: '04',
-                  title: 'Track Your Service',
-                  desc: 'Follow status milestones, exchange secure messages, and manage documents in one workspace.',
-                },
-              ].map((step, i) => (
-                <motion.div
-                  key={step.num}
-                  {...revealProps(i * 0.08)}
-                  className="p-6 rounded-2xl border border-white/20 bg-white/5 space-y-3"
-                >
-                  <span className="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-[var(--lp-primary-highlight)] text-white">
-                    Step {step.num}
-                  </span>
-                  <h3 className="text-lg font-bold">{step.title}</h3>
-                  <p className="text-sm text-[var(--lp-on-inverse)]/80 leading-relaxed">{step.desc}</p>
-                </motion.div>
-              ))}
-            </div>
+            <ScrollStack steps={scrollStackSteps} />
           </div>
         </section>
 
         {/* SECTION 7: WHY LEGAL PARTNER */}
         <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6">
           <div className="max-w-[1200px] mx-auto space-y-8">
-            <motion.div {...revealProps()} className="max-w-2xl">
+            <ScrollReveal className="max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                 Platform Advantages
               </p>
               <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
                 Why Legal Partner
               </h2>
-            </motion.div>
+            </ScrollReveal>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {[
@@ -592,7 +623,7 @@ export function HomePageClient() {
         {/* SECTION 8: FOR LEGAL SERVICE PROVIDERS */}
         <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6 bg-[var(--lp-surface)]/55">
           <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-4">
+            <ScrollReveal className="lg:col-span-6 space-y-4">
               <StatusBadge tone="highlight">For Law Firms & Legal Companies</StatusBadge>
               <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)]">
                 Publish Your Legal Services and Manage Client Bookings
@@ -602,12 +633,12 @@ export function HomePageClient() {
               </p>
               <div className="pt-2">
                 <Link href="/auth/signup?role=PROVIDER">
-                  <Button variant="primary" trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
+                  <SpecularButton trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
                     Become a Service Provider
-                  </Button>
+                  </SpecularButton>
                 </Link>
               </div>
-            </div>
+            </ScrollReveal>
 
             <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
@@ -628,14 +659,14 @@ export function HomePageClient() {
         {/* SECTION 10: FAQ */}
         <section id="faq" className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6">
           <div className="max-w-[860px] mx-auto space-y-8">
-            <div className="text-center space-y-2">
+            <ScrollReveal className="text-center space-y-2">
               <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                 Platform Policies & Answers
               </p>
               <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)]">
                 Frequently Asked Questions
               </h2>
-            </div>
+            </ScrollReveal>
 
             <div className="space-y-3">
               {FAQ_ITEMS.map((item, idx) => {
@@ -681,9 +712,9 @@ export function HomePageClient() {
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <Link href="/services">
-                  <Button variant="primary" trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
+                  <SpecularButton trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
                     Explore Legal Services
-                  </Button>
+                  </SpecularButton>
                 </Link>
                 <Link href="/auth/signup?role=PROVIDER">
                   <Button variant="secondary">Become a Service Provider</Button>

@@ -20,6 +20,7 @@ import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
 
 interface CategoryNode {
   _id: string;
@@ -324,7 +325,7 @@ function ServicesDirectoryContent() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {services.map((svc) => (
-            <Card key={svc._id} interactive className="p-5 flex flex-col justify-between gap-4 bg-[var(--lp-background)]">
+            <SpotlightCard key={svc._id} className="p-5">
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   {svc.categoryId?.name && <StatusBadge tone="neutral">{svc.categoryId.name}</StatusBadge>}
@@ -360,12 +361,12 @@ function ServicesDirectoryContent() {
                 )}
               </div>
 
-              <Link href={`/services/${svc.slug}`}>
+              <Link href={`/services/${svc.slug}`} className="pt-4 block">
                 <Button variant="primary" className="w-full" trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}>
                   View & Book
                 </Button>
               </Link>
-            </Card>
+            </SpotlightCard>
           ))}
         </div>
       )}

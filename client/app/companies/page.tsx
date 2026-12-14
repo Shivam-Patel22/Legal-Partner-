@@ -15,6 +15,7 @@ import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
 
 interface CategoryItem {
   _id: string;
@@ -151,7 +152,7 @@ export default function CompaniesDirectoryPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {companies.map((comp) => (
-              <Card key={comp._id} interactive className="p-5 flex flex-col justify-between gap-4 bg-[var(--lp-background)]">
+              <SpotlightCard key={comp._id} className="p-5">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -169,6 +170,19 @@ export default function CompaniesDirectoryPage() {
                     <p className="text-sm text-[var(--lp-text)] line-clamp-2">{comp.introduction}</p>
                   )}
 
+                  {comp.practiceAreas && comp.practiceAreas.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {comp.practiceAreas.slice(0, 3).map((area) => (
+                        <span
+                          key={area}
+                          className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--lp-surface)] border border-[var(--lp-border)] text-[var(--lp-inverse)]"
+                        >
+                          {area}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between text-xs text-[var(--lp-muted)] pt-1">
                     <span>{comp.activeServicesCount} Active Service{comp.activeServicesCount === 1 ? '' : 's'}</span>
                     {comp.ratingCount > 0 && (
@@ -180,12 +194,12 @@ export default function CompaniesDirectoryPage() {
                   </div>
                 </div>
 
-                <Link href={`/companies/${comp.slug}`}>
+                <Link href={`/companies/${comp.slug}`} className="pt-4 block">
                   <Button variant="primary" className="w-full" trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}>
                     View Profile & Services
                   </Button>
                 </Link>
-              </Card>
+              </SpotlightCard>
             ))}
           </div>
         )}

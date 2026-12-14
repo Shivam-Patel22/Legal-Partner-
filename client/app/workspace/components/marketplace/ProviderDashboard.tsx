@@ -22,6 +22,8 @@ import {
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { CountUp } from '@/components/reactbits/CountUp';
+import { AnimatedList } from '@/components/reactbits/AnimatedList';
 
 type ProviderTab =
   | 'overview'
@@ -555,7 +557,9 @@ export function ProviderDashboard({
                   <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
                     {stat.label}
                   </p>
-                  <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">{stat.value}</p>
+                  <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">
+                    <CountUp to={stat.value} />
+                  </p>
                 </Card>
               ))}
             </div>
@@ -586,6 +590,34 @@ export function ProviderDashboard({
                 )}
               </Card>
             </div>
+
+            {bookings.length > 0 && (
+              <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+                <div className="flex items-center justify-between">
+                  <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Recent Service Requests</h2>
+                  <Button variant="ghost" onClick={() => setTab('bookings')}>
+                    Manage All
+                  </Button>
+                </div>
+                <AnimatedList
+                  items={bookings.slice(0, 5)}
+                  keyExtractor={(bk) => bk._id}
+                  renderItem={(bk) => (
+                    <div className="p-3.5 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/45 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div>
+                        <p className="font-bold text-[var(--lp-inverse)]">
+                          {bk.bookingCode} · {bk.serviceId?.title || 'Legal Service'}
+                        </p>
+                        <p className="text-[var(--lp-muted)]">{bk.customerId?.fullName || 'Customer'}</p>
+                      </div>
+                      <StatusBadge tone={bk.status === 'COMPLETED' ? 'accent' : 'neutral'}>
+                        {bk.status.replace(/_/g, ' ')}
+                      </StatusBadge>
+                    </div>
+                  )}
+                />
+              </Card>
+            )}
           </div>
         )}
 

@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { app } from '../src/app.js';
 import { connectDB } from '../src/config/db.js';
+import { ensureDefaultCategoriesSeeded } from '../src/services/marketplaceSeed.service.js';
+import {
+  seedDemoUsers,
+  seedDemoCompanies,
+  seedDemoServices,
+  seedDemoBookingsQuotationsAndComms,
+} from '../src/scripts/demo/seedDemoData.js';
 
 let serverUrl = '';
 let serverInstance: ReturnType<typeof app.listen>;
@@ -21,6 +28,11 @@ async function api(path: string, options: RequestInit = {}, token?: string) {
 describe('Seeded Marketplace Demo Accounts & Workflows', () => {
   beforeAll(async () => {
     await connectDB();
+    await ensureDefaultCategoriesSeeded();
+    const { byEmail: userByEmail } = await seedDemoUsers();
+    const { bySlug: companyBySlug } = await seedDemoCompanies(userByEmail);
+    const { bySlug: serviceBySlug } = await seedDemoServices(companyBySlug);
+    await seedDemoBookingsQuotationsAndComms(userByEmail, serviceBySlug);
     serverInstance = app.listen(0);
     const addr = serverInstance.address();
     const port = typeof addr === 'object' && addr ? addr.port : 5097;

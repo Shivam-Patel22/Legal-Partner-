@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { apiClient } from '@/lib/api';
-import { PasswordStrengthChecklist } from '@/components/ui/PasswordStrengthChecklist';
+import { PasswordStrengthChecklist, evaluatePassword } from '@/components/ui/PasswordStrengthChecklist';
 
 interface UserSession {
   id?: string;
@@ -182,6 +182,14 @@ export function SettingsAccessView({
     }
     if (newPassword !== confirmPassword) {
       setPasswordFeedback({ type: 'error', text: 'New password and confirmation do not match.' });
+      return;
+    }
+    const pwdEval = evaluatePassword(newPassword, 10);
+    if (!pwdEval.allMet || pwdEval.isCommonWeak) {
+      setPasswordFeedback({
+        type: 'error',
+        text: 'Please satisfy all password requirements and avoid common patterns.',
+      });
       return;
     }
 

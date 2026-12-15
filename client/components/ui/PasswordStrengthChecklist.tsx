@@ -105,20 +105,20 @@ export function PasswordStrengthChecklist({
   return (
     <div
       aria-live="polite"
-      className="mt-2 p-3 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)]/70 space-y-2.5 text-xs transition-all duration-200"
+      className="mt-2 p-3 rounded-lg border border-[var(--lp-border,#E2E8F0)] bg-[var(--lp-surface,#F8FAFC)] space-y-2.5 text-xs transition-all duration-200"
     >
       <ul className="space-y-1">
         {evalResult.rules.map((rule) => (
           <li
             key={rule.key}
             className={`flex items-center gap-2 transition-colors duration-200 ${
-              rule.met ? 'text-emerald-700 font-medium' : 'text-[var(--lp-muted)]'
+              rule.met ? 'text-emerald-700 font-medium' : 'text-[var(--lp-muted,#64748B)]'
             }`}
           >
             {rule.met ? (
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 transition-transform duration-200 scale-105" aria-hidden="true" />
             ) : (
-              <Circle className="w-3.5 h-3.5 text-[var(--lp-muted)]/70 shrink-0" aria-hidden="true" />
+              <Circle className="w-3.5 h-3.5 text-[var(--lp-muted,#64748B)]/70 shrink-0" aria-hidden="true" />
             )}
             <span>{rule.label}</span>
           </li>
@@ -133,10 +133,10 @@ export function PasswordStrengthChecklist({
       )}
 
       {/* 4-segment strength bar */}
-      <div className="space-y-1 pt-1 border-t border-[var(--lp-border)]/60">
+      <div className="space-y-1 pt-1 border-t border-[var(--lp-border,#E2E8F0)]/60">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="text-[var(--lp-muted)] font-medium">Password strength</span>
-          <span className={`font-bold ${password ? colors.text : 'text-[var(--lp-muted)]'}`}>
+          <span className="text-[var(--lp-muted,#64748B)] font-medium">Password strength</span>
+          <span className={`font-bold ${password ? colors.text : 'text-[var(--lp-muted,#64748B)]'}`}>
             {password ? evalResult.level : 'Enter password'}
           </span>
         </div>
@@ -145,7 +145,7 @@ export function PasswordStrengthChecklist({
             <div
               key={seg}
               className={`h-1.5 rounded-full transition-colors duration-200 ${
-                password && seg <= evalResult.segments ? colors.bar : 'bg-[var(--lp-border)]'
+                password && seg <= evalResult.segments ? colors.bar : 'bg-[var(--lp-border,#E2E8F0)]'
               }`}
             />
           ))}

@@ -264,6 +264,8 @@ export default function SuperAdminConsole() {
   const [suspendReason, setSuspendReason] = useState('');
   const [resetPasswordUser, setResetPasswordUser] = useState<PlatformUser | null>(null);
   const [newPasswordValue, setNewPasswordValue] = useState('');
+  const [adminPwdFocused, setAdminPwdFocused] = useState(false);
+  const [resetPwdFocused, setResetPwdFocused] = useState(false);
   const [decryptCandidate, setDecryptCandidate] = useState<CandidateItem | null>(null);
   const [decryptJustification, setDecryptJustification] = useState('');
   const [decryptedData, setDecryptedData] = useState<any | null>(null);
@@ -3154,13 +3156,14 @@ export default function SuperAdminConsole() {
                     type="password"
                     required
                     value={newUserForm.password}
+                    onFocus={() => setAdminPwdFocused(true)}
                     onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
                     className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
                     placeholder="••••••••••••"
                   />
                   <PasswordStrengthChecklist
                     password={newUserForm.password}
-                    visible={newUserForm.password.length > 0}
+                    visible={adminPwdFocused || newUserForm.password.length > 0}
                     minLength={8}
                   />
                 </div>
@@ -3315,13 +3318,14 @@ export default function SuperAdminConsole() {
                 <input
                   type="password"
                   value={newPasswordValue}
+                  onFocus={() => setResetPwdFocused(true)}
                   onChange={(e) => setNewPasswordValue(e.target.value)}
                   className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                   placeholder="New secure password"
                 />
                 <PasswordStrengthChecklist
                   password={newPasswordValue}
-                  visible={newPasswordValue.length > 0}
+                  visible={resetPwdFocused || newPasswordValue.length > 0}
                   minLength={8}
                 />
               </div>

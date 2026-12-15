@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { apiClient } from '@/lib/api';
+import { PasswordStrengthChecklist } from '@/components/ui/PasswordStrengthChecklist';
 
 interface UserSession {
   id?: string;
@@ -84,6 +85,7 @@ export function SettingsAccessView({
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordFeedback, setPasswordFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -364,6 +366,7 @@ export function SettingsAccessView({
               <input
                 type="password"
                 value={newPassword}
+                onFocus={() => setPasswordFocused(true)}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="New password (min 10 chars, upper, lower, digit, symbol)"
                 className="w-full px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
@@ -371,9 +374,16 @@ export function SettingsAccessView({
               <input
                 type="password"
                 value={confirmPassword}
+                onFocus={() => setPasswordFocused(true)}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
                 className="w-full px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded text-xs text-[#14213D] focus:outline-none focus:border-[#14213D]"
+              />
+              <PasswordStrengthChecklist
+                password={newPassword}
+                confirmPassword={confirmPassword}
+                visible={passwordFocused || newPassword.length > 0 || confirmPassword.length > 0}
+                minLength={10}
               />
               <button
                 type="submit"

@@ -49,6 +49,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
+import { PasswordStrengthChecklist } from '@/components/ui/PasswordStrengthChecklist';
 
 const AccessRequestsSection = dynamic(() =>
   import('./components/AccessRequestsSection').then((m) => m.AccessRequestsSection)
@@ -3905,6 +3906,11 @@ export default function SuperAdminConsole() {
                     className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D] focus:bg-white"
                     placeholder="••••••••••••"
                   />
+                  <PasswordStrengthChecklist
+                    password={newUserForm.password}
+                    visible={newUserForm.password.length > 0}
+                    minLength={8}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -4060,6 +4066,11 @@ export default function SuperAdminConsole() {
                   onChange={(e) => setNewPasswordValue(e.target.value)}
                   className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-3 py-2 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
                   placeholder="New secure password"
+                />
+                <PasswordStrengthChecklist
+                  password={newPasswordValue}
+                  visible={newPasswordValue.length > 0}
+                  minLength={8}
                 />
               </div>
 

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Building2, User } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
+import { PasswordStrengthChecklist } from '@/components/ui/PasswordStrengthChecklist';
 
 function SignupContent() {
   const router = useRouter();
@@ -20,6 +21,7 @@ function SignupContent() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordFocused, setPasswordFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -225,6 +227,7 @@ function SignupContent() {
                   type={showPassword ? 'text' : 'password'}
                   required
                   value={password}
+                  onFocus={() => setPasswordFocused(true)}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min 10 chars, upper, lower, digit & symbol"
                   className="lp-input pr-10"
@@ -238,6 +241,11 @@ function SignupContent() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <PasswordStrengthChecklist
+                password={password}
+                visible={passwordFocused || password.length > 0}
+                minLength={10}
+              />
             </div>
 
             <Button type="submit" variant="primary" loading={loading} className="w-full py-3">

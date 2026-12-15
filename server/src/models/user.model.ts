@@ -38,6 +38,8 @@ export interface IUser extends Document {
   isSuspended?: boolean;
   suspendedReason?: string;
   lastLoginAt?: Date;
+  passwordResetTokenHash?: string;
+  passwordResetExpiresAt?: Date;
   permissions?: string[];
   preferences?: {
     emailAlerts?: boolean;
@@ -92,6 +94,8 @@ const UserSchema = new Schema<IUser>(
     isSuspended: { type: Boolean, default: false },
     suspendedReason: { type: String, trim: true },
     lastLoginAt: { type: Date },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
     permissions: [{ type: String }],
     preferences: {
       type: Schema.Types.Mixed,

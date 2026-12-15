@@ -7,7 +7,7 @@ export const AUTH_CONTENT = {
     emailLabel: 'Work email',
     passwordLabel: 'Password',
     forgotPasswordLabel: 'Forgot password?',
-    forgotPasswordHref: '/contact?topic=password-reset',
+    forgotPasswordHref: '/auth/forgot-password',
     submitLabel: 'Sign In',
     submittingLabel: 'Signing in...',
     pendingNotice:

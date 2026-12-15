@@ -1247,3 +1247,86 @@ authRouter.post('/logout', (_req: Request, res: Response) => {
     },
   });
 });
+
+// POST /api/v1/auth/forgot-password - Issue time-limited password reset token
+authRouter.post('/forgot-password', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = z.object({ email: emailSchema }).safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Please enter a valid email address.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const { email } = parsed.data;
+    const genericMsg = 'If an account exists for that email, password reset instructions have been issued.';
+
+    if (mongoose.connection.readyState === 1) {
+      const user = await UserModel.findOne({ email }).select('_id isActive isSuspended');
+      if (user && user.isActive && !user.isSuspended) {
+        const rawToken = crypto.randomBytes(32).toString('hex');
+        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+        user.passwordResetTokenHash = tokenHash;
+        user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+        await user.save();
+
+        return res.status(200).json({
+          success: true,
+          data: {
+            message: genericMsg,
+            ...(!env.isProduction ? { devResetToken: rawToken } : {}),
+          },
+        });
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: { message: genericMsg },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/auth/reset-password - Reset password using valid token + backend password policy
+authRouter.post('/reset-password', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const schema = z
+      .object({
+        token: z.string().trim().min(16, 'Invalid reset token'),
+        newPassword: passwordPolicySchema,
+        confirmPassword: z.string(),
+      })
+      .refine((d) => d.newPassword === d.confirmPassword, {
+        message: 'Passwords do not match',
+        path: ['confirmPassword'],
+      });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      const firstErr = parsed.error.issues[0]?.message || 'Invalid password reset request';
+      return next(new AppError(firstErr, 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    const tokenHash = crypto.createHash('sha256').update(parsed.data.token).digest('hex');
+    const user = await UserModel.findOne({
+      passwordResetTokenHash: tokenHash,
+      passwordResetExpiresAt: { $gt: new Date() },
+    }).select('+passwordResetTokenHash +passwordResetExpiresAt');
+
+    if (!user) {
+      return next(new AppError('Reset link is invalid or has expired.', 400, 'INVALID_RESET_TOKEN'));
+    }
+
+    user.passwordHash = await hashPassword(parsed.data.newPassword);
+    user.passwordResetTokenHash = undefined;
+    user.passwordResetExpiresAt = undefined;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      data: { message: 'Password has been reset successfully. You can now sign in.' },
+    });
+  } catch (err) {
+    next(err);
+  }
+});

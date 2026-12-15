@@ -5,6 +5,7 @@ import { CompanyModel } from '../models/company.model.js';
 import { ServiceListingModel } from '../models/serviceListing.model.js';
 import { BookingModel } from '../models/booking.model.js';
 import { ReviewModel, ListingReportModel } from '../models/review.model.js';
+import { InvoiceModel } from '../models/billing.model.js';
 import { UserModel } from '../models/user.model.js';
 import { NotificationModel } from '../models/notification.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
@@ -277,6 +278,47 @@ marketplaceAdminRouter.patch('/reviews/:id/moderate', async (req: Request, res: 
   }
 });
 
+// GET /api/v1/marketplace-admin/invoices - Platform-wide marketplace invoices & revenue summary
+marketplaceAdminRouter.get('/invoices', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const items = await InvoiceModel.find()
+      .populate('bookingId', 'bookingCode status')
+      .populate('companyId', 'name slug')
+      .populate('customerId', 'fullName email')
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    let totalInvoiced = 0;
+    let totalCollected = 0;
+    for (const inv of items) {
+      if (inv.status === 'VOID' || inv.status === 'DRAFT') continue;
+      totalInvoiced += inv.totalAmount || 0;
+      totalCollected +=
+        typeof inv.amountPaid === 'number'
+          ? inv.amountPaid
+          : inv.status === 'PAID'
+            ? inv.totalAmount || 0
+            : 0;
+    }
+
+    res.json({
+      success: true,
+      data: {
+        items,
+        summary: {
+          totalInvoiced,
+          totalCollected,
+          outstanding: Math.max(0, totalInvoiced - totalCollected),
+          count: items.length,
+        },
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/v1/marketplace-admin/reports & PATCH /api/v1/marketplace-admin/reports/:id
 marketplaceAdminRouter.get('/reports', async (_req: Request, res: Response, next: NextFunction) => {
   try {
@@ -316,6 +358,47 @@ marketplaceAdminRouter.patch('/reports/:id', async (req: Request, res: Response,
     );
     if (!updated) return next(new AppError('Report not found', 404, 'NOT_FOUND'));
     res.json({ success: true, data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/marketplace-admin/invoices - Platform-wide marketplace invoices & revenue summary
+marketplaceAdminRouter.get('/invoices', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const items = await InvoiceModel.find()
+      .populate('bookingId', 'bookingCode status')
+      .populate('companyId', 'name slug')
+      .populate('customerId', 'fullName email')
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
+    let totalInvoiced = 0;
+    let totalCollected = 0;
+    for (const inv of items) {
+      if (inv.status === 'VOID' || inv.status === 'DRAFT') continue;
+      totalInvoiced += inv.totalAmount || 0;
+      totalCollected +=
+        typeof inv.amountPaid === 'number'
+          ? inv.amountPaid
+          : inv.status === 'PAID'
+            ? inv.totalAmount || 0
+            : 0;
+    }
+
+    res.json({
+      success: true,
+      data: {
+        items,
+        summary: {
+          totalInvoiced,
+          totalCollected,
+          outstanding: Math.max(0, totalInvoiced - totalCollected),
+          count: items.length,
+        },
+      },
+    });
   } catch (err) {
     next(err);
   }

@@ -6,6 +6,11 @@ import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
+import {
+  InvoiceDetailModal,
+  getInvoiceStatusTone,
+  type InvoiceRecord,
+} from '@/components/marketplace/InvoiceDetailModal';
 
 interface OverviewStats {
   totalCustomers: number;
@@ -52,26 +57,34 @@ interface CategoryItem {
 }
 
 export function MarketplaceAdminSection() {
-  const [subTab, setSubTab] = useState<'overview' | 'providers' | 'services' | 'catalogue' | 'categories' | 'bookings' | 'reports'>('overview');
+  const [subTab, setSubTab] = useState<'overview' | 'providers' | 'services' | 'catalogue' | 'categories' | 'bookings' | 'invoices' | 'reports'>('overview');
   const [stats, setStats] = useState<OverviewStats | null>(null);
   const [providers, setProviders] = useState<ProviderCompany[]>([]);
   const [services, setServices] = useState<ServiceListing[]>([]);
   const [catalogueItems, setCatalogueItems] = useState<Array<{ _id: string; title: string; slug: string; categoryName: string; shortDescription: string; status: string; order: number; subServices: string[] }>>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [bookings, setBookings] = useState<Array<{ _id: string; bookingCode: string; status: string; serviceId?: { title: string }; companyId?: { name: string }; customerId?: { fullName: string } }>>([]);
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [invoiceSummary, setInvoiceSummary] = useState<{ totalInvoiced: number; totalCollected: number; outstanding: number }>({
+    totalInvoiced: 0,
+    totalCollected: 0,
+    outstanding: 0,
+  });
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [reports, setReports] = useState<Array<{ _id: string; targetType: string; reason: string; status: string }>>([]);
   const [newCatName, setNewCatName] = useState('');
   const [newCatDesc, setNewCatDesc] = useState('');
   const [feedback, setFeedback] = useState('');
 
   const loadData = useCallback(async () => {
-    const [ovRes, provRes, svcRes, catLogRes, catRes, bkRes, repRes] = await Promise.all([
+    const [ovRes, provRes, svcRes, catLogRes, catRes, bkRes, invRes, repRes] = await Promise.all([
       apiClient<OverviewStats>('/marketplace-admin/overview'),
       apiClient<ProviderCompany[]>('/marketplace-admin/providers'),
       apiClient<ServiceListing[]>('/marketplace-admin/services'),
       apiClient<typeof catalogueItems>('/catalogue/admin/all'),
       apiClient<CategoryItem[]>('/categories?includeInactive=true'),
       apiClient<Array<{ _id: string; bookingCode: string; status: string; serviceId?: { title: string }; companyId?: { name: string }; customerId?: { fullName: string } }>>('/marketplace-admin/bookings'),
+      apiClient<{ items: InvoiceRecord[]; summary: { totalInvoiced: number; totalCollected: number; outstanding: number } }>('/marketplace-admin/invoices'),
       apiClient<Array<{ _id: string; targetType: string; reason: string; status: string }>>('/marketplace-admin/reports'),
     ]);
     if (ovRes.success && ovRes.data) setStats(ovRes.data);
@@ -80,6 +93,10 @@ export function MarketplaceAdminSection() {
     if (catLogRes.success && Array.isArray(catLogRes.data)) setCatalogueItems(catLogRes.data);
     if (catRes.success && Array.isArray(catRes.data)) setCategories(catRes.data);
     if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
+    if (invRes.success && invRes.data) {
+      setInvoices(invRes.data.items || []);
+      if (invRes.data.summary) setInvoiceSummary(invRes.data.summary);
+    }
     if (repRes.success && Array.isArray(repRes.data)) setReports(repRes.data);
   }, []);
 
@@ -135,7 +152,7 @@ export function MarketplaceAdminSection() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {(['overview', 'providers', 'services', 'catalogue', 'categories', 'bookings', 'reports'] as const).map((t) => (
+          {(['overview', 'providers', 'services', 'catalogue', 'categories', 'bookings', 'invoices', 'reports'] as const).map((t) => (
             <Button
               key={t}
               variant={subTab === t ? 'primary' : 'outline'}
@@ -379,6 +396,57 @@ export function MarketplaceAdminSection() {
         </Card>
       )}
 
+      {subTab === 'invoices' && (
+        <Card className="p-5 space-y-4 bg-[var(--lp-background)]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Invoices & Transactions</h3>
+            <div className="flex flex-wrap gap-3 text-xs">
+              <span className="px-3 py-1 rounded-full bg-[var(--lp-surface)] border border-[var(--lp-border)] font-semibold">
+                Invoiced: INR {invoiceSummary.totalInvoiced.toLocaleString()}
+              </span>
+              <span className="px-3 py-1 rounded-full bg-[var(--lp-surface)] border border-[var(--lp-border)] font-semibold text-emerald-700">
+                Collected: INR {invoiceSummary.totalCollected.toLocaleString()}
+              </span>
+              <span className="px-3 py-1 rounded-full bg-[var(--lp-surface)] border border-[var(--lp-border)] font-semibold">
+                Outstanding: INR {invoiceSummary.outstanding.toLocaleString()}
+              </span>
+            </div>
+          </div>
+          {invoices.length === 0 ? (
+            <p className="text-xs text-[var(--lp-muted)]">No invoices generated yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {invoices.map((inv) => {
+                const bkObj = typeof inv.bookingId === 'object' ? inv.bookingId : undefined;
+                const compObj = typeof inv.companyId === 'object' ? inv.companyId : undefined;
+                const custObj = typeof inv.customerId === 'object' ? inv.customerId : undefined;
+                return (
+                  <div
+                    key={inv._id}
+                    className="p-3 rounded-xl border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-mono font-bold text-[var(--lp-inverse)]">
+                        {inv.invoiceNumber} · {inv.currency} {inv.totalAmount.toLocaleString()}
+                      </p>
+                      <p className="text-[var(--lp-muted)]">
+                        {custObj?.fullName || 'Customer'} → {compObj?.name || 'Provider'} ({bkObj?.bookingCode || '—'})
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <StatusBadge tone={getInvoiceStatusTone(inv.status)}>{inv.status}</StatusBadge>
+                      <Button variant="compact" onClick={() => setSelectedInvoiceId(inv._id)}>
+                        View / PDF
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      )}
+
       {subTab === 'reports' && (
         <Card className="p-5 space-y-3 bg-[var(--lp-background)]">
           <h3 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Listing & Review Reports</h3>
@@ -396,6 +464,12 @@ export function MarketplaceAdminSection() {
           )}
         </Card>
       )}
+      <InvoiceDetailModal
+        invoiceId={selectedInvoiceId}
+        role="provider"
+        onClose={() => setSelectedInvoiceId(null)}
+        onUpdated={loadData}
+      />
     </div>
   );
 }

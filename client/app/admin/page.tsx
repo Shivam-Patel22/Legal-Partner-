@@ -70,13 +70,6 @@ type AdminSection =
   | 'users'
   | 'access-requests'
   | 'roles'
-  | 'candidates'
-  | 'mandates'
-  | 'matching'
-  | 'interviews'
-  | 'consent'
-  | 'conflicts'
-  | 'portability'
   | 'audit-logs'
   | 'exports'
   | 'settings'
@@ -221,16 +214,10 @@ export default function SuperAdminConsole() {
         } else if (
           [
             'overview',
+            'marketplace',
             'users',
             'access-requests',
             'roles',
-            'candidates',
-            'mandates',
-            'matching',
-            'interviews',
-            'consent',
-            'conflicts',
-            'portability',
             'audit-logs',
             'exports',
             'settings',
@@ -261,6 +248,17 @@ export default function SuperAdminConsole() {
   }, [router]);
 
   // Modals & Dialogs
+  const [marketplaceOverview, setMarketplaceOverview] = useState<{
+    totalCustomers: number;
+    totalCompanies: number;
+    verifiedProviders: number;
+    pendingVerifications: number;
+    publishedServices: number;
+    totalBookings: number;
+    activeBookings: number;
+    completedBookings: number;
+    openReports: number;
+  } | null>(null);
   const [createUserModal, setCreateUserModal] = useState(false);
   const [suspendModalUser, setSuspendModalUser] = useState<PlatformUser | null>(null);
   const [suspendReason, setSuspendReason] = useState('');
@@ -466,12 +464,7 @@ export default function SuperAdminConsole() {
       const [
         statsRes,
         usersRes,
-        candidatesRes,
-        mandatesRes,
-        conflictsRes,
-        consentsRes,
-        interviewsRes,
-        portabilityRes,
+        marketplaceRes,
         auditRes,
         settingsRes,
         messagesRes,
@@ -480,12 +473,17 @@ export default function SuperAdminConsole() {
       ] = await Promise.all([
         apiClient<AdminStats>('/admin/stats').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
         apiClient<{ users: PlatformUser[] }>('/admin/users').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
-        apiClient<{ candidates: CandidateItem[] }>('/admin/candidates').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
-        apiClient<{ mandates: MandateItem[] }>('/admin/mandates').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
-        apiClient<{ checks: any[] }>('/admin/conflicts').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
-        apiClient<{ consents: any[] }>('/admin/consent').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
-        apiClient<{ interviews: any[] }>('/admin/interviews').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
-        apiClient<{ portfolios: any[] }>('/admin/portability').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
+        apiClient<{
+          totalCustomers: number;
+          totalCompanies: number;
+          verifiedProviders: number;
+          pendingVerifications: number;
+          publishedServices: number;
+          totalBookings: number;
+          activeBookings: number;
+          completedBookings: number;
+          openReports: number;
+        }>('/marketplace-admin/overview').catch(() => ({ success: false, data: undefined })),
         apiClient<{ logs: any[] }>('/admin/audit-logs').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
         apiClient<{ settings: any[] }>('/admin/settings').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
         apiClient<{ messages: any[] }>('/admin/messages').catch((err) => ({ success: false, data: undefined, error: { code: 'ERR', message: String(err) } })),
@@ -495,13 +493,8 @@ export default function SuperAdminConsole() {
 
       if (statsRes.data) setStats(statsRes.data);
       if (usersRes.data?.users) setUsers(usersRes.data.users);
+      if (marketplaceRes.data) setMarketplaceOverview(marketplaceRes.data);
       if (accessRequestsRes.data?.counts) setPendingAccessRequestsCount(accessRequestsRes.data.counts.pending);
-      if (candidatesRes.data?.candidates) setCandidates(candidatesRes.data.candidates);
-      if (mandatesRes.data?.mandates) setMandates(mandatesRes.data.mandates);
-      if (conflictsRes.data?.checks) setConflicts(conflictsRes.data.checks);
-      if (consentsRes.data?.consents) setConsents(consentsRes.data.consents);
-      if (interviewsRes.data?.interviews) setInterviews(interviewsRes.data.interviews);
-      if (portabilityRes.data?.portfolios) setPortability(portabilityRes.data.portfolios);
 
       if (auditRes.success && auditRes.data?.logs) {
         setAuditLogs(auditRes.data.logs);
@@ -1485,23 +1478,6 @@ export default function SuperAdminConsole() {
       ],
     },
     {
-      title: 'Core Operations',
-      items: [
-        { id: 'candidates', label: 'Candidate Directory', icon: Award, count: candidates.length },
-        { id: 'mandates', label: 'Mandate Master Registry', icon: Briefcase, count: mandates.length },
-        { id: 'matching', label: 'Matching Engine Oversight', icon: Sliders },
-        { id: 'interviews', label: 'Interviews & Placement', icon: Clock, count: interviews.length },
-      ],
-    },
-    {
-      title: 'Governance & SRA',
-      items: [
-        { id: 'consent', label: 'Consent & NDA Registry', icon: FileText },
-        { id: 'conflicts', label: 'SRA Conflict Clearance', icon: Scale },
-        { id: 'portability', label: 'Portability Model & Book', icon: BookOpen },
-      ],
-    },
-    {
       title: 'Security & System',
       items: [
         { id: 'audit-logs', label: 'Audit Trail & Cryptography', icon: ShieldCheck },
@@ -1815,10 +1791,10 @@ export default function SuperAdminConsole() {
                     Root Governance
                   </span>
                   <h1 className="lp-font-serif text-3xl md:text-4xl font-normal text-[var(--lp-inverse)] tracking-tight mt-0.5">
-                    Institutional Governance Command Center
+                    Legal Partner Platform Command Center
                   </h1>
                   <p className="text-xs text-[var(--lp-text)] mt-1">
-                    Centralized platform telemetry, user provisioning, mandate lifecycle, and SRA compliance verification.
+                    Centralized platform telemetry, user provisioning, legal service provider governance, and audit compliance.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1826,9 +1802,9 @@ export default function SuperAdminConsole() {
                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                     <span>Refresh Telemetry</span>
                   </Button>
-                  <Button variant="primary" onClick={() => handleExportData('compliance', 'csv')}>
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Export SRA Audit Pack</span>
+                  <Button variant="primary" onClick={() => switchSection('marketplace')}>
+                    <Scale className="w-3.5 h-3.5" />
+                    <span>Marketplace Governance</span>
                   </Button>
                 </div>
               </div>
@@ -1870,105 +1846,105 @@ export default function SuperAdminConsole() {
                   </Card>
                 </div>
 
-                {/* Candidates KPI */}
+                {/* Providers KPI */}
                 <div
                   role="button"
                   tabIndex={0}
-                  onClick={() => switchSection('candidates')}
+                  onClick={() => switchSection('marketplace')}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      switchSection('candidates');
+                      switchSection('marketplace');
                     }
                   }}
                   className="cursor-pointer"
                 >
                   <Card interactive className="p-5 flex flex-col justify-between h-full">
                     <div className="flex items-center justify-between text-[var(--lp-muted)] mb-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">Candidate Registry</span>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">Legal Providers</span>
                       <span className="w-8 h-8 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-accent)]">
                         <Award className="w-4 h-4" />
                       </span>
                     </div>
                     <div className="flex items-baseline gap-2.5 my-1">
                       <span className="text-4xl font-normal lp-font-serif text-[var(--lp-inverse)]">
-                        {stats?.candidates.total ?? candidates.length}
+                        {marketplaceOverview?.totalCompanies ?? 0}
                       </span>
                       <StatusBadge tone="neutral">
-                        {stats?.candidates.partner ?? 8} Equity/Senior Partners
+                        {marketplaceOverview?.verifiedProviders ?? 0} Verified
                       </StatusBadge>
                     </div>
                     <div className="mt-3 text-[11px] text-[var(--lp-muted)] flex justify-between items-center border-t border-[var(--lp-border)] pt-2 font-mono">
-                      <span>Identity Vault Encrypted</span>
-                      <span className="font-bold text-[var(--lp-accent)]">100% AES-256</span>
+                      <span>Pending Verification</span>
+                      <span className="font-bold text-[var(--lp-accent)]">{marketplaceOverview?.pendingVerifications ?? 0}</span>
                     </div>
                   </Card>
                 </div>
 
-                {/* Mandates KPI */}
+                {/* Services KPI */}
                 <div
                   role="button"
                   tabIndex={0}
-                  onClick={() => switchSection('mandates')}
+                  onClick={() => switchSection('marketplace')}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      switchSection('mandates');
+                      switchSection('marketplace');
                     }
                   }}
                   className="cursor-pointer"
                 >
                   <Card interactive className="p-5 flex flex-col justify-between h-full">
                     <div className="flex items-center justify-between text-[var(--lp-muted)] mb-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">Active Mandates</span>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">Published Services</span>
                       <span className="w-8 h-8 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-inverse)]">
                         <Briefcase className="w-4 h-4" />
                       </span>
                     </div>
                     <div className="flex items-baseline gap-2.5 my-1">
                       <span className="text-4xl font-normal lp-font-serif text-[var(--lp-inverse)]">
-                        {stats?.mandates.active ?? mandates.filter((m) => m.status === 'ACTIVE').length}
+                        {marketplaceOverview?.publishedServices ?? 0}
                       </span>
                       <span className="text-xs text-[var(--lp-muted)] font-medium">
-                        of {stats?.mandates.total ?? mandates.length} Total
+                        {marketplaceOverview?.totalCustomers ?? 0} Customers
                       </span>
                     </div>
                     <div className="mt-3 text-[11px] text-[var(--lp-muted)] flex justify-between items-center border-t border-[var(--lp-border)] pt-2 font-mono">
-                      <span>Partner Interviews Running</span>
-                      <span className="font-bold text-[var(--lp-inverse)]">{interviews.length}</span>
+                      <span>Open Reports</span>
+                      <span className="font-bold text-[var(--lp-inverse)]">{marketplaceOverview?.openReports ?? 0}</span>
                     </div>
                   </Card>
                 </div>
 
-                {/* Compliance KPI */}
+                {/* Bookings KPI */}
                 <div
                   role="button"
                   tabIndex={0}
-                  onClick={() => switchSection('conflicts')}
+                  onClick={() => switchSection('marketplace')}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      switchSection('conflicts');
+                      switchSection('marketplace');
                     }
                   }}
                   className="cursor-pointer"
                 >
                   <Card interactive className="p-5 flex flex-col justify-between h-full">
                     <div className="flex items-center justify-between text-[var(--lp-muted)] mb-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">SRA Lateral Conflicts</span>
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] font-mono">Service Bookings</span>
                       <span className="w-8 h-8 rounded-full bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-accent)]">
                         <Scale className="w-4 h-4" />
                       </span>
                     </div>
                     <div className="flex items-baseline gap-2.5 my-1">
                       <span className="text-4xl font-normal lp-font-serif text-[var(--lp-inverse)]">
-                        {stats?.compliance.cleared ?? 11}
+                        {marketplaceOverview?.totalBookings ?? 0}
                       </span>
-                      <StatusBadge tone="accent">Clear / Cleared</StatusBadge>
+                      <StatusBadge tone="accent">{marketplaceOverview?.completedBookings ?? 0} Completed</StatusBadge>
                     </div>
                     <div className="mt-3 text-[11px] text-[var(--lp-muted)] flex justify-between items-center border-t border-[var(--lp-border)] pt-2 font-mono">
-                      <span>Ethical Wall Intercepts</span>
-                      <span className="font-bold text-[var(--lp-primary-highlight)]">{stats?.compliance.flagged ?? 2}</span>
+                      <span>Active Requests</span>
+                      <span className="font-bold text-[var(--lp-primary-highlight)]">{marketplaceOverview?.activeBookings ?? 0}</span>
                     </div>
                   </Card>
                 </div>
@@ -2650,390 +2626,6 @@ export default function SuperAdminConsole() {
           )}
 
           {/* ========================================================================= */}
-          {/*                           VIEW: CANDIDATE DIRECTORY                       */}
-          {/* ========================================================================= */}
-          {activeSection === 'candidates' && (
-            <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
-                <div>
-                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                    Candidate Directory & Anonymized Vault
-                  </h1>
-                  <p className="text-xs text-[#64748B] mt-1">
-                    Lateral partner talent pool. Identity is protected under AES-256-GCM encryption with mandatory justification for decryption.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setCreateCandidateModal(true)}
-                    className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Provision New Candidate</span>
-                  </button>
-                  <button
-                    onClick={() => handleExportData('candidates', 'csv')}
-                    className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5 text-[#64748B]" />
-                    <span>Export CSV</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Filters Bar */}
-              <div className="p-3 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row items-center gap-3">
-                <div className="relative flex-1 w-full">
-                  <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={candidateSearch}
-                    onChange={(e) => setCandidateSearch(e.target.value)}
-                    placeholder="Search candidate ref, location, or summary..."
-                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#14213D] placeholder-[#64748B] outline-none focus:border-[#14213D] focus:bg-white transition"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 w-full md:w-auto">
-                  <select
-                    value={candidatePracticeFilter}
-                    onChange={(e) => setCandidatePracticeFilter(e.target.value)}
-                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
-                  >
-                    <option value="ALL">All Practices</option>
-                    <option value="Corporate">Corporate M&A / PE</option>
-                    <option value="Banking">Banking & Finance</option>
-                    <option value="Litigation">Disputes & Arbitration</option>
-                    <option value="Tech">Tech & Fintech</option>
-                  </select>
-
-                  <select
-                    value={candidateSeniorityFilter}
-                    onChange={(e) => setCandidateSeniorityFilter(e.target.value)}
-                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
-                  >
-                    <option value="ALL">All Seniorities</option>
-                    <option value="EQUITY_PARTNER">Equity Partner</option>
-                    <option value="SENIOR_PARTNER">Senior Partner</option>
-                    <option value="PARTNER">Partner</option>
-                    <option value="SALARIED_PARTNER">Salaried Partner</option>
-                    <option value="COUNSEL">Counsel</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Candidates Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredCandidates.map((cand) => (
-                  <div
-                    key={cand._id}
-                    className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-mono text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300">
-                          {cand.referenceId}
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F1F5F9] text-[#14213D] border border-[#DCE4EF]">
-                            {cand.currentFirmTier}
-                          </span>
-                          <span
-                            className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold ${
-                              cand.isActive
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-red-50 text-red-700 border border-red-200'
-                            }`}
-                          >
-                            {cand.isActive ? 'ACTIVE' : 'ARCHIVED'}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="text-sm font-bold text-[#14213D] mt-2">
-                        {cand.seniority.replace(/_/g, ' ')} &bull; {cand.pqeYears} Years PQE
-                      </div>
-                      <div className="text-xs text-[#64748B] mt-1 font-medium">{cand.primaryLocation}</div>
-
-                      <div className="flex flex-wrap gap-1.5 my-3">
-                        {cand.practiceAreas.map((p, idx) => (
-                          <span
-                            key={idx}
-                            className="text-[10px] px-2 py-0.5 rounded bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] font-medium"
-                          >
-                            {p}
-                          </span>
-                        ))}
-                      </div>
-
-                      <p className="text-xs text-[#64748B] leading-relaxed bg-[#F8FAFC] p-3 rounded-lg border border-[#DCE4EF]">
-                        {cand.anonymisedSummary}
-                      </p>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-[#DCE4EF] flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => {
-                            setDecryptCandidate(cand);
-                            setDecryptJustification('');
-                            setDecryptedData(null);
-                          }}
-                          className="py-1.5 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold flex items-center gap-1.5 transition"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-amber-700" />
-                          <span>Decrypt Identity</span>
-                        </button>
-                        <button
-                          onClick={() => {
-                            setEditCandidateModal(cand);
-                            setEditCandidateForm({
-                              seniority: cand.seniority,
-                              pqeYears: cand.pqeYears,
-                              practiceAreas: cand.practiceAreas.join(', '),
-                              primaryLocation: cand.primaryLocation,
-                              currentFirmTier: cand.currentFirmTier,
-                              statedMobility: cand.statedMobility,
-                              anonymisedSummary: cand.anonymisedSummary,
-                            });
-                          }}
-                          className="py-1.5 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] text-xs font-semibold"
-                        >
-                          Edit
-                        </button>
-                      </div>
-
-                      <button
-                        onClick={() => handleToggleCandidate(cand)}
-                        className={`text-xs px-2.5 py-1 rounded font-semibold transition ${
-                          cand.isActive
-                            ? 'text-red-700 hover:bg-red-50'
-                            : 'text-emerald-700 hover:bg-emerald-50'
-                        }`}
-                      >
-                        {cand.isActive ? 'Archive' : 'Restore'}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/*                         VIEW: MANDATE MASTER REGISTRY                     */}
-          {/* ========================================================================= */}
-          {activeSection === 'mandates' && (
-            <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
-                <div>
-                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                    Mandate Master Registry & Recruiter Assignments
-                  </h1>
-                  <p className="text-xs text-[#64748B] mt-1">
-                    Manage active retained searches, required book thresholds, and recruiter assignments.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setCreateMandateModal(true)}
-                    className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Create Retained Mandate</span>
-                  </button>
-                  <button
-                    onClick={() => handleExportData('mandates', 'csv')}
-                    className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5 text-[#64748B]" />
-                    <span>Export Mandates CSV</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Filters Bar */}
-              <div className="p-3 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row items-center gap-3">
-                <div className="relative flex-1 w-full">
-                  <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={mandateSearch}
-                    onChange={(e) => setMandateSearch(e.target.value)}
-                    placeholder="Search mandate title, firm, or practice area..."
-                    className="w-full bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#14213D] placeholder-[#64748B] outline-none focus:border-[#14213D] focus:bg-white transition"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 w-full md:w-auto">
-                  <select
-                    value={mandateStatusFilter}
-                    onChange={(e) => setMandateStatusFilter(e.target.value)}
-                    className="bg-[#F8FAFC] border border-[#DCE4EF] rounded-lg px-2.5 py-1.5 text-xs text-[#14213D] outline-none focus:border-[#14213D]"
-                  >
-                    <option value="ALL">All Statuses</option>
-                    <option value="OPEN">Open</option>
-                    <option value="SHORTLISTING">Shortlisting</option>
-                    <option value="INTERVIEWING">Interviewing</option>
-                    <option value="OFFER">Offer Pending</option>
-                    <option value="CLOSED">Closed / Placed</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
-                    <tr>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Mandate Title</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Client Law Firm</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Target Practice</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Required Book</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Lead Recruiter</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
-                      <th className="py-3 px-4 text-right font-mono uppercase text-[10px]">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
-                    {filteredMandates.map((m) => (
-                      <tr key={m._id} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3 px-4 font-semibold text-[#14213D]">{m.title}</td>
-                        <td className="py-3 px-4 text-[#14213D]">{m.clientFirmName || 'Apex Legal Chambers'}</td>
-                        <td className="py-3 px-4 text-[#64748B]">{m.targetPractice || 'Corporate M&A'}</td>
-                        <td className="py-3 px-4 font-mono text-amber-800 font-bold">
-                          ₹{((m.requiredBookValueINR || 25000000) / 10000000).toFixed(1)} Cr
-                        </td>
-                        <td className="py-3 px-4 text-[#14213D]">{m.leadRecruiter || 'Rahul Sharma'}</td>
-                        <td className="py-3 px-4">
-                          <select
-                            value={m.status}
-                            onChange={(e) => handleUpdateMandateStatus(m._id, e.target.value)}
-                            className="text-[10px] font-mono font-semibold rounded px-2 py-0.5 border border-[#DCE4EF] bg-[#F8FAFC] text-[#14213D] outline-none"
-                          >
-                            <option value="OPEN">OPEN</option>
-                            <option value="SHORTLISTING">SHORTLISTING</option>
-                            <option value="INTERVIEWING">INTERVIEWING</option>
-                            <option value="OFFER">OFFER</option>
-                            <option value="CLOSED">CLOSED</option>
-                          </select>
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            onClick={() => {
-                              setEditMandateModal(m);
-                              setEditMandateForm({
-                                title: m.title,
-                                clientFirmName: m.clientFirmName || 'Apex Legal Chambers',
-                                clientFirmTier: m.clientFirmTier || 'TIER_1',
-                                targetPractice: m.targetPractice || 'Corporate M&A',
-                                requiredBookValueINR: m.requiredBookValueINR || 25000000,
-                                status: m.status,
-                                stage: m.stage || 'Active Sourcing',
-                                leadRecruiter: m.leadRecruiter || 'Rahul Sharma',
-                              });
-                            }}
-                            className="px-2.5 py-1 rounded bg-white hover:bg-[#F8FAFC] text-[11px] text-[#14213D] font-semibold transition border border-[#DCE4EF]"
-                          >
-                            Edit
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/*                         VIEW: SRA CONFLICT CLEARANCE                      */}
-          {/* ========================================================================= */}
-          {activeSection === 'conflicts' && (
-            <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
-                <div>
-                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                    SRA Lateral Conflict Screening & Ethical Wall Intercepts
-                  </h1>
-                  <p className="text-xs text-[#64748B] mt-1">
-                    Independent conflict checks under SRA Principle 2 (Integrity) and Principle 7 (Best Interests of Clients).
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setCreateConflictModal(true)}
-                    className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Log Conflict Check</span>
-                  </button>
-                  <button
-                    onClick={() => handleExportData('compliance', 'csv')}
-                    className="py-2 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#14213D] border border-[#DCE4EF] shadow-xs text-xs font-semibold flex items-center gap-1.5"
-                  >
-                    <Download className="w-3.5 h-3.5 text-[#64748B]" />
-                    <span>Download SRA Compliance Audit</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                {conflicts.map((check) => (
-                  <div
-                    key={check._id}
-                    className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <span className="font-mono text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300">
-                          {check.candidateRef || check.candidateId?.referenceId || 'LP-CAND-001'}
-                        </span>
-                        <span className="text-xs text-[#64748B]">&rarr;</span>
-                        <span className="font-bold text-[#14213D] text-xs">
-                          {check.firmName || check.firmId?.name || 'Apex Legal Chambers'}
-                        </span>
-                      </div>
-                      <div className="text-xs text-[#14213D]">
-                        <span className="text-[#64748B]">Adverse Entities Screened:</span>{' '}
-                        {Array.isArray(check.adverseEntities)
-                          ? check.adverseEntities.join(', ')
-                          : 'General Corporate Entities'}
-                      </div>
-                      <div className="text-[11px] text-[#64748B] mt-1">
-                        SRA Principle Review: {check.sraPrincipleReview || check.notes || 'Compliant'}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span
-                        className={`px-2.5 py-1 rounded text-xs font-mono font-bold ${
-                          check.status === 'CLEAR' || check.status === 'CLEARED'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : check.status === 'CONDITIONAL_WALL' || check.status === 'ETHICAL_WALL_REQUIRED'
-                            ? 'bg-amber-50 text-amber-800 border border-amber-300'
-                            : 'bg-red-50 text-red-700 border border-red-200'
-                        }`}
-                      >
-                        {check.status}
-                      </span>
-                      <button
-                        onClick={() => {
-                          setAdjudicateConflictModal(check);
-                          setAdjudicateDecision(check.status === 'CLEAR' ? 'CLEAR' : 'CONDITIONAL_WALL');
-                          setAdjudicateNotes(check.sraPrincipleReview || check.notes || '');
-                        }}
-                        className="py-1 px-2.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold transition"
-                      >
-                        Adjudicate
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
           {/*                         VIEW: AUDIT TRAIL & CRYPTO                        */}
           {/* ========================================================================= */}
           {activeSection === 'audit-logs' && (
@@ -3324,27 +2916,12 @@ export default function SuperAdminConsole() {
                   {
                     id: 'users',
                     title: 'User Access & Directory Pack',
-                    desc: 'Full roster of users, active roles, MFA states, and security posture.',
-                  },
-                  {
-                    id: 'candidates',
-                    title: 'Anonymized Candidate Register',
-                    desc: 'Seniority, practice, PQE, and mobility data (anonymized).',
-                  },
-                  {
-                    id: 'mandates',
-                    title: 'Retained Mandate Master Dataset',
-                    desc: 'All institutional searches, client tiers, required books, and stage progression.',
-                  },
-                  {
-                    id: 'compliance',
-                    title: 'SRA Lateral Conflict Audit Pack',
-                    desc: 'Principle 2/7 screening decisions, adverse parties, and ethical wall directives.',
+                    desc: 'Full roster of registered customers, providers, admins, active roles, and security posture.',
                   },
                   {
                     id: 'audit_logs',
                     title: 'Cryptographic Merkle Audit Trail',
-                    desc: 'Full SHA-256 chained transaction log for external regulatory audit.',
+                    desc: 'Full SHA-256 chained transaction log for platform governance and compliance audit.',
                   },
                 ].map((item) => (
                   <div
@@ -3434,331 +3011,6 @@ export default function SuperAdminConsole() {
                         </button>
                       </div>
                     )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/*                         VIEW: SHORTLISTS & MATCHING                       */}
-          {/* ========================================================================= */}
-          {activeSection === 'matching' && (
-            <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
-                <div>
-                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                    Matching Engine Oversight & Shortlists
-                  </h1>
-                  <p className="text-xs text-[#64748B] mt-1">
-                    Algorithmic weights and candidate-mandate fit evaluation scores under SRA governance.
-                  </p>
-                </div>
-                <button
-                  onClick={handleRecalculateMatching}
-                  disabled={recalculatingMatching}
-                  className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs disabled:opacity-50"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${recalculatingMatching ? 'animate-spin' : ''}`} />
-                  <span>{recalculatingMatching ? 'Recalculating Fit Scores...' : 'Recalculate Fit Scores'}</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#64748B] font-mono">
-                    Active Scoring Algorithm (v2.4-SRA-Weighted)
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
-                      <span className="text-[#64748B]">Portable Book Alignment</span>
-                      <span className="font-mono font-bold text-[#14213D]">35%</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
-                      <span className="text-[#64748B]">Practice Specialization</span>
-                      <span className="font-mono font-bold text-[#14213D]">25%</span>
-                    </div>
-                    <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
-                      <span className="text-[#64748B]">Firm Culture & Tier Alignment</span>
-                      <span className="font-mono font-bold text-[#14213D]">20%</span>
-                    </div>
-                    <div className="flex justify-between py-1">
-                      <span className="text-[#64748B]">Lateral Conflict Risk Penalty</span>
-                      <span className="font-mono font-bold text-[#14213D]">20%</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-wider text-[#64748B] font-mono">
-                    Top Active Shortlist Alignment
-                  </div>
-                  <div className="space-y-2 text-xs">
-                    <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF] flex items-center justify-between">
-                      <div>
-                        <div className="font-bold text-[#14213D]">LP-MUM-MA-001 &bull; Apex Chambers</div>
-                        <div className="text-[11px] text-[#64748B]">M&A Practice Head Mandate</div>
-                      </div>
-                      <span className="font-mono text-sm font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        94% Match
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-[#F8FAFC] border border-[#DCE4EF] flex items-center justify-between">
-                      <div>
-                        <div className="font-bold text-[#14213D]">LP-MUM-BANK-004 &bull; Indus Juris</div>
-                        <div className="text-[11px] text-[#64748B]">Senior Banking & IBC Partner</div>
-                      </div>
-                      <span className="font-mono text-sm font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                        96% Match
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/*                         VIEW: INTERVIEWS & PLACEMENT                      */}
-          {/* ========================================================================= */}
-          {activeSection === 'interviews' && (
-            <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
-                <div>
-                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                    Interviews & Placement Strategy
-                  </h1>
-                  <p className="text-xs text-[#64748B] mt-1">
-                    Active partner interview rounds and executive committee feedback.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setCreateInterviewModal(true)}
-                  className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Schedule Interview</span>
-                </button>
-              </div>
-
-              <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
-                    <tr>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Candidate</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Target Mandate</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Interview Round</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Scheduled Window</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
-                      <th className="py-3 px-4 text-right font-mono uppercase text-[10px]">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
-                    {interviews.map((intv) => (
-                      <tr key={intv.id} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3 px-4 font-bold text-amber-800 font-mono">{intv.candidateRef}</td>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-[#14213D]">{intv.mandateTitle}</div>
-                          <div className="text-[11px] text-[#64748B]">{intv.firmName}</div>
-                        </td>
-                        <td className="py-3 px-4 text-[#14213D] font-medium">{intv.round}</td>
-                        <td className="py-3 px-4 text-[#64748B] font-mono">
-                          {new Date(intv.scheduledAt).toLocaleDateString()}
-                        </td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                              intv.status === 'COMPLETED'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : intv.status === 'CANCELLED'
-                                ? 'bg-red-50 text-red-700 border border-red-200'
-                                : 'bg-blue-50 text-blue-700 border border-blue-200'
-                            }`}
-                          >
-                            {intv.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-right space-x-1.5">
-                          {intv.status !== 'COMPLETED' && (
-                            <button
-                              onClick={() => handleUpdateInterviewStatus(intv.id, 'COMPLETED')}
-                              className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"
-                            >
-                              Complete
-                            </button>
-                          )}
-                          {intv.status !== 'CANCELLED' && (
-                            <button
-                              onClick={() => handleUpdateInterviewStatus(intv.id, 'CANCELLED')}
-                              className="px-2 py-1 rounded bg-white hover:bg-red-50 text-red-700 border border-[#DCE4EF] text-[11px] font-semibold"
-                            >
-                              Cancel
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/*                         VIEW: CONSENT & NDA                               */}
-          {/* ========================================================================= */}
-          {activeSection === 'consent' && (
-            <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-[#DCE4EF]">
-                <div>
-                  <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                    Consent & NDA Disclosure Registry
-                  </h1>
-                  <p className="text-xs text-[#64748B] mt-1">
-                    Staged disclosure consents and verifiable electronic signatures under qualified electronic seals.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setCreateConsentModal(true)}
-                  className="py-2 px-3.5 rounded-lg bg-[#14213D] hover:bg-[#1E293B] text-white font-semibold text-xs transition flex items-center gap-1.5 shadow-xs"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Initiate Consent Request</span>
-                </button>
-              </div>
-
-              <div className="rounded-xl bg-white border border-[#DCE4EF] shadow-xs overflow-hidden">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8FAFC] text-[#64748B] font-semibold border-b border-[#DCE4EF]">
-                    <tr>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Candidate</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Target Law Firm</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Disclosure Stage</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Signature Method</th>
-                      <th className="py-3 px-4 font-mono uppercase text-[10px]">Status</th>
-                      <th className="py-3 px-4 text-right font-mono uppercase text-[10px]">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#DCE4EF]/60 text-[#14213D]">
-                    {consents.map((cst) => (
-                      <tr key={cst.id} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3 px-4 font-bold text-amber-800 font-mono">{cst.candidateRef}</td>
-                        <td className="py-3 px-4 font-bold text-[#14213D]">{cst.targetFirm}</td>
-                        <td className="py-3 px-4 text-[#64748B]">{cst.stage}</td>
-                        <td className="py-3 px-4 text-[#64748B] font-mono text-[11px]">{cst.signatureMethod}</td>
-                        <td className="py-3 px-4">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                              cst.status === 'ACTIVE_APPROVED'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-amber-50 text-amber-800 border border-amber-300'
-                            }`}
-                          >
-                            {cst.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 text-right space-x-1.5">
-                          {cst.status !== 'ACTIVE_APPROVED' ? (
-                            <button
-                              onClick={() => handleConsentAction(cst.id, 'APPROVE')}
-                              className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold"
-                            >
-                              Authorize
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleConsentAction(cst.id, 'REVOKE')}
-                              className="px-2 py-1 rounded bg-white hover:bg-red-50 text-red-700 border border-[#DCE4EF] text-[11px] font-semibold"
-                            >
-                              Revoke
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* ========================================================================= */}
-          {/*                         VIEW: PORTABILITY MODEL                           */}
-          {/* ========================================================================= */}
-          {activeSection === 'portability' && (
-            <div className="space-y-6 max-w-7xl mx-auto">
-              <div className="pb-4 border-b border-[#DCE4EF]">
-                <h1 className="text-xl font-bold font-serif text-[#14213D] tracking-tight">
-                  Portable Book Model & Realization Analytics
-                </h1>
-                <p className="text-xs text-[#64748B] mt-1">
-                  Validated client follow-through ratios and revenue transfer models.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {portability.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-5 rounded-xl bg-white border border-[#DCE4EF] shadow-xs flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-mono text-xs font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-300">
-                          {item.candidateRef}
-                        </span>
-                        <span
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
-                            item.verificationStatus === 'AUDITED_AND_VERIFIED'
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : item.verificationStatus === 'DISCREPANCY_FLAGGED'
-                              ? 'bg-red-50 text-red-700 border border-red-200'
-                              : 'bg-amber-50 text-amber-800 border border-amber-300'
-                          }`}
-                        >
-                          {item.verificationStatus}
-                        </span>
-                      </div>
-                      <div className="font-bold text-[#14213D] text-xs mt-2">{item.practice}</div>
-
-                      <div className="space-y-2 my-3 text-xs">
-                        <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
-                          <span className="text-[#64748B]">Historical Billing</span>
-                          <span className="font-mono font-bold text-[#14213D]">
-                            ₹{(item.historicalBillingINR / 10000000).toFixed(1)} Cr
-                          </span>
-                        </div>
-                        <div className="flex justify-between py-1 border-b border-[#DCE4EF]/60">
-                          <span className="text-[#64748B]">Portable Projection</span>
-                          <span className="font-mono font-bold text-emerald-700">
-                            ₹{(item.portableBookProjectedINR / 10000000).toFixed(1)} Cr
-                          </span>
-                        </div>
-                        <div className="flex justify-between py-1">
-                          <span className="text-[#64748B]">Realization Ratio</span>
-                          <span className="font-mono font-bold text-blue-700">
-                            {Math.round(item.realizationRatio * 100)}%
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-[#DCE4EF] flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleVerifyPortability(item.candidateRef, 'AUDITED_AND_VERIFIED')}
-                        className="flex-1 min-h-8 py-1.5 px-2.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition"
-                      >
-                        Verify Book
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleVerifyPortability(item.candidateRef, 'DISCREPANCY_FLAGGED')}
-                        className="flex-1 min-h-8 py-1.5 px-2.5 rounded bg-white hover:bg-red-50 text-red-700 border border-[#DCE4EF] text-[11px] font-semibold inline-flex items-center justify-center whitespace-nowrap cursor-pointer transition"
-                      >
-                        Flag Gap
-                      </button>
-                    </div>
                   </div>
                 ))}
               </div>

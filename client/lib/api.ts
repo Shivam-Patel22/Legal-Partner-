@@ -63,10 +63,8 @@ export async function apiClient<T>(
   }
 
   let token: string | null = null;
-  let activeScope: string | null = null;
   if (typeof window !== 'undefined') {
     token = localStorage.getItem('lp_token');
-    activeScope = sessionStorage.getItem('lp_active_scope');
   }
 
   const isDedupableGet = method === 'GET' && !options.signal && typeof window !== 'undefined';
@@ -77,7 +75,7 @@ export async function apiClient<T>(
     }
   }
 
-  const dedupeKey = `${url}::${token || ''}::${activeScope || ''}`;
+  const dedupeKey = `${url}::${token || ''}`;
   if (isDedupableGet) {
     const existing = inflightGetRequests.get(dedupeKey);
     if (existing) {
@@ -93,10 +91,6 @@ export async function apiClient<T>(
 
   if (token) {
     defaultHeaders['Authorization'] = `Bearer ${token}`;
-  }
-
-  if (activeScope) {
-    defaultHeaders['X-Active-Role'] = activeScope;
   }
 
   const controller = new AbortController();
@@ -118,7 +112,6 @@ export async function apiClient<T>(
       if (typeof window !== 'undefined') {
         localStorage.removeItem('lp_user');
         localStorage.removeItem('lp_token');
-        sessionStorage.removeItem('lp_active_scope');
         if (!window.location.pathname.includes('/login') && window.location.pathname !== '/') {
           const redirect = encodeURIComponent(window.location.pathname + window.location.search);
           const isCurrentAdmin = window.location.pathname.startsWith('/admin');
@@ -126,12 +119,6 @@ export async function apiClient<T>(
           window.location.href = loginTarget;
         }
       }
-    }
-
-    // Check if effective role header differs
-    const effectiveRole = response.headers.get('x-effective-role');
-    if (typeof window !== 'undefined' && effectiveRole && activeScope && effectiveRole !== activeScope) {
-      sessionStorage.setItem('lp_active_scope', effectiveRole);
     }
 
     const contentType = response.headers.get('content-type');

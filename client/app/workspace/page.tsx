@@ -551,10 +551,6 @@ export default function WorkspacePage() {
   const {
     actualRole,
     activeRole,
-    allowedScopes,
-    canSwitch,
-    isPreview,
-    switchScope,
     loadingScope,
     user,
     updateUserEmail,
@@ -850,22 +846,6 @@ export default function WorkspacePage() {
       router.push('/auth/login?redirect=/workspace');
     }
   }, [loadingScope, user, router]);
-
-  const handleScopeChange = async (targetRole: PlatformRole) => {
-    setMandateModalOpen(false);
-    setSearchModalOpen(false);
-    setConflictModalOpen(false);
-    setNotificationsOpen(false);
-
-    const res = await switchScope(targetRole);
-    if (!res.success) {
-      setAuditFeedback({
-        type: 'error',
-        message: res.error || 'Failed to switch role scope.',
-      });
-      setTimeout(() => setAuditFeedback(null), 4000);
-    }
-  };
 
   /* -------------------------------------------------------------------------- */
   /*                               ROLE PERMISSIONS                             */

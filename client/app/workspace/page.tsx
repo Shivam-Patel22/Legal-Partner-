@@ -1859,62 +1859,8 @@ export default function WorkspacePage() {
             </div>
           </div>
 
-          {/* Right: Role Switcher, Notifications & Profile */}
+          {/* Right: Notifications & Profile */}
           <div className="flex items-center gap-3">
-            {/* Live Role Switcher Dropdown (Desktop) */}
-            <div className="hidden md:flex items-center gap-2 pl-3 pr-2 py-1 bg-[#F8FAFC] rounded border border-[#E2E8F0]">
-              <div className="flex flex-col text-right">
-                <span className="text-[10px] uppercase font-semibold text-[#64748B]">Active Role Scope</span>
-                <select
-                  value={activeRole}
-                  onChange={(e) => handleScopeChange(e.target.value as PlatformRole)}
-                  disabled={!canSwitch}
-                  className={`bg-transparent text-xs font-semibold text-[#14213D] focus:outline-none ${
-                    canSwitch ? 'cursor-pointer' : 'cursor-default'
-                  }`}
-                  title={canSwitch ? 'Switch platform role view' : 'Your role scope is fixed to your account'}
-                >
-                  {canSwitch ? (
-                    <>
-                      <option value="RECRUITER">Recruiter</option>
-                      <option value="SENIOR_CONSULTANT">Senior Consultant</option>
-                      <option value="CONSULTANT">Consultant</option>
-                      <option value="FIRM_USER">Law Firm Hiring Committee</option>
-                      <option value="CANDIDATE">Candidate Confidential Portal</option>
-                      <option value="COMPLIANCE_OFFICER">Compliance &amp; Ethics Officer</option>
-                      <option value="RESEARCH_ANALYST">Research Analyst</option>
-                      <option value="ACCOUNT_MANAGER">Client Account Manager</option>
-                    </>
-                  ) : (
-                    <option value={actualRole}>{roleConfig.name}</option>
-                  )}
-                </select>
-              </div>
-            </div>
-
-            {/* Mobile Role Switcher for Admins Only (below md) */}
-            {canSwitch && (
-              <div className="flex md:hidden items-center gap-1.5 pl-2 pr-1.5 py-0.5 bg-[#F8FAFC] rounded border border-[#E2E8F0]">
-                <div className="flex flex-col text-right">
-                  <span className="text-[9px] uppercase font-semibold text-[#64748B]">Scope</span>
-                  <select
-                    value={activeRole}
-                    onChange={(e) => handleScopeChange(e.target.value as PlatformRole)}
-                    className="bg-transparent text-[11px] font-semibold text-[#14213D] focus:outline-none cursor-pointer max-w-[110px] truncate"
-                    title="Switch platform role view"
-                  >
-                    <option value="RECRUITER">Recruiter</option>
-                    <option value="SENIOR_CONSULTANT">Senior Consultant</option>
-                    <option value="CONSULTANT">Consultant</option>
-                    <option value="FIRM_USER">Law Firm Hiring Committee</option>
-                    <option value="CANDIDATE">Candidate Confidential Portal</option>
-                    <option value="COMPLIANCE_OFFICER">Compliance &amp; Ethics Officer</option>
-                    <option value="RESEARCH_ANALYST">Research Analyst</option>
-                    <option value="ACCOUNT_MANAGER">Client Account Manager</option>
-                  </select>
-                </div>
-              </div>
-            )}
 
             {/* Notification Bell */}
             <div className="relative">

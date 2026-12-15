@@ -1550,15 +1550,6 @@ export default function SuperAdminConsole() {
             </div>
           )}
 
-          <Link
-            href="/workspace"
-            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold text-[var(--lp-inverse)] bg-[var(--lp-background)] hover:bg-[var(--lp-surface)] border border-[var(--lp-border)] shadow-[2px_2px_0_var(--lp-inverse)] hover:-translate-y-0.5 transition-all duration-150"
-          >
-            <Briefcase className="w-3.5 h-3.5 text-[var(--lp-primary-highlight)]" />
-            <span>Recruiter Workspace</span>
-            <ExternalLink className="w-3 h-3 text-[var(--lp-muted)]" />
-          </Link>
-
           {/* User Profile Pill */}
           <div className="flex items-center gap-2 pl-2 border-l border-[var(--lp-border)]">
             <div className="w-8 h-8 rounded-full bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] font-bold flex items-center justify-center text-xs">

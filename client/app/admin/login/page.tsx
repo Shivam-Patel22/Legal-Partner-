@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ShieldAlert, ShieldCheck, Lock, KeyRound, AlertTriangle, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, Lock, KeyRound, AlertTriangle, ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useDelayedLoading } from '@/lib/useDelayedLoading';
 import { apiClient } from '@/lib/api';
 
 interface DemoAccount {
@@ -23,6 +24,7 @@ export default function AdminLoginPage() {
   const [mfaCode, setMfaCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const showSlowLoader = useDelayedLoading(loading, 2000);
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
 
   useEffect(() => {
@@ -197,10 +199,15 @@ export default function AdminLoginPage() {
             <button
               type="submit"
               disabled={loading}
+              aria-busy={loading || undefined}
               className="lp-btn-primary lp-focus w-full py-[10px] gap-[8px] disabled:opacity-60"
             >
-              <KeyRound className="w-[16px] h-[16px]" aria-hidden="true" />
-              <span>{loading ? 'Authenticating...' : 'Authenticate Root Session'}</span>
+              {showSlowLoader ? (
+                <Loader2 className="w-[16px] h-[16px] animate-spin shrink-0" aria-hidden="true" />
+              ) : (
+                <KeyRound className="w-[16px] h-[16px]" aria-hidden="true" />
+              )}
+              <span>{showSlowLoader ? 'Authenticating...' : 'Authenticate Root Session'}</span>
             </button>
           </form>
 

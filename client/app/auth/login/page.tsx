@@ -3,7 +3,8 @@
 import { Suspense, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useDelayedLoading } from '@/lib/useDelayedLoading';
 import { apiClient } from '@/lib/api';
 import { AUTH_CONTENT } from '@/content/auth';
 
@@ -30,6 +31,7 @@ function LoginContent() {
     sessionExpiredReason ? AUTH_CONTENT.login.friendlyErrors.sessionExpired : null
   );
   const [loading, setLoading] = useState(false);
+  const showSlowLoader = useDelayedLoading(loading, 2000);
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
 
   useEffect(() => {
@@ -200,9 +202,11 @@ function LoginContent() {
             <button
               type="submit"
               disabled={loading}
-              className="lp-btn-primary lp-focus w-full py-[10px] disabled:opacity-60"
+              aria-busy={loading || undefined}
+              className="lp-btn-primary lp-focus w-full py-[10px] gap-[8px] disabled:opacity-60"
             >
-              {loading ? AUTH_CONTENT.login.submittingLabel : AUTH_CONTENT.login.submitLabel}
+              {showSlowLoader && <Loader2 className="w-[15px] h-[15px] animate-spin shrink-0" aria-hidden="true" />}
+              {showSlowLoader ? AUTH_CONTENT.login.submittingLabel : AUTH_CONTENT.login.submitLabel}
             </button>
           </form>
 

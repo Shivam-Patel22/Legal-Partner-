@@ -1,7 +1,8 @@
 'use client';
 
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useDelayedLoading } from '@/lib/useDelayedLoading';
 
 export type ButtonVariant =
   | 'primary'
@@ -14,6 +15,7 @@ export type ButtonVariant =
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   loading?: boolean;
+  loadingText?: string;
   icon?: ReactNode;
   trailingIcon?: ReactNode;
 }
@@ -36,21 +38,55 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 export function Button({
   variant = 'primary',
   loading = false,
+  loadingText,
   icon,
   trailingIcon,
   children,
   className = '',
   disabled,
+  onClick,
   ...props
 }: ButtonProps) {
+  const [asyncPending, setAsyncPending] = useState(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const isBusy = Boolean(loading || asyncPending);
+  const showLoader = useDelayedLoading(isBusy, 2000);
+
+  const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
+    if (isBusy || disabled) {
+      e.preventDefault();
+      return;
+    }
+    if (!onClick) return;
+    const result = onClick(e) as unknown;
+    if (result && typeof (result as Promise<unknown>).then === 'function') {
+      setAsyncPending(true);
+      Promise.resolve(result).finally(() => {
+        if (isMountedRef.current) {
+          setAsyncPending(false);
+        }
+      });
+    }
+  };
+
   return (
     <button
-      disabled={disabled || loading}
+      disabled={disabled || isBusy}
+      aria-busy={isBusy || undefined}
+      onClick={handleClick}
       className={`inline-flex items-center justify-center gap-2 cursor-pointer transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] focus-visible:outline-offset-2 disabled:opacity-55 disabled:pointer-events-none motion-reduce:transition-none motion-reduce:transform-none ${VARIANT_CLASSES[variant]} ${className}`.trim()}
       {...props}
     >
-      {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : icon}
-      {children}
+      {showLoader ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" /> : icon}
+      {showLoader && loadingText ? loadingText : children}
       {trailingIcon}
     </button>
   );

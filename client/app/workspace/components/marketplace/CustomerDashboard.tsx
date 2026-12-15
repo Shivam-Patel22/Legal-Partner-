@@ -166,6 +166,7 @@ export function CustomerDashboard({
   const [serviceRating, setServiceRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [feedbackMsg, setFeedbackMsg] = useState('');
+  const [submittingAction, setSubmittingAction] = useState(false);
 
   const loadAll = useCallback(async () => {
     const [bkRes, docRes, billRes, revRes, notifRes, convRes] = await Promise.all([
@@ -222,8 +223,10 @@ export function CustomerDashboard({
     });
     if (res.success) {
       setFeedbackMsg(`Quotation ${action === 'ACCEPT' ? 'accepted' : 'declined'}.`);
-      await loadAll();
-      if (selectedBooking) await openBookingDetail(selectedBooking.booking._id);
+      await Promise.all([
+        loadAll(),
+        selectedBooking ? openBookingDetail(selectedBooking.booking._id) : Promise.resolve(),
+      ]);
     } else {
       setFeedbackMsg(res.error?.message || 'Failed to respond to quotation.');
     }
@@ -243,37 +246,47 @@ export function CustomerDashboard({
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeConvId || !messageText.trim()) return;
-    const res = await apiClient(`/messages/conversations/${activeConvId}`, {
-      method: 'POST',
-      body: JSON.stringify({ text: messageText.trim() }),
-    });
-    if (res.success) {
-      setMessageText('');
-      const msgRes = await apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`);
-      if (msgRes.success && Array.isArray(msgRes.data)) setMessages(msgRes.data);
+    if (!activeConvId || !messageText.trim() || submittingAction) return;
+    setSubmittingAction(true);
+    try {
+      const res = await apiClient(`/messages/conversations/${activeConvId}`, {
+        method: 'POST',
+        body: JSON.stringify({ text: messageText.trim() }),
+      });
+      if (res.success) {
+        setMessageText('');
+        const msgRes = await apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`);
+        if (msgRes.success && Array.isArray(msgRes.data)) setMessages(msgRes.data);
+      }
+    } finally {
+      setSubmittingAction(false);
     }
   };
 
   const submitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reviewBookingId) return;
-    const res = await apiClient('/reviews', {
-      method: 'POST',
-      body: JSON.stringify({
-        bookingId: reviewBookingId,
-        overallRating,
-        serviceRating,
-        comment: reviewComment.trim(),
-      }),
-    });
-    if (res.success) {
-      setReviewBookingId(null);
-      setReviewComment('');
-      setFeedbackMsg('Thank you! Your review has been published.');
-      await loadAll();
-    } else {
-      setFeedbackMsg(res.error?.message || 'Unable to submit review.');
+    if (!reviewBookingId || submittingAction) return;
+    setSubmittingAction(true);
+    try {
+      const res = await apiClient('/reviews', {
+        method: 'POST',
+        body: JSON.stringify({
+          bookingId: reviewBookingId,
+          overallRating,
+          serviceRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+      if (res.success) {
+        setReviewBookingId(null);
+        setReviewComment('');
+        setFeedbackMsg('Thank you! Your review has been published.');
+        await loadAll();
+      } else {
+        setFeedbackMsg(res.error?.message || 'Unable to submit review.');
+      }
+    } finally {
+      setSubmittingAction(false);
     }
   };
 
@@ -606,7 +619,7 @@ export function CustomerDashboard({
                     placeholder="Write a message to the service provider..."
                     className="lp-input"
                   />
-                  <Button type="submit" variant="primary" icon={<Send className="w-3.5 h-3.5" />}>
+                  <Button type="submit" variant="primary" loading={submittingAction} icon={<Send className="w-3.5 h-3.5" />}>
                     Send
                   </Button>
                 </form>
@@ -1006,7 +1019,7 @@ export function CustomerDashboard({
                 <Button type="button" variant="outline" onClick={() => setReviewBookingId(null)}>
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary">
+                <Button type="submit" variant="primary" loading={submittingAction}>
                   Publish Review
                 </Button>
               </div>

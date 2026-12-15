@@ -189,6 +189,7 @@ export function ProviderDashboard({
   const [invProviderGstin, setInvProviderGstin] = useState('');
   const [invCustomerGstin, setInvCustomerGstin] = useState('');
   const [invCreating, setInvCreating] = useState(false);
+  const [submittingAction, setSubmittingAction] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -442,38 +443,48 @@ export function ProviderDashboard({
 
   const sendQuotation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quoteBooking) return;
-    const res = await apiClient(`/bookings/${quoteBooking._id}/quotations`, {
-      method: 'POST',
-      body: JSON.stringify({
-        amount: Number(quoteAmount),
-        currency: quoteBooking.currency || 'INR',
-        estimatedDeliveryDays: Number(quoteDays) || undefined,
-        scopeNotes: quoteNotes.trim(),
-      }),
-    });
-    if (res.success) {
-      setQuoteBooking(null);
-      setQuoteAmount('');
-      setQuoteNotes('');
-      setFeedback('Quotation sent to customer.');
-      await loadAll();
-    } else {
-      setFeedback(res.error?.message || 'Failed to send quotation.');
+    if (!quoteBooking || submittingAction) return;
+    setSubmittingAction(true);
+    try {
+      const res = await apiClient(`/bookings/${quoteBooking._id}/quotations`, {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: Number(quoteAmount),
+          currency: quoteBooking.currency || 'INR',
+          estimatedDeliveryDays: Number(quoteDays) || undefined,
+          scopeNotes: quoteNotes.trim(),
+        }),
+      });
+      if (res.success) {
+        setQuoteBooking(null);
+        setQuoteAmount('');
+        setQuoteNotes('');
+        setFeedback('Quotation sent to customer.');
+        await loadAll();
+      } else {
+        setFeedback(res.error?.message || 'Failed to send quotation.');
+      }
+    } finally {
+      setSubmittingAction(false);
     }
   };
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeConvId || !messageText.trim()) return;
-    const res = await apiClient(`/messages/conversations/${activeConvId}`, {
-      method: 'POST',
-      body: JSON.stringify({ text: messageText.trim() }),
-    });
-    if (res.success) {
-      setMessageText('');
-      const msgRes = await apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`);
-      if (msgRes.success && Array.isArray(msgRes.data)) setMessages(msgRes.data);
+    if (!activeConvId || !messageText.trim() || submittingAction) return;
+    setSubmittingAction(true);
+    try {
+      const res = await apiClient(`/messages/conversations/${activeConvId}`, {
+        method: 'POST',
+        body: JSON.stringify({ text: messageText.trim() }),
+      });
+      if (res.success) {
+        setMessageText('');
+        const msgRes = await apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`);
+        if (msgRes.success && Array.isArray(msgRes.data)) setMessages(msgRes.data);
+      }
+    } finally {
+      setSubmittingAction(false);
     }
   };
 
@@ -987,7 +998,7 @@ export function ProviderDashboard({
                     placeholder="Reply to customer..."
                     className="lp-input"
                   />
-                  <Button type="submit" variant="primary" icon={<Send className="w-3.5 h-3.5" />}>
+                  <Button type="submit" variant="primary" loading={submittingAction} icon={<Send className="w-3.5 h-3.5" />}>
                     Send
                   </Button>
                 </form>
@@ -1395,7 +1406,7 @@ export function ProviderDashboard({
                 <Button type="button" variant="outline" onClick={() => setQuoteBooking(null)}>
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary">
+                <Button type="submit" variant="primary" loading={submittingAction}>
                   Send Quotation
                 </Button>
               </div>

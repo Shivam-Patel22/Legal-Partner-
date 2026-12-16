@@ -1369,7 +1369,6 @@ export function ProviderDashboard({
               <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Notifications</h2>
               <Button
                 variant="outline"
-                size="sm"
                 disabled={markingAllRead || unreadCount === 0}
                 onClick={async () => {
                   if (markingAllRead || unreadCount === 0) return;

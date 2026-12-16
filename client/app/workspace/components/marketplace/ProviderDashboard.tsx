@@ -27,6 +27,7 @@ import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
 import {
   InvoiceDetailModal,
+  getDisplayPaymentStatus,
   getInvoiceStatusTone,
   type InvoiceRecord,
   type PaymentRecord,
@@ -1324,7 +1325,7 @@ export function ProviderDashboard({
                         </thead>
                         <tbody>
                           {filtered.map((inv) => {
-                            const eff = inv.effectiveStatus || inv.status;
+                            const displayStatus = getDisplayPaymentStatus(inv);
                             const bkObj = typeof inv.bookingId === 'object' ? inv.bookingId : undefined;
                             const custObj = typeof inv.customerId === 'object' ? inv.customerId : undefined;
                             return (
@@ -1342,7 +1343,7 @@ export function ProviderDashboard({
                                   </span>
                                 </td>
                                 <td className="py-3 px-3">
-                                  <StatusBadge tone={getInvoiceStatusTone(eff)}>{eff}</StatusBadge>
+                                  <StatusBadge tone={getInvoiceStatusTone(displayStatus)}>{displayStatus}</StatusBadge>
                                 </td>
                                 <td className="py-3 px-3 text-right">
                                   <Button variant="compact" onClick={() => setSelectedInvoiceId(inv._id)}>

@@ -39,18 +39,36 @@ function normalizeInvoiceForResponse<
     amountPaid?: number;
     outstandingAmount?: number;
   },
->(inv: T): T & { effectiveStatus: string; amountPaid: number; outstandingAmount: number } {
+>(
+  inv: T
+): T & {
+  effectiveStatus: string;
+  paymentStatus: 'PAID' | 'PENDING' | 'VOID' | 'REFUNDED' | 'DRAFT';
+  amountPaid: number;
+  outstandingAmount: number;
+} {
   const paid = typeof inv.amountPaid === 'number' ? inv.amountPaid : inv.status === 'PAID' ? inv.totalAmount : 0;
   const outstanding =
     typeof inv.outstandingAmount === 'number'
       ? inv.outstandingAmount
       : Math.max(0, inv.totalAmount - paid);
   const effectiveStatus = isOverdue(inv) ? 'OVERDUE' : inv.status;
+  const paymentStatus: 'PAID' | 'PENDING' | 'VOID' | 'REFUNDED' | 'DRAFT' =
+    inv.status === 'VOID'
+      ? 'VOID'
+      : inv.status === 'REFUNDED'
+      ? 'REFUNDED'
+      : inv.status === 'DRAFT'
+      ? 'DRAFT'
+      : inv.status === 'PAID' && outstanding === 0
+      ? 'PAID'
+      : 'PENDING';
   return {
     ...inv,
     amountPaid: paid,
     outstandingAmount: outstanding,
     effectiveStatus,
+    paymentStatus,
   };
 }
 

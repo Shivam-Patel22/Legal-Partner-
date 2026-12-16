@@ -312,7 +312,7 @@ export function CustomerDashboard({
   return (
     <div className="lp-app-shell min-h-screen flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="lg:w-64 border-b lg:border-b-0 lg:border-r border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 flex flex-col justify-between">
+      <aside className="lg:w-64 border-b lg:border-b-0 lg:border-r border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 flex flex-col justify-between print:hidden">
         <div>
           <div className="flex items-center justify-between mb-6">
             <div>
@@ -392,8 +392,8 @@ export function CustomerDashboard({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6 print:p-0 print:max-w-none print:space-y-0">
+        <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
           <div>
             <h1 className="lp-font-serif text-3xl text-[var(--lp-inverse)]">
               Welcome, {user.fullName}
@@ -689,15 +689,15 @@ export function CustomerDashboard({
 
         {/* INVOICES */}
         {tab === 'invoices' && (
-          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+          <Card className="p-6 space-y-4 bg-[var(--lp-background)] print:border-0 print:shadow-none print:p-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">My Invoices</h2>
-                <p className="text-xs text-[var(--lp-muted)]">
+                <p className="text-xs text-[var(--lp-muted)] print:hidden">
                   View issued invoices, download PDFs, and track payment status.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 print:hidden">
                 <input
                   value={invSearch}
                   onChange={(e) => setInvSearch(e.target.value)}
@@ -776,18 +776,18 @@ export function CustomerDashboard({
               }
 
               return (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                <div className="overflow-x-auto print:overflow-visible">
+                  <table className="w-full text-left text-xs print:table-fixed print:text-[11px]">
                     <thead>
                       <tr className="border-b border-[var(--lp-border)] text-[var(--lp-muted)]">
-                        <th className="py-2.5 px-3">Invoice #</th>
-                        <th className="py-2.5 px-3">Service</th>
-                        <th className="py-2.5 px-3">Provider</th>
-                        <th className="py-2.5 px-3">Booking</th>
-                        <th className="py-2.5 px-3">Issued / Due</th>
-                        <th className="py-2.5 px-3">Total</th>
-                        <th className="py-2.5 px-3">Status</th>
-                        <th className="py-2.5 px-3 text-right">Actions</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[15%]">Invoice #</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[17%]">Service</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[15%]">Provider</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[18%]">Booking</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[13%]">Issued / Due</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[12%]">Total</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[10%] print:text-right">Status</th>
+                        <th className="py-2.5 px-3 text-right print:hidden">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -796,14 +796,14 @@ export function CustomerDashboard({
                         const bkObj = typeof inv.bookingId === 'object' ? inv.bookingId : undefined;
                         const compObj = typeof inv.companyId === 'object' ? inv.companyId : undefined;
                         return (
-                          <tr key={inv._id} className="border-b border-[var(--lp-border)]/60">
-                            <td className="py-3 px-3 font-mono font-bold text-[var(--lp-inverse)]">
+                          <tr key={inv._id} className="border-b border-[var(--lp-border)]/60 print:break-inside-avoid">
+                            <td className="py-3 px-3 print:px-2 font-mono font-bold text-[var(--lp-inverse)] break-words">
                               {inv.invoiceNumber}
                             </td>
-                            <td className="py-3 px-3">{inv.serviceName || 'Legal Service'}</td>
-                            <td className="py-3 px-3">{compObj?.name || '—'}</td>
-                            <td className="py-3 px-3 font-mono">{bkObj?.bookingCode || '—'}</td>
-                            <td className="py-3 px-3 text-[var(--lp-muted)]">
+                            <td className="py-3 px-3 print:px-2 break-words">{inv.serviceName || 'Legal Service'}</td>
+                            <td className="py-3 px-3 print:px-2 break-words">{compObj?.name || '—'}</td>
+                            <td className="py-3 px-3 print:px-2 font-mono break-words">{bkObj?.bookingCode || '—'}</td>
+                            <td className="py-3 px-3 print:px-2 text-[var(--lp-muted)]">
                               {new Date(inv.issuedAt).toLocaleDateString()}
                               {inv.dueDate && (
                                 <span className="block text-[11px]">
@@ -811,13 +811,13 @@ export function CustomerDashboard({
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-3 font-bold text-[var(--lp-inverse)]">
+                            <td className="py-3 px-3 print:px-2 font-bold text-[var(--lp-inverse)] whitespace-nowrap">
                               {inv.currency} {inv.totalAmount.toLocaleString()}
                             </td>
-                            <td className="py-3 px-3">
+                            <td className="py-3 px-3 print:px-2 print:text-right">
                               <StatusBadge tone={getInvoiceStatusTone(eff)}>{eff}</StatusBadge>
                             </td>
-                            <td className="py-3 px-3 text-right space-x-1.5 whitespace-nowrap">
+                            <td className="py-3 px-3 text-right space-x-1.5 whitespace-nowrap print:hidden">
                               <Button variant="compact" onClick={() => setSelectedInvoiceId(inv._id)}>
                                 View Invoice
                               </Button>

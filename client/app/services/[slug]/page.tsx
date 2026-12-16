@@ -680,7 +680,7 @@ export default function ServiceDetailPage() {
           aria-label="Submit Service Request"
           className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
         >
-          <Card className="w-full max-w-lg p-6 space-y-4 bg-[var(--lp-background)]">
+          <Card className="w-full max-w-2xl p-6 space-y-4 bg-[var(--lp-background)]">
             <div className="flex items-center justify-between">
               <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
                 {bookingModalMode === 'QUOTATION' ? 'Request Custom Quotation' : 'Book Legal Service'}

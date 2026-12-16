@@ -53,12 +53,16 @@ export function Stepper({
   return (
     <div className="space-y-5">
       {/* Progress Header */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full">
         {steps.map((step, idx) => {
           const completed = idx < currentStep;
           const active = idx === currentStep;
+          const isLastStep = idx === steps.length - 1;
           return (
-            <div key={step.title} className="flex-1 flex items-center gap-2">
+            <div
+              key={step.title}
+              className={`${isLastStep ? 'shrink-0' : 'flex-1 min-w-0'} flex items-center gap-1.5`}
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -83,8 +87,8 @@ export function Stepper({
               >
                 {step.title}
               </span>
-              {idx < steps.length - 1 && (
-                <div className="flex-1 h-[2px] bg-[var(--lp-border)]/25 hidden sm:block" />
+              {!isLastStep && (
+                <div className="flex-1 min-w-[8px] h-[2px] bg-[var(--lp-border)]/25 hidden sm:block" />
               )}
             </div>
           );

@@ -940,12 +940,12 @@ export default function LegalPartnerAdminPanel() {
               <>
                 <div className="flex flex-wrap gap-2">
                   <div className="relative flex-1 min-w-[220px]">
-                    <Search className="w-3.5 h-3.5 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Search by name or email..."
-                      className="lp-input pl-8"
+                      className="lp-input !pl-9"
                     />
                   </div>
                   <select

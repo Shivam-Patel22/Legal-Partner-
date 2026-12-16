@@ -152,6 +152,7 @@ const CompanySchema = new Schema<ICompany>(
   { timestamps: true }
 );
 
+CompanySchema.index({ ownerId: 1 });
 CompanySchema.index({ verificationStatus: 1, isActive: 1 });
 CompanySchema.index({ practiceAreas: 1 });
 CompanySchema.index({ locations: 1 });

@@ -98,7 +98,7 @@ describe('Multi-Step Company Onboarding & Draft Resume E2E', () => {
           teamSize: '2–10',
           teamMembers: [{ name: 'Asha Verma', title: 'Senior Associate', practiceArea: 'Corporate Law' }],
           contactEmail: providerEmail,
-          contactPhone: '+919820000001',
+          contactPhone: '9820000001',
           primaryOfficeAddress: '101 Nariman Point, Mumbai',
           city: 'Mumbai',
           country: 'India',
@@ -192,5 +192,36 @@ describe('Multi-Step Company Onboarding & Draft Resume E2E', () => {
     // Unverified company must NOT be publicly visible
     const publicCheck = await api(`/companies/${companySlug}`);
     expect(publicCheck.status).toBe(404);
+  });
+
+  it('enforces 10-digit numeric business phone number on draft and company updates', async () => {
+    const invalidShort = await api(
+      '/companies/me/draft',
+      { method: 'PUT', body: JSON.stringify({ contactPhone: '987654321' }) },
+      providerToken
+    );
+    expect(invalidShort.status).toBe(400);
+
+    const invalidLong = await api(
+      '/companies/me/draft',
+      { method: 'PUT', body: JSON.stringify({ contactPhone: '98765432101' }) },
+      providerToken
+    );
+    expect(invalidLong.status).toBe(400);
+
+    const invalidAlpha = await api(
+      '/companies/me/draft',
+      { method: 'PUT', body: JSON.stringify({ contactPhone: '98765abcde' }) },
+      providerToken
+    );
+    expect(invalidAlpha.status).toBe(400);
+
+    const validLeadingZero = await api(
+      '/companies/me/draft',
+      { method: 'PUT', body: JSON.stringify({ contactPhone: '0987654321' }) },
+      providerToken
+    );
+    expect(validLeadingZero.status).toBe(200);
+    expect(validLeadingZero.body.data.contactPhone).toBe('0987654321');
   });
 });

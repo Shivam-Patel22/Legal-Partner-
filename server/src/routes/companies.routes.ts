@@ -205,7 +205,13 @@ const companyUpsertSchema = z.object({
   postalCode: z.string().trim().max(30).optional(),
   locations: z.array(z.string().trim()).default([]),
   contactEmail: z.string().trim().email(),
-  contactPhone: z.string().trim().max(30).optional(),
+  contactPhone: z
+    .string()
+    .trim()
+    .refine((val) => val === '' || /^\d{10}$/.test(val), {
+      message: 'Please enter a valid 10-digit business phone number.',
+    })
+    .optional(),
   preferredContactMethod: z.string().trim().max(60).optional(),
   website: z.string().trim().max(240).optional(),
   authorizedRepresentative: z.object({
@@ -264,8 +270,8 @@ companiesRouter.put(
       }
 
       const existing =
-        (req.user!.companyId && (await CompanyModel.findById(req.user!.companyId))) ||
-        (await CompanyModel.findOne({ ownerId: req.user!.id }));
+        (req.user!.companyId && (await CompanyModel.findById(req.user!.companyId).select('_id').lean())) ||
+        (await CompanyModel.findOne({ ownerId: req.user!.id }).select('_id').lean());
 
       const payload: Record<string, unknown> = { ...parsed.data };
       if (parsed.data.categoryIds) {
@@ -408,8 +414,8 @@ companiesRouter.patch(
       }
 
       const company =
-        (req.user!.companyId && (await CompanyModel.findById(req.user!.companyId))) ||
-        (await CompanyModel.findOne({ ownerId: req.user!.id }));
+        (req.user!.companyId && (await CompanyModel.findById(req.user!.companyId).select('_id').lean())) ||
+        (await CompanyModel.findOne({ ownerId: req.user!.id }).select('_id').lean());
 
       if (!company) {
         return next(new AppError('Company profile not found', 404, 'NOT_FOUND'));

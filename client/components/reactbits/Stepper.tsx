@@ -38,14 +38,15 @@ export function Stepper({
   const isLast = currentStep === steps.length - 1;
 
   const handleNext = () => {
+    if (submitting) return;
     if (onValidateStep) {
       const validationError = onValidateStep(currentStep);
       if (validationError) return;
     }
     if (isLast) {
-      onComplete();
+      return onComplete();
     } else {
-      onStepChange(Math.min(steps.length - 1, currentStep + 1));
+      return onStepChange(Math.min(steps.length - 1, currentStep + 1));
     }
   };
 
@@ -61,9 +62,9 @@ export function Stepper({
               <button
                 type="button"
                 onClick={() => {
-                  if (idx < currentStep) onStepChange(idx);
+                  if (!submitting && idx < currentStep) onStepChange(idx);
                 }}
-                disabled={idx > currentStep}
+                disabled={idx > currentStep || submitting}
                 aria-current={active ? 'step' : undefined}
                 className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 border transition-colors ${
                   completed

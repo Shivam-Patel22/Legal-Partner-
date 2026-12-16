@@ -89,6 +89,8 @@ interface Props {
   categories: WizardCategory[];
   services: WizardService[];
   onReload: () => Promise<void>;
+  onCompanyUpdated?: (company: WizardCompany) => void;
+  onReloadServices?: () => Promise<void>;
 }
 
 const STEP_META = [
@@ -114,9 +116,16 @@ export function CompanyOnboardingWizard({
   categories,
   services,
   onReload,
+  onCompanyUpdated,
+  onReloadServices,
 }: Props) {
   const prefersReduced = useReducedMotion();
   const formTopRef = useRef<HTMLDivElement>(null);
+  const savingDraftRef = useRef(false);
+  const skipNextCompanySyncRef = useRef(false);
+  const addingCatalogueRef = useRef<string | null>(null);
+  const deletingServiceRef = useRef<string | null>(null);
+  const pendingFocusKeyRef = useRef<string | null>(null);
 
   const [currentStep, setCurrentStep] = useState<number>(() => company?.onboardingStep ?? 0);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -214,6 +223,10 @@ export function CompanyOnboardingWizard({
   // Sync incoming company prop when reloaded
   useEffect(() => {
     if (!company) return;
+    if (skipNextCompanySyncRef.current) {
+      skipNextCompanySyncRef.current = false;
+      return;
+    }
     setName(company.name || '');
     setLogoUrl(company.logoUrl || '');
     setDescription(company.description || '');
@@ -330,85 +343,194 @@ export function CompanyOnboardingWizard({
   );
 
   const persistDraft = async (nextStep = currentStep): Promise<boolean> => {
+    if (savingDraftRef.current) return false;
+    savingDraftRef.current = true;
     setSaveState('saving');
-    const payload = {
-      name: name.trim() || `${user.fullName} Legal Practice`,
-      logoUrl: logoUrl || undefined,
-      description: description.trim() || undefined,
-      introduction: description.trim().slice(0, 280) || undefined,
-      legalEntityType,
-      registrationNumber: registrationNumber.trim() || undefined,
-      yearEstablished: yearEstablished ? Number(yearEstablished) : undefined,
-      website: website.trim() || undefined,
-      registrationCountry: registrationCountry.trim() || undefined,
-      registeredAddress: registeredAddress.trim() || undefined,
-      practiceAreas: splitCsv(practiceAreasStr),
-      industriesServed: splitCsv(industriesStr),
-      yearsExperience: yearsExperience !== '' ? Number(yearsExperience) : undefined,
-      specializations: splitCsv(specializationsStr),
-      languagesSupported: splitCsv(languagesStr),
-      teamSize: teamSize.trim() || undefined,
-      teamMembers,
-      contactEmail: contactEmail.trim() || user.email,
-      contactPhone: contactPhone.trim() || undefined,
-      primaryOfficeAddress: primaryOfficeAddress.trim() || undefined,
-      city: city.trim() || undefined,
-      headquarters: city.trim() || 'Pending',
-      stateProvince: stateProvince.trim() || undefined,
-      country: country.trim() || undefined,
-      postalCode: postalCode.trim() || undefined,
-      locations: additionalLocations,
-      operatingHours: operatingHours.trim() || undefined,
-      preferredContactMethod: preferredContactMethod.trim() || undefined,
-      authorizedRepresentative: {
-        name: repName.trim() || user.fullName,
-        title: repTitle.trim() || 'Managing Partner',
-        email: repEmail.trim() || user.email,
-      },
-      verificationDocuments: verificationDocs.map((d) => ({
-        title: d.title || d.fileName || 'Verification Document',
-        documentId: d.documentId,
-        fileName: d.fileName,
-      })),
-      onboardingStep: nextStep,
-      profileCompletion: completion.totalPercent,
-    };
+    try {
+      const payload = {
+        name: name.trim() || `${user.fullName} Legal Practice`,
+        logoUrl: logoUrl || undefined,
+        description: description.trim() || undefined,
+        introduction: description.trim().slice(0, 280) || undefined,
+        legalEntityType,
+        registrationNumber: registrationNumber.trim() || undefined,
+        yearEstablished: yearEstablished ? Number(yearEstablished) : undefined,
+        website: website.trim() || undefined,
+        registrationCountry: registrationCountry.trim() || undefined,
+        registeredAddress: registeredAddress.trim() || undefined,
+        practiceAreas: splitCsv(practiceAreasStr),
+        industriesServed: splitCsv(industriesStr),
+        yearsExperience: yearsExperience !== '' ? Number(yearsExperience) : undefined,
+        specializations: splitCsv(specializationsStr),
+        languagesSupported: splitCsv(languagesStr),
+        teamSize: teamSize.trim() || undefined,
+        teamMembers,
+        contactEmail: contactEmail.trim() || user.email,
+        contactPhone: contactPhone.trim() || undefined,
+        primaryOfficeAddress: primaryOfficeAddress.trim() || undefined,
+        city: city.trim() || undefined,
+        headquarters: city.trim() || 'Pending',
+        stateProvince: stateProvince.trim() || undefined,
+        country: country.trim() || undefined,
+        postalCode: postalCode.trim() || undefined,
+        locations: additionalLocations,
+        operatingHours: operatingHours.trim() || undefined,
+        preferredContactMethod: preferredContactMethod.trim() || undefined,
+        authorizedRepresentative: {
+          name: repName.trim() || user.fullName,
+          title: repTitle.trim() || 'Managing Partner',
+          email: repEmail.trim() || user.email,
+        },
+        verificationDocuments: verificationDocs.map((d) => ({
+          title: d.title || d.fileName || 'Verification Document',
+          documentId: d.documentId,
+          fileName: d.fileName,
+        })),
+        onboardingStep: nextStep,
+        profileCompletion: completion.totalPercent,
+      };
 
-    const res = await apiClient('/companies/me/draft', {
-      method: 'PUT',
-      body: JSON.stringify(payload),
+      const res = await apiClient<WizardCompany>('/companies/me/draft', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+
+      if (res.success) {
+        setSaveState('saved');
+        if (res.data && onCompanyUpdated) {
+          skipNextCompanySyncRef.current = true;
+          onCompanyUpdated(res.data);
+        } else {
+          await onReload();
+        }
+        return true;
+      }
+      setSaveState('error');
+      if (!applyBackendFieldErrors(res.error?.details)) {
+        setStepError(res.error?.message || 'Failed to save draft.');
+      }
+      return false;
+    } finally {
+      savingDraftRef.current = false;
+    }
+  };
+
+  const sanitizePhoneDigits = (value: string) => value.replace(/\D/g, '').slice(0, 10);
+
+  const clearFieldError = (key: string) => {
+    if (!fieldErrors[key]) return;
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
     });
-
-    if (res.success) {
-      setSaveState('saved');
-      await onReload();
-      return true;
-    }
-    setSaveState('error');
-    setStepError(res.error?.message || 'Failed to save draft.');
-    return false;
   };
 
-  const focusFirstError = (errors: Record<string, string>) => {
-    const firstKey = Object.keys(errors)[0];
-    if (firstKey) {
-      const el = document.getElementById(`wiz-${firstKey}`);
-      el?.focus();
-      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+  const FIELD_SCROLL_TARGET_ID: Record<string, string> = {
+    verificationDocs: 'wiz-verificationDocs-section',
   };
 
-  const validateStep = (stepIndex: number): string | null => {
+  const focusFieldByKey = (key: string): boolean => {
+    const focusEl = document.getElementById(`wiz-${key}`);
+    const scrollEl = document.getElementById(FIELD_SCROLL_TARGET_ID[key] || `wiz-${key}`) || focusEl;
+    if (!scrollEl && !focusEl) return false;
+    (scrollEl || focusEl)?.scrollIntoView({
+      behavior: prefersReduced ? 'auto' : 'smooth',
+      block: 'center',
+    });
+    if (focusEl && typeof focusEl.focus === 'function') {
+      focusEl.focus({ preventScroll: true });
+    } else if (scrollEl && typeof scrollEl.focus === 'function') {
+      scrollEl.focus({ preventScroll: true });
+    }
+    return true;
+  };
+
+  useEffect(() => {
+    const key = pendingFocusKeyRef.current;
+    if (!key) return;
+    let cancelled = false;
+    let attempts = 0;
+    const tryFocus = () => {
+      if (cancelled) return;
+      if (focusFieldByKey(key)) {
+        pendingFocusKeyRef.current = null;
+        return;
+      }
+      attempts += 1;
+      if (attempts < 30) {
+        requestAnimationFrame(tryFocus);
+      } else {
+        pendingFocusKeyRef.current = null;
+      }
+    };
+    requestAnimationFrame(tryFocus);
+    return () => {
+      cancelled = true;
+    };
+  }, [currentStep]);
+
+  const BACKEND_FIELD_STEP_MAP: Record<string, { step: number; key: string }> = {
+    name: { step: 0, key: 'name' },
+    registrationNumber: { step: 0, key: 'registrationNumber' },
+    registrationCountry: { step: 0, key: 'registrationCountry' },
+    registeredAddress: { step: 0, key: 'registeredAddress' },
+    description: { step: 0, key: 'description' },
+    practiceAreas: { step: 2, key: 'practiceAreas' },
+    yearsExperience: { step: 2, key: 'yearsExperience' },
+    teamSize: { step: 2, key: 'teamSize' },
+    contactEmail: { step: 3, key: 'contactEmail' },
+    contactPhone: { step: 3, key: 'contactPhone' },
+    primaryOfficeAddress: { step: 3, key: 'primaryOfficeAddress' },
+    city: { step: 3, key: 'city' },
+    country: { step: 3, key: 'country' },
+    authorizedRepresentative: { step: 4, key: 'repName' },
+    verificationDocuments: { step: 4, key: 'verificationDocs' },
+  };
+
+  const applyBackendFieldErrors = (details: unknown): boolean => {
+    if (!details || typeof details !== 'object') return false;
+    const rawFieldErrors = (details as { fieldErrors?: Record<string, string[]> }).fieldErrors;
+    if (!rawFieldErrors || typeof rawFieldErrors !== 'object') return false;
+
+    const mappedErrors: Record<string, string> = {};
+    let firstTarget: { step: number; key: string; msg: string } | null = null;
+
+    for (const [field, messages] of Object.entries(rawFieldErrors)) {
+      const target = BACKEND_FIELD_STEP_MAP[field];
+      const msg = Array.isArray(messages) ? messages[0] : undefined;
+      if (target && msg) {
+        mappedErrors[target.key] = msg;
+        if (!firstTarget) {
+          firstTarget = { ...target, msg };
+        }
+      }
+    }
+
+    if (!firstTarget) return false;
+    setFieldErrors(mappedErrors);
+    setStepError(firstTarget.msg);
+    if (firstTarget.step !== currentStep) {
+      pendingFocusKeyRef.current = firstTarget.key;
+      setCurrentStep(firstTarget.step);
+    } else {
+      focusFieldByKey(firstTarget.key);
+    }
+    return true;
+  };
+
+  const collectStepErrors = (stepIndex: number): Record<string, string> => {
     const errs: Record<string, string> = {};
 
     if (stepIndex === 0) {
       if (name.trim().length < 2) errs.name = 'Company or firm name is required (min 2 characters).';
-      if (description.trim().length < 20) errs.description = 'Company description must be at least 20 characters.';
       if (requiresRegistrationNumber(legalEntityType) && registrationNumber.trim().length < 2) {
         errs.registrationNumber = 'Registration number is required for this legal entity type.';
       }
       if (registrationCountry.trim().length < 2) errs.registrationCountry = 'Registration country is required.';
       if (registeredAddress.trim().length < 5) errs.registeredAddress = 'Registered business address is required.';
+      if (description.trim().length < 20) errs.description = 'Company description must be at least 20 characters.';
     } else if (stepIndex === 1) {
       if (services.length === 0) {
         errs.services = 'Please add at least one legal service (from the catalogue or a custom service).';
@@ -419,7 +541,7 @@ export function CompanyOnboardingWizard({
       if (!teamSize.trim()) errs.teamSize = 'Team size is required.';
     } else if (stepIndex === 3) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) errs.contactEmail = 'Valid contact email is required.';
-      if (contactPhone.trim().length < 7) errs.contactPhone = 'Valid business phone number is required.';
+      if (!/^\d{10}$/.test(contactPhone.trim())) errs.contactPhone = 'Please enter a valid 10-digit business phone number.';
       if (primaryOfficeAddress.trim().length < 5) errs.primaryOfficeAddress = 'Primary office address is required.';
       if (city.trim().length < 2) errs.city = 'City is required.';
       if (country.trim().length < 2) errs.country = 'Country is required.';
@@ -430,18 +552,28 @@ export function CompanyOnboardingWizard({
       if (verificationDocs.length === 0) errs.verificationDocs = 'Upload at least one verification document.';
     }
 
+    return errs;
+  };
+
+  const validateStep = (stepIndex: number, focusImmediately = true): string | null => {
+    const errs = collectStepErrors(stepIndex);
+
     setFieldErrors(errs);
-    if (Object.keys(errs).length > 0) {
-      const firstMsg = Object.values(errs)[0];
+    const firstKey = Object.keys(errs)[0];
+    if (firstKey) {
+      const firstMsg = errs[firstKey];
       setStepError(firstMsg);
-      focusFirstError(errs);
+      if (focusImmediately) {
+        focusFieldByKey(firstKey);
+      }
       return firstMsg;
     }
     setStepError('');
     return null;
   };
 
-  const handleStepChange = async (nextStep: number) => {
+  const handleStepChange = (nextStep: number) => {
+    if (submitting || nextStep === currentStep) return;
     if (nextStep > currentStep) {
       const err = validateStep(currentStep);
       if (err) return;
@@ -449,9 +581,8 @@ export function CompanyOnboardingWizard({
       setStepError('');
       setFieldErrors({});
     }
-    await persistDraft(nextStep);
     setCurrentStep(nextStep);
-    formTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    formTopRef.current?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
   };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -471,33 +602,40 @@ export function CompanyOnboardingWizard({
   };
 
   const handleQuickAddCatalogueService = async (cat: WizardCategory, sub?: { _id: string; name: string }) => {
+    const key = `${cat._id}:${sub?._id || 'cat'}`;
+    if (addingCatalogueRef.current === key) return;
+    addingCatalogueRef.current = key;
     setStepError('');
-    if (!company?._id) {
-      const ok = await persistDraft(currentStep);
-      if (!ok) return;
-    }
-    const title = sub ? sub.name : `${cat.name} Advisory`;
-    const res = await apiClient('/services', {
-      method: 'POST',
-      body: JSON.stringify({
-        title,
-        categoryId: cat._id,
-        subcategoryId: sub?._id,
-        isCustom: false,
-        shortDescription: `Professional ${title.toLowerCase()} service tailored for business requirements.`,
-        detailedDescription: `Comprehensive ${title.toLowerCase()} legal support including consultation, documentation review, and execution.`,
-        scopeOfWork: ['Requirement assessment', 'Document drafting & review'],
-        deliverables: ['Completed legal documentation'],
-        pricingModel: 'QUOTATION',
-        currency: 'INR',
-        estimatedDeliveryDays: 7,
-        publish: false,
-      }),
-    });
-    if (res.success) {
-      await onReload();
-    } else {
-      setStepError(res.error?.message || 'Unable to add catalogue service.');
+    try {
+      if (!company?._id) {
+        const ok = await persistDraft(currentStep);
+        if (!ok) return;
+      }
+      const title = sub ? sub.name : `${cat.name} Advisory`;
+      const res = await apiClient('/services', {
+        method: 'POST',
+        body: JSON.stringify({
+          title,
+          categoryId: cat._id,
+          subcategoryId: sub?._id,
+          isCustom: false,
+          shortDescription: `Professional ${title.toLowerCase()} service tailored for business requirements.`,
+          detailedDescription: `Comprehensive ${title.toLowerCase()} legal support including consultation, documentation review, and execution.`,
+          scopeOfWork: ['Requirement assessment', 'Document drafting & review'],
+          deliverables: ['Completed legal documentation'],
+          pricingModel: 'QUOTATION',
+          currency: 'INR',
+          estimatedDeliveryDays: 7,
+          publish: false,
+        }),
+      });
+      if (res.success) {
+        await (onReloadServices ? onReloadServices() : onReload());
+      } else {
+        setStepError(res.error?.message || 'Unable to add catalogue service.');
+      }
+    } finally {
+      addingCatalogueRef.current = null;
     }
   };
 
@@ -571,6 +709,7 @@ export function CompanyOnboardingWizard({
 
   const handleSaveCustomService = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (svcSaving) return;
     setSvcModalError('');
     if (svcForm.title.trim().length < 3) {
       setSvcModalError('Service name must be at least 3 characters.');
@@ -589,50 +728,60 @@ export function CompanyOnboardingWizard({
       return;
     }
 
-    if (!company?._id) {
-      await persistDraft(currentStep);
-    }
-
     setSvcSaving(true);
-    const splitLines = (v: string) => v.split('\n').map((s) => s.trim()).filter(Boolean);
-    const payload = {
-      title: svcForm.title.trim(),
-      catalogueServiceId: svcForm.catalogueServiceId || undefined,
-      categoryId: svcForm.suggestNewCategory ? undefined : svcForm.categoryId,
-      isCustom: svcForm.isCustom,
-      suggestedCategoryName: svcForm.suggestNewCategory ? svcForm.suggestedCategoryName.trim() : undefined,
-      shortDescription: svcForm.shortDescription.trim(),
-      detailedDescription:
-        svcForm.detailedDescription.trim().length >= 20
-          ? svcForm.detailedDescription.trim()
-          : `${svcForm.shortDescription.trim()} — Detailed legal scope and execution.`,
-      scopeOfWork: splitLines(svcForm.scopeStr),
-      deliverables: splitLines(svcForm.deliverablesStr),
-      customerRequirements: splitLines(svcForm.reqsStr),
-      pricingModel: svcForm.pricingModel,
-      price: svcForm.pricingModel === 'QUOTATION' ? undefined : Number(svcForm.price),
-      currency: svcForm.currency,
-      estimatedDeliveryDays: Number(svcForm.deliveryDays) || undefined,
-      publish: false,
-    };
+    try {
+      if (!company?._id) {
+        const ok = await persistDraft(currentStep);
+        if (!ok) return;
+      }
 
-    const res = editingServiceId
-      ? await apiClient(`/services/${editingServiceId}`, { method: 'PATCH', body: JSON.stringify(payload) })
-      : await apiClient('/services', { method: 'POST', body: JSON.stringify(payload) });
+      const splitLines = (v: string) => v.split('\n').map((s) => s.trim()).filter(Boolean);
+      const payload = {
+        title: svcForm.title.trim(),
+        catalogueServiceId: svcForm.catalogueServiceId || undefined,
+        categoryId: svcForm.suggestNewCategory ? undefined : svcForm.categoryId,
+        isCustom: svcForm.isCustom,
+        suggestedCategoryName: svcForm.suggestNewCategory ? svcForm.suggestedCategoryName.trim() : undefined,
+        shortDescription: svcForm.shortDescription.trim(),
+        detailedDescription:
+          svcForm.detailedDescription.trim().length >= 20
+            ? svcForm.detailedDescription.trim()
+            : `${svcForm.shortDescription.trim()} — Detailed legal scope and execution.`,
+        scopeOfWork: splitLines(svcForm.scopeStr),
+        deliverables: splitLines(svcForm.deliverablesStr),
+        customerRequirements: splitLines(svcForm.reqsStr),
+        pricingModel: svcForm.pricingModel,
+        price: svcForm.pricingModel === 'QUOTATION' ? undefined : Number(svcForm.price),
+        currency: svcForm.currency,
+        estimatedDeliveryDays: Number(svcForm.deliveryDays) || undefined,
+        publish: false,
+      };
 
-    setSvcSaving(false);
-    if (res.success) {
-      setServiceModalOpen(false);
-      await onReload();
-    } else {
-      setSvcModalError(res.error?.message || 'Failed to save service.');
+      const res = editingServiceId
+        ? await apiClient(`/services/${editingServiceId}`, { method: 'PATCH', body: JSON.stringify(payload) })
+        : await apiClient('/services', { method: 'POST', body: JSON.stringify(payload) });
+
+      if (res.success) {
+        setServiceModalOpen(false);
+        await (onReloadServices ? onReloadServices() : onReload());
+      } else {
+        setSvcModalError(res.error?.message || 'Failed to save service.');
+      }
+    } finally {
+      setSvcSaving(false);
     }
   };
 
   const handleDeleteService = async (serviceId: string) => {
-    const res = await apiClient(`/services/${serviceId}`, { method: 'DELETE' });
-    if (res.success) {
-      await onReload();
+    if (deletingServiceRef.current === serviceId) return;
+    deletingServiceRef.current = serviceId;
+    try {
+      const res = await apiClient(`/services/${serviceId}`, { method: 'DELETE' });
+      if (res.success) {
+        await (onReloadServices ? onReloadServices() : onReload());
+      }
+    } finally {
+      deletingServiceRef.current = null;
     }
   };
 
@@ -671,31 +820,49 @@ export function CompanyOnboardingWizard({
   };
 
   const handleFinalSubmit = async () => {
+    if (submitting) return;
     for (let i = 0; i <= 4; i++) {
-      const err = validateStep(i);
-      if (err) {
-        setCurrentStep(i);
+      const errs = collectStepErrors(i);
+      const firstKey = Object.keys(errs)[0];
+      if (firstKey) {
+        setFieldErrors(errs);
+        setStepError(errs[firstKey]);
+        if (i !== currentStep) {
+          pendingFocusKeyRef.current = firstKey;
+          setCurrentStep(i);
+        } else {
+          focusFieldByKey(firstKey);
+        }
         return;
       }
     }
+    setFieldErrors({});
+    setStepError('');
     setSubmitting(true);
-    const saved = await persistDraft(4);
-    if (!saved) {
+    try {
+      const saved = await persistDraft(4);
+      if (!saved) {
+        return;
+      }
+      const res = await apiClient<WizardCompany>('/companies/me/submit-verification', {
+        method: 'POST',
+        body: JSON.stringify({
+          registrationNumber: registrationNumber.trim() || undefined,
+          documents: verificationDocs,
+        }),
+      });
+      if (res.success) {
+        if (res.data && onCompanyUpdated) {
+          skipNextCompanySyncRef.current = true;
+          onCompanyUpdated(res.data);
+        } else {
+          await onReload();
+        }
+      } else if (!applyBackendFieldErrors(res.error?.details)) {
+        setStepError(res.error?.message || 'Unable to submit for verification.');
+      }
+    } finally {
       setSubmitting(false);
-      return;
-    }
-    const res = await apiClient('/companies/me/submit-verification', {
-      method: 'POST',
-      body: JSON.stringify({
-        registrationNumber: registrationNumber.trim() || undefined,
-        documents: verificationDocs,
-      }),
-    });
-    setSubmitting(false);
-    if (res.success) {
-      await onReload();
-    } else {
-      setStepError(res.error?.message || 'Unable to submit for verification.');
     }
   };
 
@@ -756,6 +923,7 @@ export function CompanyOnboardingWizard({
             <button
               key={s.stepIndex}
               type="button"
+              disabled={submitting}
               onClick={() => handleStepChange(s.stepIndex)}
               className={`p-2 rounded-lg border text-left text-[11px] transition-colors ${
                 currentStep === s.stepIndex
@@ -783,6 +951,8 @@ export function CompanyOnboardingWizard({
           <Button
             type="button"
             variant="outline"
+            loading={saveState === 'saving'}
+            disabled={submitting}
             icon={<Save className="w-3.5 h-3.5" />}
             onClick={() => persistDraft(currentStep)}
           >
@@ -809,9 +979,15 @@ export function CompanyOnboardingWizard({
                       <input
                         id="wiz-name"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className={`lp-input ${fieldErrors.name ? 'border-[var(--lp-primary-highlight)]' : ''}`}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          clearFieldError('name');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.name ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       />
+                      {fieldErrors.name && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.name}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-entity">Legal Entity Type *</label>
@@ -832,9 +1008,15 @@ export function CompanyOnboardingWizard({
                         <input
                           id="wiz-registrationNumber"
                           value={registrationNumber}
-                          onChange={(e) => setRegistrationNumber(e.target.value)}
-                          className={`lp-input ${fieldErrors.registrationNumber ? 'border-[var(--lp-primary-highlight)]' : ''}`}
+                          onChange={(e) => {
+                            setRegistrationNumber(e.target.value);
+                            clearFieldError('registrationNumber');
+                          }}
+                          className={`lp-input scroll-mt-24 ${fieldErrors.registrationNumber ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                         />
+                        {fieldErrors.registrationNumber && (
+                          <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.registrationNumber}</p>
+                        )}
                       </div>
                     )}
                     <div>
@@ -854,9 +1036,15 @@ export function CompanyOnboardingWizard({
                       <input
                         id="wiz-registrationCountry"
                         value={registrationCountry}
-                        onChange={(e) => setRegistrationCountry(e.target.value)}
-                        className="lp-input"
+                        onChange={(e) => {
+                          setRegistrationCountry(e.target.value);
+                          clearFieldError('registrationCountry');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.registrationCountry ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       />
+                      {fieldErrors.registrationCountry && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.registrationCountry}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-website">Company Website (optional)</label>
@@ -875,9 +1063,15 @@ export function CompanyOnboardingWizard({
                     <input
                       id="wiz-registeredAddress"
                       value={registeredAddress}
-                      onChange={(e) => setRegisteredAddress(e.target.value)}
-                      className="lp-input"
+                      onChange={(e) => {
+                        setRegisteredAddress(e.target.value);
+                        clearFieldError('registeredAddress');
+                      }}
+                      className={`lp-input scroll-mt-24 ${fieldErrors.registeredAddress ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                     />
+                    {fieldErrors.registeredAddress && (
+                      <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.registeredAddress}</p>
+                    )}
                   </div>
 
                   <div>
@@ -886,9 +1080,15 @@ export function CompanyOnboardingWizard({
                       id="wiz-description"
                       rows={3}
                       value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      className="lp-input"
+                      onChange={(e) => {
+                        setDescription(e.target.value);
+                        clearFieldError('description');
+                      }}
+                      className={`lp-input scroll-mt-24 ${fieldErrors.description ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                     />
+                    {fieldErrors.description && (
+                      <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.description}</p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -930,8 +1130,10 @@ export function CompanyOnboardingWizard({
                       </p>
                     </div>
                     <Button
+                      id="wiz-services"
                       type="button"
                       variant="primary"
+                      className="scroll-mt-24"
                       icon={<Plus className="w-4 h-4" />}
                       onClick={() => openCustomServiceModal()}
                     >
@@ -1090,10 +1292,16 @@ export function CompanyOnboardingWizard({
                       <input
                         id="wiz-practiceAreas"
                         value={practiceAreasStr}
-                        onChange={(e) => setPracticeAreasStr(e.target.value)}
+                        onChange={(e) => {
+                          setPracticeAreasStr(e.target.value);
+                          clearFieldError('practiceAreas');
+                        }}
                         placeholder="Corporate Law, IP, Employment Law"
-                        className="lp-input"
+                        className={`lp-input scroll-mt-24 ${fieldErrors.practiceAreas ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       />
+                      {fieldErrors.practiceAreas && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.practiceAreas}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-industries">Industries Served (optional, comma-separated)</label>
@@ -1112,17 +1320,26 @@ export function CompanyOnboardingWizard({
                         type="number"
                         min={0}
                         value={yearsExperience}
-                        onChange={(e) => setYearsExperience(e.target.value)}
-                        className="lp-input"
+                        onChange={(e) => {
+                          setYearsExperience(e.target.value);
+                          clearFieldError('yearsExperience');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.yearsExperience ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       />
+                      {fieldErrors.yearsExperience && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.yearsExperience}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-teamSize">Team Size *</label>
                       <select
                         id="wiz-teamSize"
                         value={teamSize}
-                        onChange={(e) => setTeamSize(e.target.value)}
-                        className="lp-input"
+                        onChange={(e) => {
+                          setTeamSize(e.target.value);
+                          clearFieldError('teamSize');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.teamSize ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       >
                         <option value="1 (Solo Practitioner)">1 (Solo Practitioner)</option>
                         <option value="2–10">2–10</option>
@@ -1130,6 +1347,9 @@ export function CompanyOnboardingWizard({
                         <option value="51–200">51–200</option>
                         <option value="200+">200+</option>
                       </select>
+                      {fieldErrors.teamSize && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.teamSize}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-specializations">Areas of Specialization (optional)</label>
@@ -1230,36 +1450,64 @@ export function CompanyOnboardingWizard({
                         id="wiz-contactEmail"
                         type="email"
                         value={contactEmail}
-                        onChange={(e) => setContactEmail(e.target.value)}
-                        className="lp-input"
+                        onChange={(e) => {
+                          setContactEmail(e.target.value);
+                          clearFieldError('contactEmail');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.contactEmail ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       />
+                      {fieldErrors.contactEmail && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.contactEmail}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-contactPhone">Business Phone *</label>
                       <input
                         id="wiz-contactPhone"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={10}
+                        pattern="[0-9]*"
                         value={contactPhone}
-                        onChange={(e) => setContactPhone(e.target.value)}
-                        className="lp-input"
+                        onChange={(e) => {
+                          setContactPhone(sanitizePhoneDigits(e.target.value));
+                          clearFieldError('contactPhone');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.contactPhone ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       />
+                      {fieldErrors.contactPhone && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.contactPhone}</p>
+                      )}
                     </div>
                     <div className="sm:col-span-2">
                       <label className="lp-label" htmlFor="wiz-primaryOfficeAddress">Primary Office Address *</label>
                       <input
                         id="wiz-primaryOfficeAddress"
                         value={primaryOfficeAddress}
-                        onChange={(e) => setPrimaryOfficeAddress(e.target.value)}
-                        className="lp-input"
+                        onChange={(e) => {
+                          setPrimaryOfficeAddress(e.target.value);
+                          clearFieldError('primaryOfficeAddress');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.primaryOfficeAddress ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       />
+                      {fieldErrors.primaryOfficeAddress && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.primaryOfficeAddress}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-city">City *</label>
                       <input
                         id="wiz-city"
                         value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        className="lp-input"
+                        onChange={(e) => {
+                          setCity(e.target.value);
+                          clearFieldError('city');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.city ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       />
+                      {fieldErrors.city && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.city}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-state">State / Province</label>
@@ -1275,9 +1523,15 @@ export function CompanyOnboardingWizard({
                       <input
                         id="wiz-country"
                         value={country}
-                        onChange={(e) => setCountry(e.target.value)}
-                        className="lp-input"
+                        onChange={(e) => {
+                          setCountry(e.target.value);
+                          clearFieldError('country');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.country ? 'border-[var(--lp-primary-highlight)]' : ''}`}
                       />
+                      {fieldErrors.country && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.country}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-postal">Postal Code</label>
@@ -1363,20 +1617,60 @@ export function CompanyOnboardingWizard({
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label className="lp-label" htmlFor="wiz-repName">Authorized Representative *</label>
-                      <input id="wiz-repName" value={repName} onChange={(e) => setRepName(e.target.value)} className="lp-input" />
+                      <input
+                        id="wiz-repName"
+                        value={repName}
+                        onChange={(e) => {
+                          setRepName(e.target.value);
+                          clearFieldError('repName');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.repName ? 'border-[var(--lp-primary-highlight)]' : ''}`}
+                      />
+                      {fieldErrors.repName && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.repName}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-repTitle">Representative Title *</label>
-                      <input id="wiz-repTitle" value={repTitle} onChange={(e) => setRepTitle(e.target.value)} className="lp-input" />
+                      <input
+                        id="wiz-repTitle"
+                        value={repTitle}
+                        onChange={(e) => {
+                          setRepTitle(e.target.value);
+                          clearFieldError('repTitle');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.repTitle ? 'border-[var(--lp-primary-highlight)]' : ''}`}
+                      />
+                      {fieldErrors.repTitle && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.repTitle}</p>
+                      )}
                     </div>
                     <div>
                       <label className="lp-label" htmlFor="wiz-repEmail">Representative Email *</label>
-                      <input id="wiz-repEmail" type="email" value={repEmail} onChange={(e) => setRepEmail(e.target.value)} className="lp-input" />
+                      <input
+                        id="wiz-repEmail"
+                        type="email"
+                        value={repEmail}
+                        onChange={(e) => {
+                          setRepEmail(e.target.value);
+                          clearFieldError('repEmail');
+                        }}
+                        className={`lp-input scroll-mt-24 ${fieldErrors.repEmail ? 'border-[var(--lp-primary-highlight)]' : ''}`}
+                      />
+                      {fieldErrors.repEmail && (
+                        <p className="text-xs font-semibold text-[var(--lp-primary-highlight)] mt-1">{fieldErrors.repEmail}</p>
+                      )}
                     </div>
                   </div>
 
                   {/* Document Upload */}
-                  <div className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/45 space-y-3">
+                  <div
+                    id="wiz-verificationDocs-section"
+                    tabIndex={-1}
+                    className={`p-4 rounded-xl border bg-[var(--lp-surface)]/45 space-y-3 scroll-mt-24 ${
+                      fieldErrors.verificationDocs ? 'border-[var(--lp-primary-highlight)]' : 'border-[var(--lp-border)]'
+                    }`}
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="text-sm font-bold text-[var(--lp-inverse)]">Verification Documents *</p>
@@ -1384,18 +1678,24 @@ export function CompanyOnboardingWizard({
                           Upload registration certificate or bar credentials (PDF, PNG, JPG, DOCX, max 2 MB).
                         </p>
                       </div>
-                      <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-[var(--lp-border)] bg-[var(--lp-background)] text-xs font-bold cursor-pointer">
+                      <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-[var(--lp-border)] bg-[var(--lp-background)] text-xs font-bold cursor-pointer focus-within:ring-2 focus-within:ring-[var(--lp-accent)]">
                         <Upload className="w-3.5 h-3.5" />
                         {docUploading ? 'Uploading...' : 'Upload Document'}
                         <input
                           id="wiz-verificationDocs"
                           type="file"
                           className="sr-only"
-                          onChange={handleUploadVerificationDoc}
+                          onChange={(e) => {
+                            clearFieldError('verificationDocs');
+                            handleUploadVerificationDoc(e);
+                          }}
                           disabled={docUploading}
                         />
                       </label>
                     </div>
+                    {fieldErrors.verificationDocs && (
+                      <p className="text-xs font-semibold text-[var(--lp-primary-highlight)]">{fieldErrors.verificationDocs}</p>
+                    )}
 
                     {verificationDocs.length > 0 && (
                       <div className="space-y-2">

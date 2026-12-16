@@ -309,6 +309,17 @@ export function ProviderDashboard({
     }
   }, [user.email]);
 
+  const reloadServicesOnly = useCallback(async () => {
+    const svcRes = await apiClient<ServiceItem[]>('/services/my');
+    if (svcRes.success && Array.isArray(svcRes.data)) {
+      setServices(svcRes.data);
+    }
+  }, []);
+
+  const handleCompanyUpdated = useCallback((updated: WizardCompany) => {
+    setCompany(updated as unknown as CompanyData);
+  }, []);
+
   useEffect(() => {
     loadAll();
   }, [loadAll]);
@@ -698,6 +709,8 @@ export function ProviderDashboard({
             categories={categories}
             services={services as unknown as WizardService[]}
             onReload={loadAll}
+            onCompanyUpdated={handleCompanyUpdated}
+            onReloadServices={reloadServicesOnly}
           />
         )}
 

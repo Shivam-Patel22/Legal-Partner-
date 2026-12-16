@@ -118,7 +118,7 @@ export function calculateProfileCompletion(
   );
   const step4Checks = [
     emailValid,
-    Boolean(company.contactPhone && company.contactPhone.trim().length >= 7),
+    Boolean(company.contactPhone && /^\d{10}$/.test(company.contactPhone.trim())),
     Boolean(company.primaryOfficeAddress && company.primaryOfficeAddress.trim().length >= 5),
     cityPresent,
     Boolean(company.country && company.country.trim().length >= 2),

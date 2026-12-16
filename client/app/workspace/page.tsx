@@ -628,6 +628,16 @@ export default function WorkspacePage() {
   const [unreadNotifCount, setUnreadNotifCount] = useState(2);
 
   useEffect(() => {
+    if (
+      loadingScope ||
+      !user ||
+      user.role === 'CUSTOMER' ||
+      user.role === 'PROVIDER' ||
+      user.role === 'PROVIDER_ADMIN' ||
+      user.role === 'PROVIDER_MEMBER'
+    ) {
+      return;
+    }
     async function loadNotifications() {
       try {
         const res = await apiClient<{ notifications: WorkspaceNotification[]; unreadCount: number }>('/workspace/notifications');
@@ -640,7 +650,7 @@ export default function WorkspacePage() {
       }
     }
     loadNotifications();
-  }, [activeRole]);
+  }, [activeRole, loadingScope, user]);
 
   const handleNotificationClick = async (notif: WorkspaceNotification) => {
     try {
@@ -877,6 +887,16 @@ export default function WorkspacePage() {
   /* -------------------------------------------------------------------------- */
 
   useEffect(() => {
+    if (
+      loadingScope ||
+      !user ||
+      user.role === 'CUSTOMER' ||
+      user.role === 'PROVIDER' ||
+      user.role === 'PROVIDER_ADMIN' ||
+      user.role === 'PROVIDER_MEMBER'
+    ) {
+      return;
+    }
     async function loadMandates() {
       try {
         const res = await apiClient<Array<typeof STITCH_MANDATES[0]> & { total?: number }>('/mandates');
@@ -908,7 +928,7 @@ export default function WorkspacePage() {
     }
     loadMandates();
     loadConflictChecks();
-  }, []);
+  }, [loadingScope, user]);
 
   useEffect(() => {
     setStage2ConsentGranted(false);

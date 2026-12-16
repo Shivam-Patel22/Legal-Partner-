@@ -46,13 +46,16 @@ notificationsRouter.patch('/:id/read', async (req: Request, res: Response, next:
 // POST /api/v1/notifications/read-all
 notificationsRouter.post('/read-all', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const cutoff = new Date();
+    let unreadCount = 0;
     if (mongoose.Types.ObjectId.isValid(req.user!.id)) {
       await NotificationModel.updateMany(
-        { userId: req.user!.id, isRead: false },
-        { isRead: true, readAt: new Date() }
+        { userId: req.user!.id, isRead: false, createdAt: { $lte: cutoff } },
+        { isRead: true, readAt: cutoff }
       );
+      unreadCount = await NotificationModel.countDocuments({ userId: req.user!.id, isRead: false });
     }
-    res.json({ success: true, data: { updated: true } });
+    res.json({ success: true, data: { updated: true, unreadCount } });
   } catch (err) {
     next(err);
   }

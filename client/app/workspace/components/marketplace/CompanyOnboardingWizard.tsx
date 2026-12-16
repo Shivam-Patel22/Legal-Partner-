@@ -785,36 +785,87 @@ export function CompanyOnboardingWizard({
     }
   };
 
+  const ALLOWED_DOC_EXT_MIME: Record<string, string> = {
+    pdf: 'application/pdf',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  };
+  const ALLOWED_DOC_MIMES = new Set(Object.values(ALLOWED_DOC_EXT_MIME));
+
   const handleUploadVerificationDoc = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      setStepError('Verification file must be under 2 MB.');
+    e.target.value = '';
+    if (!file || docUploading) return;
+
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    const resolvedMime = file.type && ALLOWED_DOC_MIMES.has(file.type) ? file.type : ALLOWED_DOC_EXT_MIME[ext];
+    if (!resolvedMime || (file.type && !ALLOWED_DOC_MIMES.has(file.type))) {
+      setStepError('Unsupported file format. Please upload PDF, PNG, JPG, or DOCX.');
       return;
     }
+    if (file.size === 0 || file.size > 2 * 1024 * 1024) {
+      setStepError('Verification file must be between 1 byte and 2 MB.');
+      return;
+    }
+
     setDocUploading(true);
     setStepError('');
     const reader = new FileReader();
-    reader.onload = async () => {
-      const res = await apiClient<{ _id: string; fileName: string }>('/documents', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: `Verification: ${file.name}`,
-          fileName: file.name,
-          mimeType: file.type || 'application/pdf',
-          contentBase64: String(reader.result || ''),
-          visibility: 'ADMIN_VERIFICATION',
-        }),
-      });
-      if (res.success && res.data) {
-        setVerificationDocs((prev) => [
-          ...prev,
-          { title: file.name, documentId: res.data!._id, fileName: res.data!.fileName },
-        ]);
-      } else {
-        setStepError(res.error?.message || 'Document upload failed.');
-      }
+    reader.onerror = () => {
+      setStepError('Unable to read the selected file. Please try again.');
       setDocUploading(false);
+    };
+    reader.onabort = () => {
+      setDocUploading(false);
+    };
+    reader.onload = async () => {
+      try {
+        const res = await apiClient<{ _id: string; fileName: string }>('/documents', {
+          method: 'POST',
+          timeoutMs: 60000,
+          body: JSON.stringify({
+            title: `Verification: ${file.name}`,
+            fileName: file.name,
+            mimeType: resolvedMime,
+            contentBase64: String(reader.result || ''),
+            companyId: company?._id,
+            visibility: 'ADMIN_VERIFICATION',
+          }),
+        });
+        if (res.success && res.data) {
+          const uploadedDoc = {
+            title: file.name,
+            documentId: res.data._id,
+            fileName: res.data.fileName,
+          };
+          const nextDocs = [...verificationDocs, uploadedDoc];
+          setVerificationDocs(nextDocs);
+
+          // Persist uploaded document reference to company draft without altering verificationStatus
+          if (company?._id) {
+            const draftRes = await apiClient<WizardCompany>('/companies/me/draft', {
+              method: 'PUT',
+              body: JSON.stringify({
+                verificationDocuments: nextDocs.map((d) => ({
+                  title: d.title || d.fileName || 'Verification Document',
+                  documentId: d.documentId,
+                  fileName: d.fileName,
+                })),
+              }),
+            });
+            if (draftRes.success && draftRes.data && onCompanyUpdated) {
+              skipNextCompanySyncRef.current = true;
+              onCompanyUpdated(draftRes.data);
+            }
+          }
+        } else {
+          setStepError(res.error?.message || 'Document upload failed.');
+        }
+      } finally {
+        setDocUploading(false);
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -1684,6 +1735,7 @@ export function CompanyOnboardingWizard({
                         <input
                           id="wiz-verificationDocs"
                           type="file"
+                          accept=".pdf,.png,.jpg,.jpeg,.docx,application/pdf,image/png,image/jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                           className="sr-only"
                           onChange={(e) => {
                             clearFieldError('verificationDocs');

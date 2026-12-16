@@ -22,6 +22,29 @@ const ALLOWED_MIME_TYPES = new Set([
 
 const MAX_BYTES = 2 * 1024 * 1024; // 2MB
 
+/** Verify magic bytes for binary document formats to reject spoofed MIME types. */
+function matchesFileSignature(mimeType: string, buffer: Buffer): boolean {
+  if (mimeType === 'application/pdf') {
+    return buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-';
+  }
+  if (mimeType === 'image/png') {
+    return (
+      buffer.length >= 4 &&
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47
+    );
+  }
+  if (mimeType === 'image/jpeg') {
+    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    return buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+  }
+  return true;
+}
+
 // POST /api/v1/documents - Authenticated secure upload
 documentsRouter.post('/', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -48,6 +71,15 @@ documentsRouter.post('/', authenticate, async (req: Request, res: Response, next
     const buffer = Buffer.from(base64Clean, 'base64');
     if (buffer.length === 0 || buffer.length > MAX_BYTES) {
       return next(new AppError('File size must be between 1 byte and 2 MB.', 400, 'FILE_TOO_LARGE'));
+    }
+    if (!matchesFileSignature(parsed.data.mimeType, buffer)) {
+      return next(
+        new AppError(
+          'Uploaded file content does not match the declared file format.',
+          400,
+          'INVALID_FILE_CONTENT'
+        )
+      );
     }
 
     let bookingObjectId: mongoose.Types.ObjectId | undefined;

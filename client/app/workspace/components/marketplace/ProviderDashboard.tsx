@@ -192,6 +192,7 @@ export function ProviderDashboard({
   const [submittingAction, setSubmittingAction] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
 
   // Company form state
   const [compName, setCompName] = useState('');
@@ -1364,9 +1365,42 @@ export function ProviderDashboard({
         {/* NOTIFICATIONS */}
         {tab === 'notifications' && (
           <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Notifications</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Notifications</h2>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={markingAllRead || unreadCount === 0}
+                onClick={async () => {
+                  if (markingAllRead || unreadCount === 0) return;
+                  setMarkingAllRead(true);
+                  try {
+                    const res = await apiClient<{ updated: boolean; unreadCount?: number }>('/notifications/read-all', {
+                      method: 'POST',
+                    });
+                    if (res.success) {
+                      setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+                      setUnreadCount(typeof res.data?.unreadCount === 'number' ? res.data.unreadCount : 0);
+                    } else {
+                      setFeedback(res.error?.message || 'Unable to mark notifications as read.');
+                    }
+                  } finally {
+                    setMarkingAllRead(false);
+                  }
+                }}
+              >
+                Mark as read
+              </Button>
+            </div>
             {notifications.map((n, i) => (
-              <div key={n._id || i} className="p-3 rounded-xl border border-[var(--lp-border)] text-xs">
+              <div
+                key={n._id || i}
+                className={`p-3 rounded-xl border text-xs ${
+                  n.isRead
+                    ? 'border-[var(--lp-border)]'
+                    : 'border-[var(--lp-accent)] bg-[var(--lp-surface)]/50'
+                }`}
+              >
                 <p className="font-bold">{n.title}</p>
                 <p>{n.message}</p>
               </div>

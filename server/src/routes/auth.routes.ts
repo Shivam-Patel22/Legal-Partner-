@@ -547,7 +547,9 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
 
     // Check database if connected
     if (mongoose.connection.readyState === 1) {
-      const dbUser = await UserModel.findOne({ email: normalizedEmail });
+      const dbUser = await UserModel.findOne({ email: normalizedEmail })
+        .select('_id email passwordHash role fullName companyId firmId isActive isSuspended suspendedReason')
+        .lean();
       if (dbUser) {
         if (!dbUser.isActive) {
           return next(new AppError('Account is inactive. Contact platform administration.', 403, 'ACCOUNT_INACTIVE'));
@@ -572,12 +574,6 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
         }
 
         if (valid) {
-          dbUser.lastLoginAt = new Date();
-          if (needsRehash) {
-            dbUser.passwordHash = await hashPassword(password);
-          }
-          await dbUser.save();
-
           user = {
             id: dbUser._id.toString(),
             email: dbUser.email,
@@ -587,22 +583,25 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
             firmId: dbUser.firmId?.toString(),
           };
 
-          try {
-            await AuditLogModel.createAuditEntry({
-              userId: user.id,
-              userEmail: user.email,
-              userRole: user.role,
-              action: 'AUTH_LOGIN_SUCCESS',
-              resource: 'AUTH',
-              resourceId: user.id,
-              details: { method: 'PASSWORD', ip: req.ip },
-              status: 'SUCCESS',
-              ipAddress: req.ip,
-              userAgent: req.get('user-agent'),
-            });
-          } catch {
-            // Ignore audit log error in background
+          // Persist lastLoginAt and audit entry asynchronously so login response is not blocked by secondary writes
+          const userUpdate: Record<string, unknown> = { lastLoginAt: new Date() };
+          if (needsRehash) {
+            userUpdate.passwordHash = await hashPassword(password);
           }
+          void UserModel.updateOne({ _id: dbUser._id }, { $set: userUpdate }).catch(() => {});
+
+          void AuditLogModel.createAuditEntry({
+            userId: user.id,
+            userEmail: user.email,
+            userRole: user.role,
+            action: 'AUTH_LOGIN_SUCCESS',
+            resource: 'AUTH',
+            resourceId: user.id,
+            details: { method: 'PASSWORD', ip: req.ip },
+            status: 'SUCCESS',
+            ipAddress: req.ip,
+            userAgent: req.get('user-agent'),
+          }).catch(() => {});
         }
       }
     }

@@ -7,6 +7,7 @@ import { BookingModel } from '../models/booking.model.js';
 import { ReviewModel, ListingReportModel } from '../models/review.model.js';
 import { InvoiceModel } from '../models/billing.model.js';
 import { UserModel } from '../models/user.model.js';
+import { ServiceCategoryModel } from '../models/serviceCategory.model.js';
 import { NotificationModel } from '../models/notification.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
@@ -20,54 +21,122 @@ marketplaceAdminRouter.use(authenticate, requireAdmin);
 marketplaceAdminRouter.get('/overview', async (_req: Request, res: Response, next: NextFunction) => {
   try {
     const [
+      totalUsers,
       totalCustomers,
       totalCompanies,
       verifiedProviders,
       pendingVerifications,
+      rejectedProviders,
+      pendingCategoryApprovals,
+      approvedCategories,
+      rejectedCategories,
       publishedServices,
       pendingServiceApprovals,
+      rejectedServices,
       totalBookings,
-      activeBookings,
+      pendingBookings,
+      inProgressBookings,
       completedBookings,
       openReports,
+      invoicesAgg,
+      recentRegistrations,
+      recentProviders,
+      recentCategories,
+      recentBookings,
+      recentActivities,
     ] = await Promise.all([
+      UserModel.countDocuments(),
       UserModel.countDocuments({ role: { $in: ['CUSTOMER', 'CANDIDATE'] } }),
       CompanyModel.countDocuments(),
       CompanyModel.countDocuments({ verificationStatus: 'VERIFIED', isActive: true }),
       CompanyModel.countDocuments({ verificationStatus: { $in: ['SUBMITTED', 'UNDER_REVIEW'] } }),
+      CompanyModel.countDocuments({ verificationStatus: 'REJECTED' }),
+      ServiceCategoryModel.countDocuments({ approvalStatus: 'PENDING' }),
+      ServiceCategoryModel.countDocuments({ approvalStatus: { $nin: ['PENDING', 'REJECTED'] }, isActive: true }),
+      ServiceCategoryModel.countDocuments({ approvalStatus: 'REJECTED' }),
       ServiceListingModel.countDocuments({ status: 'ACTIVE' }),
       ServiceListingModel.countDocuments({ status: 'PENDING_APPROVAL' }),
+      ServiceListingModel.countDocuments({ status: 'REJECTED' }),
       BookingModel.countDocuments(),
       BookingModel.countDocuments({
-        status: {
-          $in: [
-            'PENDING',
-            'UNDER_REVIEW',
-            'QUOTATION_SENT',
-            'AWAITING_CUSTOMER_APPROVAL',
-            'ACCEPTED',
-            'IN_PROGRESS',
-            'ADDITIONAL_INFO_REQUIRED',
-          ],
-        },
+        status: { $in: ['PENDING', 'UNDER_REVIEW', 'QUOTATION_SENT', 'AWAITING_CUSTOMER_APPROVAL'] },
+      }),
+      BookingModel.countDocuments({
+        status: { $in: ['ACCEPTED', 'IN_PROGRESS', 'ADDITIONAL_INFO_REQUIRED'] },
       }),
       BookingModel.countDocuments({ status: 'COMPLETED' }),
       ListingReportModel.countDocuments({ status: { $in: ['OPEN', 'UNDER_REVIEW'] } }),
+      InvoiceModel.aggregate([
+        { $match: { status: { $nin: ['VOID', 'DRAFT'] } } },
+        {
+          $group: {
+            _id: null,
+            totalInvoiced: { $sum: '$totalAmount' },
+            totalCollected: {
+              $sum: {
+                $cond: [
+                  { $ifNull: ['$amountPaid', false] },
+                  '$amountPaid',
+                  { $cond: [{ $eq: ['$status', 'PAID'] }, '$totalAmount', 0] },
+                ],
+              },
+            },
+          },
+        },
+      ]),
+      UserModel.find().select('fullName email role isActive createdAt').sort({ createdAt: -1 }).limit(5).lean(),
+      CompanyModel.find().select('name slug verificationStatus createdAt').sort({ createdAt: -1 }).limit(5).lean(),
+      ServiceCategoryModel.find({ approvalStatus: 'PENDING' })
+        .select('name slug approvalStatus createdAt')
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+      BookingModel.find()
+        .select('bookingCode status createdAt')
+        .populate('customerId', 'fullName')
+        .populate('companyId', 'name')
+        .sort({ createdAt: -1 })
+        .limit(5)
+        .lean(),
+      AuditLogModel.find()
+        .select('action actorEmail resource resourceId timestamp')
+        .sort({ timestamp: -1 })
+        .limit(8)
+        .lean(),
     ]);
+
+    const activeBookings = pendingBookings + inProgressBookings;
+    const rejectedApplications = rejectedProviders + rejectedCategories + rejectedServices;
+    const totalInvoiced = invoicesAgg[0]?.totalInvoiced || 0;
+    const totalCollected = invoicesAgg[0]?.totalCollected || 0;
 
     res.json({
       success: true,
       data: {
+        totalUsers,
         totalCustomers,
         totalCompanies,
         verifiedProviders,
         pendingVerifications,
+        pendingCategoryApprovals,
+        approvedCategories,
+        rejectedApplications,
         publishedServices,
         pendingServiceApprovals,
         totalBookings,
+        pendingBookings,
+        inProgressBookings,
         activeBookings,
         completedBookings,
         openReports,
+        totalInvoiced,
+        totalCollected,
+        outstandingAmount: Math.max(0, totalInvoiced - totalCollected),
+        recentRegistrations,
+        recentProviders,
+        recentCategories,
+        recentBookings,
+        recentActivities,
       },
     });
   } catch (err) {
@@ -319,6 +388,106 @@ marketplaceAdminRouter.get('/invoices', async (_req: Request, res: Response, nex
   }
 });
 
+// GET /api/v1/marketplace-admin/categories - List all categories with approval & submitter metadata
+marketplaceAdminRouter.get('/categories', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const status = String(req.query.status || '').toUpperCase();
+    const filter: Record<string, unknown> = {};
+    if (status && ['APPROVED', 'PENDING', 'REJECTED'].includes(status)) {
+      if (status === 'APPROVED') {
+        filter.approvalStatus = { $nin: ['PENDING', 'REJECTED'] };
+      } else {
+        filter.approvalStatus = status;
+      }
+    }
+
+    const categories = await ServiceCategoryModel.find(filter)
+      .populate('submittedBy', 'fullName email')
+      .populate('submittedCompanyId', 'name slug')
+      .populate('reviewedBy', 'fullName email')
+      .sort({ createdAt: -1, order: 1 })
+      .lean();
+
+    res.json({ success: true, data: categories });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/v1/marketplace-admin/categories/:id/review - Approve or reject a pending category
+marketplaceAdminRouter.patch('/categories/:id/review', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return next(new AppError('Invalid category ID', 400, 'INVALID_ID'));
+    }
+
+    const schema = z.object({
+      action: z.enum(['APPROVE', 'REJECT']),
+      rejectionReason: z.string().trim().max(500).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid category review payload', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    if (parsed.data.action === 'REJECT' && !parsed.data.rejectionReason?.trim()) {
+      return next(new AppError('Rejection reason is required when rejecting a category', 400, 'REASON_REQUIRED'));
+    }
+
+    const category = await ServiceCategoryModel.findById(req.params.id);
+    if (!category) {
+      return next(new AppError('Category not found', 404, 'NOT_FOUND'));
+    }
+
+    if (category.approvalStatus === 'APPROVED' && parsed.data.action === 'APPROVE') {
+      return next(new AppError('Category has already been approved', 409, 'ALREADY_APPROVED'));
+    }
+
+    const nextStatus = parsed.data.action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+    category.approvalStatus = nextStatus;
+    category.isActive = nextStatus === 'APPROVED';
+    category.rejectionReason = nextStatus === 'REJECTED' ? parsed.data.rejectionReason?.trim() : undefined;
+    category.reviewedAt = new Date();
+    if (mongoose.Types.ObjectId.isValid(req.user!.id)) {
+      category.reviewedBy = new mongoose.Types.ObjectId(req.user!.id);
+    }
+    await category.save();
+
+    if (category.submittedBy) {
+      await NotificationModel.create({
+        userId: category.submittedBy,
+        type: nextStatus === 'APPROVED' ? 'CATEGORY_APPROVED' : 'CATEGORY_REJECTED',
+        title: `Category ${nextStatus === 'APPROVED' ? 'Approved' : 'Rejected'}: ${category.name}`,
+        message:
+          nextStatus === 'APPROVED'
+            ? `Your submitted category "${category.name}" has been approved and added to the marketplace catalog.`
+            : `Your submitted category "${category.name}" was rejected. Reason: ${category.rejectionReason}`,
+        link: '/workspace?tab=services',
+      });
+    }
+
+    try {
+      await AuditLogModel.create({
+        action: `CATEGORY_${nextStatus}`,
+        actorId: mongoose.Types.ObjectId.isValid(req.user!.id)
+          ? new mongoose.Types.ObjectId(req.user!.id)
+          : undefined,
+        actorEmail: req.user!.email,
+        actorRole: req.user!.role,
+        resource: 'ServiceCategory',
+        resourceId: String(category._id),
+        details: { name: category.name, rejectionReason: category.rejectionReason },
+      });
+    } catch {
+      // Non-fatal
+    }
+
+    res.json({ success: true, data: category });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/v1/marketplace-admin/reports & PATCH /api/v1/marketplace-admin/reports/:id
 marketplaceAdminRouter.get('/reports', async (_req: Request, res: Response, next: NextFunction) => {
   try {
@@ -399,6 +568,106 @@ marketplaceAdminRouter.get('/invoices', async (_req: Request, res: Response, nex
         },
       },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/marketplace-admin/categories - List all categories with approval & submitter metadata
+marketplaceAdminRouter.get('/categories', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const status = String(req.query.status || '').toUpperCase();
+    const filter: Record<string, unknown> = {};
+    if (status && ['APPROVED', 'PENDING', 'REJECTED'].includes(status)) {
+      if (status === 'APPROVED') {
+        filter.approvalStatus = { $nin: ['PENDING', 'REJECTED'] };
+      } else {
+        filter.approvalStatus = status;
+      }
+    }
+
+    const categories = await ServiceCategoryModel.find(filter)
+      .populate('submittedBy', 'fullName email')
+      .populate('submittedCompanyId', 'name slug')
+      .populate('reviewedBy', 'fullName email')
+      .sort({ createdAt: -1, order: 1 })
+      .lean();
+
+    res.json({ success: true, data: categories });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/v1/marketplace-admin/categories/:id/review - Approve or reject a pending category
+marketplaceAdminRouter.patch('/categories/:id/review', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return next(new AppError('Invalid category ID', 400, 'INVALID_ID'));
+    }
+
+    const schema = z.object({
+      action: z.enum(['APPROVE', 'REJECT']),
+      rejectionReason: z.string().trim().max(500).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid category review payload', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    if (parsed.data.action === 'REJECT' && !parsed.data.rejectionReason?.trim()) {
+      return next(new AppError('Rejection reason is required when rejecting a category', 400, 'REASON_REQUIRED'));
+    }
+
+    const category = await ServiceCategoryModel.findById(req.params.id);
+    if (!category) {
+      return next(new AppError('Category not found', 404, 'NOT_FOUND'));
+    }
+
+    if (category.approvalStatus === 'APPROVED' && parsed.data.action === 'APPROVE') {
+      return next(new AppError('Category has already been approved', 409, 'ALREADY_APPROVED'));
+    }
+
+    const nextStatus = parsed.data.action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+    category.approvalStatus = nextStatus;
+    category.isActive = nextStatus === 'APPROVED';
+    category.rejectionReason = nextStatus === 'REJECTED' ? parsed.data.rejectionReason?.trim() : undefined;
+    category.reviewedAt = new Date();
+    if (mongoose.Types.ObjectId.isValid(req.user!.id)) {
+      category.reviewedBy = new mongoose.Types.ObjectId(req.user!.id);
+    }
+    await category.save();
+
+    if (category.submittedBy) {
+      await NotificationModel.create({
+        userId: category.submittedBy,
+        type: nextStatus === 'APPROVED' ? 'CATEGORY_APPROVED' : 'CATEGORY_REJECTED',
+        title: `Category ${nextStatus === 'APPROVED' ? 'Approved' : 'Rejected'}: ${category.name}`,
+        message:
+          nextStatus === 'APPROVED'
+            ? `Your submitted category "${category.name}" has been approved and added to the marketplace catalog.`
+            : `Your submitted category "${category.name}" was rejected. Reason: ${category.rejectionReason}`,
+        link: '/workspace?tab=services',
+      });
+    }
+
+    try {
+      await AuditLogModel.create({
+        action: `CATEGORY_${nextStatus}`,
+        actorId: mongoose.Types.ObjectId.isValid(req.user!.id)
+          ? new mongoose.Types.ObjectId(req.user!.id)
+          : undefined,
+        actorEmail: req.user!.email,
+        actorRole: req.user!.role,
+        resource: 'ServiceCategory',
+        resourceId: String(category._id),
+        details: { name: category.name, rejectionReason: category.rejectionReason },
+      });
+    } catch {
+      // Non-fatal
+    }
+
+    res.json({ success: true, data: category });
   } catch (err) {
     next(err);
   }

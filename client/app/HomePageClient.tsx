@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { Libre_Baskerville } from 'next/font/google';
+import localFont from 'next/font/local';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   Search,
@@ -47,10 +47,12 @@ import { FAQ_ITEMS } from './faq-data';
 const MagicBento = dynamic(() => import('@/components/reactbits/MagicBento').then((m) => m.MagicBento));
 const ScrollStack = dynamic(() => import('@/components/reactbits/ScrollStack').then((m) => m.ScrollStack));
 
-const libreBaskerville = Libre_Baskerville({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  style: ['normal', 'italic'],
+const libreBaskerville = localFont({
+  src: [
+    { path: './fonts/libre-baskerville-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/libre-baskerville-latin-400-italic.woff2', weight: '400', style: 'italic' },
+    { path: './fonts/libre-baskerville-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
   variable: '--font-lp-home-serif',
   display: 'swap',
 });

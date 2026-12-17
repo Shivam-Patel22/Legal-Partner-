@@ -33,6 +33,7 @@ import {
   type PaymentRecord,
 } from '@/components/marketplace/InvoiceDetailModal';
 import type { WizardCompany, WizardService } from './CompanyOnboardingWizard';
+import { FirmPerformanceChart } from './FirmPerformanceChart';
 
 const CompanyOnboardingWizard = dynamic(() =>
   import('./CompanyOnboardingWizard').then((m) => m.CompanyOnboardingWizard)
@@ -666,40 +667,11 @@ export function ProviderDashboard({
               ))}
             </div>
 
-            <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Firm Performance Overview</h2>
-                  <p className="text-xs text-[var(--lp-muted)]">
-                    Live breakdown of bookings, published services, and billing collection.
-                  </p>
-                </div>
-                <span className="text-xs font-bold text-[var(--lp-inverse)]">
-                  Collection: INR {invoiceMetrics.amountReceived.toLocaleString()} / {invoiceMetrics.totalInvoiced.toLocaleString()}
-                </span>
-              </div>
-              <div className="space-y-3">
-                {[
-                  { label: 'Published Services', value: publishedCount, max: Math.max(services.length, 1), tone: 'bg-[var(--lp-accent)]' },
-                  { label: 'Pending Bookings', value: pendingBookings, max: Math.max(bookings.length, 1), tone: 'bg-[var(--lp-primary-highlight)]' },
-                  { label: 'Active Bookings', value: activeBookings, max: Math.max(bookings.length, 1), tone: 'bg-[var(--lp-inverse)]' },
-                  { label: 'Completed Bookings', value: completedBookings, max: Math.max(bookings.length, 1), tone: 'bg-[var(--lp-accent)]' },
-                ].map((bar) => {
-                  const pct = Math.min(100, Math.round((bar.value / bar.max) * 100));
-                  return (
-                    <div key={bar.label} className="space-y-1 text-xs">
-                      <div className="flex justify-between font-semibold">
-                        <span>{bar.label}</span>
-                        <span>{bar.value}</span>
-                      </div>
-                      <div className="h-2.5 w-full rounded-full bg-[var(--lp-surface)] border border-[var(--lp-border)]/40 overflow-hidden">
-                        <div className={`h-full rounded-full transition-all ${bar.tone}`} style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
+            <FirmPerformanceChart
+              bookings={bookings}
+              payments={paymentsHistory}
+              invoices={invoices}
+            />
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <Card className="p-6 space-y-3 bg-[var(--lp-background)]">

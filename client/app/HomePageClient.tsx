@@ -30,6 +30,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import type { CmsFaq, CmsPageConfig, CmsPageLookup } from '@/lib/cms';
 import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
@@ -123,6 +124,8 @@ export function HomePageClient() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [cmsHome, setCmsHome] = useState<CmsPageConfig | null>(null);
+  const [homeFaqs, setHomeFaqs] = useState<Array<{ question: string; answer: string }>>(FAQ_ITEMS);
 
   useEffect(() => {
     let active = true;
@@ -168,7 +171,21 @@ export function HomePageClient() {
       }
     );
 
-    Promise.allSettled([p1, p2, p3]).finally(() => {
+    const p4 = apiClient<CmsPageLookup>('/cms/pages/home').then((cmsRes) => {
+      if (!active || !cmsRes.success || !cmsRes.data) return;
+      if (cmsRes.data.configured && !cmsRes.data.intentionallyUnpublished && cmsRes.data.page) {
+        setCmsHome(cmsRes.data.page);
+      }
+    });
+
+    const p5 = apiClient<{ configured: boolean; items: CmsFaq[] }>('/cms/faqs?homeOnly=true').then((faqRes) => {
+      if (!active || !faqRes.success || !faqRes.data) return;
+      if (faqRes.data.configured) {
+        setHomeFaqs(faqRes.data.items.map((f) => ({ question: f.question, answer: f.answer })));
+      }
+    });
+
+    Promise.allSettled([p1, p2, p3, p4, p5]).finally(() => {
       if (active) setLoadingData(false);
     });
     return () => {
@@ -243,12 +260,12 @@ export function HomePageClient() {
             <div className="lg:col-span-7 space-y-[clamp(0.85rem,2vh,1.5rem)]">
               <StatusBadge tone="accent">
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
-                Legal Services Marketplace
+                {cmsHome?.heroEyebrow || 'Legal Services Marketplace'}
               </StatusBadge>
 
               <h1 className="lp-font-serif text-[clamp(2.15rem,4.1vw,3.5rem)] leading-[1.06] text-[var(--lp-inverse)] tracking-tight">
                 <SplitText
-                  text="Find the Right Legal Expertise for Your Business."
+                  text={cmsHome?.heroHeading || 'Find the Right Legal Expertise for Your Business.'}
                   highlightWord="Expertise"
                 />
               </h1>
@@ -259,8 +276,19 @@ export function HomePageClient() {
                 transition={{ duration: 0.45, delay: 0.2 }}
                 className="text-[clamp(0.95rem,1.1vw,1.125rem)] text-[var(--lp-text)] max-w-2xl leading-relaxed"
               >
-                Discover trusted legal service providers, explore professional services and get the legal support your business needs, all in one place.
+                {cmsHome?.heroDescription ||
+                  'Discover trusted legal service providers, explore professional services and get the legal support your business needs, all in one place.'}
               </motion.p>
+              {(cmsHome?.companyIntro || cmsHome?.vision) && (
+                <div className="space-y-1 text-sm text-[var(--lp-muted)] max-w-2xl">
+                  {cmsHome.companyIntro && <p>{cmsHome.companyIntro}</p>}
+                  {cmsHome.vision && (
+                    <p>
+                      <strong className="text-[var(--lp-inverse)]">Our Vision:</strong> {cmsHome.vision}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Prominent Search Bar */}
               <form
@@ -707,10 +735,15 @@ export function HomePageClient() {
               <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)]">
                 Frequently Asked Questions
               </h2>
+              <div>
+                <Link href="/faqs" className="text-xs font-bold underline text-[var(--lp-inverse)]">
+                  View all FAQs &rarr;
+                </Link>
+              </div>
             </ScrollReveal>
 
             <div className="space-y-3">
-              {FAQ_ITEMS.map((item, idx) => {
+              {homeFaqs.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
                   <div

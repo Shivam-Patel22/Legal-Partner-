@@ -227,12 +227,82 @@ const adminCatalogueSchema = z.object({
   detailedDescription: z.string().trim().min(10).max(5000),
   subServices: z.array(z.string().trim()).default([]),
   icon: z.string().trim().max(40).default('Scale'),
+  defaultImageUrl: z.string().trim().max(500).optional(),
   typicalRequirements: z.array(z.string().trim()).default([]),
   scopeOfWork: z.array(z.string().trim()).default([]),
   deliverables: z.array(z.string().trim()).default([]),
+  features: z.array(z.string().trim()).default([]),
+  solutions: z.array(z.string().trim()).default([]),
+  pricingModel: z.enum(['FIXED', 'STARTING_FROM', 'QUOTATION']).optional(),
+  price: z.number().min(0).optional(),
+  currency: z.string().trim().max(10).default('INR'),
+  isCompanyOwned: z.boolean().default(true),
   status: z.enum(['ACTIVE', 'INACTIVE', 'PENDING_SUGGESTION', 'REJECTED']).default('ACTIVE'),
   order: z.number().int().min(0).default(0),
 });
+
+// GET /api/v1/catalogue/admin/all - Admin lists all catalogue services regardless of status
+catalogueRouter.get(
+  '/admin/all',
+  authenticate,
+  requireAdmin,
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const items = await ServiceCatalogueModel.find()
+        .sort({ order: 1, createdAt: -1 })
+        .lean();
+      res.json({ success: true, data: items });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// GET /api/v1/catalogue/admin/enquiries - Admin lists catalogue service enquiries
+catalogueRouter.get(
+  '/admin/enquiries',
+  authenticate,
+  requireAdmin,
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const items = await ServiceEnquiryModel.find()
+        .populate('catalogueServiceId', 'title slug')
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean();
+      res.json({ success: true, data: items });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// PATCH /api/v1/catalogue/admin/enquiries/:id - Admin updates enquiry status
+catalogueRouter.patch(
+  '/admin/enquiries/:id',
+  authenticate,
+  requireAdmin,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+        return next(new AppError('Invalid enquiry ID', 400, 'INVALID_ID'));
+      }
+      const parsed = z.object({ status: z.enum(['NEW', 'REVIEWED', 'CLOSED']) }).safeParse(req.body);
+      if (!parsed.success) {
+        return next(new AppError('Invalid status', 400, 'VALIDATION_ERROR'));
+      }
+      const updated = await ServiceEnquiryModel.findByIdAndUpdate(
+        req.params.id,
+        { $set: { status: parsed.data.status } },
+        { new: true }
+      );
+      if (!updated) return next(new AppError('Enquiry not found', 404, 'NOT_FOUND'));
+      res.json({ success: true, data: updated });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 // POST /api/v1/catalogue/admin - Admin creates new predefined service
 catalogueRouter.post(

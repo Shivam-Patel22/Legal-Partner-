@@ -38,7 +38,7 @@ export function MarketplaceFooter() {
               </Link>
             </li>
             <li>
-              <Link href="/#faq" className="lp-link-inverse">
+              <Link href="/faqs" className="lp-link-inverse">
                 FAQs
               </Link>
             </li>
@@ -47,17 +47,32 @@ export function MarketplaceFooter() {
 
         <div className="space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--lp-on-inverse)]/60">
-            For Providers & Company
+            Company & Resources
           </h3>
           <ul className="space-y-2 text-sm">
             <li>
-              <Link href="/auth/signup?role=PROVIDER" className="lp-link-inverse">
-                Become a Service Provider
+              <Link href="/about" className="lp-link-inverse">
+                About Legal Partner
               </Link>
             </li>
             <li>
-              <Link href="/about" className="lp-link-inverse">
-                About Legal Partner
+              <Link href="/blog" className="lp-link-inverse">
+                Blog & Insights
+              </Link>
+            </li>
+            <li>
+              <Link href="/careers" className="lp-link-inverse">
+                Careers
+              </Link>
+            </li>
+            <li>
+              <Link href="/partners" className="lp-link-inverse">
+                Clients & Partners
+              </Link>
+            </li>
+            <li>
+              <Link href="/testimonials" className="lp-link-inverse">
+                Testimonials
               </Link>
             </li>
             <li>
@@ -73,6 +88,11 @@ export function MarketplaceFooter() {
             Legal & Governance
           </h3>
           <ul className="space-y-2 text-sm">
+            <li>
+              <Link href="/auth/signup?role=PROVIDER" className="lp-link-inverse">
+                Become a Service Provider
+              </Link>
+            </li>
             <li>
               <Link href="/terms" className="lp-link-inverse">
                 Terms & Conditions

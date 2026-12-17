@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { Libre_Baskerville } from 'next/font/google';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   Search,
@@ -45,6 +46,14 @@ import { FAQ_ITEMS } from './faq-data';
 
 const MagicBento = dynamic(() => import('@/components/reactbits/MagicBento').then((m) => m.MagicBento));
 const ScrollStack = dynamic(() => import('@/components/reactbits/ScrollStack').then((m) => m.ScrollStack));
+
+const libreBaskerville = Libre_Baskerville({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-lp-home-serif',
+  display: 'swap',
+});
 
 interface CategoryItem {
   _id: string;
@@ -253,7 +262,10 @@ export function HomePageClient() {
     <div className="lp-editorial min-h-screen flex flex-col">
       <MarketplaceNavbar />
 
-      <main className="flex-1">
+      <main
+        className={`${libreBaskerville.variable} flex-1`}
+        style={{ '--font-lp-serif': 'var(--font-lp-home-serif)' } as React.CSSProperties}
+      >
         {/* SECTION 2: HERO */}
         <section className="border-b border-[var(--lp-border)] lg:min-h-[calc(100svh-4rem)] lg:flex lg:items-center py-8 sm:py-10 lg:py-[clamp(1.25rem,3vh,3rem)] px-4 sm:px-6 overflow-x-clip">
           <div className="max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
@@ -263,7 +275,7 @@ export function HomePageClient() {
                 {cmsHome?.heroEyebrow || 'Legal Services Marketplace'}
               </StatusBadge>
 
-              <h1 className="lp-font-serif text-[clamp(2.15rem,4.1vw,3.5rem)] leading-[1.06] text-[var(--lp-inverse)] tracking-tight">
+              <h1 className="lp-font-serif font-bold text-[clamp(2.05rem,3.8vw,3.25rem)] leading-[1.12] text-[var(--lp-inverse)] tracking-tight">
                 <SplitText
                   text={cmsHome?.heroHeading || 'Find the Right Legal Expertise for Your Business.'}
                   highlightWord="Expertise"
@@ -432,7 +444,7 @@ export function HomePageClient() {
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
                     {stat.label}
                   </p>
-                  <p className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
+                  <p className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
                     <CountUp to={stat.value} />
                   </p>
                 </div>
@@ -449,7 +461,7 @@ export function HomePageClient() {
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                   Practice Taxonomy
                 </p>
-                <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
+                <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
                   Browse Legal Services by Category
                 </h2>
               </div>
@@ -470,7 +482,7 @@ export function HomePageClient() {
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-accent)]">
                   Verified Directory
                 </p>
-                <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
+                <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
                   Featured Legal Service Providers
                 </h2>
               </div>
@@ -563,7 +575,7 @@ export function HomePageClient() {
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                   Published Offerings
                 </p>
-                <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
+                <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
                   Popular Legal Services
                 </h2>
               </div>
@@ -646,7 +658,7 @@ export function HomePageClient() {
               <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-on-inverse)]/70">
                 Simple, Structured Process
               </p>
-              <h2 className="lp-font-serif text-3xl sm:text-4xl">
+              <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl">
                 How Legal Partner Works
               </h2>
             </ScrollReveal>
@@ -694,7 +706,7 @@ export function HomePageClient() {
           <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <ScrollReveal className="lg:col-span-6 space-y-4">
               <StatusBadge tone="highlight">For Law Firms & Legal Companies</StatusBadge>
-              <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)]">
+              <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)]">
                 Publish Your Legal Services and Manage Client Bookings
               </h2>
               <p className="text-base text-[var(--lp-text)] leading-relaxed">
@@ -732,7 +744,7 @@ export function HomePageClient() {
               <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                 Platform Policies & Answers
               </p>
-              <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)]">
+              <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)]">
                 Frequently Asked Questions
               </h2>
               <div>
@@ -778,7 +790,7 @@ export function HomePageClient() {
         <section className="py-16 px-4 sm:px-6">
           <div className="max-w-[1000px] mx-auto">
             <Card className="p-8 sm:p-12 text-center space-y-5 bg-[var(--lp-surface)]">
-              <h2 className="lp-font-serif text-3xl sm:text-5xl text-[var(--lp-inverse)]">
+              <h2 className="lp-font-serif font-bold text-3xl sm:text-5xl text-[var(--lp-inverse)]">
                 Your Legal Support Starts Here.
               </h2>
               <p className="text-base text-[var(--lp-text)] max-w-xl mx-auto">

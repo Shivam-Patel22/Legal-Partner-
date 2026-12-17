@@ -99,11 +99,11 @@ export function FirmPerformanceChart({ bookings, payments, invoices }: FirmPerfo
   const maxRevenue = niceCeil(Math.max(...buckets.map((b) => b.revenue), 0), 20000);
 
   const W = 760;
-  const H = 250;
+  const H = 204;
   const padL = 42;
   const padR = 54;
-  const padT = 18;
-  const padB = 34;
+  const padT = 14;
+  const padB = 28;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const groupW = plotW / buckets.length;
@@ -119,7 +119,7 @@ export function FirmPerformanceChart({ bookings, payments, invoices }: FirmPerfo
   const linePath = points.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.cx.toFixed(1)} ${pt.cy.toFixed(1)}`).join(' ');
 
   return (
-    <Card className="p-5 sm:p-6 space-y-4 bg-[var(--lp-surface)]">
+    <Card className="p-4 sm:p-5 space-y-3 bg-[var(--lp-surface)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Firm Performance Overview</h2>
         <select
@@ -135,7 +135,7 @@ export function FirmPerformanceChart({ bookings, payments, invoices }: FirmPerfo
       </div>
 
       <div className="relative w-full overflow-x-auto">
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[480px] h-auto select-none" role="img" aria-label="Firm performance bookings and revenue chart">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[460px] h-auto select-none" role="img" aria-label="Firm performance bookings and revenue chart">
           {/* Horizontal gridlines + Y-axis labels */}
           {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
             const y = padT + plotH * (1 - ratio);
@@ -251,16 +251,15 @@ export function FirmPerformanceChart({ bookings, payments, invoices }: FirmPerfo
           ))}
         </svg>
 
-        {hoveredIdx !== null && buckets[hoveredIdx] && (
-          <div className="mt-1 text-center text-xs font-semibold text-[var(--lp-inverse)]">
-            {buckets[hoveredIdx].label}: {buckets[hoveredIdx].totalBookings} Total · {buckets[hoveredIdx].completedBookings} Completed · ₹
-            {buckets[hoveredIdx].revenue.toLocaleString()} Revenue
-          </div>
-        )}
+        <div className="h-4 mt-1 text-center text-xs font-semibold text-[var(--lp-inverse)]">
+          {hoveredIdx !== null && buckets[hoveredIdx]
+            ? `${buckets[hoveredIdx].label}: ${buckets[hoveredIdx].totalBookings} Total · ${buckets[hoveredIdx].completedBookings} Completed · ₹${buckets[hoveredIdx].revenue.toLocaleString()} Revenue`
+            : ''}
+        </div>
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap items-center justify-center gap-6 pt-1 text-xs font-semibold text-[var(--lp-inverse)]">
+      <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-semibold text-[var(--lp-inverse)]">
         <span className="inline-flex items-center gap-2">
           <span className="w-3 h-3 rounded-sm bg-[var(--lp-inverse)] inline-block" />
           Total Bookings

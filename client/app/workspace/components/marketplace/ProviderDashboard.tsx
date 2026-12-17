@@ -667,12 +667,6 @@ export function ProviderDashboard({
               ))}
             </div>
 
-            <FirmPerformanceChart
-              bookings={bookings}
-              payments={paymentsHistory}
-              invoices={invoices}
-            />
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <Card className="p-6 space-y-3 bg-[var(--lp-background)]">
                 <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Quick Actions</h2>
@@ -699,6 +693,12 @@ export function ProviderDashboard({
                 )}
               </Card>
             </div>
+
+            <FirmPerformanceChart
+              bookings={bookings}
+              payments={paymentsHistory}
+              invoices={invoices}
+            />
 
             {bookings.length > 0 && (
               <Card className="p-6 space-y-4 bg-[var(--lp-background)]">

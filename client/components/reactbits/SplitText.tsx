@@ -48,10 +48,10 @@ export function SplitText({
         const isHighlight =
           highlightWord && word.toLowerCase().includes(highlightWord.toLowerCase());
         return (
-          <span key={idx} className="inline-block overflow-hidden mr-[0.26em] align-bottom">
+          <span key={idx} className="inline-block overflow-hidden pb-[0.22em] -mb-[0.22em] mr-[0.26em] align-bottom">
             <motion.span
               className={`inline-block ${
-                isHighlight ? 'italic text-[var(--lp-primary-highlight)]' : ''
+                isHighlight ? 'italic pr-[0.06em] text-[var(--lp-primary-highlight)]' : ''
               }`}
               initial={{ y: '105%', opacity: 0 }}
               animate={{ y: '0%', opacity: 1 }}

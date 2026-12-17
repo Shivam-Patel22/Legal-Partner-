@@ -28,7 +28,6 @@ import {
   MessageSquare,
   Layers,
   ClipboardCheck,
-  Sparkles,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import type { CmsFaq, CmsPageConfig, CmsPageLookup } from '@/lib/cms';
@@ -272,12 +271,7 @@ export function HomePageClient() {
         <section className="border-b border-[var(--lp-border)] lg:min-h-[calc(100svh-4rem)] lg:flex lg:items-center py-8 sm:py-10 lg:py-[clamp(1.25rem,3vh,3rem)] px-4 sm:px-6 overflow-x-clip">
           <div className="max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-7 space-y-[clamp(0.85rem,2vh,1.5rem)]">
-              <StatusBadge tone="accent">
-                <Sparkles className="w-3 h-3" aria-hidden="true" />
-                {cmsHome?.heroEyebrow || 'Legal Services Marketplace'}
-              </StatusBadge>
-
-              <h1 className="lp-font-serif font-bold text-[clamp(2.05rem,3.8vw,3.25rem)] leading-[1.12] text-[var(--lp-inverse)] tracking-tight">
+              <h1 className="lp-font-serif font-bold text-[clamp(2.05rem,3.8vw,3.25rem)] leading-[1.18] text-[var(--lp-inverse)] tracking-tight">
                 <SplitText
                   text={cmsHome?.heroHeading || 'Find the Right Legal Expertise for Your Business.'}
                   highlightWord="Expertise"
@@ -380,16 +374,13 @@ export function HomePageClient() {
               transition={{ duration: 0.5, delay: 0.15 }}
             >
               <Card className="p-[clamp(1.1rem,2.2vh,1.5rem)] space-y-[clamp(0.75rem,1.5vh,1.25rem)] bg-[var(--lp-surface)]">
-                <div className="flex items-center justify-between border-b border-[var(--lp-border)] pb-3">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--lp-muted)]">
-                      Marketplace Workflow
-                    </p>
-                    <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">
-                      Structured Legal Discovery
-                    </h2>
-                  </div>
-                  <StatusBadge tone="accent">Live Catalog</StatusBadge>
+                <div className="border-b border-[var(--lp-border)] pb-3">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--lp-muted)]">
+                    Marketplace Workflow
+                  </p>
+                  <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">
+                    Structured Legal Discovery
+                  </h2>
                 </div>
 
                 <div className="space-y-2.5">

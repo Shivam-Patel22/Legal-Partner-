@@ -114,18 +114,23 @@ interface NotificationItem {
 }
 
 interface ConversationItem {
-  _id: string;
+  id?: string;
+  _id?: string;
   title: string;
   lastMessagePreview?: string;
   lastMessageAt?: string;
+  unreadCount?: number;
 }
 
 interface MessageItem {
-  _id: string;
+  id?: string;
+  _id?: string;
   senderId: string;
   senderName: string;
-  body: string;
+  text?: string;
+  body?: string;
   createdAt: string;
+  isOwnMessage?: boolean;
 }
 
 export function CustomerDashboard({
@@ -189,8 +194,8 @@ export function CustomerDashboard({
     if (convRes.success && Array.isArray(convRes.data)) {
       setConversations(convRes.data);
       if (convRes.data.length > 0) {
-        const firstId = convRes.data[0]._id;
-        setActiveConvId((prev) => prev ?? firstId);
+        const firstId = convRes.data[0].id || convRes.data[0]._id || '';
+        if (firstId) setActiveConvId((prev) => prev ?? firstId);
       }
     }
   }, []);
@@ -199,12 +204,22 @@ export function CustomerDashboard({
     loadAll();
   }, [loadAll]);
 
+  const loadConversationMessages = useCallback(async (convId: string) => {
+    const res = await apiClient<MessageItem[]>(`/messages/conversations/${convId}/messages`);
+    if (res.success && Array.isArray(res.data)) {
+      setMessages(res.data);
+    }
+  }, []);
+
   useEffect(() => {
     if (!activeConvId) return;
-    apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`).then((res) => {
-      if (res.success && Array.isArray(res.data)) setMessages(res.data);
-    });
-  }, [activeConvId]);
+    loadConversationMessages(activeConvId);
+    if (tab !== 'messages') return;
+    const timer = setInterval(() => {
+      loadConversationMessages(activeConvId);
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [activeConvId, tab, loadConversationMessages]);
 
   const openBookingDetail = async (id: string) => {
     const res = await apiClient<{
@@ -249,14 +264,17 @@ export function CustomerDashboard({
     if (!activeConvId || !messageText.trim() || submittingAction) return;
     setSubmittingAction(true);
     try {
-      const res = await apiClient(`/messages/conversations/${activeConvId}`, {
+      const res = await apiClient(`/messages/conversations/${activeConvId}/messages`, {
         method: 'POST',
         body: JSON.stringify({ text: messageText.trim() }),
       });
       if (res.success) {
         setMessageText('');
-        const msgRes = await apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`);
-        if (msgRes.success && Array.isArray(msgRes.data)) setMessages(msgRes.data);
+        await loadConversationMessages(activeConvId);
+        const convRes = await apiClient<ConversationItem[]>('/messages/conversations');
+        if (convRes.success && Array.isArray(convRes.data)) setConversations(convRes.data);
+      } else {
+        setFeedbackMsg(res.error?.message || 'Unable to send message.');
       }
     } finally {
       setSubmittingAction(false);
@@ -297,12 +315,13 @@ export function CustomerDashboard({
     ['ACCEPTED', 'IN_PROGRESS', 'ADDITIONAL_INFO_REQUIRED'].includes(b.status)
   ).length;
   const completedCount = bookings.filter((b) => b.status === 'COMPLETED').length;
+  const unreadMessagesCount = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 
   const NAV_ITEMS: Array<{ id: CustomerTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'bookings', label: 'My Bookings', icon: Briefcase, badge: bookings.length },
     { id: 'quotations', label: 'Quotations', icon: FileText },
-    { id: 'messages', label: 'Messages', icon: MessageSquare },
+    { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'documents', label: 'Documents', icon: FolderOpen },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices & Billing', icon: Receipt },
@@ -569,23 +588,33 @@ export function CustomerDashboard({
               {conversations.length === 0 ? (
                 <p className="text-xs text-[var(--lp-muted)]">No conversations yet.</p>
               ) : (
-                conversations.map((c) => (
-                  <button
-                    key={c._id}
-                    type="button"
-                    onClick={() => setActiveConvId(c._id)}
-                    className={`w-full text-left p-3 rounded-xl border text-xs ${
-                      activeConvId === c._id
-                        ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-[var(--lp-inverse)]'
-                        : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
-                    }`}
-                  >
-                    <p className="font-bold truncate">{c.title}</p>
-                    {c.lastMessagePreview && (
-                      <p className="opacity-75 truncate mt-0.5">{c.lastMessagePreview}</p>
-                    )}
-                  </button>
-                ))
+                conversations.map((c) => {
+                  const cid = c.id || c._id || '';
+                  return (
+                    <button
+                      key={cid}
+                      type="button"
+                      onClick={() => setActiveConvId(cid)}
+                      className={`w-full text-left p-3 rounded-xl border text-xs ${
+                        activeConvId === cid
+                          ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-[var(--lp-inverse)]'
+                          : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold truncate">{c.title}</p>
+                        {(c.unreadCount || 0) > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[var(--lp-primary-highlight)] text-white">
+                            {c.unreadCount}
+                          </span>
+                        )}
+                      </div>
+                      {c.lastMessagePreview && (
+                        <p className="opacity-75 truncate mt-0.5">{c.lastMessagePreview}</p>
+                      )}
+                    </button>
+                  );
+                })
               )}
             </Card>
 
@@ -596,15 +625,15 @@ export function CustomerDashboard({
                 ) : (
                   messages.map((m) => (
                     <div
-                      key={m._id}
+                      key={m.id || m._id}
                       className={`p-3 rounded-xl border text-xs ${
-                        m.senderId === user.id
+                        m.isOwnMessage || m.senderId === user.id
                           ? 'bg-[var(--lp-surface)] border-[var(--lp-border)] ml-8'
                           : 'bg-[var(--lp-background)] border-[var(--lp-border)] mr-8'
                       }`}
                     >
                       <p className="font-bold text-[var(--lp-inverse)]">{m.senderName}</p>
-                      <p className="text-[var(--lp-text)] mt-1">{m.body}</p>
+                      <p className="text-[var(--lp-text)] mt-1">{m.text ?? m.body}</p>
                     </div>
                   ))
                 )}

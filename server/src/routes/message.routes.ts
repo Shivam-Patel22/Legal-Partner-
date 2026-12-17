@@ -6,6 +6,7 @@ import { ConversationModel } from '../models/conversation.model.js';
 import { MessageModel } from '../models/message.model.js';
 import { UserModel } from '../models/user.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
+import { NotificationModel } from '../models/notification.model.js';
 import { encryptString, decryptString } from '../utils/crypto.js';
 import { AppError } from '../middleware/errorHandler.js';
 
@@ -575,6 +576,21 @@ messageRouter.post('/conversations/:id/messages', authenticate, async (req: Requ
     conv.lastMessageAt = new Date();
     conv.lastMessagePreview = parsed.text.slice(0, 60);
     await conv.save();
+
+    // Notify other conversation participants asynchronously
+    const recipientNotifs = conv.participants
+      .filter((p) => p.userId.toString() !== req.user!.id && mongoose.Types.ObjectId.isValid(p.userId))
+      .map((p) => ({
+        userId: p.userId,
+        type: 'NEW_MESSAGE',
+        title: `New Message: ${conv.title}`,
+        message: `${req.user!.fullName || req.user!.email}: ${parsed.text.slice(0, 120)}`,
+        link: '/workspace?tab=messages',
+        metadata: { conversationId: conv._id, messageId: message._id },
+      }));
+    if (recipientNotifs.length > 0) {
+      void NotificationModel.insertMany(recipientNotifs).catch(() => {});
+    }
 
     return res.status(201).json({
       success: true,

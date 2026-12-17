@@ -136,16 +136,22 @@ interface NotificationItem {
 }
 
 interface ConversationItem {
-  _id: string;
+  id?: string;
+  _id?: string;
   title: string;
   lastMessagePreview?: string;
+  unreadCount?: number;
 }
 
 interface MessageItem {
-  _id: string;
+  id?: string;
+  _id?: string;
   senderId: string;
   senderName: string;
-  body: string;
+  text?: string;
+  body?: string;
+  createdAt?: string;
+  isOwnMessage?: boolean;
 }
 
 export function ProviderDashboard({
@@ -305,8 +311,8 @@ export function ProviderDashboard({
     if (convRes.success && Array.isArray(convRes.data)) {
       setConversations(convRes.data);
       if (convRes.data.length > 0) {
-        const firstConvId = convRes.data[0]._id;
-        setActiveConvId((prev) => prev ?? firstConvId);
+        const firstConvId = convRes.data[0].id || convRes.data[0]._id || '';
+        if (firstConvId) setActiveConvId((prev) => prev ?? firstConvId);
       }
     }
   }, [user.email]);
@@ -326,12 +332,22 @@ export function ProviderDashboard({
     loadAll();
   }, [loadAll]);
 
+  const loadConversationMessages = useCallback(async (convId: string) => {
+    const res = await apiClient<MessageItem[]>(`/messages/conversations/${convId}/messages`);
+    if (res.success && Array.isArray(res.data)) {
+      setMessages(res.data);
+    }
+  }, []);
+
   useEffect(() => {
     if (!activeConvId) return;
-    apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`).then((res) => {
-      if (res.success && Array.isArray(res.data)) setMessages(res.data);
-    });
-  }, [activeConvId]);
+    loadConversationMessages(activeConvId);
+    if (tab !== 'messages') return;
+    const timer = setInterval(() => {
+      loadConversationMessages(activeConvId);
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [activeConvId, tab, loadConversationMessages]);
 
   const handleSaveCompany = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -487,14 +503,17 @@ export function ProviderDashboard({
     if (!activeConvId || !messageText.trim() || submittingAction) return;
     setSubmittingAction(true);
     try {
-      const res = await apiClient(`/messages/conversations/${activeConvId}`, {
+      const res = await apiClient(`/messages/conversations/${activeConvId}/messages`, {
         method: 'POST',
         body: JSON.stringify({ text: messageText.trim() }),
       });
       if (res.success) {
         setMessageText('');
-        const msgRes = await apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`);
-        if (msgRes.success && Array.isArray(msgRes.data)) setMessages(msgRes.data);
+        await loadConversationMessages(activeConvId);
+        const convRes = await apiClient<ConversationItem[]>('/messages/conversations');
+        if (convRes.success && Array.isArray(convRes.data)) setConversations(convRes.data);
+      } else {
+        setFeedback(res.error?.message || 'Unable to send message.');
       }
     } finally {
       setSubmittingAction(false);
@@ -506,6 +525,7 @@ export function ProviderDashboard({
   const pendingBookings = bookings.filter((b) => ['PENDING', 'UNDER_REVIEW'].includes(b.status)).length;
   const activeBookings = bookings.filter((b) => ['ACCEPTED', 'IN_PROGRESS'].includes(b.status)).length;
   const completedBookings = bookings.filter((b) => b.status === 'COMPLETED').length;
+  const unreadMessagesCount = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 
   const NAV_ITEMS: Array<{ id: ProviderTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -513,7 +533,7 @@ export function ProviderDashboard({
     { id: 'services', label: 'My Services', icon: Briefcase, badge: services.length },
     { id: 'add-service', label: 'Add New Service', icon: PlusCircle },
     { id: 'bookings', label: 'Bookings & Quotes', icon: ClipboardList, badge: pendingBookings },
-    { id: 'messages', label: 'Messages', icon: MessageSquare },
+    { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices', icon: Receipt },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
@@ -645,6 +665,41 @@ export function ProviderDashboard({
                 </Card>
               ))}
             </div>
+
+            <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Firm Performance Overview</h2>
+                  <p className="text-xs text-[var(--lp-muted)]">
+                    Live breakdown of bookings, published services, and billing collection.
+                  </p>
+                </div>
+                <span className="text-xs font-bold text-[var(--lp-inverse)]">
+                  Collection: INR {invoiceMetrics.amountReceived.toLocaleString()} / {invoiceMetrics.totalInvoiced.toLocaleString()}
+                </span>
+              </div>
+              <div className="space-y-3">
+                {[
+                  { label: 'Published Services', value: publishedCount, max: Math.max(services.length, 1), tone: 'bg-[var(--lp-accent)]' },
+                  { label: 'Pending Bookings', value: pendingBookings, max: Math.max(bookings.length, 1), tone: 'bg-[var(--lp-primary-highlight)]' },
+                  { label: 'Active Bookings', value: activeBookings, max: Math.max(bookings.length, 1), tone: 'bg-[var(--lp-inverse)]' },
+                  { label: 'Completed Bookings', value: completedBookings, max: Math.max(bookings.length, 1), tone: 'bg-[var(--lp-accent)]' },
+                ].map((bar) => {
+                  const pct = Math.min(100, Math.round((bar.value / bar.max) * 100));
+                  return (
+                    <div key={bar.label} className="space-y-1 text-xs">
+                      <div className="flex justify-between font-semibold">
+                        <span>{bar.label}</span>
+                        <span>{bar.value}</span>
+                      </div>
+                      <div className="h-2.5 w-full rounded-full bg-[var(--lp-surface)] border border-[var(--lp-border)]/40 overflow-hidden">
+                        <div className={`h-full rounded-full transition-all ${bar.tone}`} style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <Card className="p-6 space-y-3 bg-[var(--lp-background)]">
@@ -980,30 +1035,54 @@ export function ProviderDashboard({
               {conversations.length === 0 ? (
                 <p className="text-xs text-[var(--lp-muted)]">No conversations yet.</p>
               ) : (
-                conversations.map((c) => (
-                  <button
-                    key={c._id}
-                    type="button"
-                    onClick={() => setActiveConvId(c._id)}
-                    className={`w-full text-left p-3 rounded-xl border text-xs ${
-                      activeConvId === c._id
-                        ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
-                        : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
-                    }`}
-                  >
-                    <p className="font-bold truncate">{c.title}</p>
-                  </button>
-                ))
+                conversations.map((c) => {
+                  const cid = c.id || c._id || '';
+                  return (
+                    <button
+                      key={cid}
+                      type="button"
+                      onClick={() => setActiveConvId(cid)}
+                      className={`w-full text-left p-3 rounded-xl border text-xs ${
+                        activeConvId === cid
+                          ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
+                          : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold truncate">{c.title}</p>
+                        {(c.unreadCount || 0) > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[var(--lp-primary-highlight)] text-white">
+                            {c.unreadCount}
+                          </span>
+                        )}
+                      </div>
+                      {c.lastMessagePreview && (
+                        <p className="opacity-75 truncate mt-0.5">{c.lastMessagePreview}</p>
+                      )}
+                    </button>
+                  );
+                })
               )}
             </Card>
             <Card className="md:col-span-8 p-5 flex flex-col justify-between min-h-[360px] bg-[var(--lp-background)]">
-              <div className="space-y-3 max-h-[280px] overflow-y-auto">
-                {messages.map((m) => (
-                  <div key={m._id} className="p-3 rounded-xl border border-[var(--lp-border)] text-xs">
-                    <p className="font-bold">{m.senderName}</p>
-                    <p className="mt-1">{m.body}</p>
-                  </div>
-                ))}
+              <div className="space-y-3 max-h-[280px] overflow-y-auto pr-1">
+                {messages.length === 0 ? (
+                  <p className="text-xs text-[var(--lp-muted)]">Select a conversation or reply below.</p>
+                ) : (
+                  messages.map((m) => (
+                    <div
+                      key={m.id || m._id}
+                      className={`p-3 rounded-xl border text-xs ${
+                        m.isOwnMessage || m.senderId === user.id
+                          ? 'bg-[var(--lp-surface)] border-[var(--lp-border)] ml-8'
+                          : 'bg-[var(--lp-background)] border-[var(--lp-border)] mr-8'
+                      }`}
+                    >
+                      <p className="font-bold text-[var(--lp-inverse)]">{m.senderName}</p>
+                      <p className="mt-1">{m.text ?? m.body}</p>
+                    </div>
+                  ))
+                )}
               </div>
               {activeConvId && (
                 <form onSubmit={sendMessage} className="flex gap-2 pt-3 border-t border-[var(--lp-border)]/30">

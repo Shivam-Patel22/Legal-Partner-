@@ -13,7 +13,7 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-2xl bg-white shadow-[0_2px_4px_0_rgba(37,98,173,0.08)] ${
+      className={`rounded-2xl bg-[var(--lp-card)] dark:border dark:border-[#27364A] shadow-[var(--lp-shadow-md)] ${
         interactive
           ? 'transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] motion-reduce:transition-none motion-reduce:transform-none'
           : ''
@@ -35,12 +35,12 @@ export function StatusBadge({
 }) {
   const toneClass =
     tone === 'accent'
-      ? 'bg-[#CAE7FF] text-[#083269] border-transparent'
+      ? 'bg-[#CAE7FF] text-[#083269] border-transparent dark:bg-[#079DD5]/20 dark:text-[#38BDF8]'
       : tone === 'highlight'
-      ? 'bg-[#008BDC] text-white border-transparent'
+      ? 'bg-[#008BDC] text-white border-transparent dark:bg-[#079DD5] dark:text-white'
       : tone === 'inverse'
-      ? 'bg-[#333333] text-white border-transparent'
-      : 'bg-[#EEEEEE] text-[#484848] border-[#DDDDDD]';
+      ? 'bg-[#333333] text-white border-transparent dark:bg-[#334155] dark:text-[#F8FAFC]'
+      : 'bg-[#EEEEEE] text-[#484848] border-[#DDDDDD] dark:bg-[#172438] dark:text-[#CBD5E1] dark:border-[#334155]';
 
   return (
     <span

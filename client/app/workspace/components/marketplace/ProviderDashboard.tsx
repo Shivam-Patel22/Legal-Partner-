@@ -23,6 +23,7 @@ import {
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
 import {
@@ -576,7 +577,7 @@ export function ProviderDashboard({
                   }}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     active
-                      ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
+                      ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)]'
                       : 'text-[var(--lp-inverse)] hover:bg-[var(--lp-background)]'
                   }`}
                 >
@@ -596,9 +597,12 @@ export function ProviderDashboard({
         </div>
 
         <div className="hidden lg:block pt-6 border-t border-[var(--lp-border)]/40 space-y-3">
-          <div className="text-xs">
-            <p className="font-bold text-[var(--lp-inverse)] truncate">{company?.name || user.fullName}</p>
-            <p className="text-[var(--lp-muted)] truncate">{user.email}</p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs min-w-0">
+              <p className="font-bold text-[var(--lp-inverse)] truncate">{company?.name || user.fullName}</p>
+              <p className="text-[var(--lp-muted)] truncate">{user.email}</p>
+            </div>
+            <ThemeToggle compact />
           </div>
           <Button variant="outline" onClick={onLogout} className="w-full" icon={<LogOut className="w-3.5 h-3.5" />}>
             Sign Out

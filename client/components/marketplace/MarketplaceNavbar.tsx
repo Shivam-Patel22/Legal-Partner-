@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { SpecularButton } from '@/components/reactbits/SpecularButton';
 
 interface StoredUser {
@@ -48,14 +49,14 @@ export function MarketplaceNavbar() {
     user?.role === 'SUPER_ADMIN' || user?.role === 'PLATFORM_ADMIN' ? '/admin' : '/workspace';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-[var(--lp-border)]">
+    <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-b border-[var(--lp-border)]">
       <nav
         aria-label="Primary navigation"
         className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:gap-8"
       >
         <Link
           href="/"
-          className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded"
+          className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded dark:bg-white/95 dark:px-2.5 dark:py-1 dark:rounded-lg"
         >
           <img
             src="/brand/my-legal-team-logo.svg"
@@ -86,6 +87,7 @@ export function MarketplaceNavbar() {
 
         {/* Desktop CTAs */}
         <div className="hidden lg:flex items-center gap-3 shrink-0">
+          <ThemeToggle compact />
           {user ? (
             <Link href={dashboardHref}>
               <SpecularButton
@@ -113,15 +115,18 @@ export function MarketplaceNavbar() {
         </div>
 
         {/* Mobile Toggle */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={mobileOpen}
-          className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] text-[var(--lp-inverse)]"
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="lg:hidden flex items-center gap-2">
+          <ThemeToggle compact />
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] text-[var(--lp-inverse)]"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </nav>
 
       {/* Mobile Drawer */}

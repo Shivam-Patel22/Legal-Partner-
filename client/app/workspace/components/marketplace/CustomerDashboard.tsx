@@ -25,6 +25,7 @@ import {
 import { apiClient, API_BASE_URL } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
 import {
@@ -383,7 +384,7 @@ export function CustomerDashboard({
                     sidebarHovered ? 'justify-between' : 'justify-between lg:justify-center lg:px-0'
                   } ${
                     active
-                      ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
+                      ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)]'
                       : 'text-[var(--lp-inverse)] hover:bg-[var(--lp-background)]'
                   }`}
                 >
@@ -422,9 +423,12 @@ export function CustomerDashboard({
         <div className="hidden lg:block pt-6 border-t border-[var(--lp-border)]/40 space-y-3">
           {sidebarHovered ? (
             <>
-              <div className="text-xs">
-                <p className="font-bold text-[var(--lp-inverse)] truncate">{user.fullName}</p>
-                <p className="text-[var(--lp-muted)] truncate">{user.email}</p>
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs min-w-0">
+                  <p className="font-bold text-[var(--lp-inverse)] truncate">{user.fullName}</p>
+                  <p className="text-[var(--lp-muted)] truncate">{user.email}</p>
+                </div>
+                <ThemeToggle compact />
               </div>
               <Button
                 variant="outline"
@@ -439,10 +443,11 @@ export function CustomerDashboard({
             <div className="flex flex-col items-center gap-2">
               <div
                 title={`${user.fullName} (${user.email})`}
-                className="w-9 h-9 rounded-full bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] text-xs font-bold flex items-center justify-center"
+                className="w-9 h-9 rounded-full bg-[var(--lp-inverse)] text-[var(--lp-background)] text-xs font-bold flex items-center justify-center"
               >
                 {user.fullName?.charAt(0).toUpperCase() || 'C'}
               </div>
+              <ThemeToggle compact />
               <Button
                 variant="outline"
                 onClick={onLogout}

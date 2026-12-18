@@ -357,11 +357,11 @@ export function HomePageClient() {
             {/* Elevated Light-Surface Service Discovery Search Panel */}
             <form
               onSubmit={handleHeroSearch}
-              className="p-2.5 sm:p-3 rounded-xl bg-white border border-[#E2E8F0] shadow-xl grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[#333333]"
+              className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-[#19283B] border border-[#E2E8F0] dark:border-[#334155] shadow-xl grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[#333333] dark:text-[#F8FAFC]"
             >
               <div className="sm:col-span-5 relative flex items-center">
                 <Search
-                  className="w-4 h-4 text-[#666666] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#666666] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -370,7 +370,7 @@ export function HomePageClient() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search service or law firm..."
                   aria-label="Search legal services or law firms"
-                  className="lp-input h-11 !pl-10 !pr-3 bg-white text-sm"
+                  className="lp-input h-11 !pl-10 !pr-3 text-sm"
                 />
               </div>
 
@@ -385,7 +385,7 @@ export function HomePageClient() {
 
               <div className="sm:col-span-2 relative flex items-center">
                 <MapPin
-                  className="w-4 h-4 text-[#666666] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#666666] dark:text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -394,7 +394,7 @@ export function HomePageClient() {
                   onChange={(e) => setLocationFilter(e.target.value)}
                   placeholder="City"
                   aria-label="Location filter"
-                  className="lp-input h-11 !pl-9 !pr-3 bg-white text-sm"
+                  className="lp-input h-11 !pl-9 !pr-3 text-sm"
                 />
               </div>
 

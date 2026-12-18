@@ -30,6 +30,7 @@ import {
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
 import { PasswordStrengthChecklist } from '@/components/ui/PasswordStrengthChecklist';
@@ -540,7 +541,7 @@ export default function LegalPartnerAdminPanel() {
                   }}
                   className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
                     active
-                      ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
+                      ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)]'
                       : 'text-[var(--lp-inverse)] hover:bg-[var(--lp-background)]'
                   }`}
                 >
@@ -560,9 +561,12 @@ export default function LegalPartnerAdminPanel() {
         </div>
 
         <div className={`${mobileNavOpen ? 'block' : 'hidden'} lg:block pt-4 border-t border-[var(--lp-border)] space-y-3 mt-6`}>
-          <div className="text-xs">
-            <p className="font-bold text-[var(--lp-inverse)] truncate">{currentUser?.fullName || 'Administrator'}</p>
-            <p className="text-[var(--lp-muted)] truncate">{currentUser?.email}</p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs min-w-0">
+              <p className="font-bold text-[var(--lp-inverse)] truncate">{currentUser?.fullName || 'Administrator'}</p>
+              <p className="text-[var(--lp-muted)] truncate">{currentUser?.email}</p>
+            </div>
+            <ThemeToggle compact />
           </div>
           <Button variant="outline" onClick={handleLogout} className="w-full" icon={<LogOut className="w-3.5 h-3.5" />}>
             Logout

@@ -171,7 +171,7 @@ export function CategoryCombobox({
         aria-label="Select legal service category"
         onClick={() => setOpen((prev) => !prev)}
         onKeyDown={handleKeyDown}
-        className={`relative w-full h-11 flex items-center justify-between gap-2 rounded-[3px] border border-[var(--lp-border)] bg-[var(--lp-background)] px-3 text-left text-sm text-[var(--lp-inverse)] transition-colors hover:bg-[var(--lp-on-inverse)] focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] focus-visible:outline-offset-2 ${className}`.trim()}
+        className={`relative w-full h-11 flex items-center justify-between gap-2 rounded-[3px] border border-[var(--lp-border)] bg-[var(--lp-background)] px-3 text-left text-sm text-[var(--lp-inverse)] transition-colors hover:bg-[var(--lp-surface)] focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] focus-visible:outline-offset-2 ${className}`.trim()}
       >
         <span className="flex items-center gap-2 min-w-0">
           <Layers className="w-4 h-4 text-[var(--lp-muted)] shrink-0" aria-hidden="true" />
@@ -250,7 +250,7 @@ export function CategoryCombobox({
                       onClick={() => selectOption(opt.slug)}
                       className={`px-3 py-2.5 rounded-lg text-sm cursor-pointer flex items-center justify-between gap-3 transition-colors ${
                         isHighlighted
-                          ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
+                          ? 'bg-[var(--lp-accent)] text-white'
                           : isSelected
                           ? 'bg-[var(--lp-surface)] text-[var(--lp-inverse)] font-semibold'
                           : 'text-[var(--lp-inverse)] hover:bg-[var(--lp-surface)]'

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 620" fill="none" role="img" aria-label="MY LEGAL TEAM">
+  <g transform="translate(-162, -691)">
+    <!-- Navy overlapping chat bubble & tail -->
+    <g transform="translate(102, 602)">
+      <path
+        d="M192 90 L348 90 C420.90158 90 480 149.09842 480 222 L480 318 C480 390.90158 420.90158 450 348 450 L192 450 C119.09841 450 60 390.90158 60 318 L60 222 C60 149.09842 119.09841 90 192 90 Z"
+        fill="#0B2545"
+      />
+      <path d="M156 438 L120 552 L264 438 Z" fill="#0B2545" />
+
+      <!-- Cyan foreground chat bubble & tail -->
+      <path
+        d="M372 270 L528 270 C600.9016 270 660 329.09842 660 402 L660 498 C660 570.9016 600.9016 630 528 630 L372 630 C299.09842 630 240 570.9016 240 498 L240 402 C240 329.09842 299.09842 270 372 270 Z"
+        fill="#00A5EC"
+      />
+      <path d="M564 618 L606 708 L450 618 Z" fill="#00A5EC" />
+
+      <!-- White checkmark -->
+      <path d="M288 354 L318 324 L351 357 L414 288 L444 318 L351 411 Z" fill="#FFFFFF" />
+    </g>
+
+    <!-- Wordmark: MY (cyan light) + LEGAL TEAM (navy bold) -->
+    <g transform="translate(852, 930.4)">
+      <text
+        x="0"
+        y="101"
+        fill="#00A5EC"
+        font-family="Montserrat, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        font-size="96"
+        font-weight="300"
+        letter-spacing="13.44"
+      >MY</text>
+      <text
+        x="216.768"
+        y="101"
+        fill="#0B2545"
+        font-family="Montserrat, Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+        font-size="96"
+        font-weight="700"
+        letter-spacing="13.44"
+      >LEGAL TEAM</text>
+    </g>
+  </g>
+</svg>

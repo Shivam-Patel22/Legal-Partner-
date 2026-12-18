@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Scale, ArrowRight, LayoutDashboard } from 'lucide-react';
+import { Menu, X, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { PillNav } from '@/components/reactbits/PillNav';
 import { SpecularButton } from '@/components/reactbits/SpecularButton';
@@ -56,12 +56,13 @@ export function MarketplaceNavbar() {
       >
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 text-[var(--lp-inverse)] font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded"
+          className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded"
         >
-          <span className="w-8 h-8 rounded-lg bg-[#00A5EC] text-white flex items-center justify-center shadow-[0_1px_0.5px_0_rgba(0,0,0,0.12)]">
-            <Scale className="w-4 h-4" aria-hidden="true" />
-          </span>
-          <span className="lp-font-serif text-xl tracking-tight">Legal Partner</span>
+          <img
+            src="/brand/my-legal-team-logo.svg"
+            alt="MY LEGAL TEAM"
+            className="h-10 sm:h-11 lg:h-12 w-auto max-w-[175px] sm:max-w-[210px] lg:max-w-[240px] object-contain"
+          />
         </Link>
 
         {/* Desktop Pill Nav */}

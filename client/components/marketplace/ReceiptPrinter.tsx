@@ -3,11 +3,22 @@
 import { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Printer, Scissors, RotateCcw, CheckCircle2 } from 'lucide-react';
-import type { InvoiceRecord, PaymentRecord } from './InvoiceDetailModal';
+import { getDisplayPaymentStatus, type InvoiceRecord, type PaymentRecord } from './InvoiceDetailModal';
 
 interface ReceiptPrinterProps {
   invoice: InvoiceRecord;
   payments: PaymentRecord[];
+}
+
+function getReceiptHeaderLabel(status: string, amountPaid: number, outstanding: number): string {
+  if (status === 'PAID' && outstanding === 0) return '*** PAYMENT RECEIPT ***';
+  if (status === 'PARTIALLY_PAID' || (amountPaid > 0 && outstanding > 0)) {
+    return '*** INVOICE · PARTIALLY PAID ***';
+  }
+  if (status === 'DRAFT') return '*** DRAFT INVOICE ***';
+  if (status === 'VOID') return '*** VOID INVOICE ***';
+  if (status === 'REFUNDED') return '*** REFUNDED INVOICE ***';
+  return '*** OFFICIAL INVOICE ***';
 }
 
 export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
@@ -25,29 +36,28 @@ export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
     'Customer';
   const bookingCode =
     typeof invoice.bookingId === 'object' ? invoice.bookingId?.bookingCode : invoice.bookingId || '—';
+  const amountPaid = invoice.amountPaid ?? 0;
   const outstanding =
-    invoice.outstandingAmount ?? Math.max(0, (invoice.totalAmount || 0) - (invoice.amountPaid || 0));
-  const latestPaid = payments.find((p) => p.status === 'PAID') || payments[0];
+    invoice.outstandingAmount ?? Math.max(0, (invoice.totalAmount || 0) - amountPaid);
+  const statusLabel = getDisplayPaymentStatus(invoice);
+  const headerLabel = getReceiptHeaderLabel(statusLabel, amountPaid, outstanding);
+  const latestConfirmedPayment = payments.find((p) => p.status === 'PAID');
 
   const handleReprint = () => {
     setTorn(false);
     setPrintKey((k) => k + 1);
   };
 
-  const handleTearOff = () => {
-    setTorn(true);
-  };
-
   return (
-    <div className="flex flex-col items-center py-4 px-2 select-none print:hidden">
-      {/* Thermal Printer Housing */}
-      <div className="relative w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700/80 shadow-xl px-5 pt-4 pb-5 text-slate-100 z-10">
+    <div className="flex flex-col items-center py-2 px-2 select-none print:py-0 print:px-0">
+      {/* Thermal Printer Housing (hidden in PDF print) */}
+      <div className="relative w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700/80 shadow-xl px-5 pt-4 pb-5 text-slate-100 z-10 print:hidden">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-slate-300">
-                Legal Partner POS
+                Legal Partner
               </p>
               <p className="text-[10px] text-slate-400">Thermal Receipt Printer · 80mm</p>
             </div>
@@ -70,7 +80,7 @@ export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
       </div>
 
       {/* Feeding Receipt Paper */}
-      <div className="relative w-full max-w-[340px] -mt-2.5 overflow-hidden pt-1 pb-6 flex flex-col items-center">
+      <div className="relative w-full max-w-[360px] -mt-2.5 overflow-hidden pt-1 pb-6 flex flex-col items-center print:mt-0 print:pb-0 print:overflow-visible">
         <AnimatePresence mode="wait">
           {!torn ? (
             <motion.div
@@ -83,22 +93,25 @@ export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
                   : { y: 90, rotate: -2.5, opacity: 0, transition: { duration: 0.35, ease: 'easeIn' } }
               }
               transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full bg-[#FCFBF7] text-slate-800 font-mono text-[11px] leading-relaxed shadow-[0_14px_30px_-8px_rgba(15,23,42,0.28)] border-x border-slate-200/90"
+              className="w-full bg-[#FCFBF7] text-slate-800 font-mono text-[11px] leading-relaxed shadow-[0_14px_30px_-8px_rgba(15,23,42,0.28)] border-x border-slate-200/90 print:shadow-none print:border print:border-slate-300"
             >
               {/* Perforated Tear Line */}
               <button
                 type="button"
-                onClick={handleTearOff}
+                onClick={() => setTorn(true)}
                 title="Click to tear off receipt"
-                className="w-full flex items-center justify-center gap-1.5 py-1.5 border-b border-dashed border-slate-300 text-[10px] font-sans font-semibold text-slate-500 hover:text-slate-900 hover:bg-amber-50/70 transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-1.5 py-1.5 border-b border-dashed border-slate-300 text-[10px] font-sans font-semibold text-slate-500 hover:text-slate-900 hover:bg-amber-50/70 transition-colors cursor-pointer print:hidden"
               >
                 <Scissors className="w-3 h-3" />
                 Click here to tear off receipt
               </button>
 
               <div className="px-5 py-4 space-y-3">
-                {/* Merchant / Provider Header */}
+                {/* Legal Partner & Provider Header */}
                 <div className="text-center space-y-0.5 border-b border-dashed border-slate-300 pb-3">
+                  <p className="text-[10px] font-bold tracking-[0.2em] text-slate-500 uppercase">
+                    Legal Partner
+                  </p>
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-950">{providerName}</p>
                   {invoice.providerSnapshot?.address && (
                     <p className="text-[10px] text-slate-500">{invoice.providerSnapshot.address}</p>
@@ -106,12 +119,12 @@ export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
                   {invoice.providerSnapshot?.gstin && (
                     <p className="text-[10px] text-slate-600">GSTIN: {invoice.providerSnapshot.gstin}</p>
                   )}
-                  <p className="text-[10px] font-bold tracking-widest text-slate-700 pt-1">
-                    *** PAYMENT RECEIPT ***
+                  <p className="text-[10px] font-bold tracking-widest text-slate-800 pt-1">
+                    {headerLabel}
                   </p>
                 </div>
 
-                {/* Meta */}
+                {/* Invoice & Customer Meta */}
                 <div className="space-y-0.5 text-[10.5px] border-b border-dashed border-slate-300 pb-2.5">
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">INVOICE #</span>
@@ -125,13 +138,37 @@ export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
                     <span className="text-slate-500">ISSUED</span>
                     <span>{new Date(invoice.issuedAt).toLocaleDateString()}</span>
                   </div>
+                  {invoice.dueDate && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500">DUE DATE</span>
+                      <span>{new Date(invoice.dueDate).toLocaleDateString()}</span>
+                    </div>
+                  )}
+                  {invoice.serviceName && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500">SERVICE</span>
+                      <span className="truncate max-w-[190px] text-right">{invoice.serviceName}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-2">
-                    <span className="text-slate-500">CLIENT</span>
-                    <span className="truncate max-w-[180px] text-right">{customerName}</span>
+                    <span className="text-slate-500">BILLED TO</span>
+                    <span className="truncate max-w-[190px] text-right">{customerName}</span>
                   </div>
+                  {invoice.customerSnapshot?.companyName && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500">ORG</span>
+                      <span className="truncate max-w-[190px] text-right">{invoice.customerSnapshot.companyName}</span>
+                    </div>
+                  )}
+                  {invoice.customerSnapshot?.gstin && (
+                    <div className="flex justify-between gap-2">
+                      <span className="text-slate-500">CUST GSTIN</span>
+                      <span>{invoice.customerSnapshot.gstin}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">STATUS</span>
-                    <span className="font-bold">{invoice.effectiveStatus || invoice.status}</span>
+                    <span className="font-bold">{statusLabel}</span>
                   </div>
                 </div>
 
@@ -177,8 +214,8 @@ export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
                     <span>{invoice.currency} {invoice.totalAmount.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>PAID</span>
-                    <span>{invoice.currency} {(invoice.amountPaid ?? 0).toLocaleString()}</span>
+                    <span>AMOUNT PAID</span>
+                    <span>{invoice.currency} {amountPaid.toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between font-bold text-slate-900">
                     <span>BALANCE DUE</span>
@@ -186,17 +223,21 @@ export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
                   </div>
                 </div>
 
-                {/* Latest Payment Receipt Info */}
-                {latestPaid && (
+                {/* Confirmed Payment Reference (never shown for unpaid/failed/void) */}
+                {latestConfirmedPayment && (
                   <div className="space-y-0.5 text-[10px] text-slate-600 border-b border-dashed border-slate-300 pb-2.5">
-                    <p className="font-bold text-slate-800">LAST PAYMENT</p>
+                    <p className="font-bold text-slate-800">CONFIRMED PAYMENT</p>
                     <p>
-                      {latestPaid.currency} {latestPaid.amount.toLocaleString()} via{' '}
-                      {latestPaid.paymentMethod || latestPaid.gateway || 'MANUAL'} ({latestPaid.status})
+                      {latestConfirmedPayment.currency} {latestConfirmedPayment.amount.toLocaleString()} via{' '}
+                      {latestConfirmedPayment.paymentMethod || latestConfirmedPayment.gateway || 'MANUAL'}
                     </p>
-                    {latestPaid.receiptNumber && <p>RCPT: {latestPaid.receiptNumber}</p>}
-                    {latestPaid.externalReference && <p>REF: {latestPaid.externalReference}</p>}
+                    {latestConfirmedPayment.receiptNumber && <p>RCPT: {latestConfirmedPayment.receiptNumber}</p>}
+                    {latestConfirmedPayment.externalReference && <p>REF: {latestConfirmedPayment.externalReference}</p>}
                   </div>
+                )}
+
+                {invoice.paymentTerms && (
+                  <p className="text-[10px] text-slate-500 text-center">{invoice.paymentTerms}</p>
                 )}
 
                 <div className="text-center text-[10px] text-slate-500 pt-0.5 space-y-0.5">
@@ -208,7 +249,7 @@ export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
               {/* Serrated Thermal Bottom Edge */}
               <div
                 aria-hidden="true"
-                className="h-3 w-full"
+                className="h-3 w-full print:hidden"
                 style={{
                   backgroundImage:
                     'linear-gradient(135deg, #FCFBF7 50%, transparent 50%), linear-gradient(225deg, #FCFBF7 50%, transparent 50%)',
@@ -224,7 +265,7 @@ export function ReceiptPrinter({ invoice, payments }: ReceiptPrinterProps) {
               key="torn-state"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-5 px-4 py-3 rounded-xl border border-dashed border-[var(--lp-border)] bg-[var(--lp-surface)] text-center space-y-2"
+              className="mt-5 px-4 py-3 rounded-xl border border-dashed border-[var(--lp-border)] bg-[var(--lp-surface)] text-center space-y-2 print:hidden"
             >
               <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
                 <CheckCircle2 className="w-4 h-4" />

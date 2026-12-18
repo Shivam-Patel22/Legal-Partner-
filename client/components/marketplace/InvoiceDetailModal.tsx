@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Printer, X, CheckCircle2, CreditCard, FileText, Receipt } from 'lucide-react';
+import { Printer, X, CheckCircle2, CreditCard, FileText } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Card';
@@ -114,7 +114,6 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
   const [payRef, setPayRef] = useState('');
   const [payNotes, setPayNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [showThermalReceipt, setShowThermalReceipt] = useState(false);
 
   const loadDetail = async (id: string) => {
     setLoading(true);
@@ -133,7 +132,6 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
 
   useEffect(() => {
     if (invoiceId) {
-      setShowThermalReceipt(false);
       loadDetail(invoiceId);
     }
   }, [invoiceId]);
@@ -203,16 +201,6 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
   };
 
   const statusLabel = invoice ? getDisplayPaymentStatus(invoice) : 'PENDING';
-  const bookingCode =
-    typeof invoice?.bookingId === 'object' ? invoice.bookingId?.bookingCode : invoice?.bookingId || '—';
-  const providerName =
-    invoice?.providerSnapshot?.name ||
-    (typeof invoice?.companyId === 'object' ? invoice.companyId?.name : undefined) ||
-    'Legal Service Provider';
-  const customerName =
-    invoice?.customerSnapshot?.name ||
-    (typeof invoice?.customerId === 'object' ? invoice.customerId?.fullName : undefined) ||
-    'Customer';
   const outstanding = invoice?.outstandingAmount ?? Math.max(0, (invoice?.totalAmount || 0) - (invoice?.amountPaid || 0));
 
   const modalContent = (
@@ -236,16 +224,10 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
           </div>
           <div className="flex items-center gap-2">
             {invoice && (
-              <>
-                <Button variant="outline" onClick={() => setShowThermalReceipt((v) => !v)}>
-                  {showThermalReceipt ? <FileText className="w-3.5 h-3.5" /> : <Receipt className="w-3.5 h-3.5" />}
-                  {showThermalReceipt ? 'Full Invoice' : 'Thermal Receipt'}
-                </Button>
-                <Button variant="outline" onClick={() => window.print()}>
-                  <Printer className="w-3.5 h-3.5" />
-                  Download PDF / Print
-                </Button>
-              </>
+              <Button variant="outline" onClick={() => window.print()}>
+                <Printer className="w-3.5 h-3.5" />
+                Download PDF / Print
+              </Button>
             )}
             <button
               type="button"
@@ -264,133 +246,13 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
           ) : error && !invoice ? (
             <p className="text-sm text-rose-700">{error}</p>
           ) : invoice ? (
-            showThermalReceipt ? (
-              <ReceiptPrinter invoice={invoice} payments={payments} />
-            ) : (
             <>
               {error && <p className="text-xs text-rose-700 bg-rose-50 p-2.5 rounded-lg">{error}</p>}
 
-              {/* Header: Provider & Invoice Meta */}
-              <div className="flex flex-col sm:flex-row print:flex-row justify-between gap-6 print:gap-4 pb-6 print:pb-3 border-b border-[var(--lp-border)] print:break-inside-avoid">
-                <div className="space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">From</p>
-                  <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">{providerName}</h2>
-                  {invoice.providerSnapshot?.address && (
-                    <p className="text-xs text-[var(--lp-muted)]">{invoice.providerSnapshot.address}</p>
-                  )}
-                  <p className="text-xs text-[var(--lp-muted)]">
-                    {[invoice.providerSnapshot?.email, invoice.providerSnapshot?.phone].filter(Boolean).join(' · ')}
-                  </p>
-                  {invoice.providerSnapshot?.gstin && (
-                    <p className="text-xs font-mono text-[var(--lp-text)]">GSTIN: {invoice.providerSnapshot.gstin}</p>
-                  )}
-                </div>
-                <div className="sm:text-right space-y-1 text-xs">
-                  <p className="text-lg font-bold font-mono text-[var(--lp-inverse)]">{invoice.invoiceNumber}</p>
-                  <p className="text-[var(--lp-muted)]">Booking: <span className="font-mono text-[var(--lp-text)]">{bookingCode}</span></p>
-                  <p className="text-[var(--lp-muted)]">
-                    Issued: {new Date(invoice.issuedAt).toLocaleDateString()}
-                  </p>
-                  {invoice.dueDate && (
-                    <p className="text-[var(--lp-muted)]">
-                      Due Date: {new Date(invoice.dueDate).toLocaleDateString()}
-                    </p>
-                  )}
-                  <div className="pt-1">
-                    <StatusBadge tone={getInvoiceStatusTone(statusLabel)}>{statusLabel}</StatusBadge>
-                  </div>
-                </div>
-              </div>
-
-              {/* Billed To & Service Info */}
-              <div className="grid sm:grid-cols-2 print:grid-cols-2 gap-6 print:gap-3 text-xs print:break-inside-avoid">
-                <div className="p-4 print:p-3 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">Billed To</p>
-                  <p className="font-bold text-sm text-[var(--lp-inverse)]">{customerName}</p>
-                  {invoice.customerSnapshot?.companyName && (
-                    <p className="text-[var(--lp-text)]">{invoice.customerSnapshot.companyName}</p>
-                  )}
-                  {invoice.customerSnapshot?.billingAddress && (
-                    <p className="text-[var(--lp-muted)]">{invoice.customerSnapshot.billingAddress}</p>
-                  )}
-                  <p className="text-[var(--lp-muted)]">
-                    {[invoice.customerSnapshot?.email, invoice.customerSnapshot?.phone].filter(Boolean).join(' · ')}
-                  </p>
-                  {invoice.customerSnapshot?.gstin && (
-                    <p className="font-mono text-[var(--lp-text)]">GSTIN: {invoice.customerSnapshot.gstin}</p>
-                  )}
-                </div>
-                <div className="p-4 print:p-3 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">Service & Payment Terms</p>
-                  <p className="font-bold text-sm text-[var(--lp-inverse)]">{invoice.serviceName || 'Legal Service'}</p>
-                  <p className="text-[var(--lp-muted)]">{invoice.paymentTerms || 'Due within 14 days of issue'}</p>
-                  {invoice.notes && <p className="text-[var(--lp-text)] pt-1">{invoice.notes}</p>}
-                </div>
-              </div>
-
-              {/* Line Items Table */}
-              <div className="overflow-x-auto print:overflow-visible border border-[var(--lp-border)] rounded-xl">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[var(--lp-surface)] text-[var(--lp-muted)] border-b border-[var(--lp-border)]">
-                    <tr>
-                      <th className="py-2.5 px-4 print:py-2 print:px-3">Description</th>
-                      <th className="py-2.5 px-3 print:py-2 text-right">Qty</th>
-                      <th className="py-2.5 px-3 print:py-2 text-right">Unit Price</th>
-                      <th className="py-2.5 px-4 print:py-2 print:px-3 text-right">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invoice.lineItems.map((item, idx) => (
-                      <tr key={idx} className="border-b border-[var(--lp-border)]/60 last:border-b-0 print:break-inside-avoid">
-                        <td className="py-3 px-4 print:py-2 print:px-3 font-medium text-[var(--lp-inverse)]">{item.description}</td>
-                        <td className="py-3 px-3 print:py-2 text-right">{item.quantity ?? 1}</td>
-                        <td className="py-3 px-3 print:py-2 text-right">
-                          {invoice.currency} {(item.unitPrice ?? item.amount).toLocaleString()}
-                        </td>
-                        <td className="py-3 px-4 print:py-2 print:px-3 text-right font-semibold text-[var(--lp-inverse)]">
-                          {invoice.currency} {item.amount.toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Totals Summary */}
-              <div className="flex flex-col sm:flex-row print:flex-row justify-between gap-6 print:gap-4 print:break-inside-avoid">
-                <div className="space-y-1 text-xs">
-                  <p className="font-bold text-[var(--lp-inverse)]">Payment Summary</p>
-                  <p className="text-[var(--lp-muted)]">
-                    Amount Paid: <span className="font-semibold text-emerald-700">{invoice.currency} {(invoice.amountPaid ?? 0).toLocaleString()}</span>
-                  </p>
-                  <p className="text-[var(--lp-muted)]">
-                    Outstanding Balance: <span className="font-semibold text-[var(--lp-inverse)]">{invoice.currency} {outstanding.toLocaleString()}</span>
-                  </p>
-                </div>
-                <div className="w-full sm:w-64 space-y-1.5 text-xs">
-                  <div className="flex justify-between text-[var(--lp-muted)]">
-                    <span>Subtotal</span>
-                    <span>{invoice.currency} {invoice.subtotal.toLocaleString()}</span>
-                  </div>
-                  {(invoice.discountAmount ?? 0) > 0 && (
-                    <div className="flex justify-between text-emerald-700">
-                      <span>Discount</span>
-                      <span>-{invoice.currency} {(invoice.discountAmount ?? 0).toLocaleString()}</span>
-                    </div>
-                  )}
-                  <div className="flex justify-between text-[var(--lp-muted)]">
-                    <span>Tax {invoice.taxRate ? `(${invoice.taxRate}%)` : ''}</span>
-                    <span>{invoice.currency} {invoice.taxAmount.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between pt-2 border-t border-[var(--lp-border)] text-sm font-bold text-[var(--lp-inverse)]">
-                    <span>Total Payable</span>
-                    <span>{invoice.currency} {invoice.totalAmount.toLocaleString()}</span>
-                  </div>
-                </div>
-              </div>
+              <ReceiptPrinter invoice={invoice} payments={payments} />
 
               {/* Payment History */}
-              <div className="space-y-2 print:space-y-1.5 pt-2 border-t border-[var(--lp-border)]">
+              <div className="space-y-2 pt-2 border-t border-[var(--lp-border)] print:hidden">
                 <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">Payment History & Receipts</p>
                 {payments.length === 0 ? (
                   <p className="text-xs text-[var(--lp-muted)]">
@@ -510,7 +372,6 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
                 )}
               </div>
             </>
-            )
           ) : null}
         </div>
       </div>

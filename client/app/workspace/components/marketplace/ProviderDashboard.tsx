@@ -1145,7 +1145,7 @@ export function ProviderDashboard({
                     e.preventDefault();
                     if (!invBookingId) return;
                     setInvCreating(true);
-                    const res = await apiClient('/invoices', {
+                    const res = await apiClient<{ _id?: string }>('/invoices', {
                       method: 'POST',
                       body: JSON.stringify({
                         bookingId: invBookingId,
@@ -1164,6 +1164,9 @@ export function ProviderDashboard({
                     if (res.success) {
                       setFeedback('Invoice generated and issued to customer.');
                       setBillingSubTab('ALL');
+                      if (res.data?._id) {
+                        setSelectedInvoiceId(res.data._id);
+                      }
                       await loadAll();
                     }
                   }}

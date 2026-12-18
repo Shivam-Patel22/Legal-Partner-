@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Printer, X, CheckCircle2, CreditCard, FileText } from 'lucide-react';
+import { Printer, X, CheckCircle2, CreditCard, FileText, Receipt } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Card';
+import { ReceiptPrinter } from './ReceiptPrinter';
 
 export interface InvoiceRecord {
   _id: string;
@@ -113,6 +114,7 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
   const [payRef, setPayRef] = useState('');
   const [payNotes, setPayNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showThermalReceipt, setShowThermalReceipt] = useState(false);
 
   const loadDetail = async (id: string) => {
     setLoading(true);
@@ -131,6 +133,7 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
 
   useEffect(() => {
     if (invoiceId) {
+      setShowThermalReceipt(false);
       loadDetail(invoiceId);
     }
   }, [invoiceId]);
@@ -233,10 +236,16 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
           </div>
           <div className="flex items-center gap-2">
             {invoice && (
-              <Button variant="outline" onClick={() => window.print()}>
-                <Printer className="w-3.5 h-3.5" />
-                Download PDF / Print
-              </Button>
+              <>
+                <Button variant="outline" onClick={() => setShowThermalReceipt((v) => !v)}>
+                  {showThermalReceipt ? <FileText className="w-3.5 h-3.5" /> : <Receipt className="w-3.5 h-3.5" />}
+                  {showThermalReceipt ? 'Full Invoice' : 'Thermal Receipt'}
+                </Button>
+                <Button variant="outline" onClick={() => window.print()}>
+                  <Printer className="w-3.5 h-3.5" />
+                  Download PDF / Print
+                </Button>
+              </>
             )}
             <button
               type="button"
@@ -255,6 +264,9 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
           ) : error && !invoice ? (
             <p className="text-sm text-rose-700">{error}</p>
           ) : invoice ? (
+            showThermalReceipt ? (
+              <ReceiptPrinter invoice={invoice} payments={payments} />
+            ) : (
             <>
               {error && <p className="text-xs text-rose-700 bg-rose-50 p-2.5 rounded-lg">{error}</p>}
 
@@ -498,6 +510,7 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
                 )}
               </div>
             </>
+            )
           ) : null}
         </div>
       </div>

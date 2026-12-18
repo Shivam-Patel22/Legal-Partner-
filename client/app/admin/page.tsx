@@ -25,6 +25,7 @@ import {
   XCircle,
   Download,
   UserPlus,
+  FileText,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
@@ -41,6 +42,9 @@ import {
 const AccessRequestsSection = dynamic(() =>
   import('./components/AccessRequestsSection').then((m) => m.AccessRequestsSection)
 );
+const AdminCmsSection = dynamic(() =>
+  import('./components/AdminCmsSection').then((m) => m.AdminCmsSection)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -53,6 +57,7 @@ type AdminTab =
   | 'roles'
   | 'reports'
   | 'logs'
+  | 'cms'
   | 'settings';
 
 interface OverviewStats {
@@ -485,6 +490,7 @@ export default function LegalPartnerAdminPanel() {
     { id: 'roles', label: 'Roles & Permissions', icon: KeyRound },
     { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
     { id: 'logs', label: 'Activity Logs', icon: ShieldCheck },
+    { id: 'cms', label: 'Content & CMS', icon: FileText },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
@@ -940,12 +946,12 @@ export default function LegalPartnerAdminPanel() {
               <>
                 <div className="flex flex-wrap gap-2">
                   <div className="relative flex-1 min-w-[220px]">
-                    <Search className="w-3.5 h-3.5 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Search className="w-3.5 h-3.5 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
                       placeholder="Search by name or email..."
-                      className="lp-input pl-8"
+                      className="lp-input !pl-9"
                     />
                   </div>
                   <select
@@ -1314,6 +1320,8 @@ export default function LegalPartnerAdminPanel() {
         )}
 
         {/* 11. SETTINGS */}
+        {tab === 'cms' && <AdminCmsSection showToast={showToast} />}
+
         {tab === 'settings' && (
           <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
             <h1 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Platform Settings</h1>

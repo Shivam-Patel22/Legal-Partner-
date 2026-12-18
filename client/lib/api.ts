@@ -51,8 +51,9 @@ function isPublicCacheableEndpoint(cleanEndpoint: string): boolean {
 
 export async function apiClient<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit & { timeoutMs?: number } = {}
 ): Promise<ApiResponse<T>> {
+  const { timeoutMs = 15000, ...fetchOptions } = options;
   const baseUrl = getApiBaseUrl();
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = `${baseUrl}${cleanEndpoint}`;
@@ -94,17 +95,17 @@ export async function apiClient<T>(
   }
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, {
-      ...options,
+      ...fetchOptions,
       headers: {
         ...defaultHeaders,
-        ...options.headers,
+        ...fetchOptions.headers,
       },
       credentials: 'include', // Automatically send and receive httpOnly auth cookies
-      signal: options.signal ?? controller.signal,
+      signal: fetchOptions.signal ?? controller.signal,
     });
     clearTimeout(timeoutId);
 

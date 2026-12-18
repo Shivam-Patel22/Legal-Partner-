@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, X, CheckCircle2, CreditCard, FileText } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
@@ -25,6 +26,7 @@ export interface InvoiceRecord {
   currency: string;
   status: string;
   effectiveStatus?: string;
+  paymentStatus?: string;
   issuedAt: string;
   dueDate?: string;
   paidAt?: string;
@@ -70,10 +72,23 @@ interface InvoiceDetailModalProps {
   onUpdated?: () => void;
 }
 
+export function getDisplayPaymentStatus(
+  inv: Pick<InvoiceRecord, 'status' | 'effectiveStatus' | 'paymentStatus' | 'totalAmount' | 'amountPaid' | 'outstandingAmount'>
+): string {
+  if (inv.paymentStatus) return inv.paymentStatus;
+  if (inv.status === 'VOID') return 'VOID';
+  if (inv.status === 'REFUNDED') return 'REFUNDED';
+  if (inv.status === 'DRAFT') return 'DRAFT';
+  const outstanding = inv.outstandingAmount ?? Math.max(0, (inv.totalAmount || 0) - (inv.amountPaid || 0));
+  if (inv.status === 'PAID' && outstanding === 0) return 'PAID';
+  return 'PENDING';
+}
+
 export function getInvoiceStatusTone(status: string): 'accent' | 'highlight' | 'inverse' | 'neutral' {
   switch (status) {
     case 'PAID':
       return 'accent';
+    case 'PENDING':
     case 'PARTIALLY_PAID':
     case 'ISSUED':
     case 'UNPAID':
@@ -118,6 +133,14 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
     if (invoiceId) {
       loadDetail(invoiceId);
     }
+  }, [invoiceId]);
+
+  useEffect(() => {
+    if (!invoiceId || typeof document === 'undefined') return;
+    document.body.classList.add('lp-printing-invoice');
+    return () => {
+      document.body.classList.remove('lp-printing-invoice');
+    };
   }, [invoiceId]);
 
   if (!invoiceId) return null;
@@ -176,7 +199,7 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
     }
   };
 
-  const statusLabel = invoice?.effectiveStatus || invoice?.status || 'ISSUED';
+  const statusLabel = invoice ? getDisplayPaymentStatus(invoice) : 'PENDING';
   const bookingCode =
     typeof invoice?.bookingId === 'object' ? invoice.bookingId?.bookingCode : invoice?.bookingId || '—';
   const providerName =
@@ -189,13 +212,16 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
     'Customer';
   const outstanding = invoice?.outstandingAmount ?? Math.max(0, (invoice?.totalAmount || 0) - (invoice?.amountPaid || 0));
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4 overflow-y-auto print:static print:bg-white print:p-0"
+      className="lp-invoice-print-overlay fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4 overflow-y-auto print:static print:bg-white print:p-0"
     >
-      <div className="w-full max-w-3xl bg-[var(--lp-background)] border border-[var(--lp-border)] rounded-2xl shadow-2xl overflow-hidden my-8 print:shadow-none print:border-0 print:my-0 print:max-w-none">
+      <div
+        id="lp-invoice-print-root"
+        className="w-full max-w-3xl bg-[var(--lp-background)] border border-[var(--lp-border)] rounded-2xl shadow-2xl overflow-hidden my-8 print:shadow-none print:border-0 print:my-0 print:max-w-none"
+      >
         {/* Top Action Bar (hidden when printing PDF) */}
         <div className="px-6 py-4 bg-[var(--lp-surface)] border-b border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-3 print:hidden">
           <div className="flex items-center gap-2">
@@ -223,7 +249,7 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
           </div>
         </div>
 
-        <div className="p-6 sm:p-8 space-y-6 max-h-[82vh] overflow-y-auto print:max-h-none print:overflow-visible">
+        <div className="p-6 sm:p-8 space-y-6 max-h-[82vh] overflow-y-auto print:p-0 print:space-y-3.5 print:max-h-none print:overflow-visible">
           {loading ? (
             <p className="text-sm text-[var(--lp-muted)]">Loading invoice...</p>
           ) : error && !invoice ? (
@@ -233,7 +259,7 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
               {error && <p className="text-xs text-rose-700 bg-rose-50 p-2.5 rounded-lg">{error}</p>}
 
               {/* Header: Provider & Invoice Meta */}
-              <div className="flex flex-col sm:flex-row justify-between gap-6 pb-6 border-b border-[var(--lp-border)]">
+              <div className="flex flex-col sm:flex-row print:flex-row justify-between gap-6 print:gap-4 pb-6 print:pb-3 border-b border-[var(--lp-border)] print:break-inside-avoid">
                 <div className="space-y-1">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">From</p>
                   <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">{providerName}</h2>
@@ -265,8 +291,8 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
               </div>
 
               {/* Billed To & Service Info */}
-              <div className="grid sm:grid-cols-2 gap-6 text-xs">
-                <div className="p-4 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-1">
+              <div className="grid sm:grid-cols-2 print:grid-cols-2 gap-6 print:gap-3 text-xs print:break-inside-avoid">
+                <div className="p-4 print:p-3 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-1">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">Billed To</p>
                   <p className="font-bold text-sm text-[var(--lp-inverse)]">{customerName}</p>
                   {invoice.customerSnapshot?.companyName && (
@@ -282,7 +308,7 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
                     <p className="font-mono text-[var(--lp-text)]">GSTIN: {invoice.customerSnapshot.gstin}</p>
                   )}
                 </div>
-                <div className="p-4 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-1">
+                <div className="p-4 print:p-3 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-1">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">Service & Payment Terms</p>
                   <p className="font-bold text-sm text-[var(--lp-inverse)]">{invoice.serviceName || 'Legal Service'}</p>
                   <p className="text-[var(--lp-muted)]">{invoice.paymentTerms || 'Due within 14 days of issue'}</p>
@@ -291,25 +317,25 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
               </div>
 
               {/* Line Items Table */}
-              <div className="overflow-x-auto border border-[var(--lp-border)] rounded-xl">
+              <div className="overflow-x-auto print:overflow-visible border border-[var(--lp-border)] rounded-xl">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[var(--lp-surface)] text-[var(--lp-muted)] border-b border-[var(--lp-border)]">
                     <tr>
-                      <th className="py-2.5 px-4">Description</th>
-                      <th className="py-2.5 px-3 text-right">Qty</th>
-                      <th className="py-2.5 px-3 text-right">Unit Price</th>
-                      <th className="py-2.5 px-4 text-right">Total</th>
+                      <th className="py-2.5 px-4 print:py-2 print:px-3">Description</th>
+                      <th className="py-2.5 px-3 print:py-2 text-right">Qty</th>
+                      <th className="py-2.5 px-3 print:py-2 text-right">Unit Price</th>
+                      <th className="py-2.5 px-4 print:py-2 print:px-3 text-right">Total</th>
                     </tr>
                   </thead>
                   <tbody>
                     {invoice.lineItems.map((item, idx) => (
-                      <tr key={idx} className="border-b border-[var(--lp-border)]/60 last:border-b-0">
-                        <td className="py-3 px-4 font-medium text-[var(--lp-inverse)]">{item.description}</td>
-                        <td className="py-3 px-3 text-right">{item.quantity ?? 1}</td>
-                        <td className="py-3 px-3 text-right">
+                      <tr key={idx} className="border-b border-[var(--lp-border)]/60 last:border-b-0 print:break-inside-avoid">
+                        <td className="py-3 px-4 print:py-2 print:px-3 font-medium text-[var(--lp-inverse)]">{item.description}</td>
+                        <td className="py-3 px-3 print:py-2 text-right">{item.quantity ?? 1}</td>
+                        <td className="py-3 px-3 print:py-2 text-right">
                           {invoice.currency} {(item.unitPrice ?? item.amount).toLocaleString()}
                         </td>
-                        <td className="py-3 px-4 text-right font-semibold text-[var(--lp-inverse)]">
+                        <td className="py-3 px-4 print:py-2 print:px-3 text-right font-semibold text-[var(--lp-inverse)]">
                           {invoice.currency} {item.amount.toLocaleString()}
                         </td>
                       </tr>
@@ -319,7 +345,7 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
               </div>
 
               {/* Totals Summary */}
-              <div className="flex flex-col sm:flex-row justify-between gap-6">
+              <div className="flex flex-col sm:flex-row print:flex-row justify-between gap-6 print:gap-4 print:break-inside-avoid">
                 <div className="space-y-1 text-xs">
                   <p className="font-bold text-[var(--lp-inverse)]">Payment Summary</p>
                   <p className="text-[var(--lp-muted)]">
@@ -352,18 +378,18 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
               </div>
 
               {/* Payment History */}
-              <div className="space-y-2 pt-2 border-t border-[var(--lp-border)]">
+              <div className="space-y-2 print:space-y-1.5 pt-2 border-t border-[var(--lp-border)]">
                 <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">Payment History & Receipts</p>
                 {payments.length === 0 ? (
                   <p className="text-xs text-[var(--lp-muted)]">
                     No payments recorded yet. Gateway integration is pending; use manual payment reference below.
                   </p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-2 print:space-y-1.5">
                     {payments.map((p) => (
                       <div
                         key={p._id}
-                        className="p-3 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="p-3 print:p-2 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-2 text-xs print:break-inside-avoid"
                       >
                         <div>
                           <p className="font-semibold text-[var(--lp-inverse)]">
@@ -477,4 +503,9 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 }

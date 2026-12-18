@@ -38,32 +38,37 @@ export function Stepper({
   const isLast = currentStep === steps.length - 1;
 
   const handleNext = () => {
+    if (submitting) return;
     if (onValidateStep) {
       const validationError = onValidateStep(currentStep);
       if (validationError) return;
     }
     if (isLast) {
-      onComplete();
+      return onComplete();
     } else {
-      onStepChange(Math.min(steps.length - 1, currentStep + 1));
+      return onStepChange(Math.min(steps.length - 1, currentStep + 1));
     }
   };
 
   return (
     <div className="space-y-5">
       {/* Progress Header */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full">
         {steps.map((step, idx) => {
           const completed = idx < currentStep;
           const active = idx === currentStep;
+          const isLastStep = idx === steps.length - 1;
           return (
-            <div key={step.title} className="flex-1 flex items-center gap-2">
+            <div
+              key={step.title}
+              className={`${isLastStep ? 'shrink-0' : 'flex-1 min-w-0'} flex items-center gap-1.5`}
+            >
               <button
                 type="button"
                 onClick={() => {
-                  if (idx < currentStep) onStepChange(idx);
+                  if (!submitting && idx < currentStep) onStepChange(idx);
                 }}
-                disabled={idx > currentStep}
+                disabled={idx > currentStep || submitting}
                 aria-current={active ? 'step' : undefined}
                 className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 border transition-colors ${
                   completed
@@ -82,8 +87,8 @@ export function Stepper({
               >
                 {step.title}
               </span>
-              {idx < steps.length - 1 && (
-                <div className="flex-1 h-[2px] bg-[var(--lp-border)]/25 hidden sm:block" />
+              {!isLastStep && (
+                <div className="flex-1 min-w-[8px] h-[2px] bg-[var(--lp-border)]/25 hidden sm:block" />
               )}
             </div>
           );

@@ -17,9 +17,16 @@ interface StoredUser {
 const NAV_LINKS = [
   { label: 'Explore Services', href: '/services' },
   { label: 'Companies', href: '/companies' },
-  { label: 'How It Works', href: '/#how-it-works' },
+  { label: 'Insights', href: '/blog' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
+];
+
+const MOBILE_EXTRA_LINKS = [
+  { label: 'Careers', href: '/careers' },
+  { label: 'Clients & Partners', href: '/partners' },
+  { label: 'Testimonials', href: '/testimonials' },
+  { label: 'FAQs', href: '/faqs' },
 ];
 
 export function MarketplaceNavbar() {
@@ -112,6 +119,16 @@ export function MarketplaceNavbar() {
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 className="px-3 py-2 rounded-lg text-sm font-semibold text-[var(--lp-inverse)] hover:bg-[var(--lp-surface)]"
+              >
+                {item.label}
+              </Link>
+            ))}
+            {MOBILE_EXTRA_LINKS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className="px-3 py-2 rounded-lg text-sm font-semibold text-[var(--lp-muted)] hover:bg-[var(--lp-surface)]"
               >
                 {item.label}
               </Link>

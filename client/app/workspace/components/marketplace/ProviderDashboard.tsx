@@ -27,11 +27,13 @@ import { CountUp } from '@/components/reactbits/CountUp';
 import { AnimatedList } from '@/components/reactbits/AnimatedList';
 import {
   InvoiceDetailModal,
+  getDisplayPaymentStatus,
   getInvoiceStatusTone,
   type InvoiceRecord,
   type PaymentRecord,
 } from '@/components/marketplace/InvoiceDetailModal';
 import type { WizardCompany, WizardService } from './CompanyOnboardingWizard';
+import { FirmPerformanceChart } from './FirmPerformanceChart';
 
 const CompanyOnboardingWizard = dynamic(() =>
   import('./CompanyOnboardingWizard').then((m) => m.CompanyOnboardingWizard)
@@ -135,16 +137,22 @@ interface NotificationItem {
 }
 
 interface ConversationItem {
-  _id: string;
+  id?: string;
+  _id?: string;
   title: string;
   lastMessagePreview?: string;
+  unreadCount?: number;
 }
 
 interface MessageItem {
-  _id: string;
+  id?: string;
+  _id?: string;
   senderId: string;
   senderName: string;
-  body: string;
+  text?: string;
+  body?: string;
+  createdAt?: string;
+  isOwnMessage?: boolean;
 }
 
 export function ProviderDashboard({
@@ -192,6 +200,7 @@ export function ProviderDashboard({
   const [submittingAction, setSubmittingAction] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
 
   // Company form state
   const [compName, setCompName] = useState('');
@@ -303,22 +312,43 @@ export function ProviderDashboard({
     if (convRes.success && Array.isArray(convRes.data)) {
       setConversations(convRes.data);
       if (convRes.data.length > 0) {
-        const firstConvId = convRes.data[0]._id;
-        setActiveConvId((prev) => prev ?? firstConvId);
+        const firstConvId = convRes.data[0].id || convRes.data[0]._id || '';
+        if (firstConvId) setActiveConvId((prev) => prev ?? firstConvId);
       }
     }
   }, [user.email]);
+
+  const reloadServicesOnly = useCallback(async () => {
+    const svcRes = await apiClient<ServiceItem[]>('/services/my');
+    if (svcRes.success && Array.isArray(svcRes.data)) {
+      setServices(svcRes.data);
+    }
+  }, []);
+
+  const handleCompanyUpdated = useCallback((updated: WizardCompany) => {
+    setCompany(updated as unknown as CompanyData);
+  }, []);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
 
+  const loadConversationMessages = useCallback(async (convId: string) => {
+    const res = await apiClient<MessageItem[]>(`/messages/conversations/${convId}/messages`);
+    if (res.success && Array.isArray(res.data)) {
+      setMessages(res.data);
+    }
+  }, []);
+
   useEffect(() => {
     if (!activeConvId) return;
-    apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`).then((res) => {
-      if (res.success && Array.isArray(res.data)) setMessages(res.data);
-    });
-  }, [activeConvId]);
+    loadConversationMessages(activeConvId);
+    if (tab !== 'messages') return;
+    const timer = setInterval(() => {
+      loadConversationMessages(activeConvId);
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [activeConvId, tab, loadConversationMessages]);
 
   const handleSaveCompany = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -474,14 +504,17 @@ export function ProviderDashboard({
     if (!activeConvId || !messageText.trim() || submittingAction) return;
     setSubmittingAction(true);
     try {
-      const res = await apiClient(`/messages/conversations/${activeConvId}`, {
+      const res = await apiClient(`/messages/conversations/${activeConvId}/messages`, {
         method: 'POST',
         body: JSON.stringify({ text: messageText.trim() }),
       });
       if (res.success) {
         setMessageText('');
-        const msgRes = await apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`);
-        if (msgRes.success && Array.isArray(msgRes.data)) setMessages(msgRes.data);
+        await loadConversationMessages(activeConvId);
+        const convRes = await apiClient<ConversationItem[]>('/messages/conversations');
+        if (convRes.success && Array.isArray(convRes.data)) setConversations(convRes.data);
+      } else {
+        setFeedback(res.error?.message || 'Unable to send message.');
       }
     } finally {
       setSubmittingAction(false);
@@ -493,6 +526,7 @@ export function ProviderDashboard({
   const pendingBookings = bookings.filter((b) => ['PENDING', 'UNDER_REVIEW'].includes(b.status)).length;
   const activeBookings = bookings.filter((b) => ['ACCEPTED', 'IN_PROGRESS'].includes(b.status)).length;
   const completedBookings = bookings.filter((b) => b.status === 'COMPLETED').length;
+  const unreadMessagesCount = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 
   const NAV_ITEMS: Array<{ id: ProviderTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -500,7 +534,7 @@ export function ProviderDashboard({
     { id: 'services', label: 'My Services', icon: Briefcase, badge: services.length },
     { id: 'add-service', label: 'Add New Service', icon: PlusCircle },
     { id: 'bookings', label: 'Bookings & Quotes', icon: ClipboardList, badge: pendingBookings },
-    { id: 'messages', label: 'Messages', icon: MessageSquare },
+    { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices', icon: Receipt },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
@@ -660,6 +694,12 @@ export function ProviderDashboard({
               </Card>
             </div>
 
+            <FirmPerformanceChart
+              bookings={bookings}
+              payments={paymentsHistory}
+              invoices={invoices}
+            />
+
             {bookings.length > 0 && (
               <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
                 <div className="flex items-center justify-between">
@@ -698,6 +738,8 @@ export function ProviderDashboard({
             categories={categories}
             services={services as unknown as WizardService[]}
             onReload={loadAll}
+            onCompanyUpdated={handleCompanyUpdated}
+            onReloadServices={reloadServicesOnly}
           />
         )}
 
@@ -965,30 +1007,54 @@ export function ProviderDashboard({
               {conversations.length === 0 ? (
                 <p className="text-xs text-[var(--lp-muted)]">No conversations yet.</p>
               ) : (
-                conversations.map((c) => (
-                  <button
-                    key={c._id}
-                    type="button"
-                    onClick={() => setActiveConvId(c._id)}
-                    className={`w-full text-left p-3 rounded-xl border text-xs ${
-                      activeConvId === c._id
-                        ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
-                        : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
-                    }`}
-                  >
-                    <p className="font-bold truncate">{c.title}</p>
-                  </button>
-                ))
+                conversations.map((c) => {
+                  const cid = c.id || c._id || '';
+                  return (
+                    <button
+                      key={cid}
+                      type="button"
+                      onClick={() => setActiveConvId(cid)}
+                      className={`w-full text-left p-3 rounded-xl border text-xs ${
+                        activeConvId === cid
+                          ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
+                          : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold truncate">{c.title}</p>
+                        {(c.unreadCount || 0) > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[var(--lp-primary-highlight)] text-white">
+                            {c.unreadCount}
+                          </span>
+                        )}
+                      </div>
+                      {c.lastMessagePreview && (
+                        <p className="opacity-75 truncate mt-0.5">{c.lastMessagePreview}</p>
+                      )}
+                    </button>
+                  );
+                })
               )}
             </Card>
             <Card className="md:col-span-8 p-5 flex flex-col justify-between min-h-[360px] bg-[var(--lp-background)]">
-              <div className="space-y-3 max-h-[280px] overflow-y-auto">
-                {messages.map((m) => (
-                  <div key={m._id} className="p-3 rounded-xl border border-[var(--lp-border)] text-xs">
-                    <p className="font-bold">{m.senderName}</p>
-                    <p className="mt-1">{m.body}</p>
-                  </div>
-                ))}
+              <div className="space-y-3 max-h-[280px] overflow-y-auto pr-1">
+                {messages.length === 0 ? (
+                  <p className="text-xs text-[var(--lp-muted)]">Select a conversation or reply below.</p>
+                ) : (
+                  messages.map((m) => (
+                    <div
+                      key={m.id || m._id}
+                      className={`p-3 rounded-xl border text-xs ${
+                        m.isOwnMessage || m.senderId === user.id
+                          ? 'bg-[var(--lp-surface)] border-[var(--lp-border)] ml-8'
+                          : 'bg-[var(--lp-background)] border-[var(--lp-border)] mr-8'
+                      }`}
+                    >
+                      <p className="font-bold text-[var(--lp-inverse)]">{m.senderName}</p>
+                      <p className="mt-1">{m.text ?? m.body}</p>
+                    </div>
+                  ))
+                )}
               </div>
               {activeConvId && (
                 <form onSubmit={sendMessage} className="flex gap-2 pt-3 border-t border-[var(--lp-border)]/30">
@@ -1310,7 +1376,7 @@ export function ProviderDashboard({
                         </thead>
                         <tbody>
                           {filtered.map((inv) => {
-                            const eff = inv.effectiveStatus || inv.status;
+                            const displayStatus = getDisplayPaymentStatus(inv);
                             const bkObj = typeof inv.bookingId === 'object' ? inv.bookingId : undefined;
                             const custObj = typeof inv.customerId === 'object' ? inv.customerId : undefined;
                             return (
@@ -1328,7 +1394,7 @@ export function ProviderDashboard({
                                   </span>
                                 </td>
                                 <td className="py-3 px-3">
-                                  <StatusBadge tone={getInvoiceStatusTone(eff)}>{eff}</StatusBadge>
+                                  <StatusBadge tone={getInvoiceStatusTone(displayStatus)}>{displayStatus}</StatusBadge>
                                 </td>
                                 <td className="py-3 px-3 text-right">
                                   <Button variant="compact" onClick={() => setSelectedInvoiceId(inv._id)}>
@@ -1351,9 +1417,41 @@ export function ProviderDashboard({
         {/* NOTIFICATIONS */}
         {tab === 'notifications' && (
           <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Notifications</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Notifications</h2>
+              <Button
+                variant="outline"
+                disabled={markingAllRead || unreadCount === 0}
+                onClick={async () => {
+                  if (markingAllRead || unreadCount === 0) return;
+                  setMarkingAllRead(true);
+                  try {
+                    const res = await apiClient<{ updated: boolean; unreadCount?: number }>('/notifications/read-all', {
+                      method: 'POST',
+                    });
+                    if (res.success) {
+                      setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
+                      setUnreadCount(typeof res.data?.unreadCount === 'number' ? res.data.unreadCount : 0);
+                    } else {
+                      setFeedback(res.error?.message || 'Unable to mark notifications as read.');
+                    }
+                  } finally {
+                    setMarkingAllRead(false);
+                  }
+                }}
+              >
+                Mark as read
+              </Button>
+            </div>
             {notifications.map((n, i) => (
-              <div key={n._id || i} className="p-3 rounded-xl border border-[var(--lp-border)] text-xs">
+              <div
+                key={n._id || i}
+                className={`p-3 rounded-xl border text-xs ${
+                  n.isRead
+                    ? 'border-[var(--lp-border)]'
+                    : 'border-[var(--lp-accent)] bg-[var(--lp-surface)]/50'
+                }`}
+              >
                 <p className="font-bold">{n.title}</p>
                 <p>{n.message}</p>
               </div>

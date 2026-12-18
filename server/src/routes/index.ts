@@ -33,6 +33,8 @@ import { notificationsRouter } from './notifications.routes.js';
 import { marketplaceAdminRouter } from './marketplaceAdmin.routes.js';
 import { catalogueRouter } from './catalogue.routes.js';
 import { invoicesRouter } from './invoices.routes.js';
+import { cmsRouter } from './cms.routes.js';
+import { cmsAdminRouter } from './cmsAdmin.routes.js';
 
 export const v1Router = Router();
 
@@ -116,5 +118,7 @@ v1Router.use('/notifications', notificationsRouter);
 v1Router.use('/marketplace-admin', marketplaceAdminRouter);
 v1Router.use('/catalogue', catalogueRouter);
 v1Router.use('/invoices', invoicesRouter);
+v1Router.use('/cms', cmsRouter);
+v1Router.use('/cms-admin', cmsAdminRouter);
 
 

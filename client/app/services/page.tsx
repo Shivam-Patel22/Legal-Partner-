@@ -68,6 +68,9 @@ interface CatalogueItem {
   categoryName: string;
   shortDescription: string;
   icon?: string;
+  pricingModel?: 'FIXED' | 'STARTING_FROM' | 'QUOTATION';
+  price?: number;
+  currency?: string;
   providerCount: number;
 }
 
@@ -359,6 +362,15 @@ function ServicesDirectoryContent() {
                       <h3 className="text-base font-bold text-[var(--lp-inverse)] mt-0.5">{catSvc.title}</h3>
                     </div>
                     <p className="text-xs text-[var(--lp-text)] line-clamp-2">{catSvc.shortDescription}</p>
+                    {catSvc.pricingModel && (
+                      <p className="text-xs font-bold text-[var(--lp-inverse)]">
+                        {catSvc.pricingModel === 'QUOTATION'
+                          ? 'Custom Quotation'
+                          : catSvc.price !== undefined
+                          ? `${catSvc.pricingModel === 'STARTING_FROM' ? 'From ' : ''}${catSvc.currency || 'INR'} ${catSvc.price.toLocaleString()}`
+                          : catSvc.pricingModel.replace('_', ' ')}
+                      </p>
+                    )}
                   </div>
                   <Link href={`/services/${catSvc.slug}`} className="pt-4 block">
                     <Button variant="outline" className="w-full" trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}>

@@ -114,18 +114,23 @@ interface NotificationItem {
 }
 
 interface ConversationItem {
-  _id: string;
+  id?: string;
+  _id?: string;
   title: string;
   lastMessagePreview?: string;
   lastMessageAt?: string;
+  unreadCount?: number;
 }
 
 interface MessageItem {
-  _id: string;
+  id?: string;
+  _id?: string;
   senderId: string;
   senderName: string;
-  body: string;
+  text?: string;
+  body?: string;
   createdAt: string;
+  isOwnMessage?: boolean;
 }
 
 export function CustomerDashboard({
@@ -189,8 +194,8 @@ export function CustomerDashboard({
     if (convRes.success && Array.isArray(convRes.data)) {
       setConversations(convRes.data);
       if (convRes.data.length > 0) {
-        const firstId = convRes.data[0]._id;
-        setActiveConvId((prev) => prev ?? firstId);
+        const firstId = convRes.data[0].id || convRes.data[0]._id || '';
+        if (firstId) setActiveConvId((prev) => prev ?? firstId);
       }
     }
   }, []);
@@ -199,12 +204,22 @@ export function CustomerDashboard({
     loadAll();
   }, [loadAll]);
 
+  const loadConversationMessages = useCallback(async (convId: string) => {
+    const res = await apiClient<MessageItem[]>(`/messages/conversations/${convId}/messages`);
+    if (res.success && Array.isArray(res.data)) {
+      setMessages(res.data);
+    }
+  }, []);
+
   useEffect(() => {
     if (!activeConvId) return;
-    apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`).then((res) => {
-      if (res.success && Array.isArray(res.data)) setMessages(res.data);
-    });
-  }, [activeConvId]);
+    loadConversationMessages(activeConvId);
+    if (tab !== 'messages') return;
+    const timer = setInterval(() => {
+      loadConversationMessages(activeConvId);
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [activeConvId, tab, loadConversationMessages]);
 
   const openBookingDetail = async (id: string) => {
     const res = await apiClient<{
@@ -249,14 +264,17 @@ export function CustomerDashboard({
     if (!activeConvId || !messageText.trim() || submittingAction) return;
     setSubmittingAction(true);
     try {
-      const res = await apiClient(`/messages/conversations/${activeConvId}`, {
+      const res = await apiClient(`/messages/conversations/${activeConvId}/messages`, {
         method: 'POST',
         body: JSON.stringify({ text: messageText.trim() }),
       });
       if (res.success) {
         setMessageText('');
-        const msgRes = await apiClient<MessageItem[]>(`/messages/conversations/${activeConvId}`);
-        if (msgRes.success && Array.isArray(msgRes.data)) setMessages(msgRes.data);
+        await loadConversationMessages(activeConvId);
+        const convRes = await apiClient<ConversationItem[]>('/messages/conversations');
+        if (convRes.success && Array.isArray(convRes.data)) setConversations(convRes.data);
+      } else {
+        setFeedbackMsg(res.error?.message || 'Unable to send message.');
       }
     } finally {
       setSubmittingAction(false);
@@ -297,12 +315,13 @@ export function CustomerDashboard({
     ['ACCEPTED', 'IN_PROGRESS', 'ADDITIONAL_INFO_REQUIRED'].includes(b.status)
   ).length;
   const completedCount = bookings.filter((b) => b.status === 'COMPLETED').length;
+  const unreadMessagesCount = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);
 
   const NAV_ITEMS: Array<{ id: CustomerTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'bookings', label: 'My Bookings', icon: Briefcase, badge: bookings.length },
     { id: 'quotations', label: 'Quotations', icon: FileText },
-    { id: 'messages', label: 'Messages', icon: MessageSquare },
+    { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'documents', label: 'Documents', icon: FolderOpen },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices & Billing', icon: Receipt },
@@ -312,7 +331,7 @@ export function CustomerDashboard({
   return (
     <div className="lp-app-shell min-h-screen flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="lg:w-64 border-b lg:border-b-0 lg:border-r border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 flex flex-col justify-between">
+      <aside className="lg:w-64 border-b lg:border-b-0 lg:border-r border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 flex flex-col justify-between print:hidden">
         <div>
           <div className="flex items-center justify-between mb-6">
             <div>
@@ -392,8 +411,8 @@ export function CustomerDashboard({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6 print:p-0 print:max-w-none print:space-y-0">
+        <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
           <div>
             <h1 className="lp-font-serif text-3xl text-[var(--lp-inverse)]">
               Welcome, {user.fullName}
@@ -569,23 +588,33 @@ export function CustomerDashboard({
               {conversations.length === 0 ? (
                 <p className="text-xs text-[var(--lp-muted)]">No conversations yet.</p>
               ) : (
-                conversations.map((c) => (
-                  <button
-                    key={c._id}
-                    type="button"
-                    onClick={() => setActiveConvId(c._id)}
-                    className={`w-full text-left p-3 rounded-xl border text-xs ${
-                      activeConvId === c._id
-                        ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-[var(--lp-inverse)]'
-                        : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
-                    }`}
-                  >
-                    <p className="font-bold truncate">{c.title}</p>
-                    {c.lastMessagePreview && (
-                      <p className="opacity-75 truncate mt-0.5">{c.lastMessagePreview}</p>
-                    )}
-                  </button>
-                ))
+                conversations.map((c) => {
+                  const cid = c.id || c._id || '';
+                  return (
+                    <button
+                      key={cid}
+                      type="button"
+                      onClick={() => setActiveConvId(cid)}
+                      className={`w-full text-left p-3 rounded-xl border text-xs ${
+                        activeConvId === cid
+                          ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-[var(--lp-inverse)]'
+                          : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-bold truncate">{c.title}</p>
+                        {(c.unreadCount || 0) > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-[var(--lp-primary-highlight)] text-white">
+                            {c.unreadCount}
+                          </span>
+                        )}
+                      </div>
+                      {c.lastMessagePreview && (
+                        <p className="opacity-75 truncate mt-0.5">{c.lastMessagePreview}</p>
+                      )}
+                    </button>
+                  );
+                })
               )}
             </Card>
 
@@ -596,15 +625,15 @@ export function CustomerDashboard({
                 ) : (
                   messages.map((m) => (
                     <div
-                      key={m._id}
+                      key={m.id || m._id}
                       className={`p-3 rounded-xl border text-xs ${
-                        m.senderId === user.id
+                        m.isOwnMessage || m.senderId === user.id
                           ? 'bg-[var(--lp-surface)] border-[var(--lp-border)] ml-8'
                           : 'bg-[var(--lp-background)] border-[var(--lp-border)] mr-8'
                       }`}
                     >
                       <p className="font-bold text-[var(--lp-inverse)]">{m.senderName}</p>
-                      <p className="text-[var(--lp-text)] mt-1">{m.body}</p>
+                      <p className="text-[var(--lp-text)] mt-1">{m.text ?? m.body}</p>
                     </div>
                   ))
                 )}
@@ -689,15 +718,15 @@ export function CustomerDashboard({
 
         {/* INVOICES */}
         {tab === 'invoices' && (
-          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+          <Card className="p-6 space-y-4 bg-[var(--lp-background)] print:border-0 print:shadow-none print:p-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">My Invoices</h2>
-                <p className="text-xs text-[var(--lp-muted)]">
+                <p className="text-xs text-[var(--lp-muted)] print:hidden">
                   View issued invoices, download PDFs, and track payment status.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 print:hidden">
                 <input
                   value={invSearch}
                   onChange={(e) => setInvSearch(e.target.value)}
@@ -776,18 +805,18 @@ export function CustomerDashboard({
               }
 
               return (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                <div className="overflow-x-auto print:overflow-visible">
+                  <table className="w-full text-left text-xs print:table-fixed print:text-[11px]">
                     <thead>
                       <tr className="border-b border-[var(--lp-border)] text-[var(--lp-muted)]">
-                        <th className="py-2.5 px-3">Invoice #</th>
-                        <th className="py-2.5 px-3">Service</th>
-                        <th className="py-2.5 px-3">Provider</th>
-                        <th className="py-2.5 px-3">Booking</th>
-                        <th className="py-2.5 px-3">Issued / Due</th>
-                        <th className="py-2.5 px-3">Total</th>
-                        <th className="py-2.5 px-3">Status</th>
-                        <th className="py-2.5 px-3 text-right">Actions</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[15%]">Invoice #</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[17%]">Service</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[15%]">Provider</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[18%]">Booking</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[13%]">Issued / Due</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[12%]">Total</th>
+                        <th className="py-2.5 px-3 print:px-2 print:w-[10%] print:text-right">Status</th>
+                        <th className="py-2.5 px-3 text-right print:hidden">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -796,14 +825,14 @@ export function CustomerDashboard({
                         const bkObj = typeof inv.bookingId === 'object' ? inv.bookingId : undefined;
                         const compObj = typeof inv.companyId === 'object' ? inv.companyId : undefined;
                         return (
-                          <tr key={inv._id} className="border-b border-[var(--lp-border)]/60">
-                            <td className="py-3 px-3 font-mono font-bold text-[var(--lp-inverse)]">
+                          <tr key={inv._id} className="border-b border-[var(--lp-border)]/60 print:break-inside-avoid">
+                            <td className="py-3 px-3 print:px-2 font-mono font-bold text-[var(--lp-inverse)] break-words">
                               {inv.invoiceNumber}
                             </td>
-                            <td className="py-3 px-3">{inv.serviceName || 'Legal Service'}</td>
-                            <td className="py-3 px-3">{compObj?.name || '—'}</td>
-                            <td className="py-3 px-3 font-mono">{bkObj?.bookingCode || '—'}</td>
-                            <td className="py-3 px-3 text-[var(--lp-muted)]">
+                            <td className="py-3 px-3 print:px-2 break-words">{inv.serviceName || 'Legal Service'}</td>
+                            <td className="py-3 px-3 print:px-2 break-words">{compObj?.name || '—'}</td>
+                            <td className="py-3 px-3 print:px-2 font-mono break-words">{bkObj?.bookingCode || '—'}</td>
+                            <td className="py-3 px-3 print:px-2 text-[var(--lp-muted)]">
                               {new Date(inv.issuedAt).toLocaleDateString()}
                               {inv.dueDate && (
                                 <span className="block text-[11px]">
@@ -811,13 +840,13 @@ export function CustomerDashboard({
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-3 font-bold text-[var(--lp-inverse)]">
+                            <td className="py-3 px-3 print:px-2 font-bold text-[var(--lp-inverse)] whitespace-nowrap">
                               {inv.currency} {inv.totalAmount.toLocaleString()}
                             </td>
-                            <td className="py-3 px-3">
+                            <td className="py-3 px-3 print:px-2 print:text-right">
                               <StatusBadge tone={getInvoiceStatusTone(eff)}>{eff}</StatusBadge>
                             </td>
-                            <td className="py-3 px-3 text-right space-x-1.5 whitespace-nowrap">
+                            <td className="py-3 px-3 text-right space-x-1.5 whitespace-nowrap print:hidden">
                               <Button variant="compact" onClick={() => setSelectedInvoiceId(inv._id)}>
                                 View Invoice
                               </Button>

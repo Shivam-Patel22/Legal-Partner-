@@ -35,6 +35,7 @@ function LoginContent() {
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
 
   useEffect(() => {
+    router.prefetch('/workspace');
     let isMounted = true;
     apiClient<DemoAccount[]>('/auth/demo-accounts')
       .then((res) => {
@@ -48,10 +49,11 @@ function LoginContent() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError(null);
     setLoading(true);
 
@@ -107,7 +109,6 @@ function LoginContent() {
       }
 
       router.push(targetRoute);
-      router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to reach the server. Please try again.');
     } finally {

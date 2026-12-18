@@ -15,6 +15,12 @@ export interface IServiceCatalogue extends Document {
   typicalRequirements: string[];
   scopeOfWork: string[];
   deliverables: string[];
+  features?: string[];
+  solutions?: string[];
+  pricingModel?: 'FIXED' | 'STARTING_FROM' | 'QUOTATION';
+  price?: number;
+  currency?: string;
+  isCompanyOwned?: boolean;
   faqs: Array<{ question: string; answer: string }>;
   status: CatalogueStatus;
   order: number;
@@ -42,6 +48,12 @@ const ServiceCatalogueSchema = new Schema<IServiceCatalogue>(
     typicalRequirements: [{ type: String, trim: true }],
     scopeOfWork: [{ type: String, trim: true }],
     deliverables: [{ type: String, trim: true }],
+    features: [{ type: String, trim: true }],
+    solutions: [{ type: String, trim: true }],
+    pricingModel: { type: String, enum: ['FIXED', 'STARTING_FROM', 'QUOTATION'] },
+    price: { type: Number, min: 0 },
+    currency: { type: String, default: 'INR', trim: true },
+    isCompanyOwned: { type: Boolean, default: true },
     faqs: [
       {
         question: { type: String, required: true, trim: true },

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import localFont from 'next/font/local';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   Search,
@@ -27,9 +28,9 @@ import {
   MessageSquare,
   Layers,
   ClipboardCheck,
-  Sparkles,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import type { CmsFaq, CmsPageConfig, CmsPageLookup } from '@/lib/cms';
 import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
@@ -44,6 +45,16 @@ import { FAQ_ITEMS } from './faq-data';
 
 const MagicBento = dynamic(() => import('@/components/reactbits/MagicBento').then((m) => m.MagicBento));
 const ScrollStack = dynamic(() => import('@/components/reactbits/ScrollStack').then((m) => m.ScrollStack));
+
+const libreBaskerville = localFont({
+  src: [
+    { path: './fonts/libre-baskerville-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/libre-baskerville-latin-400-italic.woff2', weight: '400', style: 'italic' },
+    { path: './fonts/libre-baskerville-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
+  variable: '--font-lp-home-serif',
+  display: 'swap',
+});
 
 interface CategoryItem {
   _id: string;
@@ -123,6 +134,8 @@ export function HomePageClient() {
   const [selectedCategory, setSelectedCategory] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [cmsHome, setCmsHome] = useState<CmsPageConfig | null>(null);
+  const [homeFaqs, setHomeFaqs] = useState<Array<{ question: string; answer: string }>>(FAQ_ITEMS);
 
   useEffect(() => {
     let active = true;
@@ -168,7 +181,21 @@ export function HomePageClient() {
       }
     );
 
-    Promise.allSettled([p1, p2, p3]).finally(() => {
+    const p4 = apiClient<CmsPageLookup>('/cms/pages/home').then((cmsRes) => {
+      if (!active || !cmsRes.success || !cmsRes.data) return;
+      if (cmsRes.data.configured && !cmsRes.data.intentionallyUnpublished && cmsRes.data.page) {
+        setCmsHome(cmsRes.data.page);
+      }
+    });
+
+    const p5 = apiClient<{ configured: boolean; items: CmsFaq[] }>('/cms/faqs?homeOnly=true').then((faqRes) => {
+      if (!active || !faqRes.success || !faqRes.data) return;
+      if (faqRes.data.configured) {
+        setHomeFaqs(faqRes.data.items.map((f) => ({ question: f.question, answer: f.answer })));
+      }
+    });
+
+    Promise.allSettled([p1, p2, p3, p4, p5]).finally(() => {
       if (active) setLoadingData(false);
     });
     return () => {
@@ -236,19 +263,17 @@ export function HomePageClient() {
     <div className="lp-editorial min-h-screen flex flex-col">
       <MarketplaceNavbar />
 
-      <main className="flex-1">
+      <main
+        className={`${libreBaskerville.variable} flex-1`}
+        style={{ '--font-lp-serif': 'var(--font-lp-home-serif)' } as React.CSSProperties}
+      >
         {/* SECTION 2: HERO */}
         <section className="border-b border-[var(--lp-border)] lg:min-h-[calc(100svh-4rem)] lg:flex lg:items-center py-8 sm:py-10 lg:py-[clamp(1.25rem,3vh,3rem)] px-4 sm:px-6 overflow-x-clip">
           <div className="max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             <div className="lg:col-span-7 space-y-[clamp(0.85rem,2vh,1.5rem)]">
-              <StatusBadge tone="accent">
-                <Sparkles className="w-3 h-3" aria-hidden="true" />
-                Legal Services Marketplace
-              </StatusBadge>
-
-              <h1 className="lp-font-serif text-[clamp(2.15rem,4.1vw,3.5rem)] leading-[1.06] text-[var(--lp-inverse)] tracking-tight">
+              <h1 className="lp-font-serif font-bold text-[clamp(2.05rem,3.8vw,3.25rem)] leading-[1.18] text-[var(--lp-inverse)] tracking-tight">
                 <SplitText
-                  text="Find the Right Legal Expertise for Your Business."
+                  text={cmsHome?.heroHeading || 'Find the Right Legal Expertise for Your Business.'}
                   highlightWord="Expertise"
                 />
               </h1>
@@ -259,8 +284,19 @@ export function HomePageClient() {
                 transition={{ duration: 0.45, delay: 0.2 }}
                 className="text-[clamp(0.95rem,1.1vw,1.125rem)] text-[var(--lp-text)] max-w-2xl leading-relaxed"
               >
-                Discover trusted legal service providers, explore professional services and get the legal support your business needs, all in one place.
+                {cmsHome?.heroDescription ||
+                  'Discover trusted legal service providers, explore professional services and get the legal support your business needs, all in one place.'}
               </motion.p>
+              {(cmsHome?.companyIntro || cmsHome?.vision) && (
+                <div className="space-y-1 text-sm text-[var(--lp-muted)] max-w-2xl">
+                  {cmsHome.companyIntro && <p>{cmsHome.companyIntro}</p>}
+                  {cmsHome.vision && (
+                    <p>
+                      <strong className="text-[var(--lp-inverse)]">Our Vision:</strong> {cmsHome.vision}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Prominent Search Bar */}
               <form
@@ -338,16 +374,13 @@ export function HomePageClient() {
               transition={{ duration: 0.5, delay: 0.15 }}
             >
               <Card className="p-[clamp(1.1rem,2.2vh,1.5rem)] space-y-[clamp(0.75rem,1.5vh,1.25rem)] bg-[var(--lp-surface)]">
-                <div className="flex items-center justify-between border-b border-[var(--lp-border)] pb-3">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--lp-muted)]">
-                      Marketplace Workflow
-                    </p>
-                    <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">
-                      Structured Legal Discovery
-                    </h2>
-                  </div>
-                  <StatusBadge tone="accent">Live Catalog</StatusBadge>
+                <div className="border-b border-[var(--lp-border)] pb-3">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--lp-muted)]">
+                    Marketplace Workflow
+                  </p>
+                  <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">
+                    Structured Legal Discovery
+                  </h2>
                 </div>
 
                 <div className="space-y-2.5">
@@ -404,7 +437,7 @@ export function HomePageClient() {
                   <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
                     {stat.label}
                   </p>
-                  <p className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
+                  <p className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
                     <CountUp to={stat.value} />
                   </p>
                 </div>
@@ -421,7 +454,7 @@ export function HomePageClient() {
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                   Practice Taxonomy
                 </p>
-                <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
+                <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
                   Browse Legal Services by Category
                 </h2>
               </div>
@@ -442,7 +475,7 @@ export function HomePageClient() {
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-accent)]">
                   Verified Directory
                 </p>
-                <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
+                <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
                   Featured Legal Service Providers
                 </h2>
               </div>
@@ -535,7 +568,7 @@ export function HomePageClient() {
                 <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                   Published Offerings
                 </p>
-                <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
+                <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
                   Popular Legal Services
                 </h2>
               </div>
@@ -618,7 +651,7 @@ export function HomePageClient() {
               <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-on-inverse)]/70">
                 Simple, Structured Process
               </p>
-              <h2 className="lp-font-serif text-3xl sm:text-4xl">
+              <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl">
                 How Legal Partner Works
               </h2>
             </ScrollReveal>
@@ -666,7 +699,7 @@ export function HomePageClient() {
           <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <ScrollReveal className="lg:col-span-6 space-y-4">
               <StatusBadge tone="highlight">For Law Firms & Legal Companies</StatusBadge>
-              <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)]">
+              <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)]">
                 Publish Your Legal Services and Manage Client Bookings
               </h2>
               <p className="text-base text-[var(--lp-text)] leading-relaxed">
@@ -704,13 +737,18 @@ export function HomePageClient() {
               <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
                 Platform Policies & Answers
               </p>
-              <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)]">
+              <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)]">
                 Frequently Asked Questions
               </h2>
+              <div>
+                <Link href="/faqs" className="text-xs font-bold underline text-[var(--lp-inverse)]">
+                  View all FAQs &rarr;
+                </Link>
+              </div>
             </ScrollReveal>
 
             <div className="space-y-3">
-              {FAQ_ITEMS.map((item, idx) => {
+              {homeFaqs.map((item, idx) => {
                 const isOpen = openFaq === idx;
                 return (
                   <div
@@ -745,7 +783,7 @@ export function HomePageClient() {
         <section className="py-16 px-4 sm:px-6">
           <div className="max-w-[1000px] mx-auto">
             <Card className="p-8 sm:p-12 text-center space-y-5 bg-[var(--lp-surface)]">
-              <h2 className="lp-font-serif text-3xl sm:text-5xl text-[var(--lp-inverse)]">
+              <h2 className="lp-font-serif font-bold text-3xl sm:text-5xl text-[var(--lp-inverse)]">
                 Your Legal Support Starts Here.
               </h2>
               <p className="text-base text-[var(--lp-text)] max-w-xl mx-auto">

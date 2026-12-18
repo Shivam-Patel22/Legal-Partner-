@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+<<<<<<< HEAD
 import { Inter } from 'next/font/google';
 import './globals.css';
 import '../styles/tokens.css';
@@ -6,6 +7,28 @@ import '../styles/tokens.css';
 const inter = Inter({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
+=======
+import localFont from 'next/font/local';
+import './globals.css';
+import '../styles/tokens.css';
+
+const instrumentSerif = localFont({
+  src: [
+    { path: './fonts/instrument-serif-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/instrument-serif-latin-400-italic.woff2', weight: '400', style: 'italic' },
+  ],
+  variable: '--font-lp-serif',
+  display: 'swap',
+});
+
+const plusJakartaSans = localFont({
+  src: [
+    { path: './fonts/plus-jakarta-sans-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/plus-jakarta-sans-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/plus-jakarta-sans-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/plus-jakarta-sans-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
+>>>>>>> 9d063e32ef33362f73f40ddeba4d44bfcdfde362
   variable: '--font-lp-sans',
   display: 'swap',
 });

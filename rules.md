@@ -1,6 +1,7 @@
 # rules.md — Engineering Rules
 
 Project: Confidential Legal Lateral Placement Platform
+
 Applies to: every team member, every pull request.
 
 ## 1. Mandatory Tech Stack (Locked)

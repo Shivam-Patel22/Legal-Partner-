@@ -60,7 +60,7 @@ export function MarketplaceNavbar() {
           <img
             src="/brand/my-legal-team-logo.svg"
             alt="MY LEGAL TEAM"
-            className="h-10 sm:h-11 lg:h-[50px] w-auto max-w-[175px] sm:max-w-[195px] lg:max-w-[220px] object-contain"
+            className="h-[50px] w-auto max-w-[145px] sm:max-w-[195px] lg:max-w-[220px] object-contain"
           />
         </Link>
 

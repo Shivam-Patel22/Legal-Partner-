@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { PillNav } from '@/components/reactbits/PillNav';
 import { SpecularButton } from '@/components/reactbits/SpecularButton';
 
 interface StoredUser {
@@ -49,10 +48,10 @@ export function MarketplaceNavbar() {
     user?.role === 'SUPER_ADMIN' || user?.role === 'PLATFORM_ADMIN' ? '/admin' : '/workspace';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[var(--lp-background)]/95 backdrop-blur-md border-b border-[var(--lp-border)]">
+    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-[var(--lp-border)]">
       <nav
         aria-label="Primary navigation"
-        className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4"
+        className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:gap-8"
       >
         <Link
           href="/"
@@ -61,17 +60,32 @@ export function MarketplaceNavbar() {
           <img
             src="/brand/my-legal-team-logo.svg"
             alt="MY LEGAL TEAM"
-            className="h-10 sm:h-11 lg:h-12 w-auto max-w-[175px] sm:max-w-[210px] lg:max-w-[240px] object-contain"
+            className="h-10 sm:h-11 lg:h-[50px] w-auto max-w-[175px] sm:max-w-[195px] lg:max-w-[220px] object-contain"
           />
         </Link>
 
-        {/* Desktop Pill Nav */}
-        <div className="hidden lg:flex items-center">
-          <PillNav items={NAV_LINKS} activeHref={pathname || '/'} />
+        {/* Desktop Center Navigation */}
+        <div className="hidden lg:flex items-center justify-center gap-6 xl:gap-8 flex-1 min-w-0">
+          {NAV_LINKS.map((item) => {
+            const isActive = (pathname || '/') === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded px-1 py-1 ${
+                  isActive
+                    ? 'text-[#008BDC] font-semibold'
+                    : 'text-[var(--lp-inverse)] hover:text-[#008BDC]'
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </div>
 
         {/* Desktop CTAs */}
-        <div className="hidden lg:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
           {user ? (
             <Link href={dashboardHref}>
               <SpecularButton

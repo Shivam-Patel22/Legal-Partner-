@@ -26,7 +26,7 @@ export function PillNav({ items, activeHref, className = '' }: PillNavProps) {
   return (
     <div
       onMouseLeave={() => setHoveredHref(null)}
-      className={`inline-flex items-center gap-1 p-1 rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)]/75 ${className}`.trim()}
+      className={`inline-flex items-center gap-1 p-1 rounded-full border border-[#DDDDDD] bg-[#EEEEEE]/70 ${className}`.trim()}
     >
       {items.map((item) => {
         const isActive = currentTarget === item.href;
@@ -43,7 +43,7 @@ export function PillNav({ items, activeHref, className = '' }: PillNavProps) {
               <motion.span
                 layoutId={prefersReduced ? undefined : 'lp-pill-nav-indicator'}
                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-full bg-[var(--lp-inverse)]"
+                className="absolute inset-0 rounded-full bg-[#008BDC]"
                 aria-hidden="true"
               />
             )}

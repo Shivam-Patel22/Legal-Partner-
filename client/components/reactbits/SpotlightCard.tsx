@@ -15,7 +15,7 @@ interface SpotlightCardProps {
 export function SpotlightCard({
   children,
   className = '',
-  spotlightColor = 'rgba(12, 107, 99, 0.11)',
+  spotlightColor = 'rgba(0, 165, 236, 0.09)',
 }: SpotlightCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x: 0, y: 0, active: false });
@@ -35,7 +35,7 @@ export function SpotlightCard({
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setPos((prev) => ({ ...prev, active: false }))}
-      className={`relative overflow-hidden rounded-2xl bg-[var(--lp-background)] border border-[var(--lp-border)] shadow-[4px_4px_0_var(--lp-inverse)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_var(--lp-inverse)] motion-reduce:transition-none motion-reduce:transform-none ${className}`.trim()}
+      className={`relative overflow-hidden rounded-2xl bg-white shadow-[0_2px_4px_0_rgba(37,98,173,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] motion-reduce:transition-none motion-reduce:transform-none ${className}`.trim()}
     >
       <div
         aria-hidden="true"

@@ -1,19 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import './globals.css';
 import '../styles/tokens.css';
 
-const instrumentSerif = Instrument_Serif({
+const inter = Inter({
   subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-lp-serif',
-  display: 'swap',
-});
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700', '800'],
   variable: '--font-lp-sans',
   display: 'swap',
 });
@@ -24,7 +16,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#14213D',
+  themeColor: '#00A5EC',
 };
 
 export const metadata: Metadata = {
@@ -109,7 +101,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`scroll-smooth ${instrumentSerif.variable} ${plusJakartaSans.variable}`}>
+    <html lang="en" className={`scroll-smooth ${inter.variable}`}>
       <body className="antialiased lp-font-sans bg-[var(--lp-background)] text-[var(--lp-text)] min-h-screen">
         {children}
       </body>

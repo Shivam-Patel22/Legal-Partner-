@@ -47,21 +47,21 @@ function BentoTile({ item, spanClass }: { item: MagicBentoItem; spanClass: strin
       href={item.href}
       onMouseMove={handleMove}
       onMouseLeave={() => setPos((prev) => ({ ...prev, active: false }))}
-      className={`group relative overflow-hidden rounded-2xl bg-[var(--lp-surface)] border border-[var(--lp-border)] p-5 shadow-[4px_4px_0_var(--lp-inverse)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_var(--lp-inverse)] flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] motion-reduce:transition-none motion-reduce:transform-none ${spanClass}`}
+      className={`group relative overflow-hidden rounded-2xl bg-white p-6 shadow-[0_2px_4px_0_rgba(37,98,173,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-[#00A5EC] motion-reduce:transition-none motion-reduce:transform-none ${spanClass}`}
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-200 motion-reduce:hidden"
         style={{
           opacity: pos.active ? 1 : 0,
-          background: `radial-gradient(240px circle at ${pos.x}px ${pos.y}px, rgba(181, 69, 42, 0.12), transparent 72%)`,
+          background: `radial-gradient(240px circle at ${pos.x}px ${pos.y}px, rgba(0, 165, 236, 0.1), transparent 72%)`,
         }}
       />
 
       <div className="relative z-10 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           {item.icon && (
-            <span className="w-10 h-10 rounded-xl bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-center justify-center text-[var(--lp-inverse)]">
+            <span className="w-10 h-10 rounded-xl bg-[#CAE7FF]/60 flex items-center justify-center text-[#083269]">
               {item.icon}
             </span>
           )}

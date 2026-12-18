@@ -22,17 +22,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border border-[var(--lp-inverse)] rounded-full px-5 py-2.5 text-xs font-bold tracking-wide shadow-[3px_3px_0_var(--lp-inverse)] hover:-translate-y-0.5 hover:shadow-[4px_4px_0_var(--lp-inverse)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none',
+    'bg-[#00A5EC] text-white border border-[#00A5EC] rounded-[4px] px-4 py-3 text-[14px] font-semibold leading-none shadow-[0_1px_0.5px_0_rgba(0,0,0,0.12)] hover:bg-[#008BDC] hover:border-[#008BDC] active:translate-y-[1px]',
   secondary:
-    'bg-[var(--lp-surface)] text-[var(--lp-inverse)] border border-[var(--lp-border)] rounded-full px-5 py-2.5 text-xs font-bold tracking-wide shadow-[2px_2px_0_var(--lp-inverse)] hover:bg-[var(--lp-on-inverse)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--lp-inverse)] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none',
+    'bg-[#008BDC] text-white border border-transparent rounded-full px-5 py-2 text-[14px] font-semibold leading-none shadow-[0_1px_0.5px_0_rgba(0,0,0,0.12)] hover:bg-[#083269] active:translate-y-[1px]',
   outline:
-    'bg-transparent text-[var(--lp-inverse)] border border-[var(--lp-border)] rounded-full px-4 py-2 text-xs font-bold hover:bg-[var(--lp-surface)] hover:-translate-y-0.5 active:translate-y-0',
+    'bg-white text-[#333333] border border-[#DDDDDD] rounded-[4px] px-4 py-2.5 text-[14px] font-semibold leading-none hover:bg-[#CAE7FF]/35 hover:border-[#00A5EC] active:translate-y-0',
   ghost:
-    'bg-transparent text-[var(--lp-inverse)] border border-transparent rounded-full px-3.5 py-2 text-xs font-semibold hover:bg-[var(--lp-surface)]',
+    'bg-transparent text-[#00A5EC] border border-transparent rounded-[4px] px-3.5 py-2 text-[14px] font-semibold leading-none hover:bg-[#CAE7FF]/35',
   destructive:
-    'bg-[var(--lp-primary-highlight)] text-[var(--lp-on-inverse)] border border-[var(--lp-inverse)] rounded-full px-4 py-2 text-xs font-bold shadow-[2px_2px_0_var(--lp-inverse)] hover:-translate-y-0.5 hover:shadow-[3px_3px_0_var(--lp-inverse)] active:translate-y-[1px] active:shadow-none',
+    'bg-[#DC2626] text-white border border-[#DC2626] rounded-[4px] px-4 py-2.5 text-[14px] font-semibold leading-none shadow-[0_1px_0.5px_0_rgba(0,0,0,0.12)] hover:bg-[#B91C1C] active:translate-y-[1px]',
   compact:
-    'bg-[var(--lp-surface)] text-[var(--lp-inverse)] border border-[var(--lp-border)] rounded-full px-3 py-1.5 text-[11px] font-bold hover:bg-[var(--lp-inverse)] hover:text-[var(--lp-on-inverse)]',
+    'bg-white text-[#00A5EC] border border-[#DDDDDD] rounded-full px-3.5 py-1.5 text-[12px] font-semibold leading-none hover:bg-[#00A5EC] hover:text-white hover:border-[#00A5EC]',
 };
 
 export function Button({

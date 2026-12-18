@@ -1,13 +1,23 @@
 :root {
-  --lp-background: #efe9dc;        /* main page canvas */
-  --lp-surface: #e3dac7;           /* cards and panels on the canvas */
-  --lp-inverse: #0e1726;           /* footer, dark feature band, primary button fill */
-  --lp-text: #484e55;              /* body text */
-  --lp-muted: #555b60;             /* captions and secondary text */
-  --lp-border: #0e1726;            /* hairline rules and outlines */
-  --lp-on-inverse: #f8f4ea;        /* text on dark bands and primary buttons */
-  --lp-accent: #0c6b63;            /* verified and status markers only (darkened from #0d9488 for 4.58:1 on --lp-surface) */
-  --lp-primary-highlight: #b5452a; /* single highlight word in each heading */
+  --lp-background: #ffffff;        /* main page canvas */
+  --lp-surface: #eeeeee;           /* surface bands and subtle panels */
+  --lp-inverse: #333333;           /* heading text & dark contrast */
+  --lp-text: #484848;              /* main body text */
+  --lp-muted: #666666;             /* muted captions and meta text */
+  --lp-neutral: #8a8a8a;           /* neutral secondary meta */
+  --lp-border: #eeeeee;            /* hairline borders and dividers */
+  --lp-border-neutral: #dddddd;    /* neutral input/card dividers */
+  --lp-on-inverse: #ffffff;        /* text on primary and dark bands */
+  --lp-accent: #00a5ec;            /* primary brand blue */
+  --lp-primary-highlight: #008bdc; /* secondary / active blue */
+  --lp-blue-100: #cae7ff;
+  --lp-blue-150: #a4d4fc;
+  --lp-blue-500: #3571bb;
+  --lp-blue-700: #083269;
+  --lp-shadow-sm: 0 1px 0.5px 0 rgba(0, 0, 0, 0.12);
+  --lp-shadow-md: 0 2px 4px 0 rgba(37, 98, 173, 0.08);
+  --lp-shadow-lg: 0 1px 24px 0 rgba(136, 166, 255, 0.04);
+  --font-lp-serif: var(--font-lp-sans);
 }
 
 /* Editorial homepage & footer scoped typography and component primitives */
@@ -18,99 +28,96 @@
 }
 
 .lp-font-serif {
-  font-family: var(--font-lp-serif), Georgia, serif;
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
 }
 
 .lp-font-sans {
   font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
 }
 
-/* Buttons: two variants only, hard offset shadows only */
+/* Primary & Secondary buttons matching Internshala design tokens */
 .lp-btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--lp-inverse);
+  background-color: var(--lp-accent);
   color: var(--lp-on-inverse);
-  border: 1px solid var(--lp-inverse);
-  border-radius: 3px;
-  padding: 6px 20px;
+  border: 1px solid var(--lp-accent);
+  border-radius: 4px;
+  padding: 12px 16px;
   font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
   font-size: 14px;
-  font-weight: 700;
-  line-height: 1.5;
-  box-shadow: 3px 3px 0 var(--lp-inverse);
-  transition: box-shadow 120ms ease, transform 120ms ease;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: var(--lp-shadow-sm);
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 
 .lp-btn-primary:hover {
-  box-shadow: 4px 4px 0 var(--lp-inverse);
+  background-color: var(--lp-primary-highlight);
+  border-color: var(--lp-primary-highlight);
 }
 
 .lp-btn-primary:active {
-  box-shadow: 0 0 0 var(--lp-inverse);
-  transform: translate(3px, 3px);
+  transform: translateY(1px);
 }
 
 .lp-btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: transparent;
-  color: var(--lp-inverse);
-  border: 1px solid var(--lp-border);
-  border-radius: 3px;
-  padding: 13px 28px;
+  background-color: var(--lp-primary-highlight);
+  color: var(--lp-on-inverse);
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  padding: 8px 20px;
   font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
   font-size: 14px;
-  font-weight: 700;
-  line-height: 1.5;
-  box-shadow: 3px 3px 0 var(--lp-inverse);
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: var(--lp-shadow-sm);
   transition: background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 
 .lp-btn-secondary:hover {
-  background-color: var(--lp-surface);
-  box-shadow: 4px 4px 0 var(--lp-inverse);
+  background-color: var(--lp-blue-700);
 }
 
 .lp-btn-secondary:active {
-  box-shadow: 0 0 0 var(--lp-inverse);
-  transform: translate(3px, 3px);
+  transform: translateY(1px);
 }
 
-/* Primary button variant when placed on --lp-inverse dark bands */
+/* Primary button variant when placed on dark bands */
 .lp-btn-on-inverse {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--lp-on-inverse);
-  color: var(--lp-inverse);
-  border: 1px solid var(--lp-on-inverse);
-  border-radius: 3px;
-  padding: 6px 20px;
+  background-color: var(--lp-accent);
+  color: var(--lp-on-inverse);
+  border: 1px solid var(--lp-accent);
+  border-radius: 4px;
+  padding: 12px 16px;
   font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
   font-size: 14px;
-  font-weight: 700;
-  line-height: 1.5;
-  box-shadow: 3px 3px 0 var(--lp-text);
-  transition: box-shadow 120ms ease, transform 120ms ease;
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: var(--lp-shadow-sm);
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 
 .lp-btn-on-inverse:hover {
-  box-shadow: 4px 4px 0 var(--lp-text);
+  background-color: var(--lp-primary-highlight);
 }
 
 .lp-btn-on-inverse:active {
-  box-shadow: 0 0 0 var(--lp-text);
-  transform: translate(3px, 3px);
+  transform: translateY(1px);
 }
 
-/* Cards: surface background, hairline border, hard offset shadow */
+/* Cards: white background, 16px radius, subtle elevation shadow */
 .lp-card {
-  background-color: var(--lp-surface);
-  border: 1px solid var(--lp-border);
-  box-shadow: 6px 6px 0 var(--lp-inverse);
+  background-color: var(--lp-background);
+  border-radius: 16px;
+  box-shadow: var(--lp-shadow-md);
 }
 
 /* Links: --lp-inverse on light canvas, --lp-on-inverse on dark bands */
@@ -155,23 +162,23 @@
   width: 100%;
   background-color: var(--lp-background);
   color: var(--lp-inverse);
-  border: 1px solid var(--lp-border);
-  border-radius: 3px;
+  border: 1px solid var(--lp-border-neutral);
+  border-radius: 6px;
   padding: 10px 12px;
   font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.57;
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 
 .lp-input::placeholder {
-  color: var(--lp-muted);
+  color: var(--lp-neutral);
 }
 
 .lp-input:focus {
   outline: 2px solid var(--lp-accent);
   outline-offset: 2px;
-  background-color: var(--lp-on-inverse);
+  background-color: var(--lp-background);
 }
 
 /* Status badges */
@@ -212,7 +219,8 @@
 
 .lp-app-shell h1,
 .lp-app-shell h2 {
-  font-family: var(--font-lp-serif), Georgia, serif;
+  font-family: var(--font-lp-sans), system-ui, -apple-system, sans-serif;
+  font-weight: 700;
 }
 
 .lp-app-shell .bg-\[\#F8FAFC\],
@@ -224,11 +232,11 @@
 .lp-app-shell .bg-white,
 .lp-app-shell .bg-\[\#F1F5F9\],
 .lp-app-shell .bg-slate-100 {
-  background-color: var(--lp-surface);
+  background-color: var(--lp-background);
 }
 
 .lp-app-shell .bg-\[\#14213D\] {
-  background-color: var(--lp-inverse);
+  background-color: var(--lp-blue-700);
   color: var(--lp-on-inverse);
 }
 

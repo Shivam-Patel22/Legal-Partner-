@@ -51,7 +51,7 @@ export function MarketplaceNavbar() {
           href="/"
           className="inline-flex items-center gap-2.5 text-[var(--lp-inverse)] font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded"
         >
-          <span className="w-8 h-8 rounded-lg bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] flex items-center justify-center shadow-[2px_2px_0_var(--lp-primary-highlight)]">
+          <span className="w-8 h-8 rounded-lg bg-[#00A5EC] text-white flex items-center justify-center shadow-[0_1px_0.5px_0_rgba(0,0,0,0.12)]">
             <Scale className="w-4 h-4" aria-hidden="true" />
           </span>
           <span className="lp-font-serif text-xl tracking-tight">Legal Partner</span>

@@ -265,7 +265,7 @@ export function HomePageClient() {
               {/* Prominent Search Bar */}
               <form
                 onSubmit={handleHeroSearch}
-                className="p-2 rounded-2xl bg-[var(--lp-surface)] border border-[var(--lp-border)] shadow-[4px_4px_0_var(--lp-inverse)] grid grid-cols-1 sm:grid-cols-12 gap-2"
+                className="p-2 rounded-2xl bg-[#CAE7FF]/35 border border-[#DDDDDD] shadow-[0_2px_4px_0_rgba(37,98,173,0.08)] grid grid-cols-1 sm:grid-cols-12 gap-2"
               >
                 <div className="sm:col-span-5 relative flex items-center">
                   <Search

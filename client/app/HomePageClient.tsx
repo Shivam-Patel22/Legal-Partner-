@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import localFont from 'next/font/local';
@@ -267,156 +268,147 @@ export function HomePageClient() {
         className={`${libreBaskerville.variable} flex-1`}
         style={{ '--font-lp-serif': 'var(--font-lp-home-serif)' } as React.CSSProperties}
       >
-        {/* SECTION 2: HERO */}
-        <section className="border-b border-[var(--lp-border)] lg:min-h-[calc(100svh-4rem)] lg:flex lg:items-center py-8 sm:py-10 lg:py-[clamp(1.25rem,3vh,3rem)] px-4 sm:px-6 overflow-x-clip">
-          <div className="max-w-[1200px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div className="lg:col-span-7 space-y-[clamp(0.85rem,2vh,1.5rem)]">
-              <h1 className="lp-font-serif font-bold text-[clamp(2.05rem,3.8vw,3.25rem)] leading-[1.18] text-[var(--lp-inverse)] tracking-tight">
-                <SplitText
-                  text={cmsHome?.heroHeading || 'Find the Right Legal Expertise for Your Business.'}
-                  highlightWord="Expertise"
-                />
-              </h1>
-
-              <motion.p
-                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.2 }}
-                className="text-[clamp(0.95rem,1.1vw,1.125rem)] text-[var(--lp-text)] max-w-2xl leading-relaxed"
-              >
-                {cmsHome?.heroDescription ||
-                  'Discover trusted legal service providers, explore professional services and get the legal support your business needs, all in one place.'}
-              </motion.p>
-              {(cmsHome?.companyIntro || cmsHome?.vision) && (
-                <div className="space-y-1 text-sm text-[var(--lp-muted)] max-w-2xl">
-                  {cmsHome.companyIntro && <p>{cmsHome.companyIntro}</p>}
-                  {cmsHome.vision && (
-                    <p>
-                      <strong className="text-[var(--lp-inverse)]">Our Vision:</strong> {cmsHome.vision}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Prominent Search Bar */}
-              <form
-                onSubmit={handleHeroSearch}
-                className="p-2 rounded-2xl bg-[#CAE7FF]/35 border border-[#DDDDDD] shadow-[0_2px_4px_0_rgba(37,98,173,0.08)] grid grid-cols-1 sm:grid-cols-12 gap-2"
-              >
-                <div className="sm:col-span-5 relative flex items-center">
-                  <Search
-                    className="w-4 h-4 text-[var(--lp-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search service or law firm..."
-                    aria-label="Search legal services or law firms"
-                    className="lp-input h-11 !pl-10 !pr-3 bg-[var(--lp-background)] text-sm"
-                  />
+        {/* SECTION 2: HERO — DESIGN 04: LUXURY CORPORATE LEGAL */}
+        <section className="bg-[#0D1928] text-white border-b border-[#202B38] lg:min-h-[calc(100svh-4rem)] lg:flex lg:flex-col lg:justify-center py-10 sm:py-12 lg:py-[clamp(1.75rem,3.5vh,3.5rem)] px-4 sm:px-6 overflow-x-clip">
+          <div className="max-w-[1200px] w-full mx-auto space-y-8 lg:space-y-10">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              {/* Left Column: Editorial Headline, Copy & CTAs */}
+              <div className="lg:col-span-6 space-y-5">
+                <div className="inline-flex items-center gap-3">
+                  <span className="w-8 h-[1px] bg-[#D6B36A]/80" aria-hidden="true" />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D6B36A]">
+                    BUSINESS LEGAL SOLUTIONS
+                  </span>
                 </div>
 
-                <div className="sm:col-span-3">
-                  <CategoryCombobox
-                    categories={categories}
-                    value={selectedCategory}
-                    onChange={setSelectedCategory}
-                    placeholder="All Categories"
+                <h1 className="lp-font-serif font-bold text-[clamp(2.2rem,3.9vw,3.5rem)] leading-[1.12] text-white tracking-tight">
+                  <SplitText
+                    text={cmsHome?.heroHeading || 'Confidence Begins With the Right Legal Expertise.'}
+                    highlightWord="Legal Expertise"
+                    highlightClassName="italic text-[#D6B36A]"
                   />
-                </div>
+                </h1>
 
-                <div className="sm:col-span-2 relative flex items-center">
-                  <MapPin
-                    className="w-4 h-4 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                    aria-hidden="true"
-                  />
-                  <input
-                    type="text"
-                    value={locationFilter}
-                    onChange={(e) => setLocationFilter(e.target.value)}
-                    placeholder="City"
-                    aria-label="Location filter"
-                    className="lp-input h-11 !pl-9 !pr-3 bg-[var(--lp-background)] text-sm"
-                  />
-                </div>
+                <motion.p
+                  initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.2 }}
+                  className="text-[16px] sm:text-[17px] text-[#D7DEE7] max-w-xl leading-relaxed"
+                >
+                  {cmsHome?.heroDescription ||
+                    'Navigate complex business challenges with access to professional legal services, trusted expertise, and structured service delivery.'}
+                </motion.p>
 
-                <div className="sm:col-span-2">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    className="w-full h-11 !py-0"
-                    icon={<Search className="w-3.5 h-3.5" aria-hidden="true" />}
-                  >
-                    Search
-                  </Button>
-                </div>
-              </form>
+                {(cmsHome?.companyIntro || cmsHome?.vision) && (
+                  <div className="space-y-1 text-sm text-[#A9B4C2] max-w-xl">
+                    {cmsHome.companyIntro && <p>{cmsHome.companyIntro}</p>}
+                    {cmsHome.vision && (
+                      <p>
+                        <strong className="text-white">Our Vision:</strong> {cmsHome.vision}
+                      </p>
+                    )}
+                  </div>
+                )}
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link href="/services">
-                  <SpecularButton trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
-                    Explore Services
-                  </SpecularButton>
-                </Link>
-                <Link href="/auth/signup?role=PROVIDER">
-                  <Button variant="secondary">Register as a Provider</Button>
-                </Link>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <Link href="/services">
+                    <SpecularButton
+                      className="!bg-[#079DD5] !border-[#079DD5] hover:!bg-[#0AA9E0] hover:!border-[#0AA9E0] !text-white"
+                      trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+                    >
+                      Explore Services
+                    </SpecularButton>
+                  </Link>
+                  <Link href="/auth/signup?role=PROVIDER">
+                    <Button
+                      variant="outline"
+                      className="!bg-transparent !text-white !border-white/45 hover:!bg-white/10 hover:!border-white"
+                    >
+                      Register as a Provider
+                    </Button>
+                  </Link>
+                </div>
               </div>
+
+              {/* Right Column: Corporate Legal Consultation Visual */}
+              <motion.div
+                className="lg:col-span-6"
+                initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.15 }}
+              >
+                <div className="relative rounded-lg overflow-hidden border border-white/15 bg-[#12243A] shadow-2xl">
+                  <Image
+                    src="/images/hero-consultation.jpg"
+                    alt="Corporate legal partner advising a business executive across a modern office desk"
+                    width={1200}
+                    height={800}
+                    priority
+                    className="w-full h-auto object-cover aspect-[4/3] lg:aspect-[16/11]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1928]/45 via-transparent to-transparent"
+                  />
+                </div>
+              </motion.div>
             </div>
 
-            {/* Marketplace Preview Card */}
-            <motion.div
-              className="lg:col-span-5"
-              initial={prefersReduced ? false : { opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.15 }}
+            {/* Elevated Light-Surface Service Discovery Search Panel */}
+            <form
+              onSubmit={handleHeroSearch}
+              className="p-2.5 sm:p-3 rounded-xl bg-white border border-[#E2E8F0] shadow-xl grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[#333333]"
             >
-              <Card className="p-[clamp(1.1rem,2.2vh,1.5rem)] space-y-[clamp(0.75rem,1.5vh,1.25rem)] bg-[var(--lp-surface)]">
-                <div className="border-b border-[var(--lp-border)] pb-3">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-[var(--lp-muted)]">
-                    Marketplace Workflow
-                  </p>
-                  <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">
-                    Structured Legal Discovery
-                  </h2>
-                </div>
+              <div className="sm:col-span-5 relative flex items-center">
+                <Search
+                  className="w-4 h-4 text-[#666666] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search service or law firm..."
+                  aria-label="Search legal services or law firms"
+                  className="lp-input h-11 !pl-10 !pr-3 bg-white text-sm"
+                />
+              </div>
 
-                <div className="space-y-2.5">
-                  {[
-                    {
-                      step: '01',
-                      title: 'Compare Verified Providers',
-                      desc: 'Review practice areas, office locations, and verified firm profiles.',
-                    },
-                    {
-                      step: '02',
-                      title: 'Fixed Price or Custom Quote',
-                      desc: 'Book standard services directly or request tailored quotations.',
-                    },
-                    {
-                      step: '03',
-                      title: 'Track Delivery & Documents',
-                      desc: 'Centralized status timeline, messaging, and secure uploads.',
-                    },
-                  ].map((row) => (
-                    <div
-                      key={row.step}
-                      className="p-3.5 rounded-xl bg-[var(--lp-background)] border border-[var(--lp-border)] flex items-start gap-3 transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:transform-none"
-                    >
-                      <span className="w-8 h-8 shrink-0 rounded-md bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] text-xs font-bold flex items-center justify-center">
-                        {row.step}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-[var(--lp-inverse)]">{row.title}</p>
-                        <p className="text-xs text-[var(--lp-muted)] mt-0.5 leading-relaxed">{row.desc}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </motion.div>
+              <div className="sm:col-span-3">
+                <CategoryCombobox
+                  categories={categories}
+                  value={selectedCategory}
+                  onChange={setSelectedCategory}
+                  placeholder="All Categories"
+                />
+              </div>
+
+              <div className="sm:col-span-2 relative flex items-center">
+                <MapPin
+                  className="w-4 h-4 text-[#666666] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  type="text"
+                  value={locationFilter}
+                  onChange={(e) => setLocationFilter(e.target.value)}
+                  placeholder="City"
+                  aria-label="Location filter"
+                  className="lp-input h-11 !pl-9 !pr-3 bg-white text-sm"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  className="w-full h-11 !py-0 !bg-[#079DD5] hover:!bg-[#0AA9E0] !border-[#079DD5]"
+                  icon={<Search className="w-3.5 h-3.5" aria-hidden="true" />}
+                >
+                  Search
+                </Button>
+              </div>
+            </form>
           </div>
         </section>
 

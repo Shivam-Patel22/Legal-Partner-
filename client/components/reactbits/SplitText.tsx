@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 interface SplitTextProps {
   text: string;
   highlightWord?: string;
+  highlightClassName?: string;
   className?: string;
   delay?: number;
 }
@@ -16,22 +17,25 @@ interface SplitTextProps {
 export function SplitText({
   text,
   highlightWord,
+  highlightClassName = 'text-[var(--lp-primary-highlight)]',
   className = '',
   delay = 0.04,
 }: SplitTextProps) {
   const prefersReduced = useReducedMotion();
   const words = text.split(' ');
+  const highlightTokens = highlightWord ? highlightWord.toLowerCase().split(/\s+/).filter(Boolean) : [];
+  const checkHighlight = (word: string) =>
+    highlightTokens.some((tok) => word.toLowerCase().includes(tok));
 
   if (prefersReduced) {
     return (
       <span className={className}>
         {words.map((word, idx) => {
-          const isHighlight =
-            highlightWord && word.toLowerCase().includes(highlightWord.toLowerCase());
+          const isHighlight = checkHighlight(word);
           return (
             <span key={idx} className="inline-block mr-[0.26em]">
               {isHighlight ? (
-                <span className="italic text-[var(--lp-primary-highlight)]">{word}</span>
+                <span className={`italic ${highlightClassName}`}>{word}</span>
               ) : (
                 word
               )}
@@ -45,13 +49,12 @@ export function SplitText({
   return (
     <span className={className} aria-label={text}>
       {words.map((word, idx) => {
-        const isHighlight =
-          highlightWord && word.toLowerCase().includes(highlightWord.toLowerCase());
+        const isHighlight = checkHighlight(word);
         return (
           <span key={idx} className="inline-block overflow-hidden pb-[0.22em] -mb-[0.22em] mr-[0.26em] align-bottom">
             <motion.span
               className={`inline-block ${
-                isHighlight ? 'italic pr-[0.06em] text-[var(--lp-primary-highlight)]' : ''
+                isHighlight ? `italic pr-[0.06em] ${highlightClassName}` : ''
               }`}
               initial={{ y: '105%', opacity: 0 }}
               animate={{ y: '0%', opacity: 1 }}

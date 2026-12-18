@@ -648,7 +648,7 @@ export function CustomerDashboard({
                       onClick={() => setActiveConvId(cid)}
                       className={`w-full text-left p-3 rounded-xl border text-xs ${
                         activeConvId === cid
-                          ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-[var(--lp-inverse)]'
+                          ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)] border-[var(--lp-inverse)]'
                           : 'bg-[var(--lp-surface)]/50 border-[var(--lp-border)]'
                       }`}
                     >

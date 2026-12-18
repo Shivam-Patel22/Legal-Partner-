@@ -637,7 +637,7 @@ export function HomePageClient() {
         </section>
 
         {/* SECTION 6: HOW LEGAL PARTNER WORKS (SCROLL STACK) */}
-        <section id="how-it-works" className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6 bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]">
+        <section id="how-it-works" className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6 bg-[#142033] dark:bg-[#0B1220] text-white">
           <div className="max-w-[1040px] mx-auto space-y-10">
             <ScrollReveal className="max-w-2xl space-y-2">
               <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-on-inverse)]/70">

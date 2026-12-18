@@ -113,7 +113,7 @@ function SignupContent() {
               onClick={() => setRole('CUSTOMER')}
               className={`p-3.5 rounded-xl border text-left transition-all ${
                 role === 'CUSTOMER'
-                  ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-[var(--lp-inverse)] shadow-[3px_3px_0_var(--lp-primary-highlight)]'
+                  ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)] border-[var(--lp-inverse)] shadow-[3px_3px_0_var(--lp-primary-highlight)]'
                   : 'bg-[var(--lp-background)] text-[var(--lp-inverse)] border-[var(--lp-border)]'
               }`}
             >
@@ -127,7 +127,7 @@ function SignupContent() {
               onClick={() => setRole('PROVIDER')}
               className={`p-3.5 rounded-xl border text-left transition-all ${
                 role === 'PROVIDER'
-                  ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-[var(--lp-inverse)] shadow-[3px_3px_0_var(--lp-primary-highlight)]'
+                  ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)] border-[var(--lp-inverse)] shadow-[3px_3px_0_var(--lp-primary-highlight)]'
                   : 'bg-[var(--lp-background)] text-[var(--lp-inverse)] border-[var(--lp-border)]'
               }`}
             >

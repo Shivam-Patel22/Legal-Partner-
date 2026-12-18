@@ -3,22 +3,22 @@ import { Scale } from 'lucide-react';
 
 export function MarketplaceFooter() {
   return (
-    <footer className="bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-t border-[var(--lp-border)]">
+    <footer className="bg-[#142033] dark:bg-[#070C16] text-white border-t border-[var(--lp-border)]">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 md:grid-cols-4 gap-10">
         <div className="space-y-4">
           <div className="inline-flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-[var(--lp-on-inverse)] text-[var(--lp-inverse)] flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-white text-[#142033] flex items-center justify-center">
               <Scale className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="lp-font-serif text-xl">Legal Partner</span>
           </div>
-          <p className="text-sm text-[var(--lp-on-inverse)]/80 leading-relaxed">
+          <p className="text-sm text-white/80 leading-relaxed">
             A structured legal services marketplace connecting businesses and individuals with verified law firms and legal service providers.
           </p>
         </div>
 
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--lp-on-inverse)]/60">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-white/60">
             Marketplace
           </h3>
           <ul className="space-y-2 text-sm">
@@ -46,7 +46,7 @@ export function MarketplaceFooter() {
         </div>
 
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--lp-on-inverse)]/60">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-white/60">
             Company & Resources
           </h3>
           <ul className="space-y-2 text-sm">
@@ -84,7 +84,7 @@ export function MarketplaceFooter() {
         </div>
 
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-[var(--lp-on-inverse)]/60">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-white/60">
             Legal & Governance
           </h3>
           <ul className="space-y-2 text-sm">

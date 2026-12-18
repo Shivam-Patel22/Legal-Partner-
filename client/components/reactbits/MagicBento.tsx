@@ -47,7 +47,7 @@ function BentoTile({ item, spanClass }: { item: MagicBentoItem; spanClass: strin
       href={item.href}
       onMouseMove={handleMove}
       onMouseLeave={() => setPos((prev) => ({ ...prev, active: false }))}
-      className={`group relative overflow-hidden rounded-2xl bg-white p-6 shadow-[0_2px_4px_0_rgba(37,98,173,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-[#00A5EC] motion-reduce:transition-none motion-reduce:transform-none ${spanClass}`}
+      className={`group relative overflow-hidden rounded-2xl bg-[var(--lp-card)] dark:border dark:border-[#27364A] p-6 shadow-[var(--lp-shadow-md)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-[#00A5EC] motion-reduce:transition-none motion-reduce:transform-none ${spanClass}`}
     >
       <div
         aria-hidden="true"
@@ -61,7 +61,7 @@ function BentoTile({ item, spanClass }: { item: MagicBentoItem; spanClass: strin
       <div className="relative z-10 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           {item.icon && (
-            <span className="w-10 h-10 rounded-xl bg-[#CAE7FF]/60 flex items-center justify-center text-[#083269]">
+            <span className="w-10 h-10 rounded-xl bg-[#CAE7FF]/60 text-[#083269] dark:bg-[#079DD5]/20 dark:text-[#38BDF8] flex items-center justify-center">
               {item.icon}
             </span>
           )}

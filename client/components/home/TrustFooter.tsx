@@ -6,7 +6,7 @@ export function TrustFooter() {
   const verifiedClaims = getVerifiedClaims();
 
   return (
-    <footer className="w-full bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] py-[64px] lp-font-sans">
+    <footer className="w-full bg-[#142033] dark:bg-[#070C16] text-white py-[64px] lp-font-sans">
       <div className="max-w-[1200px] mx-auto px-[16px] flex flex-col gap-[16px]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] pb-[16px] border-b border-[var(--lp-text)]">
           <Link

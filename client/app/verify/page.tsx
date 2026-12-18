@@ -70,7 +70,7 @@ export default function AuditVerifyPage() {
       <header className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)]">
         <div className="max-w-[1200px] mx-auto px-[16px] py-[14px] flex justify-between items-center gap-[16px]">
           <Link href="/" className="lp-link lp-focus flex items-center gap-[10px] rounded-[3px]">
-            <span className="w-[32px] h-[32px] rounded-[3px] bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] flex items-center justify-center lp-font-serif text-[16px]">
+            <span className="w-[32px] h-[32px] rounded-[3px] bg-[var(--lp-inverse)] text-[var(--lp-background)] flex items-center justify-center lp-font-serif text-[16px]">
               LP
             </span>
             <span className="text-[16px] font-bold text-[var(--lp-inverse)]">Legal Partner</span>

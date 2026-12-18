@@ -89,7 +89,7 @@ export default function AdminLoginPage() {
     <main className="lp-editorial min-h-screen flex flex-col justify-between p-[16px] sm:p-[24px] antialiased">
       <header className="max-w-[1200px] mx-auto w-full flex justify-between items-center py-[8px] border-b border-[var(--lp-border)]">
         <Link href="/" className="lp-link lp-focus flex items-center gap-[10px] rounded-[3px]">
-          <span className="w-[32px] h-[32px] rounded-[3px] bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] flex items-center justify-center lp-font-serif text-[16px]">
+          <span className="w-[32px] h-[32px] rounded-[3px] bg-[var(--lp-inverse)] text-[var(--lp-background)] flex items-center justify-center lp-font-serif text-[16px]">
             LP
           </span>
           <span className="flex flex-col">

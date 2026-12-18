@@ -74,7 +74,7 @@ export function Stepper({
                   completed
                     ? 'bg-[var(--lp-accent)] text-white border-[var(--lp-accent)]'
                     : active
-                    ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] border-[var(--lp-inverse)]'
+                    ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)] border-[var(--lp-inverse)]'
                     : 'bg-[var(--lp-surface)] text-[var(--lp-muted)] border-[var(--lp-border)]'
                 }`}
               >

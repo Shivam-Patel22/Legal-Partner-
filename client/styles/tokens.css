@@ -286,6 +286,45 @@ html.dark {
   border-color: var(--lp-border);
 }
 
+html.dark .lp-app-shell .bg-gray-50,
+html.dark .lp-app-shell .bg-gray-100 {
+  background-color: var(--lp-surface);
+}
+
+html.dark .lp-app-shell .text-slate-900,
+html.dark .lp-app-shell .text-slate-800,
+html.dark .lp-app-shell .text-gray-900,
+html.dark .lp-app-shell .text-gray-800 {
+  color: var(--lp-inverse);
+}
+
+html.dark .lp-app-shell .text-slate-700,
+html.dark .lp-app-shell .text-slate-600,
+html.dark .lp-app-shell .text-gray-700,
+html.dark .lp-app-shell .text-gray-600 {
+  color: var(--lp-text);
+}
+
+html.dark .lp-app-shell .border-slate-200,
+html.dark .lp-app-shell .border-gray-200 {
+  border-color: var(--lp-border);
+}
+
+html.dark .lp-app-shell .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+}
+
+html.dark .lp-app-shell .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14);
+  color: #fda4af;
+}
+
+html.dark .lp-app-shell .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #fcd34d;
+}
+
 .lp-app-shell input:not([type='checkbox']):not([type='radio']),
 .lp-app-shell select,
 .lp-app-shell textarea {

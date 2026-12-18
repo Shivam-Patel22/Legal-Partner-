@@ -20,6 +20,7 @@ import {
   Send,
   Menu,
   X,
+  Scale,
 } from 'lucide-react';
 import { apiClient, API_BASE_URL } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
@@ -142,6 +143,7 @@ export function CustomerDashboard({
 }) {
   const [tab, setTab] = useState<CustomerTab>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarHovered, setSidebarHovered] = useState(false);
 
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [selectedBooking, setSelectedBooking] = useState<{
@@ -330,18 +332,29 @@ export function CustomerDashboard({
 
   return (
     <div className="lp-app-shell min-h-screen flex flex-col lg:flex-row">
-      {/* Sidebar */}
-      <aside className="lg:w-64 border-b lg:border-b-0 lg:border-r border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 flex flex-col justify-between print:hidden">
+      {/* Sidebar (Desktop hover-expand / auto-collapse; Mobile toggle unchanged) */}
+      <aside
+        onMouseEnter={() => setSidebarHovered(true)}
+        onMouseLeave={() => setSidebarHovered(false)}
+        className={`border-b lg:border-b-0 lg:border-r border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 flex flex-col justify-between lg:shrink-0 overflow-hidden transition-[width] duration-200 ease-in-out print:hidden ${
+          sidebarHovered ? 'lg:w-[272px]' : 'lg:w-[76px] lg:px-2.5'
+        }`}
+      >
         <div>
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <Link href="/" className="lp-font-serif text-xl font-bold text-[var(--lp-inverse)]">
-                Legal Partner
-              </Link>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-accent)]">
-                Customer Portal
-              </p>
-            </div>
+          <div className={`flex items-center mb-6 ${sidebarHovered ? 'justify-between' : 'justify-between lg:justify-center'}`}>
+            <Link href="/" className="flex items-center gap-2.5 min-w-0" title="Legal Partner">
+              <span className="w-9 h-9 shrink-0 rounded-lg bg-[#00A5EC] text-white flex items-center justify-center shadow-[0_1px_0.5px_0_rgba(0,0,0,0.12)]">
+                <Scale className="w-4 h-4" aria-hidden="true" />
+              </span>
+              <div className={`${sidebarHovered ? 'block' : 'lg:hidden'} whitespace-nowrap`}>
+                <span className="block lp-font-serif text-xl font-bold text-[var(--lp-inverse)] leading-tight">
+                  Legal Partner
+                </span>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-accent)]">
+                  Customer Portal
+                </p>
+              </div>
+            </Link>
             <button
               type="button"
               onClick={() => setMobileNavOpen((p) => !p)}
@@ -360,22 +373,30 @@ export function CustomerDashboard({
                 <button
                   key={item.id}
                   type="button"
+                  title={!sidebarHovered ? item.label : undefined}
+                  aria-label={item.label}
                   onClick={() => {
                     setTab(item.id);
                     setMobileNavOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all ${
+                  className={`relative w-full flex items-center px-3 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                    sidebarHovered ? 'justify-between' : 'justify-between lg:justify-center lg:px-0'
+                  } ${
                     active
                       ? 'bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)]'
                       : 'text-[var(--lp-inverse)] hover:bg-[var(--lp-background)]'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-2.5">
-                    <Icon className="w-4 h-4" aria-hidden="true" />
-                    {item.label}
+                  <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className={sidebarHovered ? 'inline' : 'lg:hidden'}>{item.label}</span>
                   </span>
                   {typeof item.badge === 'number' && item.badge > 0 && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] bg-[var(--lp-primary-highlight)] text-white">
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] bg-[var(--lp-primary-highlight)] text-white ${
+                        !sidebarHovered ? 'lg:absolute lg:top-1 lg:right-1 lg:px-1.5 lg:py-0 lg:text-[9px] lg:leading-tight' : ''
+                      }`}
+                    >
                       {item.badge}
                     </span>
                   )}
@@ -385,33 +406,58 @@ export function CustomerDashboard({
 
             <Link
               href="/services"
-              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[var(--lp-accent)] hover:bg-[var(--lp-background)] mt-3 border border-[var(--lp-border)]"
+              title={!sidebarHovered ? 'Explore Services' : undefined}
+              aria-label="Explore Services"
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-bold text-[var(--lp-accent)] hover:bg-[var(--lp-background)] mt-3 border border-[var(--lp-border)] whitespace-nowrap ${
+                sidebarHovered ? '' : 'lg:justify-center lg:px-0'
+              }`}
             >
-              <Search className="w-4 h-4" aria-hidden="true" />
-              Explore Services
-              <ExternalLink className="w-3 h-3 ml-auto" aria-hidden="true" />
+              <Search className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className={sidebarHovered ? 'inline' : 'lg:hidden'}>Explore Services</span>
+              <ExternalLink className={`w-3 h-3 ml-auto shrink-0 ${sidebarHovered ? 'inline' : 'lg:hidden'}`} aria-hidden="true" />
             </Link>
           </nav>
         </div>
 
         <div className="hidden lg:block pt-6 border-t border-[var(--lp-border)]/40 space-y-3">
-          <div className="text-xs">
-            <p className="font-bold text-[var(--lp-inverse)] truncate">{user.fullName}</p>
-            <p className="text-[var(--lp-muted)] truncate">{user.email}</p>
-          </div>
-          <Button
-            variant="outline"
-            onClick={onLogout}
-            className="w-full"
-            icon={<LogOut className="w-3.5 h-3.5" />}
-          >
-            Sign Out
-          </Button>
+          {sidebarHovered ? (
+            <>
+              <div className="text-xs">
+                <p className="font-bold text-[var(--lp-inverse)] truncate">{user.fullName}</p>
+                <p className="text-[var(--lp-muted)] truncate">{user.email}</p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={onLogout}
+                className="w-full"
+                icon={<LogOut className="w-3.5 h-3.5" />}
+              >
+                Sign Out
+              </Button>
+            </>
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              <div
+                title={`${user.fullName} (${user.email})`}
+                className="w-9 h-9 rounded-full bg-[var(--lp-inverse)] text-[var(--lp-on-inverse)] text-xs font-bold flex items-center justify-center"
+              >
+                {user.fullName?.charAt(0).toUpperCase() || 'C'}
+              </div>
+              <Button
+                variant="outline"
+                onClick={onLogout}
+                title="Sign Out"
+                aria-label="Sign Out"
+                className="w-full !px-0"
+                icon={<LogOut className="w-3.5 h-3.5" />}
+              />
+            </div>
+          )}
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6 print:p-0 print:max-w-none print:space-y-0">
+      <main className="flex-1 min-w-0 p-5 sm:p-8 max-w-6xl space-y-6 transition-all duration-200 ease-in-out print:p-0 print:max-w-none print:space-y-0">
         <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
           <div>
             <h1 className="lp-font-serif text-3xl text-[var(--lp-inverse)]">

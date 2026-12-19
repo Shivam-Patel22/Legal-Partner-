@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, X } from 'lucide-react';
 
 interface StoredUser {
   id: string;
@@ -14,16 +14,21 @@ interface StoredUser {
 
 const NAV_LINKS = [
   { label: 'Find Services', href: '/services' },
-  { label: 'For Providers', href: '/auth/signup?role=PROVIDER' },
   { label: 'For Businesses', href: '/companies' },
   { label: 'About', href: '/about' },
   { label: 'Resources', href: '/blog' },
+];
+
+const PROVIDER_LINKS = [
+  { label: 'Register as a Provider', href: '/auth/signup?role=PROVIDER' },
+  { label: 'Plans & Pricing', href: '/providers/pricing' },
 ];
 
 export function CustomNavbar() {
   const pathname = usePathname();
   const prefersReduced = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [providersOpen, setProvidersOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [user, setUser] = useState<StoredUser | null>(null);
 
@@ -72,7 +77,57 @@ export function CustomNavbar() {
 
         {/* Center: Editorial Text Links */}
         <div className="hidden lg:flex items-center gap-7 xl:gap-9">
-          {NAV_LINKS.map((item) => {
+          <Link
+            href="/services"
+            data-active={(pathname || '/') === '/services' ? 'true' : undefined}
+            className={`lp-nav-link text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#438E91] rounded px-1 py-1 ${
+              (pathname || '/') === '/services' ? 'text-[#080808]' : 'text-[#414141] hover:text-[#080808]'
+            }`}
+          >
+            Find Services
+          </Link>
+
+          <div
+            className="relative"
+            onMouseEnter={() => setProvidersOpen(true)}
+            onMouseLeave={() => setProvidersOpen(false)}
+          >
+            <button
+              type="button"
+              onClick={() => setProvidersOpen((prev) => !prev)}
+              aria-expanded={providersOpen}
+              data-active={(pathname || '/').startsWith('/providers') ? 'true' : undefined}
+              className={`lp-nav-link inline-flex items-center gap-1 text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#438E91] rounded px-1 py-1 ${
+                (pathname || '/').startsWith('/providers')
+                  ? 'text-[#080808]'
+                  : 'text-[#414141] hover:text-[#080808]'
+              }`}
+            >
+              For Providers
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-150 ${providersOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+            {providersOpen && (
+              <div className="absolute left-0 top-full pt-2 z-50 w-56">
+                <div className="rounded-xl border border-[#DCD8D1] bg-[#FFFFFF] shadow-[0_14px_30px_-12px_rgba(8,8,8,0.18)] py-1.5">
+                  {PROVIDER_LINKS.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setProvidersOpen(false)}
+                      className="block px-4 py-2 text-[14px] font-medium text-[#080808] hover:bg-[#F7F4EF] hover:text-[#438E91] transition-colors"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {NAV_LINKS.slice(1).map((item) => {
             const isActive = (pathname || '/') === item.href.split('?')[0];
             return (
               <Link
@@ -140,7 +195,29 @@ export function CustomNavbar() {
             className="lg:hidden border-t border-[#DCD8D1] bg-[#F7F4EF] px-5 py-5 space-y-4"
           >
             <div className="flex flex-col gap-2">
-              {NAV_LINKS.map((item) => (
+              <Link
+                href="/services"
+                onClick={() => setMobileOpen(false)}
+                className="py-2 text-[15px] font-medium text-[#080808] hover:text-[#438E91] transition-colors"
+              >
+                Find Services
+              </Link>
+              <div className="py-1 space-y-1 border-y border-[#DCD8D1]/60">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#438E91] pt-1">
+                  For Providers
+                </p>
+                {PROVIDER_LINKS.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="block py-1.5 pl-2 text-[15px] font-medium text-[#080808] hover:text-[#438E91] transition-colors"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+              {NAV_LINKS.slice(1).map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}

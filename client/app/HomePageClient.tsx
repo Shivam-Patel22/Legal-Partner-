@@ -537,13 +537,19 @@ export function HomePageClient() {
               <p className="text-[16px] text-[#414141] leading-relaxed max-w-xl">
                 Publish your services, receive structured client requests, send clear quotations, exchange documents, and manage billing from one dedicated workspace.
               </p>
-              <div className="pt-2">
+              <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link
                   href="/auth/signup?role=PROVIDER"
                   className="inline-flex items-center gap-2 rounded-full bg-[#080808] text-[#FFFFFF] px-7 py-3.5 text-[15px] font-medium hover:bg-[#242424] active:translate-y-[1px] transition-all"
                 >
                   Register as a Provider
                   <ArrowRight className="w-4 h-4 lp-cta-arrow" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/providers/pricing"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#080808] bg-transparent text-[#080808] px-7 py-3.5 text-[15px] font-medium hover:bg-[#080808]/5 active:translate-y-[1px] transition-all"
+                >
+                  View Plans &amp; Pricing
                 </Link>
               </div>
             </div>

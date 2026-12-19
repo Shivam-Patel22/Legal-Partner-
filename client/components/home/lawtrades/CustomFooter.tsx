@@ -23,6 +23,7 @@ export function CustomFooter() {
             <li><Link href="/services" className="hover:text-[#080808] transition-colors">Explore Services</Link></li>
             <li><Link href="/companies" className="hover:text-[#080808] transition-colors">Companies Directory</Link></li>
             <li><Link href="/auth/signup?role=PROVIDER" className="hover:text-[#080808] transition-colors">List Your Firm</Link></li>
+            <li><Link href="/providers/pricing" className="hover:text-[#080808] transition-colors">Plans &amp; Pricing</Link></li>
             <li><Link href="/#how-it-works" className="hover:text-[#080808] transition-colors">How It Works</Link></li>
           </ul>
         </div>

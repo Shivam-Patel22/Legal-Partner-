@@ -35,7 +35,7 @@ export function SpotlightCard({
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => setPos((prev) => ({ ...prev, active: false }))}
-      className={`relative overflow-hidden rounded-2xl bg-[var(--lp-card)] dark:border dark:border-[#27364A] shadow-[var(--lp-shadow-md)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] motion-reduce:transition-none motion-reduce:transform-none ${className}`.trim()}
+      className={`relative overflow-hidden rounded-xl border border-[#D5DCE4] bg-[#FAFBFD] dark:border-[#27364A] dark:bg-[var(--lp-card)] shadow-[var(--lp-shadow-md)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#C2CCD8] dark:hover:border-[#334155] hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] motion-reduce:transition-none motion-reduce:transform-none ${className}`.trim()}
     >
       <div
         aria-hidden="true"

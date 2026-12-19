@@ -6,7 +6,7 @@ import { env } from '../config/env.js';
 import { UserModel, UserRole } from '../models/user.model.js';
 import { AccessRequestModel, POSITION_LABEL_MAP } from '../models/accessRequest.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
-import { createSessionToken } from '../utils/token.js';
+import { createSessionToken, verifySessionToken } from '../utils/token.js';
 import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -716,7 +716,18 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
       return next(new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS'));
     }
 
-    const token = createSessionToken(user);
+    let tokenVersion = 0;
+    if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(user.id)) {
+      try {
+        const tvDoc = await UserModel.findById(user.id).select('tokenVersion').lean();
+        if (tvDoc && typeof tvDoc.tokenVersion === 'number') {
+          tokenVersion = tvDoc.tokenVersion;
+        }
+      } catch {
+        // Fallback to 0 if transient DB lookup fails
+      }
+    }
+    const token = createSessionToken({ ...user, tokenVersion });
 
     // Set secure httpOnly cookie with cross-site support in production
     res.cookie('lp_session', token, {
@@ -1176,6 +1187,7 @@ authRouter.post('/confirm-email-change', authenticate, async (req: Request, res:
 
     const previousEmail = user.email;
     user.email = pending.newEmail;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
     pendingEmailChanges.delete(userId);
 
@@ -1185,6 +1197,7 @@ authRouter.post('/confirm-email-change', authenticate, async (req: Request, res:
       role: user.role,
       fullName: user.fullName,
       firmId: user.firmId?.toString(),
+      tokenVersion: user.tokenVersion,
     });
 
     res.cookie('lp_session', token, {
@@ -1231,7 +1244,22 @@ authRouter.post('/confirm-email-change', authenticate, async (req: Request, res:
 });
 
 // POST /api/v1/auth/logout
-authRouter.post('/logout', (_req: Request, res: Response) => {
+authRouter.post('/logout', async (req: Request, res: Response) => {
+  try {
+    const cookieToken = req.cookies?.lp_session as string | undefined;
+    const headerToken = req.headers.authorization?.startsWith('Bearer ')
+      ? req.headers.authorization.slice(7)
+      : undefined;
+    const payload =
+      (headerToken ? verifySessionToken(headerToken) : null) ||
+      (cookieToken ? verifySessionToken(cookieToken) : null);
+    if (payload && mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(payload.sub)) {
+      await UserModel.updateOne({ _id: payload.sub }, { $inc: { tokenVersion: 1 } });
+    }
+  } catch {
+    // Always clear cookie even if revocation write fails transiently
+  }
+
   res.clearCookie('lp_session', {
     httpOnly: true,
     secure: env.isProduction,

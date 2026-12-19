@@ -8,6 +8,7 @@ interface TokenPayload {
   fullName: string;
   companyId?: string;
   firmId?: string;
+  tv?: number;
   exp: number;
 }
 
@@ -28,7 +29,7 @@ function base64UrlDecode(str: string): string {
 }
 
 export function createSessionToken(
-  user: { id: string; email: string; role: string; fullName: string; companyId?: string; firmId?: string },
+  user: { id: string; email: string; role: string; fullName: string; companyId?: string; firmId?: string; tokenVersion?: number },
   expiresInSeconds = 24 * 60 * 60 // 24 hours
 ): string {
   const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
@@ -39,6 +40,7 @@ export function createSessionToken(
     fullName: user.fullName,
     companyId: user.companyId,
     firmId: user.firmId,
+    tv: user.tokenVersion ?? 0,
     exp: Math.floor(Date.now() / 1000) + expiresInSeconds,
   };
   const encodedPayload = base64UrlEncode(JSON.stringify(payload));
@@ -61,9 +63,9 @@ export function verifySessionToken(token: string): TokenPayload | null {
       .update(`${header}.${payload}`)
       .digest('base64url');
 
-    if (
-      !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))
-    ) {
+    const sigBuf = Buffer.from(signature);
+    const expBuf = Buffer.from(expectedSignature);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
       return null;
     }
 

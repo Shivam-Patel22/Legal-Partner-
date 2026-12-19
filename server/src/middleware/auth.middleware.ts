@@ -50,7 +50,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(payload.sub)) {
     try {
       const dbUser = await UserModel.findById(payload.sub)
-        .select('isActive isSuspended role companyId')
+        .select('isActive isSuspended role companyId tokenVersion')
         .lean();
       if (dbUser) {
         if (!dbUser.isActive || dbUser.isSuspended) {
@@ -61,6 +61,9 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
               'ACCOUNT_INACTIVE'
             )
           );
+        }
+        if (typeof payload.tv === 'number' && payload.tv !== (dbUser.tokenVersion ?? 0)) {
+          return next(new AppError('Session has been revoked. Please log in again.', 401, 'SESSION_EXPIRED'));
         }
         effectiveRole = dbUser.role;
         if (dbUser.companyId) {

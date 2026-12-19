@@ -10,7 +10,7 @@ export function MarketplaceFooter() {
             className="inline-flex items-center rounded-lg bg-white/95 px-2.5 py-1.5 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)]"
           >
             <img
-              src="/brand/my-legal-team-logo.svg"
+              src="/brand/my-legal-team-high-resolution-logo.png"
               alt="MY LEGAL TEAM"
               className="w-[155px] sm:w-[180px] lg:w-[205px] h-auto object-contain"
             />

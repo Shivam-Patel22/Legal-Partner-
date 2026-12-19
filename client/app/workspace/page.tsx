@@ -1321,7 +1321,7 @@ export default function WorkspacePage() {
         <div className="text-center">
           <div className="w-10 h-10 border-2 border-[var(--lp-border)] border-t-[var(--lp-primary-highlight)] rounded-full animate-spin mx-auto mb-4" />
           <img
-            src="/brand/my-legal-team-logo.svg"
+            src="/brand/my-legal-team-high-resolution-logo.png"
             alt="MY LEGAL TEAM"
             className="h-10 w-auto max-w-[180px] object-contain mx-auto mb-2 dark:bg-white/95 dark:px-2.5 dark:py-1 dark:rounded-lg"
           />
@@ -1374,7 +1374,7 @@ export default function WorkspacePage() {
               <div className="flex flex-col gap-0.5 min-w-0">
                 <span className="inline-flex items-center rounded-lg dark:bg-white/95 dark:px-1.5 dark:py-0.5 w-fit max-w-full">
                   <img
-                    src="/brand/my-legal-team-logo.svg"
+                    src="/brand/my-legal-team-high-resolution-logo.png"
                     alt="MY LEGAL TEAM"
                     className="h-7 w-auto max-w-[145px] object-contain"
                   />
@@ -1391,7 +1391,7 @@ export default function WorkspacePage() {
                 aria-label="Expand & Pin Sidebar"
               >
                 <img
-                  src="/brand/my-legal-team-logo.svg"
+                  src="/brand/my-legal-team-high-resolution-logo.png"
                   alt="MY LEGAL TEAM"
                   className="w-full h-auto object-contain"
                 />

@@ -20,7 +20,7 @@ export function PublicPageShell({ children }: { children: ReactNode }) {
             title={brandName}
           >
             <img
-              src="/brand/my-legal-team-logo.svg"
+              src="/brand/my-legal-team-high-resolution-logo.png"
               alt="MY LEGAL TEAM"
               className="h-9 w-auto max-w-[175px] object-contain"
             />

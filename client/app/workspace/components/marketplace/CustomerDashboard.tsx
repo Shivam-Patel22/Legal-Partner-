@@ -398,7 +398,7 @@ export function CustomerDashboard({
             >
               <span className="inline-flex items-center rounded-lg dark:bg-white/95 dark:px-2 dark:py-1 w-fit max-w-full">
                 <img
-                  src="/brand/my-legal-team-logo.svg"
+                  src="/brand/my-legal-team-high-resolution-logo.png"
                   alt="MY LEGAL TEAM"
                   className={`${
                     sidebarHovered ? 'h-9 max-w-[175px]' : 'h-8 max-w-[165px] lg:h-auto lg:w-[52px] lg:max-w-[52px]'

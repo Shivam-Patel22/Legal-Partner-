@@ -250,12 +250,47 @@ export function ProviderDashboard({
   const [messageText, setMessageText] = useState('');
 
   const loadAll = useCallback(async () => {
-    const [compRes, catRes, svcRes, bkRes, revRes, billRes, notifRes, convRes] = await Promise.all([
-      apiClient<CompanyData | null>('/companies/me'),
-      apiClient<CategoryItem[]>('/categories'),
-      apiClient<ServiceItem[]>('/services/my'),
-      apiClient<ProviderBooking[]>('/bookings/company'),
-      apiClient<ReviewItem[]>('/reviews/my'),
+    await Promise.allSettled([
+      apiClient<CompanyData | null>('/companies/me').then((compRes) => {
+        if (compRes.success && compRes.data) {
+          const c = compRes.data;
+          setCompany(c);
+          setCompName(c.name || '');
+          setLegalEntityType(c.legalEntityType || 'Law Firm / LLP');
+          setRegNumber(c.registrationNumber || '');
+          setHeadquarters(c.headquarters || '');
+          setLocationsStr((c.locations || []).join(', '));
+          setContactEmail(c.contactEmail || user.email);
+          setContactPhone(c.contactPhone || '');
+          setWebsite(c.website || '');
+          setIntro(c.introduction || '');
+          setDescription(c.description || '');
+          setPracticeAreasStr((c.practiceAreas || []).join(', '));
+          if (c.authorizedRepresentative) {
+            setRepName(c.authorizedRepresentative.name);
+            setRepTitle(c.authorizedRepresentative.title);
+            setRepEmail(c.authorizedRepresentative.email);
+          }
+        }
+      }),
+      apiClient<CategoryItem[]>('/categories').then((catRes) => {
+        if (catRes.success && Array.isArray(catRes.data)) {
+          setCategories(catRes.data);
+          if (catRes.data.length > 0) {
+            const firstCatId = catRes.data[0]._id;
+            setSvcCatId((prev) => prev || firstCatId);
+          }
+        }
+      }),
+      apiClient<ServiceItem[]>('/services/my').then((svcRes) => {
+        if (svcRes.success && Array.isArray(svcRes.data)) setServices(svcRes.data);
+      }),
+      apiClient<ProviderBooking[]>('/bookings/company').then((bkRes) => {
+        if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
+      }),
+      apiClient<ReviewItem[]>('/reviews/my').then((revRes) => {
+        if (revRes.success && Array.isArray(revRes.data)) setReviews(revRes.data);
+      }),
       apiClient<{
         items: InvoiceRecord[];
         payments: PaymentRecord[];
@@ -267,57 +302,29 @@ export function ProviderDashboard({
           pendingCount: number;
           overdueCount: number;
         };
-      }>('/invoices/company'),
-      apiClient<{ items: NotificationItem[]; unreadCount: number }>('/notifications'),
-      apiClient<ConversationItem[]>('/messages/conversations'),
+      }>('/invoices/company').then((billRes) => {
+        if (billRes.success && billRes.data) {
+          setInvoices(billRes.data.items || []);
+          setPaymentsHistory(billRes.data.payments || []);
+          if (billRes.data.metrics) setInvoiceMetrics(billRes.data.metrics);
+        }
+      }),
+      apiClient<{ items: NotificationItem[]; unreadCount: number }>('/notifications').then((notifRes) => {
+        if (notifRes.success && notifRes.data) {
+          setNotifications(notifRes.data.items);
+          setUnreadCount(notifRes.data.unreadCount);
+        }
+      }),
+      apiClient<ConversationItem[]>('/messages/conversations').then((convRes) => {
+        if (convRes.success && Array.isArray(convRes.data)) {
+          setConversations(convRes.data);
+          if (convRes.data.length > 0) {
+            const firstConvId = convRes.data[0].id || convRes.data[0]._id || '';
+            if (firstConvId) setActiveConvId((prev) => prev ?? firstConvId);
+          }
+        }
+      }),
     ]);
-
-    if (compRes.success && compRes.data) {
-      const c = compRes.data;
-      setCompany(c);
-      setCompName(c.name || '');
-      setLegalEntityType(c.legalEntityType || 'Law Firm / LLP');
-      setRegNumber(c.registrationNumber || '');
-      setHeadquarters(c.headquarters || '');
-      setLocationsStr((c.locations || []).join(', '));
-      setContactEmail(c.contactEmail || user.email);
-      setContactPhone(c.contactPhone || '');
-      setWebsite(c.website || '');
-      setIntro(c.introduction || '');
-      setDescription(c.description || '');
-      setPracticeAreasStr((c.practiceAreas || []).join(', '));
-      if (c.authorizedRepresentative) {
-        setRepName(c.authorizedRepresentative.name);
-        setRepTitle(c.authorizedRepresentative.title);
-        setRepEmail(c.authorizedRepresentative.email);
-      }
-    }
-    if (catRes.success && Array.isArray(catRes.data)) {
-      setCategories(catRes.data);
-      if (catRes.data.length > 0) {
-        const firstCatId = catRes.data[0]._id;
-        setSvcCatId((prev) => prev || firstCatId);
-      }
-    }
-    if (svcRes.success && Array.isArray(svcRes.data)) setServices(svcRes.data);
-    if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
-    if (revRes.success && Array.isArray(revRes.data)) setReviews(revRes.data);
-    if (billRes.success && billRes.data) {
-      setInvoices(billRes.data.items || []);
-      setPaymentsHistory(billRes.data.payments || []);
-      if (billRes.data.metrics) setInvoiceMetrics(billRes.data.metrics);
-    }
-    if (notifRes.success && notifRes.data) {
-      setNotifications(notifRes.data.items);
-      setUnreadCount(notifRes.data.unreadCount);
-    }
-    if (convRes.success && Array.isArray(convRes.data)) {
-      setConversations(convRes.data);
-      if (convRes.data.length > 0) {
-        const firstConvId = convRes.data[0].id || convRes.data[0]._id || '';
-        if (firstConvId) setActiveConvId((prev) => prev ?? firstConvId);
-      }
-    }
   }, [user.email]);
 
   const reloadServicesOnly = useCallback(async () => {

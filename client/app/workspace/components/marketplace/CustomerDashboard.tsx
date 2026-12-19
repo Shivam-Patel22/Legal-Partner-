@@ -189,30 +189,35 @@ export function CustomerDashboard({
   const [submittingAction, setSubmittingAction] = useState(false);
 
   const loadAll = useCallback(async () => {
-    const [bkRes, docRes, billRes, revRes, notifRes, convRes] = await Promise.all([
-      apiClient<BookingItem[]>('/bookings/my'),
-      apiClient<DocItem[]>('/documents/my'),
-      apiClient<{ items: InvoiceRecord[] }>('/invoices/my?limit=50'),
-      apiClient<ReviewItem[]>('/reviews/my'),
-      apiClient<{ items: NotificationItem[]; unreadCount: number }>('/notifications'),
-      apiClient<ConversationItem[]>('/messages/conversations'),
+    await Promise.allSettled([
+      apiClient<BookingItem[]>('/bookings/my').then((bkRes) => {
+        if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
+      }),
+      apiClient<DocItem[]>('/documents/my').then((docRes) => {
+        if (docRes.success && Array.isArray(docRes.data)) setDocuments(docRes.data);
+      }),
+      apiClient<{ items: InvoiceRecord[] }>('/invoices/my?limit=50').then((billRes) => {
+        if (billRes.success && billRes.data?.items) setInvoices(billRes.data.items);
+      }),
+      apiClient<ReviewItem[]>('/reviews/my').then((revRes) => {
+        if (revRes.success && Array.isArray(revRes.data)) setReviews(revRes.data);
+      }),
+      apiClient<{ items: NotificationItem[]; unreadCount: number }>('/notifications').then((notifRes) => {
+        if (notifRes.success && notifRes.data) {
+          setNotifications(notifRes.data.items);
+          setUnreadCount(notifRes.data.unreadCount);
+        }
+      }),
+      apiClient<ConversationItem[]>('/messages/conversations').then((convRes) => {
+        if (convRes.success && Array.isArray(convRes.data)) {
+          setConversations(convRes.data);
+          if (convRes.data.length > 0) {
+            const firstId = convRes.data[0].id || convRes.data[0]._id || '';
+            if (firstId) setActiveConvId((prev) => prev ?? firstId);
+          }
+        }
+      }),
     ]);
-
-    if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
-    if (docRes.success && Array.isArray(docRes.data)) setDocuments(docRes.data);
-    if (billRes.success && billRes.data?.items) setInvoices(billRes.data.items);
-    if (revRes.success && Array.isArray(revRes.data)) setReviews(revRes.data);
-    if (notifRes.success && notifRes.data) {
-      setNotifications(notifRes.data.items);
-      setUnreadCount(notifRes.data.unreadCount);
-    }
-    if (convRes.success && Array.isArray(convRes.data)) {
-      setConversations(convRes.data);
-      if (convRes.data.length > 0) {
-        const firstId = convRes.data[0].id || convRes.data[0]._id || '';
-        if (firstId) setActiveConvId((prev) => prev ?? firstId);
-      }
-    }
   }, []);
 
   useEffect(() => {

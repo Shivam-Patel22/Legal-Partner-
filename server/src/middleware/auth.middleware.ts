@@ -26,6 +26,27 @@ declare global {
   }
 }
 
+interface CachedAuthUser {
+  isActive: boolean;
+  isSuspended?: boolean;
+  role: string;
+  companyId?: mongoose.Types.ObjectId | string | null;
+  tokenVersion?: number;
+  expiresAt: number;
+}
+
+const AUTH_USER_CACHE_TTL_MS = 10_000;
+const AUTH_USER_CACHE_MAX = 500;
+const authUserCache = new Map<string, CachedAuthUser>();
+
+export function invalidateAuthCache(userId?: string): void {
+  if (userId) {
+    authUserCache.delete(userId);
+  } else {
+    authUserCache.clear();
+  }
+}
+
 export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const cookieToken = req.cookies?.lp_session as string | undefined;
   const headerToken = req.headers.authorization?.startsWith('Bearer ')
@@ -49,9 +70,31 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   let companyId = (payload as { companyId?: string }).companyId;
   if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(payload.sub)) {
     try {
-      const dbUser = await UserModel.findById(payload.sub)
-        .select('isActive isSuspended role companyId tokenVersion')
-        .lean();
+      const now = Date.now();
+      let dbUser: CachedAuthUser | null = null;
+      const cached = authUserCache.get(payload.sub);
+      if (cached && cached.expiresAt > now) {
+        dbUser = cached;
+      } else {
+        const fetched = await UserModel.findById(payload.sub)
+          .select('isActive isSuspended role companyId tokenVersion')
+          .lean();
+        if (fetched) {
+          dbUser = {
+            isActive: Boolean(fetched.isActive),
+            isSuspended: Boolean(fetched.isSuspended),
+            role: fetched.role,
+            companyId: fetched.companyId ? String(fetched.companyId) : null,
+            tokenVersion: fetched.tokenVersion ?? 0,
+            expiresAt: now + AUTH_USER_CACHE_TTL_MS,
+          };
+          if (authUserCache.size >= AUTH_USER_CACHE_MAX) {
+            const firstKey = authUserCache.keys().next().value;
+            if (firstKey) authUserCache.delete(firstKey);
+          }
+          authUserCache.set(payload.sub, dbUser);
+        }
+      }
       if (dbUser) {
         if (!dbUser.isActive || dbUser.isSuspended) {
           return next(

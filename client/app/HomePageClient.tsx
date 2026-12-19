@@ -30,6 +30,7 @@ import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
 import { DottedConnectionPaths } from '@/components/home/lawtrades/DottedConnectionPaths';
 import { FloatingProfileCard } from '@/components/home/lawtrades/FloatingProfileCard';
+import { ScrollReveal } from '@/components/motion/ScrollReveal';
 import { FAQ_ITEMS } from './faq-data';
 
 const libreBaskerville = localFont({
@@ -179,16 +180,31 @@ export function HomePageClient() {
                 Legal Services Marketplace
               </motion.div>
 
-              <motion.h1
-                initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-                className="font-bold text-[clamp(2.8rem,5.4vw,4.75rem)] leading-[1.03] tracking-[-0.03em] text-[#080808]"
-              >
-                Legal expertise,
+              <h1 className="font-bold text-[clamp(2.8rem,5.4vw,4.75rem)] leading-[1.03] tracking-[-0.03em] text-[#080808]">
+                {['Legal', 'expertise,'].map((word, idx) => (
+                  <motion.span
+                    key={word}
+                    initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, delay: 0.04 + idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-block mr-[0.26em]"
+                  >
+                    {word}
+                  </motion.span>
+                ))}
                 <br />
-                <span className="text-[#438E91]">on your terms.</span>
-              </motion.h1>
+                {['on', 'your', 'terms.'].map((word, idx) => (
+                  <motion.span
+                    key={word}
+                    initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, delay: 0.18 + idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-block mr-[0.26em] text-[#438E91]"
+                  >
+                    {word}
+                  </motion.span>
+                ))}
+              </h1>
 
               <motion.p
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
@@ -207,14 +223,14 @@ export function HomePageClient() {
               >
                 <Link
                   href="/services"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#080808] border border-[#080808] text-[#FFFFFF] px-7 py-3.5 text-[15px] font-medium hover:bg-[#242424] transition-colors"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#080808] border border-[#080808] text-[#FFFFFF] px-7 py-3.5 text-[15px] font-medium hover:bg-[#242424] active:translate-y-[1px] transition-all"
                 >
                   Find Legal Services
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <ArrowRight className="w-4 h-4 lp-cta-arrow" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/auth/signup?role=PROVIDER"
-                  className="inline-flex items-center justify-center rounded-full border border-[#080808] bg-transparent text-[#080808] px-7 py-3.5 text-[15px] font-medium hover:bg-[#080808]/5 transition-colors"
+                  className="inline-flex items-center justify-center rounded-full border border-[#080808] bg-transparent text-[#080808] px-7 py-3.5 text-[15px] font-medium hover:bg-[#080808]/5 active:translate-y-[1px] transition-all"
                 >
                   Join as a Provider
                 </Link>
@@ -227,10 +243,10 @@ export function HomePageClient() {
 
               {/* Portrait Frame 1 — Pale Green Background (#E4F0E8) */}
               <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={prefersReduced ? false : { opacity: 0, x: -22, y: 12, scale: 0.97 }}
+                animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
                 transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-                className="relative sm:absolute sm:top-6 sm:left-4 lg:left-2 z-10 w-[240px] sm:w-[270px] lg:w-[285px] aspect-[3/4] rounded-[24px] bg-[#E4F0E8] border border-[#080808]/20 overflow-hidden shadow-[0_20px_50px_-20px_rgba(8,8,8,0.18)]"
+                className="group relative sm:absolute sm:top-6 sm:left-4 lg:left-2 z-10 w-[240px] sm:w-[270px] lg:w-[285px] aspect-[3/4] rounded-[24px] bg-[#E4F0E8] border border-[#080808]/20 overflow-hidden shadow-[0_20px_50px_-20px_rgba(8,8,8,0.18)]"
               >
                 <Image
                   src="/images/lawtrades-portrait-1.jpg"
@@ -238,16 +254,16 @@ export function HomePageClient() {
                   fill
                   priority
                   sizes="(max-width: 640px) 240px, 285px"
-                  className="object-cover object-top grayscale contrast-[1.06] mix-blend-multiply"
+                  className="object-cover object-top grayscale contrast-[1.06] mix-blend-multiply transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 />
               </motion.div>
 
               {/* Portrait Frame 2 — Soft Neutral Cream Background (#EFEBE5) */}
               <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 26 }}
-                animate={{ opacity: 1, y: 0 }}
+                initial={prefersReduced ? false : { opacity: 0, x: 22, y: 18, scale: 0.97 }}
+                animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
                 transition={{ duration: 0.65, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                className="hidden sm:block absolute bottom-4 right-4 lg:right-2 z-20 w-[245px] lg:w-[265px] aspect-[3/4] rounded-[24px] bg-[#EFEBE5] border border-[#080808]/20 overflow-hidden shadow-[0_20px_50px_-20px_rgba(8,8,8,0.2)]"
+                className="group hidden sm:block absolute bottom-4 right-4 lg:right-2 z-20 w-[245px] lg:w-[265px] aspect-[3/4] rounded-[24px] bg-[#EFEBE5] border border-[#080808]/20 overflow-hidden shadow-[0_20px_50px_-20px_rgba(8,8,8,0.2)]"
               >
                 <Image
                   src="/images/lawtrades-portrait-2.jpg"
@@ -255,7 +271,7 @@ export function HomePageClient() {
                   fill
                   priority
                   sizes="265px"
-                  className="object-cover object-top grayscale contrast-[1.06] mix-blend-multiply"
+                  className="object-cover object-top grayscale contrast-[1.06] mix-blend-multiply transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 />
               </motion.div>
 
@@ -366,34 +382,35 @@ export function HomePageClient() {
             <p className="text-[15px] text-[#414141]">No categories published yet. Browse all services directly.</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {categories.slice(0, 9).map((cat) => {
+              {categories.slice(0, 9).map((cat, idx) => {
                 const Icon = (cat.icon && ICON_MAP[cat.icon]) || Scale;
                 return (
-                  <Link
-                    key={cat._id}
-                    href={`/services?category=${cat.slug}`}
-                    className="group rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 flex flex-col justify-between gap-5 hover:border-[#080808] hover:-translate-y-0.5 transition-all"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="w-10 h-10 rounded-full bg-[#E4F0E8] text-[#438E91] flex items-center justify-center">
-                          <Icon className="w-5 h-5" aria-hidden="true" />
-                        </span>
-                        {typeof cat.serviceCount === 'number' && cat.serviceCount > 0 && (
-                          <span className="text-[12px] font-medium text-[#414141]">
-                            {cat.serviceCount} {cat.serviceCount === 1 ? 'service' : 'services'}
+                  <ScrollReveal key={cat._id} variant="fade-up" delay={Math.min(idx * 0.04, 0.24)} className="h-full">
+                    <Link
+                      href={`/services?category=${cat.slug}`}
+                      className="group h-full rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 flex flex-col justify-between gap-5 hover:border-[#080808] hover:-translate-y-0.5 transition-all"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="w-10 h-10 rounded-full bg-[#E4F0E8] text-[#438E91] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+                            <Icon className="w-5 h-5" aria-hidden="true" />
                           </span>
-                        )}
+                          {typeof cat.serviceCount === 'number' && cat.serviceCount > 0 && (
+                            <span className="text-[12px] font-medium text-[#414141]">
+                              {cat.serviceCount} {cat.serviceCount === 1 ? 'service' : 'services'}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="text-[18px] font-bold text-[#080808]">{cat.name}</h3>
+                        <p className="text-[14px] text-[#414141] line-clamp-2 leading-relaxed">
+                          {cat.description}
+                        </p>
                       </div>
-                      <h3 className="text-[18px] font-bold text-[#080808]">{cat.name}</h3>
-                      <p className="text-[14px] text-[#414141] line-clamp-2 leading-relaxed">
-                        {cat.description}
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#438E91] group-hover:translate-x-0.5 transition-transform">
-                      Explore <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </span>
-                  </Link>
+                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#438E91]">
+                        Explore <ArrowRight className="w-3.5 h-3.5 lp-cta-arrow" aria-hidden="true" />
+                      </span>
+                    </Link>
+                  </ScrollReveal>
                 );
               })}
             </div>
@@ -422,51 +439,52 @@ export function HomePageClient() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {companies.slice(0, 6).map((comp) => (
-                  <div
-                    key={comp._id}
-                    className="rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 flex flex-col justify-between gap-5"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <h3 className="text-[18px] font-bold text-[#080808]">{comp.name}</h3>
-                          <p className="text-[13px] text-[#414141] inline-flex items-center gap-1 mt-1">
-                            <MapPin className="w-3.5 h-3.5 text-[#438E91]" aria-hidden="true" />
-                            {comp.headquarters}
-                          </p>
+                {companies.slice(0, 6).map((comp, idx) => (
+                  <ScrollReveal key={comp._id} variant="fade-up" delay={Math.min(idx * 0.05, 0.25)} className="h-full">
+                    <div
+                      className="h-full rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 flex flex-col justify-between gap-5 hover:border-[#080808]/50 hover:-translate-y-0.5 transition-all"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <h3 className="text-[18px] font-bold text-[#080808]">{comp.name}</h3>
+                            <p className="text-[13px] text-[#414141] inline-flex items-center gap-1 mt-1">
+                              <MapPin className="w-3.5 h-3.5 text-[#438E91]" aria-hidden="true" />
+                              {comp.headquarters}
+                            </p>
+                          </div>
+                          {comp.verificationStatus === 'VERIFIED' && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#E4F0E8] px-2.5 py-1 text-[11px] font-semibold text-[#438E91] shrink-0">
+                              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Verified
+                            </span>
+                          )}
                         </div>
-                        {comp.verificationStatus === 'VERIFIED' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E4F0E8] px-2.5 py-1 text-[11px] font-semibold text-[#438E91] shrink-0">
-                            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Verified
-                          </span>
+                        {comp.introduction && (
+                          <p className="text-[14px] text-[#414141] line-clamp-2 leading-relaxed">
+                            {comp.introduction}
+                          </p>
+                        )}
+                        {comp.practiceAreas && comp.practiceAreas.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {comp.practiceAreas.slice(0, 3).map((area) => (
+                              <span
+                                key={area}
+                                className="px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#F7F4EF] border border-[#DCD8D1] text-[#080808]"
+                              >
+                                {area}
+                              </span>
+                            ))}
+                          </div>
                         )}
                       </div>
-                      {comp.introduction && (
-                        <p className="text-[14px] text-[#414141] line-clamp-2 leading-relaxed">
-                          {comp.introduction}
-                        </p>
-                      )}
-                      {comp.practiceAreas && comp.practiceAreas.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {comp.practiceAreas.slice(0, 3).map((area) => (
-                            <span
-                              key={area}
-                              className="px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#F7F4EF] border border-[#DCD8D1] text-[#080808]"
-                            >
-                              {area}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      <Link
+                        href={`/companies/${comp.slug}`}
+                        className="inline-flex items-center justify-center rounded-full border border-[#080808] text-[#080808] px-5 py-2.5 text-[14px] font-medium hover:bg-[#080808] hover:text-[#FFFFFF] active:translate-y-[1px] transition-all"
+                      >
+                        View Profile
+                      </Link>
                     </div>
-                    <Link
-                      href={`/companies/${comp.slug}`}
-                      className="inline-flex items-center justify-center rounded-full border border-[#080808] text-[#080808] px-5 py-2.5 text-[14px] font-medium hover:bg-[#080808] hover:text-[#FFFFFF] transition-colors"
-                    >
-                      View Profile
-                    </Link>
-                  </div>
+                  </ScrollReveal>
                 ))}
               </div>
             </div>
@@ -485,22 +503,21 @@ export function HomePageClient() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
-            {HOW_IT_WORKS_STEPS.map((step) => {
+            {HOW_IT_WORKS_STEPS.map((step, idx) => {
               const Icon = step.icon;
               return (
-                <div
-                  key={step.number}
-                  className="rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 space-y-4"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-bold text-[#438E91]">{step.number}</span>
-                    <span className="w-9 h-9 rounded-full bg-[#E4F0E8] text-[#438E91] flex items-center justify-center">
-                      <Icon className="w-4 h-4" aria-hidden="true" />
-                    </span>
+                <ScrollReveal key={step.number} variant="fade-up" delay={idx * 0.06} className="h-full">
+                  <div className="h-full rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 space-y-4 hover:border-[#080808]/40 transition-colors">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[13px] font-bold text-[#438E91]">{step.number}</span>
+                      <span className="w-9 h-9 rounded-full bg-[#E4F0E8] text-[#438E91] flex items-center justify-center">
+                        <Icon className="w-4 h-4" aria-hidden="true" />
+                      </span>
+                    </div>
+                    <h3 className="text-[18px] font-bold text-[#080808]">{step.title}</h3>
+                    <p className="text-[14px] text-[#414141] leading-relaxed">{step.description}</p>
                   </div>
-                  <h3 className="text-[18px] font-bold text-[#080808]">{step.title}</h3>
-                  <p className="text-[14px] text-[#414141] leading-relaxed">{step.description}</p>
-                </div>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -508,6 +525,7 @@ export function HomePageClient() {
 
         {/* WHY LEGAL PARTNER + PROVIDER REGISTRATION CTA */}
         <section className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pb-20 lg:pb-24">
+          <ScrollReveal variant="scale">
           <div className="rounded-[28px] bg-[#E4F0E8] border border-[#DCD8D1] p-8 sm:p-12 lg:p-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-7 space-y-5">
               <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
@@ -522,10 +540,10 @@ export function HomePageClient() {
               <div className="pt-2">
                 <Link
                   href="/auth/signup?role=PROVIDER"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#080808] text-[#FFFFFF] px-7 py-3.5 text-[15px] font-medium hover:bg-[#242424] transition-colors"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#080808] text-[#FFFFFF] px-7 py-3.5 text-[15px] font-medium hover:bg-[#242424] active:translate-y-[1px] transition-all"
                 >
                   Register as a Provider
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <ArrowRight className="w-4 h-4 lp-cta-arrow" aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -547,6 +565,7 @@ export function HomePageClient() {
               ))}
             </div>
           </div>
+          </ScrollReveal>
         </section>
 
         {/* FAQ SECTION */}

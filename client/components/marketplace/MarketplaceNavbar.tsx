@@ -32,7 +32,15 @@ const MOBILE_EXTRA_LINKS = [
 export function MarketplaceNavbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [user, setUser] = useState<StoredUser | null>(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     try {
@@ -49,7 +57,13 @@ export function MarketplaceNavbar() {
     user?.role === 'SUPER_ADMIN' || user?.role === 'PLATFORM_ADMIN' ? '/admin' : '/workspace';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#F7F4EF]/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-b border-[var(--lp-border)]">
+    <header
+      className={`sticky top-0 z-40 w-full backdrop-blur-md border-b transition-[background-color,border-color,box-shadow] duration-200 ${
+        scrolled
+          ? 'bg-[#F7F4EF]/98 dark:bg-[#0B1220]/98 border-[var(--lp-border)] shadow-[0_6px_20px_-14px_rgba(8,8,8,0.18)]'
+          : 'bg-[#F7F4EF]/90 dark:bg-[#0B1220]/90 border-[var(--lp-border)]/70'
+      }`}
+    >
       <nav
         aria-label="Primary navigation"
         className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:gap-8"
@@ -73,7 +87,8 @@ export function MarketplaceNavbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded-lg px-1 py-1 ${
+                data-active={isActive ? 'true' : undefined}
+                className={`lp-nav-link text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded-lg px-1 py-1 ${
                   isActive
                     ? 'text-[var(--lp-accent)] font-semibold'
                     : 'text-[var(--lp-inverse)] hover:text-[var(--lp-accent)]'
@@ -129,9 +144,11 @@ export function MarketplaceNavbar() {
         </div>
       </nav>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer — pure CSS animation (keeps `motion` out of secondary routes) */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-[var(--lp-border)] bg-[var(--lp-background)] px-4 py-4 space-y-3">
+        <div
+          className="lp-drawer-in lg:hidden border-t border-[var(--lp-border)] bg-[var(--lp-background)] px-4 py-4 space-y-3"
+        >
           <div className="flex flex-col gap-2">
             {NAV_LINKS.map((item) => (
               <Link

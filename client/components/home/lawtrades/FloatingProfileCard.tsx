@@ -28,8 +28,9 @@ export function FloatingProfileCard({
     <motion.div
       initial={prefersReduced ? false : { opacity: 0, y: 14, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
+      whileHover={prefersReduced ? undefined : { y: -4, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } }}
       transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={`rounded-2xl bg-[#FFFFFF] border border-[#DCD8D1] shadow-[0_14px_34px_-12px_rgba(8,8,8,0.14)] px-4 py-3 text-left max-w-[235px] ${className}`.trim()}
+      className={`rounded-2xl bg-[#FFFFFF] border border-[#DCD8D1] shadow-[0_14px_34px_-12px_rgba(8,8,8,0.14)] hover:border-[#080808]/40 transition-colors px-4 py-3 text-left max-w-[235px] ${className}`.trim()}
     >
       <div className="flex items-start gap-2.5">
         {icon && (

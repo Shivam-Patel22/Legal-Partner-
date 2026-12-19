@@ -268,90 +268,103 @@ export function HomePageClient() {
         className={`${libreBaskerville.variable} flex-1`}
         style={{ '--font-lp-serif': 'var(--font-lp-home-serif)' } as React.CSSProperties}
       >
-        {/* SECTION 2: HERO — DESIGN 04: LUXURY CORPORATE LEGAL */}
-        <section className="bg-[#0D1928] text-white border-b border-[#202B38] lg:min-h-[calc(100svh-4rem)] lg:flex lg:flex-col lg:justify-center py-10 sm:py-12 lg:py-[clamp(1.75rem,3.5vh,3.5rem)] px-4 sm:px-6 overflow-x-clip">
-          <div className="max-w-[1200px] w-full mx-auto space-y-8 lg:space-y-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-              {/* Left Column: Editorial Headline, Copy & CTAs */}
-              <div className="lg:col-span-6 space-y-5">
-                <div className="inline-flex items-center gap-3">
-                  <span className="w-8 h-[1px] bg-[#D6B36A]/80" aria-hidden="true" />
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D6B36A]">
-                    BUSINESS LEGAL SOLUTIONS
-                  </span>
-                </div>
+        {/* SECTION 2: HERO — FULL-HEIGHT SEAMLESS CINEMATIC CORPORATE BANNER */}
+        <section className="relative overflow-hidden bg-[#0D1928] text-white border-b border-[#202B38] min-h-[calc(100svh-4rem)] flex flex-col justify-center py-12 sm:py-16 lg:py-[clamp(2.5rem,5vh,4.5rem)] px-4 sm:px-6">
+          {/* Full-Bleed Consultation Photography Background */}
+          <motion.div
+            aria-hidden="true"
+            initial={prefersReduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6 }}
+            className="pointer-events-none absolute inset-0"
+          >
+            <div className="absolute inset-0 lg:left-[32%]">
+              <Image
+                src="/images/hero-consultation.jpg"
+                alt=""
+                fill
+                priority
+                sizes="(max-width: 1024px) 100vw, 68vw"
+                className="object-cover object-[center_22%] lg:object-[center_25%]"
+              />
+            </div>
 
-                <h1 className="lp-font-serif font-bold text-[clamp(2.2rem,3.9vw,3.5rem)] leading-[1.12] text-white tracking-tight">
-                  <SplitText
-                    text={cmsHome?.heroHeading || 'Confidence Begins With the Right Legal Expertise.'}
-                    highlightWord="Legal Expertise"
-                    highlightClassName="italic text-[#D6B36A]"
-                  />
-                </h1>
+            {/* Desktop seamless horizontal + vertical navy blending */}
+            <div
+              className="hidden lg:block absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(90deg, #0D1928 0%, #0D1928 32%, rgba(13,25,40,0.92) 44%, rgba(13,25,40,0.4) 64%, rgba(13,25,40,0.08) 100%), linear-gradient(180deg, rgba(13,25,40,0.32) 0%, transparent 18%, transparent 78%, rgba(13,25,40,0.88) 100%)',
+              }}
+            />
 
-                <motion.p
-                  initial={prefersReduced ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: 0.2 }}
-                  className="text-[16px] sm:text-[17px] text-[#D7DEE7] max-w-xl leading-relaxed"
-                >
-                  {cmsHome?.heroDescription ||
-                    'Navigate complex business challenges with access to professional legal services, trusted expertise, and structured service delivery.'}
-                </motion.p>
+            {/* Mobile/Tablet overlay for crisp foreground readability */}
+            <div
+              className="lg:hidden absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(13,25,40,0.82) 0%, rgba(13,25,40,0.7) 42%, rgba(13,25,40,0.94) 100%)',
+              }}
+            />
+          </motion.div>
 
-                {(cmsHome?.companyIntro || cmsHome?.vision) && (
-                  <div className="space-y-1 text-sm text-[#A9B4C2] max-w-xl">
-                    {cmsHome.companyIntro && <p>{cmsHome.companyIntro}</p>}
-                    {cmsHome.vision && (
-                      <p>
-                        <strong className="text-white">Our Vision:</strong> {cmsHome.vision}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <Link href="/services">
-                    <SpecularButton
-                      className="!bg-[#079DD5] !border-[#079DD5] hover:!bg-[#0AA9E0] hover:!border-[#0AA9E0] !text-white"
-                      trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
-                    >
-                      Explore Services
-                    </SpecularButton>
-                  </Link>
-                  <Link href="/auth/signup?role=PROVIDER">
-                    <Button
-                      variant="outline"
-                      className="!bg-transparent !text-white !border-white/45 hover:!bg-white/10 hover:!border-white"
-                    >
-                      Register as a Provider
-                    </Button>
-                  </Link>
-                </div>
+          <div className="relative z-10 max-w-[1200px] w-full mx-auto space-y-8 lg:space-y-12">
+            {/* Left Content: Editorial Headline, Copy & CTAs */}
+            <div className="max-w-xl lg:max-w-[560px] space-y-5">
+              <div className="inline-flex items-center gap-3">
+                <span className="w-8 h-[1px] bg-[#D6B36A]/80" aria-hidden="true" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D6B36A]">
+                  BUSINESS LEGAL SOLUTIONS
+                </span>
               </div>
 
-              {/* Right Column: Corporate Legal Consultation Visual */}
-              <motion.div
-                className="lg:col-span-6"
-                initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+              <h1 className="lp-font-serif font-bold text-[clamp(2.2rem,3.9vw,3.5rem)] leading-[1.12] text-white tracking-tight">
+                <SplitText
+                  text={cmsHome?.heroHeading || 'Confidence Begins With the Right Legal Expertise.'}
+                  highlightWord="Legal Expertise"
+                  highlightClassName="italic text-[#D6B36A]"
+                />
+              </h1>
+
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.15 }}
+                transition={{ duration: 0.45, delay: 0.2 }}
+                className="text-[16px] sm:text-[17px] text-[#D7DEE7] max-w-xl leading-relaxed"
               >
-                <div className="relative rounded-lg overflow-hidden border border-white/15 bg-[#12243A] shadow-2xl">
-                  <Image
-                    src="/images/hero-consultation.jpg"
-                    alt="Corporate legal partner advising a business executive across a modern office desk"
-                    width={1200}
-                    height={800}
-                    priority
-                    className="w-full h-auto object-cover aspect-[4/3] lg:aspect-[16/11]"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D1928]/45 via-transparent to-transparent"
-                  />
+                {cmsHome?.heroDescription ||
+                  'Navigate complex business challenges with access to professional legal services, trusted expertise, and structured service delivery.'}
+              </motion.p>
+
+              {(cmsHome?.companyIntro || cmsHome?.vision) && (
+                <div className="space-y-1 text-sm text-[#A9B4C2] max-w-xl">
+                  {cmsHome.companyIntro && <p>{cmsHome.companyIntro}</p>}
+                  {cmsHome.vision && (
+                    <p>
+                      <strong className="text-white">Our Vision:</strong> {cmsHome.vision}
+                    </p>
+                  )}
                 </div>
-              </motion.div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link href="/services">
+                  <SpecularButton
+                    className="!bg-[#079DD5] !border-[#079DD5] hover:!bg-[#0AA9E0] hover:!border-[#0AA9E0] !text-white"
+                    trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
+                  >
+                    Explore Services
+                  </SpecularButton>
+                </Link>
+                <Link href="/auth/signup?role=PROVIDER">
+                  <Button
+                    variant="outline"
+                    className="!bg-transparent !text-white !border-white/45 hover:!bg-white/10 hover:!border-white"
+                  >
+                    Register as a Provider
+                  </Button>
+                </Link>
+              </div>
             </div>
 
             {/* Elevated Light-Surface Service Discovery Search Panel */}

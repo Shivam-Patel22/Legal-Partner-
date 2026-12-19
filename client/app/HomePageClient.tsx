@@ -370,7 +370,7 @@ export function HomePageClient() {
             {/* Elevated Light-Surface Service Discovery Search Panel */}
             <form
               onSubmit={handleHeroSearch}
-              className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-[#19283B] border border-[#E2E8F0] dark:border-[#334155] shadow-xl grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[#333333] dark:text-[#F8FAFC]"
+              className="lg:!mt-[4.75rem] p-2.5 sm:p-3 rounded-xl bg-white dark:bg-[#19283B] border border-[#E2E8F0] dark:border-[#334155] shadow-xl grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[#333333] dark:text-[#F8FAFC]"
             >
               <div className="sm:col-span-5 relative flex items-center">
                 <Search

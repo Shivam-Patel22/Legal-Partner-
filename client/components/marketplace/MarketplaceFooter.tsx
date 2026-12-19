@@ -1,17 +1,20 @@
 import Link from 'next/link';
-import { Scale } from 'lucide-react';
 
 export function MarketplaceFooter() {
   return (
     <footer className="bg-[#142033] dark:bg-[#070C16] text-white border-t border-[var(--lp-border)]">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 md:grid-cols-4 gap-10">
         <div className="space-y-4">
-          <div className="inline-flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-white text-[#142033] flex items-center justify-center">
-              <Scale className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <span className="lp-font-serif text-xl">Legal Partner</span>
-          </div>
+          <Link
+            href="/"
+            className="inline-flex items-center rounded-lg bg-white/95 px-2.5 py-1.5 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)]"
+          >
+            <img
+              src="/brand/my-legal-team-logo.svg"
+              alt="MY LEGAL TEAM"
+              className="w-[155px] sm:w-[180px] lg:w-[205px] h-auto object-contain"
+            />
+          </Link>
           <p className="text-sm text-white/80 leading-relaxed">
             A structured legal services marketplace connecting businesses and individuals with verified law firms and legal service providers.
           </p>

@@ -11,7 +11,7 @@ import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getPermissionsForRole } from '../utils/permissions.js';
-import { signupRateLimiter, loginRateLimiter, accountUpdateRateLimiter } from '../utils/rateLimiter.js';
+import { signupRateLimiter, loginRateLimiter, accountUpdateRateLimiter, checkDistributedRateLimit } from '../utils/rateLimiter.js';
 import {
   maskEmail,
   emailSchema,
@@ -209,7 +209,7 @@ authRouter.post('/register', async (req: Request, res: Response, next: NextFunct
     }
 
     const rawIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || 'unknown';
-    const ipCheck = signupRateLimiter.check(`reg:${rawIp}`, 10, 3600000);
+    const ipCheck = await checkDistributedRateLimit(`reg:${rawIp}`, 10, 3600000, signupRateLimiter);
     if (!ipCheck.allowed) {
       return next(new AppError(`Too many registration attempts. Try again in ${ipCheck.retryAfterSeconds}s.`, 429, 'RATE_LIMIT_EXCEEDED'));
     }
@@ -524,8 +524,10 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
     const { email, password } = parseResult.data;
     const normalizedEmail = email.toLowerCase().trim();
     const clientIp = req.ip || 'unknown';
-    const ipLimit = loginRateLimiter.check(`login:ip:${clientIp}`, 100, 15 * 60 * 1000);
-    const emailLimit = loginRateLimiter.check(`login:email:${clientIp}:${normalizedEmail}`, 25, 15 * 60 * 1000);
+    const [ipLimit, emailLimit] = await Promise.all([
+      checkDistributedRateLimit(`login:ip:${clientIp}`, 100, 15 * 60 * 1000, loginRateLimiter),
+      checkDistributedRateLimit(`login:email:${clientIp}:${normalizedEmail}`, 25, 15 * 60 * 1000, loginRateLimiter),
+    ]);
     if (!ipLimit.allowed || !emailLimit.allowed) {
       return next(
         new AppError(

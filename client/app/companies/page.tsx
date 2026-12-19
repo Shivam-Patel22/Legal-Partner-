@@ -93,7 +93,7 @@ export default function CompaniesDirectoryPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search firm name or practice..."
-              className="lp-input pl-9"
+              className="lp-input !pl-10 !pr-4"
             />
           </div>
           <div className="md:col-span-3">
@@ -118,7 +118,7 @@ export default function CompaniesDirectoryPage() {
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="City / Location"
-              className="lp-input pl-9"
+              className="lp-input !pl-10 !pr-4"
             />
           </div>
           <div className="md:col-span-2">

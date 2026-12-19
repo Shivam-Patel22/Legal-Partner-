@@ -255,7 +255,7 @@ export const HOMEPAGE_CONTENT = {
         description:
           'Manage access requests, oversee conflict reviews, and maintain governance across active mandates.',
         ctaLabel: 'Admin sign in',
-        href: '/admin/login',
+        href: '/auth/login',
       },
     ],
   },

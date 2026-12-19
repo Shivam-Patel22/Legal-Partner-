@@ -215,7 +215,7 @@ function ServicesDirectoryContent() {
                 setPage(1);
               }}
               placeholder="Search service or company name..."
-              className="lp-input pl-9"
+              className="lp-input !pl-10 !pr-4"
             />
           </div>
 
@@ -269,7 +269,7 @@ function ServicesDirectoryContent() {
                 setPage(1);
               }}
               placeholder="Location"
-              className="lp-input pl-9"
+              className="lp-input !pl-10 !pr-4"
             />
           </div>
         </div>

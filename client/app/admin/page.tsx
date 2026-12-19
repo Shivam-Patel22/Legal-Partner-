@@ -258,10 +258,10 @@ export default function LegalPartnerAdminPanel() {
         } else if (res.error?.code !== 'UNAUTHORIZED' && res.error?.code !== 'SESSION_EXPIRED' && hydrated) {
           return;
         }
-        router.push('/admin/login');
+        router.push('/auth/login?redirect=/admin');
       })
       .catch(() => {
-        if (!hydrated) router.push('/admin/login');
+        if (!hydrated) router.push('/auth/login?redirect=/admin');
       });
   }, [router]);
 
@@ -466,7 +466,7 @@ export default function LegalPartnerAdminPanel() {
     localStorage.removeItem('lp_user');
     localStorage.removeItem('lp_token');
     sessionStorage.clear();
-    router.push('/admin/login');
+    router.push('/auth/login');
   };
 
   const pendingProviders = useMemo(

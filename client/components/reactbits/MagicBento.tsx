@@ -20,7 +20,7 @@ export interface MagicBentoItem {
  */
 export function MagicBento({ items }: { items: MagicBentoItem[] }) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-5">
       {items.map((item, idx) => {
         // First two flagship categories span 3 columns on desktop (2-up), next 3 span 2 columns (3-up), etc.
         const spanClass =
@@ -47,7 +47,7 @@ function BentoTile({ item, spanClass }: { item: MagicBentoItem; spanClass: strin
       href={item.href}
       onMouseMove={handleMove}
       onMouseLeave={() => setPos((prev) => ({ ...prev, active: false }))}
-      className={`group relative overflow-hidden rounded-2xl bg-[var(--lp-card)] dark:border dark:border-[#27364A] p-6 shadow-[var(--lp-shadow-md)] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-[#00A5EC] motion-reduce:transition-none motion-reduce:transform-none ${spanClass}`}
+      className={`group relative overflow-hidden rounded-[10px] border border-[#DCE3EB] bg-[#FAFBFD] dark:border-[#27364A] dark:bg-[var(--lp-card)] p-6 shadow-[var(--lp-shadow-md)] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#C6D1DE] dark:hover:border-[#334155] hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] flex flex-col justify-between gap-4 focus-visible:outline-2 focus-visible:outline-[#00A5EC] motion-reduce:transition-none motion-reduce:transform-none ${spanClass}`}
     >
       <div
         aria-hidden="true"

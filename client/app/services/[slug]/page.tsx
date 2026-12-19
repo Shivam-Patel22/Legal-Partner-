@@ -257,173 +257,316 @@ export default function ServiceDetailPage() {
         {loading ? (
           <div className="h-96 rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/50 animate-pulse" />
         ) : catalogueService ? (
-          <div className="space-y-8">
-            <Card className="p-6 sm:p-8 space-y-5 bg-[var(--lp-background)]">
-              <StatusBadge tone="accent">{catalogueService.categoryName}</StatusBadge>
-              <h1 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] leading-tight">
-                {catalogueService.title}
-              </h1>
-              <p className="text-base text-[var(--lp-text)] leading-relaxed">
-                {catalogueService.detailedDescription}
-              </p>
+          (() => {
+            const primaryOffering = providerOfferings[0];
+            const showOverview =
+              catalogueService.detailedDescription &&
+              catalogueService.detailedDescription.trim() !==
+                (catalogueService.shortDescription || '').trim();
 
-              {catalogueService.subServices.length > 0 && (
-                <div className="space-y-2 pt-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
-                    Included Sub-Services
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {catalogueService.subServices.map((sub) => (
-                      <span
-                        key={sub}
-                        className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--lp-surface)] border border-[var(--lp-border)] text-[var(--lp-inverse)]"
-                      >
-                        {sub}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </Card>
+            return (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                {/* Left Column — Service Information */}
+                <div className="lg:col-span-8 space-y-6">
+                  <Card className="p-6 sm:p-8 space-y-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge tone="neutral">{catalogueService.categoryName}</StatusBadge>
+                      {primaryOffering?.companyId?.verificationStatus === 'VERIFIED' && (
+                        <StatusBadge tone="accent">
+                          <ShieldCheck className="w-3 h-3" /> Verified Provider
+                        </StatusBadge>
+                      )}
+                    </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {catalogueService.scopeOfWork.length > 0 && (
-                <Card className="p-5 space-y-2.5 bg-[var(--lp-background)]">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">Scope of Work</h2>
-                  <ul className="space-y-1.5 text-sm text-[var(--lp-text)]">
-                    {catalogueService.scopeOfWork.map((s, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-[var(--lp-accent)] shrink-0 mt-0.5" />
-                        <span>{s}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Card>
-              )}
-              {catalogueService.deliverables.length > 0 && (
-                <Card className="p-5 space-y-2.5 bg-[var(--lp-background)]">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">Deliverables</h2>
-                  <ul className="space-y-1.5 text-sm text-[var(--lp-text)]">
-                    {catalogueService.deliverables.map((d, i) => (
-                      <li key={i}>• {d}</li>
-                    ))}
-                  </ul>
-                </Card>
-              )}
-              {catalogueService.typicalRequirements.length > 0 && (
-                <Card className="p-5 space-y-2.5 bg-[var(--lp-background)]">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
-                    Typical Requirements
-                  </h2>
-                  <ul className="space-y-1.5 text-sm text-[var(--lp-text)]">
-                    {catalogueService.typicalRequirements.map((r, i) => (
-                      <li key={i}>• {r}</li>
-                    ))}
-                  </ul>
-                </Card>
-              )}
-            </div>
+                    <h1 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] leading-tight">
+                      {catalogueService.title}
+                    </h1>
 
-            {/* Companies Offering This Service */}
-            <section className="space-y-4">
-              <h2 className="lp-font-serif text-2xl sm:text-3xl text-[var(--lp-inverse)]">
-                Verified Providers Offering This Service ({providerOfferings.length})
-              </h2>
-
-              {providerOfferings.length === 0 ? (
-                <Card className="p-6 sm:p-8 space-y-5 bg-[var(--lp-surface)]/50">
-                  <div className="space-y-1">
-                    <p className="text-base font-bold text-[var(--lp-inverse)]">
-                      No service providers available yet. You can submit a service enquiry.
+                    <p className="text-base text-[var(--lp-text)] leading-relaxed">
+                      {catalogueService.shortDescription || catalogueService.detailedDescription}
                     </p>
-                    <p className="text-xs text-[var(--lp-muted)]">
-                      Submitting an enquiry records your interest and is not a confirmed booking.
-                    </p>
-                  </div>
 
-                  {enquiryResult ? (
-                    <p className="text-sm font-bold text-[var(--lp-accent)]">{enquiryResult}</p>
-                  ) : (
-                    <form
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        setEnquirySubmitting(true);
-                        const res = await apiClient(`/catalogue/${catalogueService.slug}/enquiry`, {
-                          method: 'POST',
-                          body: JSON.stringify(enquiryForm),
-                        });
-                        setEnquirySubmitting(false);
-                        if (res.success) {
-                          setEnquiryResult('Your service enquiry has been submitted.');
-                          setEnquiryForm({ name: '', email: '', phone: '', requirements: '' });
-                        }
-                      }}
-                      className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-                    >
-                      <input
-                        required
-                        placeholder="Your Name *"
-                        value={enquiryForm.name}
-                        onChange={(e) => setEnquiryForm((p) => ({ ...p, name: e.target.value }))}
-                        className="lp-input"
-                      />
-                      <input
-                        required
-                        type="email"
-                        placeholder="Email Address *"
-                        value={enquiryForm.email}
-                        onChange={(e) => setEnquiryForm((p) => ({ ...p, email: e.target.value }))}
-                        className="lp-input"
-                      />
-                      <textarea
-                        required
-                        minLength={10}
-                        rows={3}
-                        placeholder="Describe your legal requirements *"
-                        value={enquiryForm.requirements}
-                        onChange={(e) => setEnquiryForm((p) => ({ ...p, requirements: e.target.value }))}
-                        className="lp-input sm:col-span-2"
-                      />
-                      <div className="sm:col-span-2">
-                        <Button type="submit" variant="primary" loading={enquirySubmitting}>
-                          Submit Service Enquiry
-                        </Button>
+                    {showOverview && (
+                      <div className="pt-4 border-t border-[var(--lp-border)]/40 space-y-3">
+                        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                          Service Overview
+                        </h2>
+                        <p className="text-sm text-[var(--lp-text)] whitespace-pre-line leading-relaxed">
+                          {catalogueService.detailedDescription}
+                        </p>
                       </div>
-                    </form>
+                    )}
+
+                    {catalogueService.subServices.length > 0 && (
+                      <div className="pt-4 border-t border-[var(--lp-border)]/40 space-y-2.5">
+                        <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                          Included Sub-Services
+                        </h2>
+                        <div className="flex flex-wrap gap-2">
+                          {catalogueService.subServices.map((sub) => (
+                            <span
+                              key={sub}
+                              className="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--lp-surface)] border border-[var(--lp-border)] text-[var(--lp-inverse)]"
+                            >
+                              {sub}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+
+                  {catalogueService.scopeOfWork.length > 0 && (
+                    <Card className="p-6 space-y-3">
+                      <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                        Scope of Work
+                      </h2>
+                      <ul className="space-y-2">
+                        {catalogueService.scopeOfWork.map((s, i) => (
+                          <li key={i} className="flex items-start gap-2.5 text-sm text-[var(--lp-text)]">
+                            <CheckCircle2 className="w-4 h-4 text-[var(--lp-accent)] shrink-0 mt-0.5" aria-hidden="true" />
+                            <span>{s}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </Card>
                   )}
-                </Card>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {providerOfferings.map((off) => (
-                    <Card key={off._id} interactive className="p-5 flex flex-col justify-between gap-4 bg-[var(--lp-background)]">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-[var(--lp-inverse)]">{off.companyId?.name}</span>
-                          <span className="font-bold text-[var(--lp-accent)]">
-                            {off.pricingModel === 'QUOTATION' || off.price === undefined
-                              ? 'Custom Quote'
-                              : `${off.currency} ${off.price.toLocaleString()}`}
+
+                  {(catalogueService.deliverables.length > 0 || catalogueService.typicalRequirements.length > 0) && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      {catalogueService.deliverables.length > 0 && (
+                        <Card className="p-6 space-y-3">
+                          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                            Deliverables
+                          </h2>
+                          <ul className="space-y-2 text-sm text-[var(--lp-text)]">
+                            {catalogueService.deliverables.map((d, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <span className="font-bold text-[var(--lp-primary-highlight)]">•</span>
+                                <span>{d}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </Card>
+                      )}
+                      {catalogueService.typicalRequirements.length > 0 && (
+                        <Card className="p-6 space-y-3">
+                          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                            Typical Requirements
+                          </h2>
+                          <ul className="space-y-2 text-sm text-[var(--lp-text)]">
+                            {catalogueService.typicalRequirements.map((r, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <FileText className="w-4 h-4 text-[var(--lp-muted)] shrink-0 mt-0.5" aria-hidden="true" />
+                                <span>{r}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </Card>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Companies Offering This Service / Enquiry Form */}
+                  <section id="service-enquiry" className="space-y-4">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                      Verified Providers Offering This Service ({providerOfferings.length})
+                    </h2>
+
+                    {providerOfferings.length === 0 ? (
+                      <Card className="p-6 space-y-4 bg-[var(--lp-surface)]/50">
+                        <div className="space-y-1">
+                          <p className="text-sm font-bold text-[var(--lp-inverse)]">
+                            No service providers available yet. You can submit a service enquiry.
+                          </p>
+                          <p className="text-xs text-[var(--lp-muted)]">
+                            Submitting an enquiry records your interest and is not a confirmed booking.
+                          </p>
+                        </div>
+
+                        {enquiryResult ? (
+                          <p className="text-sm font-bold text-[var(--lp-accent)]">{enquiryResult}</p>
+                        ) : (
+                          <form
+                            onSubmit={async (e) => {
+                              e.preventDefault();
+                              setEnquirySubmitting(true);
+                              const res = await apiClient(`/catalogue/${catalogueService.slug}/enquiry`, {
+                                method: 'POST',
+                                body: JSON.stringify(enquiryForm),
+                              });
+                              setEnquirySubmitting(false);
+                              if (res.success) {
+                                setEnquiryResult('Your service enquiry has been submitted.');
+                                setEnquiryForm({ name: '', email: '', phone: '', requirements: '' });
+                              }
+                            }}
+                            className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                          >
+                            <input
+                              required
+                              placeholder="Your Name *"
+                              value={enquiryForm.name}
+                              onChange={(e) => setEnquiryForm((p) => ({ ...p, name: e.target.value }))}
+                              className="lp-input"
+                            />
+                            <input
+                              required
+                              type="email"
+                              placeholder="Email Address *"
+                              value={enquiryForm.email}
+                              onChange={(e) => setEnquiryForm((p) => ({ ...p, email: e.target.value }))}
+                              className="lp-input"
+                            />
+                            <textarea
+                              required
+                              minLength={10}
+                              rows={3}
+                              placeholder="Describe your legal requirements *"
+                              value={enquiryForm.requirements}
+                              onChange={(e) => setEnquiryForm((p) => ({ ...p, requirements: e.target.value }))}
+                              className="lp-input sm:col-span-2"
+                            />
+                            <div className="sm:col-span-2">
+                              <Button type="submit" variant="primary" loading={enquirySubmitting}>
+                                Submit Service Enquiry
+                              </Button>
+                            </div>
+                          </form>
+                        )}
+                      </Card>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {providerOfferings.map((off) => (
+                          <Card key={off._id} interactive className="p-5 flex flex-col justify-between gap-4">
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="font-bold text-[var(--lp-inverse)]">{off.companyId?.name}</span>
+                                <span className="font-bold text-[var(--lp-accent)] whitespace-nowrap">
+                                  {off.pricingModel === 'QUOTATION' || off.price === undefined
+                                    ? 'Custom Quote'
+                                    : `${off.currency} ${off.price.toLocaleString()}`}
+                                </span>
+                              </div>
+                              <h3 className="text-base font-bold text-[var(--lp-inverse)]">{off.title}</h3>
+                              <p className="text-xs text-[var(--lp-text)] line-clamp-2">{off.shortDescription}</p>
+                              {off.companyId?.headquarters && (
+                                <p className="text-xs text-[var(--lp-muted)] flex items-center gap-1">
+                                  <MapPin className="w-3 h-3" aria-hidden="true" /> {off.companyId.headquarters}
+                                </p>
+                              )}
+                            </div>
+                            <Link href={`/services/${off.slug}`}>
+                              <Button variant="primary" className="w-full">
+                                {off.pricingModel === 'QUOTATION' ? 'Request Quote' : 'Book Service'}
+                              </Button>
+                            </Link>
+                          </Card>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+
+                {/* Right Column — Pricing & Service Provider */}
+                <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+                  <Card className="p-6 space-y-5 bg-[var(--lp-surface)]">
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                        {!primaryOffering
+                          ? 'Custom Quote'
+                          : primaryOffering.pricingModel === 'FIXED'
+                          ? 'Fixed Price'
+                          : primaryOffering.pricingModel === 'STARTING_FROM'
+                          ? 'Starting Price'
+                          : 'Custom Quote'}
+                      </p>
+                      <p className="lp-font-serif text-3xl text-[var(--lp-inverse)]">
+                        {!primaryOffering ||
+                        primaryOffering.pricingModel === 'QUOTATION' ||
+                        primaryOffering.price === undefined
+                          ? 'Request Quote'
+                          : `${primaryOffering.currency} ${primaryOffering.price.toLocaleString()}`}
+                      </p>
+                      {!primaryOffering && (
+                        <p className="text-xs text-[var(--lp-muted)] pt-1">
+                          Request pricing by submitting a service enquiry.
+                        </p>
+                      )}
+                    </div>
+
+                    {primaryOffering &&
+                      (primaryOffering.estimatedDeliveryText || primaryOffering.estimatedDeliveryDays) && (
+                        <div className="flex items-center gap-2 text-sm text-[var(--lp-inverse)]">
+                          <Clock className="w-4 h-4 text-[var(--lp-accent)]" aria-hidden="true" />
+                          <span>
+                            Estimated timeline:{' '}
+                            <strong>
+                              {primaryOffering.estimatedDeliveryText ||
+                                `${primaryOffering.estimatedDeliveryDays} days`}
+                            </strong>
                           </span>
                         </div>
-                        <h3 className="text-base font-bold text-[var(--lp-inverse)]">{off.title}</h3>
-                        <p className="text-xs text-[var(--lp-text)] line-clamp-2">{off.shortDescription}</p>
-                        {off.companyId?.headquarters && (
-                          <p className="text-xs text-[var(--lp-muted)] flex items-center gap-1">
-                            <MapPin className="w-3 h-3" /> {off.companyId.headquarters}
-                          </p>
-                        )}
-                      </div>
-                      <Link href={`/services/${off.slug}`}>
-                        <Button variant="primary" className="w-full">
-                          {off.pricingModel === 'QUOTATION' ? 'Request Quote' : 'Book Service'}
+                      )}
+
+                    <div className="space-y-2.5 pt-2">
+                      {primaryOffering ? (
+                        <>
+                          <Link href={`/services/${primaryOffering.slug}`} className="block">
+                            <SpecularButton className="w-full">
+                              {primaryOffering.pricingModel === 'QUOTATION'
+                                ? 'Request a Custom Quote'
+                                : 'Book This Service'}
+                            </SpecularButton>
+                          </Link>
+                          {primaryOffering.pricingModel !== 'QUOTATION' && (
+                            <Link href={`/services/${primaryOffering.slug}`} className="block">
+                              <Button variant="secondary" className="w-full">
+                                Request a Custom Quote
+                              </Button>
+                            </Link>
+                          )}
+                        </>
+                      ) : (
+                        <a href="#service-enquiry" className="block">
+                          <SpecularButton className="w-full">
+                            Request a Custom Quote
+                          </SpecularButton>
+                        </a>
+                      )}
+                    </div>
+                  </Card>
+
+                  {primaryOffering?.companyId && (
+                    <Card className="p-6 space-y-3">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                        Service Provider
+                      </p>
+                      <h3 className="text-lg font-bold text-[var(--lp-inverse)]">
+                        {primaryOffering.companyId.name}
+                      </h3>
+                      {primaryOffering.companyId.verificationStatus === 'VERIFIED' && (
+                        <StatusBadge tone="accent">
+                          <ShieldCheck className="w-3 h-3" /> Verified Provider
+                        </StatusBadge>
+                      )}
+                      {primaryOffering.companyId.headquarters && (
+                        <p className="text-xs text-[var(--lp-muted)] flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5" aria-hidden="true" />{' '}
+                          {primaryOffering.companyId.headquarters}
+                        </p>
+                      )}
+                      <Link href={`/companies/${primaryOffering.companyId.slug}`} className="block pt-1">
+                        <Button variant="outline" className="w-full">
+                          View Company Profile
                         </Button>
                       </Link>
                     </Card>
-                  ))}
+                  )}
                 </div>
-              )}
-            </section>
-          </div>
+              </div>
+            );
+          })()
         ) : error || !service ? (
           <Card className="p-10 text-center space-y-3">
             <h1 className="lp-font-serif text-3xl text-[var(--lp-inverse)]">Service Unavailable</h1>

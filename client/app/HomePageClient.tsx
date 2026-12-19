@@ -3,13 +3,9 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import dynamic from 'next/dynamic';
 import localFont from 'next/font/local';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  Search,
-  MapPin,
   ArrowRight,
   Building2,
   ShieldCheck,
@@ -22,30 +18,19 @@ import {
   Lock,
   Rocket,
   Scale,
-  CheckCircle2,
-  Clock,
-  ChevronDown,
+  MapPin,
   Briefcase,
-  MessageSquare,
-  Layers,
+  CheckCircle2,
   ClipboardCheck,
+  MessageSquare,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
-import type { CmsFaq, CmsPageConfig, CmsPageLookup } from '@/lib/cms';
-import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
-import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
-import { Button } from '@/components/ui/Button';
-import { Card, StatusBadge } from '@/components/ui/Card';
-import { CategoryCombobox } from '@/components/ui/CategoryCombobox';
-import { SplitText } from '@/components/reactbits/SplitText';
-import { SpecularButton } from '@/components/reactbits/SpecularButton';
-import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
-import { ScrollReveal } from '@/components/reactbits/ScrollReveal';
-import { CountUp } from '@/components/reactbits/CountUp';
+import type { CmsFaq } from '@/lib/cms';
+import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
+import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
+import { DottedConnectionPaths } from '@/components/home/lawtrades/DottedConnectionPaths';
+import { FloatingProfileCard } from '@/components/home/lawtrades/FloatingProfileCard';
 import { FAQ_ITEMS } from './faq-data';
-
-const MagicBento = dynamic(() => import('@/components/reactbits/MagicBento').then((m) => m.MagicBento));
-const ScrollStack = dynamic(() => import('@/components/reactbits/ScrollStack').then((m) => m.ScrollStack));
 
 const libreBaskerville = localFont({
   src: [
@@ -64,7 +49,6 @@ interface CategoryItem {
   description: string;
   icon?: string;
   serviceCount?: number;
-  subcategories?: Array<{ _id: string }>;
 }
 
 interface CompanyItem {
@@ -87,463 +71,388 @@ interface ServiceItem {
   pricingModel: 'FIXED' | 'STARTING_FROM' | 'QUOTATION';
   price?: number;
   currency: string;
-  estimatedDeliveryText?: string;
-  estimatedDeliveryDays?: number;
   categoryId?: { name: string; slug: string };
   companyId?: { name: string; slug: string; verificationStatus?: string };
 }
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Building2,
+  ShieldCheck,
   FileSignature,
   Lightbulb,
   Receipt,
   Users,
-  ShieldCheck,
   Gavel,
   Landmark,
   Lock,
   Rocket,
   Scale,
-  Briefcase,
 };
 
-function formatPrice(service: ServiceItem): string {
-  if (service.pricingModel === 'QUOTATION' || service.price === undefined) {
-    return 'Custom Quote';
-  }
-  const formatted = `${service.currency} ${service.price.toLocaleString()}`;
-  return service.pricingModel === 'STARTING_FROM' ? `From ${formatted}` : formatted;
-}
+const HOW_IT_WORKS_STEPS = [
+  {
+    number: '01',
+    title: 'Explore legal services',
+    description:
+      'Browse structured legal categories and discover transparent service listings tailored to business needs.',
+    icon: Briefcase,
+  },
+  {
+    number: '02',
+    title: 'Compare professionals',
+    description:
+      'Review verified provider profiles, practice areas, scope of work, deliverables, and pricing models.',
+    icon: Building2,
+  },
+  {
+    number: '03',
+    title: 'Connect and book',
+    description:
+      'Book fixed-price offerings directly or submit your requirements to request a custom quotation.',
+    icon: ClipboardCheck,
+  },
+  {
+    number: '04',
+    title: 'Manage your legal work',
+    description:
+      'Track booking milestones, exchange documents securely, message providers, and manage invoices in one workspace.',
+    icon: MessageSquare,
+  },
+];
 
 export function HomePageClient() {
-  const router = useRouter();
   const prefersReduced = useReducedMotion();
-
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [companies, setCompanies] = useState<CompanyItem[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
-  const [totals, setTotals] = useState<{
-    providers: number;
-    services: number;
-    categories: number;
-    subcategories: number;
-  } | null>(null);
-  const [loadingData, setLoadingData] = useState(true);
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [locationFilter, setLocationFilter] = useState('');
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [cmsHome, setCmsHome] = useState<CmsPageConfig | null>(null);
   const [homeFaqs, setHomeFaqs] = useState<Array<{ question: string; answer: string }>>(FAQ_ITEMS);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    const p1 = apiClient<CategoryItem[]>('/categories').then((catRes) => {
-      if (!active) return;
-      const catList = catRes.success && Array.isArray(catRes.data) ? catRes.data : [];
-      setCategories(catList);
-      const subCount = catList.reduce(
-        (acc, c) => acc + (Array.isArray(c.subcategories) ? c.subcategories.length : 0),
-        0
-      );
-      setTotals((prev) => ({
-        providers: prev?.providers ?? 0,
-        services: prev?.services ?? 0,
-        categories: catList.length,
-        subcategories: subCount,
-      }));
+    const p1 = apiClient<CategoryItem[]>('/categories').then((res) => {
+      if (active && res.success && Array.isArray(res.data)) setCategories(res.data);
     });
-
-    const p2 = apiClient<{ items: CompanyItem[]; total?: number }>('/companies?limit=6').then((compRes) => {
-      if (!active) return;
-      const compList = compRes.success && compRes.data?.items ? compRes.data.items : [];
-      setCompanies(compList);
-      setTotals((prev) => ({
-        providers: compRes.data?.total ?? compList.length,
-        services: prev?.services ?? 0,
-        categories: prev?.categories ?? 0,
-        subcategories: prev?.subcategories ?? 0,
-      }));
+    const p2 = apiClient<{ items: CompanyItem[] }>('/companies?limit=6').then((res) => {
+      if (active && res.success && res.data?.items) setCompanies(res.data.items);
     });
-
-    const p3 = apiClient<{ items: ServiceItem[]; total?: number }>('/services?limit=6&sort=relevant').then(
-      (svcRes) => {
-        if (!active) return;
-        const svcList = svcRes.success && svcRes.data?.items ? svcRes.data.items : [];
-        setServices(svcList);
-        setTotals((prev) => ({
-          providers: prev?.providers ?? 0,
-          services: svcRes.data?.total ?? svcList.length,
-          categories: prev?.categories ?? 0,
-          subcategories: prev?.subcategories ?? 0,
-        }));
-      }
-    );
-
-    const p4 = apiClient<CmsPageLookup>('/cms/pages/home').then((cmsRes) => {
-      if (!active || !cmsRes.success || !cmsRes.data) return;
-      if (cmsRes.data.configured && !cmsRes.data.intentionallyUnpublished && cmsRes.data.page) {
-        setCmsHome(cmsRes.data.page);
+    const p3 = apiClient<{ items: ServiceItem[] }>('/services?limit=6&sort=relevant').then((res) => {
+      if (active && res.success && res.data?.items) setServices(res.data.items);
+    });
+    const p4 = apiClient<{ configured: boolean; items: CmsFaq[] }>('/cms/faqs?homeOnly=true').then((res) => {
+      if (active && res.success && res.data?.configured && res.data.items.length > 0) {
+        setHomeFaqs(res.data.items.map((f) => ({ question: f.question, answer: f.answer })));
       }
     });
-
-    const p5 = apiClient<{ configured: boolean; items: CmsFaq[] }>('/cms/faqs?homeOnly=true').then((faqRes) => {
-      if (!active || !faqRes.success || !faqRes.data) return;
-      if (faqRes.data.configured) {
-        setHomeFaqs(faqRes.data.items.map((f) => ({ question: f.question, answer: f.answer })));
-      }
-    });
-
-    Promise.allSettled([p1, p2, p3, p4, p5]).finally(() => {
-      if (active) setLoadingData(false);
+    Promise.allSettled([p1, p2, p3, p4]).finally(() => {
+      if (active) setLoading(false);
     });
     return () => {
       active = false;
     };
   }, []);
 
-  const handleHeroSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const params = new URLSearchParams();
-    if (searchQuery.trim()) params.set('search', searchQuery.trim());
-    if (selectedCategory) params.set('category', selectedCategory);
-    if (locationFilter.trim()) params.set('location', locationFilter.trim());
-    const qs = params.toString();
-    router.push(qs ? `/services?${qs}` : '/services');
-  };
-
-  const bentoItems = categories.slice(0, 11).map((cat) => {
-    const Icon = (cat.icon && ICON_MAP[cat.icon]) || Scale;
-    return {
-      id: cat._id,
-      title: cat.name,
-      description: cat.description,
-      href: `/services?category=${cat.slug}`,
-      badge:
-        typeof cat.serviceCount === 'number' && cat.serviceCount > 0
-          ? `${cat.serviceCount} Services`
-          : undefined,
-      icon: <Icon className="w-5 h-5" aria-hidden="true" />,
-    };
-  });
-
-  const scrollStackSteps = [
-    {
-      number: '01',
-      title: 'Explore Legal Services',
-      description:
-        'Search across structured legal categories and subcategories to find the exact service your business needs.',
-      icon: <Search className="w-5 h-5" aria-hidden="true" />,
-    },
-    {
-      number: '02',
-      title: 'Compare Service Providers',
-      description:
-        'Review verified firm profiles, practice areas, transparent scope of work, and pricing models.',
-      icon: <Building2 className="w-5 h-5" aria-hidden="true" />,
-    },
-    {
-      number: '03',
-      title: 'Book or Request a Service',
-      description:
-        'Book fixed-price packages directly or submit your requirements and documents for a custom quotation.',
-      icon: <ClipboardCheck className="w-5 h-5" aria-hidden="true" />,
-    },
-    {
-      number: '04',
-      title: 'Track Your Booking',
-      description:
-        'Follow real-time booking status milestones, exchange secure messages, and manage invoices in one place.',
-      icon: <CheckCircle2 className="w-5 h-5" aria-hidden="true" />,
-    },
-  ];
+  const primaryCompany = companies[0];
+  const secondaryCompany = companies[1];
+  const featuredService = services[0];
 
   return (
-    <div className="lp-editorial min-h-screen flex flex-col">
-      <MarketplaceNavbar />
+    <div
+      className={`${libreBaskerville.variable} min-h-screen flex flex-col bg-[#F7F4EF] text-[#080808] antialiased`}
+      style={{ '--font-lp-serif': 'var(--font-lp-home-serif)' } as React.CSSProperties}
+    >
+      <CustomNavbar />
 
-      <main
-        className={`${libreBaskerville.variable} flex-1`}
-        style={{ '--font-lp-serif': 'var(--font-lp-home-serif)' } as React.CSSProperties}
-      >
-        {/* SECTION 2: HERO — FULL-HEIGHT SEAMLESS CINEMATIC CORPORATE BANNER */}
-        <section className="relative overflow-hidden bg-[#0D1928] text-white border-b border-[#202B38] min-h-[calc(100svh-4rem)] flex flex-col justify-center py-12 sm:py-16 lg:py-[clamp(2.5rem,5vh,4.5rem)] px-4 sm:px-6">
-          {/* Full-Bleed Consultation Photography Background */}
-          <motion.div
-            aria-hidden="true"
-            initial={prefersReduced ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6 }}
-            className="pointer-events-none absolute inset-0"
-          >
-            <div className="absolute inset-0 lg:left-[32%]">
-              <Image
-                src="/images/hero-consultation.jpg"
-                alt=""
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 68vw"
-                className="object-cover object-[center_22%] lg:object-[center_25%]"
-              />
-            </div>
+      <main className="flex-1">
+        {/* HERO SECTION — ASYMMETRIC LAWTRADES-INSPIRED EDITORIAL COMPOSITION */}
+        <section className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pt-10 sm:pt-14 lg:pt-16 pb-16 sm:pb-20 lg:pb-24">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+            {/* LEFT SIDE: Oversized Editorial Headline, Copy & Pill CTAs */}
+            <div className="lg:col-span-6 space-y-7">
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45 }}
+                className="inline-flex items-center gap-2 rounded-full bg-[#E4F0E8] border border-[#DCD8D1] px-3.5 py-1.5 text-[12px] font-medium text-[#080808]"
+              >
+                <span className="w-2 h-2 rounded-full bg-[#438E91]" aria-hidden="true" />
+                Legal Services Marketplace
+              </motion.div>
 
-            {/* Desktop seamless horizontal + vertical navy blending */}
-            <div
-              className="hidden lg:block absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(90deg, #0D1928 0%, #0D1928 32%, rgba(13,25,40,0.92) 44%, rgba(13,25,40,0.4) 64%, rgba(13,25,40,0.08) 100%), linear-gradient(180deg, rgba(13,25,40,0.32) 0%, transparent 18%, transparent 78%, rgba(13,25,40,0.88) 100%)',
-              }}
-            />
-
-            {/* Mobile/Tablet overlay for crisp foreground readability */}
-            <div
-              className="lg:hidden absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(13,25,40,0.82) 0%, rgba(13,25,40,0.7) 42%, rgba(13,25,40,0.94) 100%)',
-              }}
-            />
-          </motion.div>
-
-          <div className="relative z-10 max-w-[1200px] w-full mx-auto space-y-8 lg:space-y-12">
-            {/* Left Content: Editorial Headline, Copy & CTAs */}
-            <div className="max-w-xl lg:max-w-[560px] space-y-5">
-              <div className="inline-flex items-center gap-3">
-                <span className="w-8 h-[1px] bg-[#D6B36A]/80" aria-hidden="true" />
-                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D6B36A]">
-                  BUSINESS LEGAL SOLUTIONS
-                </span>
-              </div>
-
-              <h1 className="lp-font-serif font-bold text-[clamp(2.2rem,3.9vw,3.5rem)] leading-[1.12] text-white tracking-tight">
-                <SplitText
-                  text={cmsHome?.heroHeading || 'Confidence Begins With the Right Legal Expertise.'}
-                  highlightWord="Legal Expertise"
-                  highlightClassName="italic text-[#D6B36A]"
-                />
-              </h1>
+              <motion.h1
+                initial={prefersReduced ? false : { opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+                className="font-bold text-[clamp(2.8rem,5.4vw,4.75rem)] leading-[1.03] tracking-[-0.03em] text-[#080808]"
+              >
+                Legal expertise,
+                <br />
+                <span className="text-[#438E91]">on your terms.</span>
+              </motion.h1>
 
               <motion.p
-                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.2 }}
-                className="text-[16px] sm:text-[17px] text-[#D7DEE7] max-w-xl leading-relaxed"
+                transition={{ duration: 0.5, delay: 0.14 }}
+                className="text-[16px] sm:text-[18px] leading-[1.6] text-[#414141] max-w-[510px]"
               >
-                {cmsHome?.heroDescription ||
-                  'Navigate complex business challenges with access to professional legal services, trusted expertise, and structured service delivery.'}
+                Find trusted legal professionals and discover the right legal services for your business. Connect with experienced experts and manage your legal requirements through one platform.
               </motion.p>
 
-              {(cmsHome?.companyIntro || cmsHome?.vision) && (
-                <div className="space-y-1 text-sm text-[#A9B4C2] max-w-xl">
-                  {cmsHome.companyIntro && <p>{cmsHome.companyIntro}</p>}
-                  {cmsHome.vision && (
-                    <p>
-                      <strong className="text-white">Our Vision:</strong> {cmsHome.vision}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link href="/services">
-                  <SpecularButton
-                    trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
-                  >
-                    Explore Services
-                  </SpecularButton>
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.22 }}
+                className="flex flex-wrap items-center gap-3.5 pt-1"
+              >
+                <Link
+                  href="/services"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#080808] border border-[#080808] text-[#FFFFFF] px-7 py-3.5 text-[15px] font-medium hover:bg-[#242424] transition-colors"
+                >
+                  Find Legal Services
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
-                <Link href="/auth/signup?role=PROVIDER">
-                  <Button
-                    variant="outline"
-                    className="!bg-transparent !text-white !border-white/45 hover:!bg-white/10 hover:!border-white"
-                  >
-                    Register as a Provider
-                  </Button>
+                <Link
+                  href="/auth/signup?role=PROVIDER"
+                  className="inline-flex items-center justify-center rounded-full border border-[#080808] bg-transparent text-[#080808] px-7 py-3.5 text-[15px] font-medium hover:bg-[#080808]/5 transition-colors"
+                >
+                  Join as a Provider
                 </Link>
-              </div>
+              </motion.div>
             </div>
 
-            {/* Elevated Light-Surface Service Discovery Search Panel */}
-            <form
-              onSubmit={handleHeroSearch}
-              className="lg:!mt-[7.125rem] p-2.5 sm:p-3 rounded-xl bg-white dark:bg-[#19283B] border border-[#E2E8F0] dark:border-[#334155] shadow-xl grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-[#333333] dark:text-[#F8FAFC]"
-            >
-              <div className="sm:col-span-5 relative flex items-center">
-                <Search
-                  className="w-4 h-4 text-[#666666] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search service or law firm..."
-                  aria-label="Search legal services or law firms"
-                  className="lp-input h-11 !pl-10 !pr-3 text-sm"
-                />
-              </div>
+            {/* RIGHT SIDE: Overlapping B&W Portrait Frames + Floating Cards + SVG Dotted Paths */}
+            <div className="lg:col-span-6 relative min-h-[460px] sm:min-h-[540px] lg:min-h-[560px] flex items-center justify-center">
+              <DottedConnectionPaths />
 
-              <div className="sm:col-span-3">
-                <CategoryCombobox
-                  categories={categories}
-                  value={selectedCategory}
-                  onChange={setSelectedCategory}
-                  placeholder="All Categories"
+              {/* Portrait Frame 1 — Pale Green Background (#E4F0E8) */}
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+                className="relative sm:absolute sm:top-6 sm:left-4 lg:left-2 z-10 w-[240px] sm:w-[270px] lg:w-[285px] aspect-[3/4] rounded-[24px] bg-[#E4F0E8] border border-[#080808]/20 overflow-hidden shadow-[0_20px_50px_-20px_rgba(8,8,8,0.18)]"
+              >
+                <Image
+                  src="/images/lawtrades-portrait-1.jpg"
+                  alt="Senior corporate legal advisor portrait"
+                  fill
+                  priority
+                  sizes="(max-width: 640px) 240px, 285px"
+                  className="object-cover object-top grayscale contrast-[1.06] mix-blend-multiply"
                 />
-              </div>
+              </motion.div>
 
-              <div className="sm:col-span-2 relative flex items-center">
-                <MapPin
-                  className="w-4 h-4 text-[#666666] dark:text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  aria-hidden="true"
+              {/* Portrait Frame 2 — Soft Neutral Cream Background (#EFEBE5) */}
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 26 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.65, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="hidden sm:block absolute bottom-4 right-4 lg:right-2 z-20 w-[245px] lg:w-[265px] aspect-[3/4] rounded-[24px] bg-[#EFEBE5] border border-[#080808]/20 overflow-hidden shadow-[0_20px_50px_-20px_rgba(8,8,8,0.2)]"
+              >
+                <Image
+                  src="/images/lawtrades-portrait-2.jpg"
+                  alt="Female corporate legal counsel portrait"
+                  fill
+                  priority
+                  sizes="265px"
+                  className="object-cover object-top grayscale contrast-[1.06] mix-blend-multiply"
                 />
-                <input
-                  type="text"
-                  value={locationFilter}
-                  onChange={(e) => setLocationFilter(e.target.value)}
-                  placeholder="City"
-                  aria-label="Location filter"
-                  className="lp-input h-11 !pl-9 !pr-3 text-sm"
-                />
-              </div>
+              </motion.div>
 
-              <div className="sm:col-span-2">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  className="w-full h-11 !py-0"
-                  icon={<Search className="w-3.5 h-3.5" aria-hidden="true" />}
-                >
-                  Search
-                </Button>
-              </div>
-            </form>
+              {/* Floating Card 1 — Upper Right */}
+              <FloatingProfileCard
+                badge={primaryCompany?.verificationStatus === 'VERIFIED' ? 'Verified Firm' : 'Practice Area'}
+                title={primaryCompany?.name || 'Corporate & Commercial Law'}
+                subtitle={
+                  primaryCompany?.headquarters ||
+                  'Structured advisory & contract support'
+                }
+                icon={<ShieldCheck className="w-4 h-4" aria-hidden="true" />}
+                delay={0.28}
+                className="hidden sm:block absolute top-3 right-2 lg:right-0 z-30"
+              />
+
+              {/* Floating Card 2 — Mid Left Overlapping */}
+              <FloatingProfileCard
+                badge={featuredService?.categoryId?.name || 'Legal Service'}
+                title={featuredService?.title || 'Contract Drafting & Review'}
+                subtitle={
+                  featuredService?.companyId?.name || 'Fixed price or custom quotation'
+                }
+                meta={
+                  featuredService
+                    ? featuredService.pricingModel === 'QUOTATION' || featuredService.price === undefined
+                      ? 'Custom Quote'
+                      : `${featuredService.currency} ${featuredService.price.toLocaleString()}`
+                    : undefined
+                }
+                icon={<FileSignature className="w-4 h-4" aria-hidden="true" />}
+                delay={0.38}
+                className="absolute bottom-6 left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-0 sm:bottom-14 z-30"
+              />
+
+              {/* Floating Card 3 — Lower Right */}
+              <FloatingProfileCard
+                badge="Specialization"
+                title={secondaryCompany?.name || 'Compliance & IP Counsel'}
+                subtitle={
+                  secondaryCompany?.practiceAreas?.[0] ||
+                  secondaryCompany?.headquarters ||
+                  'Transparent scope & delivery'
+                }
+                icon={<Scale className="w-4 h-4" aria-hidden="true" />}
+                delay={0.46}
+                className="hidden md:block absolute bottom-2 right-12 lg:right-14 z-30"
+              />
+            </div>
           </div>
         </section>
 
-        {/* REAL MARKETPLACE STATISTICS (COUNT UP) */}
-        {totals && (totals.categories > 0 || totals.providers > 0 || totals.services > 0) && (
-          <section className="border-b border-[var(--lp-border)] py-10 px-4 sm:px-6 bg-[var(--lp-surface)]/45">
-            <div className="max-w-[1200px] mx-auto grid grid-cols-2 md:grid-cols-4 gap-5">
-              {[
-                { label: 'Available Categories', value: totals.categories },
-                { label: 'Practice Subcategories', value: totals.subcategories },
-                { label: 'Verified Providers', value: totals.providers },
-                { label: 'Active Service Listings', value: totals.services },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-background)]"
-                >
-                  <p className="text-xs font-semibold tracking-normal text-[var(--lp-muted)]">
-                    {stat.label}
-                  </p>
-                  <p className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
-                    <CountUp to={stat.value} />
-                  </p>
-                </div>
+        {/* TRUST STATEMENT / HORIZONTAL STRIP */}
+        <section className="border-y border-[#DCD8D1] bg-[#EFEBE5]/60">
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 py-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#414141] shrink-0">
+              Trusted by businesses and professionals
+            </p>
+            <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-8 gap-y-3 text-[15px] font-semibold text-[#080808]/65">
+              {companies.length > 0 ? (
+                companies.slice(0, 5).map((c) => (
+                  <Link
+                    key={c._id}
+                    href={`/companies/${c.slug}`}
+                    className="hover:text-[#080808] transition-colors whitespace-nowrap"
+                  >
+                    {c.name}
+                  </Link>
+                ))
+              ) : (
+                <>
+                  <span>Verified Law Firms</span>
+                  <span>Transparent Quoting</span>
+                  <span>Secure Document Workflow</span>
+                  <span>Unified Billing</span>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* EXPLORE LEGAL SERVICES */}
+        <section className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 py-20 lg:py-24 space-y-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
+                Explore Legal Services
+              </p>
+              <h2 className="text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#080808]">
+                Structured categories for every business requirement.
+              </h2>
+            </div>
+            <Link
+              href="/services"
+              className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#080808] hover:text-[#438E91] transition-colors shrink-0"
+            >
+              View all services <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div key={n} className="h-44 rounded-2xl border border-[#DCD8D1] bg-[#EFEBE5]/50 animate-pulse" />
               ))}
             </div>
-          </section>
-        )}
-
-        {/* SECTION 3: BROWSE LEGAL SERVICES (MAGIC BENTO) */}
-        <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6">
-          <div className="max-w-[1200px] mx-auto space-y-8">
-            <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
-                  Practice Taxonomy
-                </p>
-                <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
-                  Browse Legal Services by Category
-                </h2>
-              </div>
-              <Link href="/services" className="lp-link text-sm font-bold inline-flex items-center gap-1.5">
-                View All Services <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </ScrollReveal>
-
-            <MagicBento items={bentoItems} />
-          </div>
+          ) : categories.length === 0 ? (
+            <p className="text-[15px] text-[#414141]">No categories published yet. Browse all services directly.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {categories.slice(0, 9).map((cat) => {
+                const Icon = (cat.icon && ICON_MAP[cat.icon]) || Scale;
+                return (
+                  <Link
+                    key={cat._id}
+                    href={`/services?category=${cat.slug}`}
+                    className="group rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 flex flex-col justify-between gap-5 hover:border-[#080808] hover:-translate-y-0.5 transition-all"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="w-10 h-10 rounded-full bg-[#E4F0E8] text-[#438E91] flex items-center justify-center">
+                          <Icon className="w-5 h-5" aria-hidden="true" />
+                        </span>
+                        {typeof cat.serviceCount === 'number' && cat.serviceCount > 0 && (
+                          <span className="text-[12px] font-medium text-[#414141]">
+                            {cat.serviceCount} {cat.serviceCount === 1 ? 'service' : 'services'}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-[18px] font-bold text-[#080808]">{cat.name}</h3>
+                      <p className="text-[14px] text-[#414141] line-clamp-2 leading-relaxed">
+                        {cat.description}
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#438E91] group-hover:translate-x-0.5 transition-transform">
+                      Explore <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </section>
 
-        {/* SECTION 4: FEATURED LEGAL SERVICE PROVIDERS (SPOTLIGHT CARD) */}
-        <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6 bg-[var(--lp-surface)]/45">
-          <div className="max-w-[1200px] mx-auto space-y-8">
-            <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-accent)]">
-                  Verified Directory
-                </p>
-                <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
-                  Featured Legal Service Providers
-                </h2>
-              </div>
-              <Link href="/companies" className="lp-link text-sm font-bold inline-flex items-center gap-1.5">
-                Browse All Law Firms <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </ScrollReveal>
-
-            {loadingData ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {[1, 2, 3].map((n) => (
-                  <div
-                    key={n}
-                    className="h-52 rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-background)]/60 animate-pulse"
-                  />
-                ))}
-              </div>
-            ) : companies.length === 0 ? (
-              <Card className="p-8 text-center space-y-3 bg-[var(--lp-background)]">
-                <Building2 className="w-8 h-8 mx-auto text-[var(--lp-muted)]" aria-hidden="true" />
-                <h3 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
-                  Verified Providers Onboarding
-                </h3>
-                <p className="text-sm text-[var(--lp-text)] max-w-lg mx-auto">
-                  Only administrator-verified law firms and legal service companies appear here. Are you a legal service provider? Register your company to get verified.
-                </p>
-                <div className="pt-2">
-                  <Link href="/auth/signup?role=PROVIDER">
-                    <SpecularButton>Register as a Provider</SpecularButton>
-                  </Link>
+        {/* FEATURED LEGAL PROFESSIONALS */}
+        {companies.length > 0 && (
+          <section className="border-t border-[#DCD8D1] bg-[#EFEBE5]/50 py-20 lg:py-24">
+            <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+                <div className="space-y-3 max-w-2xl">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
+                    Featured Legal Professionals
+                  </p>
+                  <h2 className="text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#080808]">
+                    Work with verified firms and legal specialists.
+                  </h2>
                 </div>
-              </Card>
-            ) : (
+                <Link
+                  href="/companies"
+                  className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#080808] hover:text-[#438E91] transition-colors shrink-0"
+                >
+                  Browse directory <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {companies.map((comp) => (
-                  <SpotlightCard key={comp._id} className="p-5">
+                {companies.slice(0, 6).map((comp) => (
+                  <div
+                    key={comp._id}
+                    className="rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 flex flex-col justify-between gap-5"
+                  >
                     <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] flex items-center justify-center font-bold text-[var(--lp-inverse)] shrink-0">
-                            {comp.name.slice(0, 2).toUpperCase()}
-                          </div>
-                          <div>
-                            <h3 className="text-base font-bold text-[var(--lp-inverse)]">{comp.name}</h3>
-                            <p className="text-xs text-[var(--lp-muted)] flex items-center gap-1">
-                              <MapPin className="w-3 h-3" aria-hidden="true" /> {comp.headquarters}
-                            </p>
-                          </div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="text-[18px] font-bold text-[#080808]">{comp.name}</h3>
+                          <p className="text-[13px] text-[#414141] inline-flex items-center gap-1 mt-1">
+                            <MapPin className="w-3.5 h-3.5 text-[#438E91]" aria-hidden="true" />
+                            {comp.headquarters}
+                          </p>
                         </div>
-                        <StatusBadge tone="accent">
-                          <ShieldCheck className="w-3 h-3" aria-hidden="true" /> Verified
-                        </StatusBadge>
+                        {comp.verificationStatus === 'VERIFIED' && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E4F0E8] px-2.5 py-1 text-[11px] font-semibold text-[#438E91] shrink-0">
+                            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Verified
+                          </span>
+                        )}
                       </div>
-
                       {comp.introduction && (
-                        <p className="text-sm text-[var(--lp-text)] line-clamp-2">{comp.introduction}</p>
+                        <p className="text-[14px] text-[#414141] line-clamp-2 leading-relaxed">
+                          {comp.introduction}
+                        </p>
                       )}
-
                       {comp.practiceAreas && comp.practiceAreas.length > 0 && (
                         <div className="flex flex-wrap gap-1.5">
                           {comp.practiceAreas.slice(0, 3).map((area) => (
                             <span
                               key={area}
-                              className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--lp-surface)] border border-[var(--lp-border)] text-[var(--lp-inverse)]"
+                              className="px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#F7F4EF] border border-[#DCD8D1] text-[#080808]"
                             >
                               {area}
                             </span>
@@ -551,264 +460,130 @@ export function HomePageClient() {
                         </div>
                       )}
                     </div>
-
-                    <Link href={`/companies/${comp.slug}`} className="pt-4 block">
-                      <Button variant="outline" className="w-full">
-                        View Profile
-                      </Button>
+                    <Link
+                      href={`/companies/${comp.slug}`}
+                      className="inline-flex items-center justify-center rounded-full border border-[#080808] text-[#080808] px-5 py-2.5 text-[14px] font-medium hover:bg-[#080808] hover:text-[#FFFFFF] transition-colors"
+                    >
+                      View Profile
                     </Link>
-                  </SpotlightCard>
+                  </div>
                 ))}
               </div>
-            )}
-          </div>
-        </section>
-
-        {/* SECTION 5: POPULAR LEGAL SERVICES (SPOTLIGHT CARD) */}
-        <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6">
-          <div className="max-w-[1200px] mx-auto space-y-8">
-            <ScrollReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
-                  Published Offerings
-                </p>
-                <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
-                  Popular Legal Services
-                </h2>
-              </div>
-              <Link href="/services" className="lp-link text-sm font-bold inline-flex items-center gap-1.5">
-                Explore Marketplace <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
-            </ScrollReveal>
-
-            {loadingData ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {[1, 2, 3].map((n) => (
-                  <div
-                    key={n}
-                    className="h-56 rounded-2xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/50 animate-pulse"
-                  />
-                ))}
-              </div>
-            ) : services.length === 0 ? (
-              <Card className="p-8 text-center space-y-3">
-                <Briefcase className="w-8 h-8 mx-auto text-[var(--lp-muted)]" aria-hidden="true" />
-                <h3 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
-                  No Approved Service Listings Yet
-                </h3>
-                <p className="text-sm text-[var(--lp-text)] max-w-lg mx-auto">
-                  Only administrator-approved service listings from verified providers are displayed here.
-                </p>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {services.map((svc) => (
-                  <SpotlightCard key={svc._id} className="p-5">
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        {svc.categoryId?.name && <StatusBadge tone="neutral">{svc.categoryId.name}</StatusBadge>}
-                        <span className="text-xs font-bold text-[var(--lp-accent)]">
-                          {formatPrice(svc)}
-                        </span>
-                      </div>
-
-                      <div>
-                        <h3 className="text-base font-bold text-[var(--lp-inverse)]">{svc.title}</h3>
-                        {svc.companyId?.name && (
-                          <p className="text-xs font-semibold text-[var(--lp-muted)] mt-0.5">
-                            by {svc.companyId.name}
-                          </p>
-                        )}
-                      </div>
-
-                      <p className="text-sm text-[var(--lp-text)] line-clamp-2">{svc.shortDescription}</p>
-
-                      {(svc.estimatedDeliveryText || svc.estimatedDeliveryDays) && (
-                        <p className="text-xs text-[var(--lp-muted)] inline-flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                          {svc.estimatedDeliveryText || `${svc.estimatedDeliveryDays} days estimated`}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="pt-4 flex items-center gap-2">
-                      <Link href={`/services/${svc.slug}`} className="flex-1">
-                        <Button variant="primary" className="w-full">
-                          Book Service
-                        </Button>
-                      </Link>
-                      <Link href={`/services/${svc.slug}`}>
-                        <Button variant="outline">View Details</Button>
-                      </Link>
-                    </div>
-                  </SpotlightCard>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* SECTION 6: HOW LEGAL PARTNER WORKS (SCROLL STACK) */}
-        <section id="how-it-works" className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6 bg-[#142033] dark:bg-[#0B1220] text-white">
-          <div className="max-w-[1040px] mx-auto space-y-10">
-            <ScrollReveal className="max-w-2xl space-y-2">
-              <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-on-inverse)]/70">
-                Simple, Structured Process
-              </p>
-              <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl">
-                How Legal Partner Works
-              </h2>
-            </ScrollReveal>
-
-            <ScrollStack steps={scrollStackSteps} />
-          </div>
-        </section>
-
-        {/* SECTION 7: WHY LEGAL PARTNER */}
-        <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6">
-          <div className="max-w-[1200px] mx-auto space-y-8">
-            <ScrollReveal className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
-                Platform Advantages
-              </p>
-              <h2 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
-                Why Legal Partner
-              </h2>
-            </ScrollReveal>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[
-                { icon: Building2, title: 'Multiple Service Providers', desc: 'Explore offerings from independent law firms and legal service companies in one directory.' },
-                { icon: Search, title: 'Convenient Service Discovery', desc: 'Filter by category, subcategory, location, and pricing model without cold outreach.' },
-                { icon: Layers, title: 'Transparent Service Information', desc: 'Review scope of work, deliverables, and configured pricing before initiating a booking.' },
-                { icon: ClipboardCheck, title: 'Structured Booking Requests', desc: 'Submit clear requirements and supporting documents for fixed-price or quotation workflows.' },
-                { icon: CheckCircle2, title: 'Centralized Service Management', desc: 'Track booking status transitions, quotations, and invoices from one dashboard.' },
-                { icon: MessageSquare, title: 'Organized Customer Communication', desc: 'Keep booking-linked conversations and files neatly scoped to each engagement.' },
-              ].map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Card key={item.title} className="p-5 space-y-2.5 bg-[var(--lp-background)]">
-                    <Icon className="w-5 h-5 text-[var(--lp-accent)]" aria-hidden="true" />
-                    <h3 className="text-base font-bold text-[var(--lp-inverse)]">{item.title}</h3>
-                    <p className="text-sm text-[var(--lp-text)]">{item.desc}</p>
-                  </Card>
-                );
-              })}
             </div>
+          </section>
+        )}
+
+        {/* HOW IT WORKS */}
+        <section id="how-it-works" className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 py-20 lg:py-24 space-y-12">
+          <div className="space-y-3 max-w-2xl">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
+              How It Works
+            </p>
+            <h2 className="text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#080808]">
+              From discovery to delivery in four clear steps.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
+            {HOW_IT_WORKS_STEPS.map((step) => {
+              const Icon = step.icon;
+              return (
+                <div
+                  key={step.number}
+                  className="rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 space-y-4"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] font-bold text-[#438E91]">{step.number}</span>
+                    <span className="w-9 h-9 rounded-full bg-[#E4F0E8] text-[#438E91] flex items-center justify-center">
+                      <Icon className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <h3 className="text-[18px] font-bold text-[#080808]">{step.title}</h3>
+                  <p className="text-[14px] text-[#414141] leading-relaxed">{step.description}</p>
+                </div>
+              );
+            })}
           </div>
         </section>
 
-        {/* SECTION 8: FOR LEGAL SERVICE PROVIDERS */}
-        <section className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6 bg-[var(--lp-surface)]/55">
-          <div className="max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <ScrollReveal className="lg:col-span-6 space-y-4">
-              <StatusBadge tone="highlight">For Law Firms & Legal Companies</StatusBadge>
-              <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)]">
-                Publish Your Legal Services and Manage Client Bookings
+        {/* WHY LEGAL PARTNER + PROVIDER REGISTRATION CTA */}
+        <section className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pb-20 lg:pb-24">
+          <div className="rounded-[28px] bg-[#E4F0E8] border border-[#DCD8D1] p-8 sm:p-12 lg:p-16 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-7 space-y-5">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
+                For Legal Service Providers
+              </p>
+              <h2 className="text-[clamp(2rem,3.6vw,3.2rem)] font-bold leading-[1.08] tracking-[-0.02em] text-[#080808]">
+                Your expertise deserves the right platform.
               </h2>
-              <p className="text-base text-[var(--lp-text)] leading-relaxed">
-                Register your firm, complete verification, and publish independent service listings with fixed pricing or custom quotation workflows.
+              <p className="text-[16px] text-[#414141] leading-relaxed max-w-xl">
+                Publish your services, receive structured client requests, send clear quotations, exchange documents, and manage billing from one dedicated workspace.
               </p>
               <div className="pt-2">
-                <Link href="/auth/signup?role=PROVIDER">
-                  <SpecularButton trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
-                    Become a Service Provider
-                  </SpecularButton>
+                <Link
+                  href="/auth/signup?role=PROVIDER"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#080808] text-[#FFFFFF] px-7 py-3.5 text-[15px] font-medium hover:bg-[#242424] transition-colors"
+                >
+                  Register as a Provider
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
               </div>
-            </ScrollReveal>
+            </div>
 
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="lg:col-span-5 space-y-3">
               {[
-                { title: 'Create Company Profile', desc: 'Showcase practice areas, office locations, and team expertise.' },
-                { title: 'Publish Legal Services', desc: 'List multiple independent services with clear deliverables.' },
-                { title: 'Receive Customer Bookings', desc: 'Review incoming client briefs and supporting documents.' },
-                { title: 'Manage Service Requests', desc: 'Send quotations, update progress, and complete engagements.' },
-              ].map((step) => (
-                <Card key={step.title} className="p-5 bg-[var(--lp-background)] space-y-1.5">
-                  <h3 className="text-sm font-bold text-[var(--lp-inverse)]">{step.title}</h3>
-                  <p className="text-xs text-[var(--lp-text)] leading-relaxed">{step.desc}</p>
-                </Card>
+                'Verified company profile & service catalogue',
+                'Direct booking & custom quotation workflows',
+                'Secure client messaging & document delivery',
+                'Integrated invoicing & payment tracking',
+              ].map((benefit) => (
+                <div
+                  key={benefit}
+                  className="flex items-center gap-3 rounded-xl bg-[#FFFFFF] border border-[#DCD8D1] px-4 py-3.5 text-[14px] font-medium text-[#080808]"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-[#438E91] shrink-0" aria-hidden="true" />
+                  <span>{benefit}</span>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* SECTION 10: FAQ */}
-        <section id="faq" className="border-b border-[var(--lp-border)] py-16 px-4 sm:px-6">
-          <div className="max-w-[860px] mx-auto space-y-8">
-            <ScrollReveal className="text-center space-y-2">
-              <p className="text-xs font-bold uppercase tracking-widest text-[var(--lp-primary-highlight)]">
-                Platform Policies & Answers
-              </p>
-              <h2 className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)]">
+        {/* FAQ SECTION */}
+        <section className="border-t border-[#DCD8D1] py-20 lg:py-24">
+          <div className="max-w-[820px] mx-auto px-5 sm:px-8 space-y-10">
+            <div className="text-center space-y-3">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
                 Frequently Asked Questions
+              </p>
+              <h2 className="text-[clamp(1.9rem,3vw,2.6rem)] font-bold tracking-[-0.02em] text-[#080808]">
+                Clear answers before you begin.
               </h2>
-              <div>
-                <Link href="/faqs" className="text-xs font-bold underline text-[var(--lp-inverse)]">
-                  View all FAQs &rarr;
-                </Link>
-              </div>
-            </ScrollReveal>
+            </div>
 
             <div className="space-y-3">
-              {homeFaqs.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div
-                    key={item.question}
-                    className="rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] overflow-hidden"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      aria-expanded={isOpen}
-                      className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left font-bold text-sm sm:text-base text-[var(--lp-inverse)]"
-                    >
-                      <span>{item.question}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="px-5 pb-4 text-sm text-[var(--lp-text)] leading-relaxed border-t border-[var(--lp-border)]/30 pt-3 bg-[var(--lp-background)]">
-                        {item.answer}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              {homeFaqs.map((faq, idx) => (
+                <details
+                  key={idx}
+                  className="group rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] px-6 py-4"
+                >
+                  <summary className="list-none cursor-pointer flex items-center justify-between gap-4 text-[15px] font-semibold text-[#080808]">
+                    <span>{faq.question}</span>
+                    <span className="text-[#438E91] text-xl leading-none group-open:rotate-45 transition-transform">
+                      +
+                    </span>
+                  </summary>
+                  <p className="text-[14px] text-[#414141] leading-relaxed pt-3 mt-3 border-t border-[#DCD8D1]/70">
+                    {faq.answer}
+                  </p>
+                </details>
+              ))}
             </div>
-          </div>
-        </section>
-
-        {/* SECTION 11: FINAL CTA */}
-        <section className="py-16 px-4 sm:px-6">
-          <div className="max-w-[1000px] mx-auto">
-            <Card className="p-8 sm:p-12 text-center space-y-5 bg-[var(--lp-surface)]">
-              <h2 className="lp-font-serif font-bold text-3xl sm:text-5xl text-[var(--lp-inverse)]">
-                Your Legal Support Starts Here.
-              </h2>
-              <p className="text-base text-[var(--lp-text)] max-w-xl mx-auto">
-                Explore verified legal service listings or register your law firm to connect with businesses seeking legal expertise.
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <Link href="/services">
-                  <SpecularButton trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
-                    Explore Legal Services
-                  </SpecularButton>
-                </Link>
-                <Link href="/auth/signup?role=PROVIDER">
-                  <Button variant="secondary">Become a Service Provider</Button>
-                </Link>
-              </div>
-            </Card>
           </div>
         </section>
       </main>
 
-      <MarketplaceFooter />
+      <CustomFooter />
     </div>
   );
 }

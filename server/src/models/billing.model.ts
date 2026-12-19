@@ -179,7 +179,9 @@ const InvoiceSchema = new Schema<IInvoice>(
 );
 
 InvoiceSchema.index({ customerId: 1, status: 1, createdAt: -1 });
+InvoiceSchema.index({ customerId: 1, issuedAt: -1 });
 InvoiceSchema.index({ companyId: 1, status: 1, createdAt: -1 });
+InvoiceSchema.index({ companyId: 1, issuedAt: -1 });
 InvoiceSchema.index({ bookingId: 1 });
 
 export const InvoiceModel = mongoose.model<IInvoice>('Invoice', InvoiceSchema);

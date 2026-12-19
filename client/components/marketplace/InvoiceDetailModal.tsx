@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X, CheckCircle2, CreditCard, FileText } from 'lucide-react';
 import { apiClient } from '@/lib/api';
@@ -68,6 +68,7 @@ export interface PaymentRecord {
 
 interface InvoiceDetailModalProps {
   invoiceId: string | null;
+  initialInvoice?: InvoiceRecord | null;
   role: 'customer' | 'provider';
   onClose: () => void;
   onUpdated?: () => void;
@@ -102,7 +103,7 @@ export function getInvoiceStatusTone(status: string): 'accent' | 'highlight' | '
   }
 }
 
-export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: InvoiceDetailModalProps) {
+export function InvoiceDetailModal({ invoiceId, initialInvoice, role, onClose, onUpdated }: InvoiceDetailModalProps) {
   const [invoice, setInvoice] = useState<InvoiceRecord | null>(null);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [loading, setLoading] = useState(false);
@@ -114,27 +115,62 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
   const [payRef, setPayRef] = useState('');
   const [payNotes, setPayNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const actionLockRef = useRef(false);
+  const initialInvoiceRef = useRef<InvoiceRecord | null | undefined>(initialInvoice);
+  initialInvoiceRef.current = initialInvoice;
 
-  const loadDetail = async (id: string) => {
-    setLoading(true);
+  const loadDetail = useCallback(async (id: string, options?: { signal?: AbortSignal; background?: boolean }) => {
+    if (!options?.background) {
+      setLoading(true);
+    }
     setError(null);
-    const res = await apiClient<{ invoice: InvoiceRecord; payments: PaymentRecord[] }>(`/invoices/${id}`);
+    const res = await apiClient<{ invoice: InvoiceRecord; payments: PaymentRecord[] }>(`/invoices/${id}`, {
+      signal: options?.signal,
+    });
+    if (options?.signal?.aborted) return;
     if (res.success && res.data) {
       setInvoice(res.data.invoice);
       setPayments(res.data.payments || []);
       const out = res.data.invoice.outstandingAmount ?? res.data.invoice.totalAmount;
       setPayAmount(String(out > 0 ? out : res.data.invoice.totalAmount));
-    } else {
+    } else if (!options?.background) {
       setError(res.error?.message || 'Unable to load invoice details');
     }
-    setLoading(false);
-  };
+    if (!options?.background) {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (invoiceId) {
-      loadDetail(invoiceId);
+    if (!invoiceId) {
+      setInvoice(null);
+      setPayments([]);
+      setError(null);
+      setLoading(false);
+      setShowPayForm(false);
+      return;
     }
-  }, [invoiceId]);
+
+    const controller = new AbortController();
+    const seed = initialInvoiceRef.current;
+    const hasSeed = Boolean(seed && seed._id === invoiceId);
+    if (hasSeed && seed) {
+      setInvoice(seed);
+      setPayments([]);
+      const out = seed.outstandingAmount ?? seed.totalAmount;
+      setPayAmount(String(out > 0 ? out : seed.totalAmount));
+      setLoading(false);
+      setError(null);
+    } else {
+      setInvoice(null);
+      setPayments([]);
+    }
+
+    loadDetail(invoiceId, { signal: controller.signal, background: hasSeed });
+    return () => {
+      controller.abort();
+    };
+  }, [invoiceId, loadDetail]);
 
   useEffect(() => {
     if (!invoiceId || typeof document === 'undefined') return;
@@ -148,55 +184,70 @@ export function InvoiceDetailModal({ invoiceId, role, onClose, onUpdated }: Invo
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!invoice) return;
+    if (!invoice || submitting || actionLockRef.current) return;
+    actionLockRef.current = true;
     setSubmitting(true);
     setError(null);
-    const res = await apiClient<{ invoice: InvoiceRecord }>(`/invoices/${invoice._id}/payments`, {
-      method: 'POST',
-      body: JSON.stringify({
-        amount: Number(payAmount),
-        paymentMethod: payMethod,
-        externalReference: payRef.trim() || undefined,
-        notes: payNotes.trim() || undefined,
-        confirmImmediately: role === 'provider',
-      }),
-    });
-    setSubmitting(false);
-    if (res.success) {
-      setShowPayForm(false);
-      setPayRef('');
-      setPayNotes('');
-      await loadDetail(invoice._id);
-      onUpdated?.();
-    } else {
-      setError(res.error?.message || 'Failed to record payment');
+    try {
+      const res = await apiClient<{ invoice: InvoiceRecord }>(`/invoices/${invoice._id}/payments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: Number(payAmount),
+          paymentMethod: payMethod,
+          externalReference: payRef.trim() || undefined,
+          notes: payNotes.trim() || undefined,
+          confirmImmediately: role === 'provider',
+        }),
+      });
+      if (res.success) {
+        setShowPayForm(false);
+        setPayRef('');
+        setPayNotes('');
+        await loadDetail(invoice._id, { background: true });
+        onUpdated?.();
+      } else {
+        setError(res.error?.message || 'Failed to record payment');
+      }
+    } finally {
+      actionLockRef.current = false;
+      setSubmitting(false);
     }
   };
 
   const handleConfirmPendingPayment = async (paymentId: string) => {
-    if (!invoice) return;
+    if (!invoice || submitting || actionLockRef.current) return;
+    actionLockRef.current = true;
     setSubmitting(true);
-    const res = await apiClient(`/invoices/${invoice._id}/payments/${paymentId}/confirm`, {
-      method: 'PATCH',
-    });
-    setSubmitting(false);
-    if (res.success) {
-      await loadDetail(invoice._id);
-      onUpdated?.();
+    try {
+      const res = await apiClient(`/invoices/${invoice._id}/payments/${paymentId}/confirm`, {
+        method: 'PATCH',
+      });
+      if (res.success) {
+        await loadDetail(invoice._id, { background: true });
+        onUpdated?.();
+      }
+    } finally {
+      actionLockRef.current = false;
+      setSubmitting(false);
     }
   };
 
   const handleStatusChange = async (nextStatus: 'ISSUED' | 'VOID') => {
-    if (!invoice) return;
+    if (!invoice || submitting || actionLockRef.current) return;
+    actionLockRef.current = true;
     setSubmitting(true);
-    const res = await apiClient(`/invoices/${invoice._id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status: nextStatus }),
-    });
-    setSubmitting(false);
-    if (res.success) {
-      await loadDetail(invoice._id);
-      onUpdated?.();
+    try {
+      const res = await apiClient(`/invoices/${invoice._id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (res.success) {
+        await loadDetail(invoice._id, { background: true });
+        onUpdated?.();
+      }
+    } finally {
+      actionLockRef.current = false;
+      setSubmitting(false);
     }
   };
 

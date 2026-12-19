@@ -282,21 +282,23 @@ invoicesRouter.get('/:id', authenticate, async (req: Request, res: Response, nex
       return next(new AppError('Invalid invoice ID', 400, 'INVALID_ID'));
     }
 
-    const invoice = await InvoiceModel.findById(req.params.id)
-      .populate('bookingId', 'bookingCode status pricingModel agreedPrice createdAt')
-      .populate('companyId', 'name slug logoUrl headquarters contactEmail contactPhone')
-      .populate('customerId', 'fullName email')
-      .lean();
+    const isAdmin = ADMIN_ROLES.includes(req.user!.role);
+    const [invoice, providerCompanyId] = await Promise.all([
+      InvoiceModel.findById(req.params.id)
+        .populate('bookingId', 'bookingCode status pricingModel agreedPrice createdAt')
+        .populate('companyId', 'name slug logoUrl headquarters contactEmail contactPhone')
+        .populate('customerId', 'fullName email')
+        .lean(),
+      PROVIDER_ROLES.includes(req.user!.role) ? resolveProviderCompanyId(req) : Promise.resolve(null),
+    ]);
 
     if (!invoice) {
       return next(new AppError('Invoice not found', 404, 'NOT_FOUND'));
     }
 
-    const isAdmin = ADMIN_ROLES.includes(req.user!.role);
     const invCustomerId = String((invoice.customerId as { _id?: unknown })?._id || invoice.customerId);
     const invCompanyId = String((invoice.companyId as { _id?: unknown })?._id || invoice.companyId);
     const isCustomer = invCustomerId === req.user!.id;
-    const providerCompanyId = PROVIDER_ROLES.includes(req.user!.role) ? await resolveProviderCompanyId(req) : null;
     const isProvider = Boolean(providerCompanyId && providerCompanyId === invCompanyId);
 
     if (!isAdmin && !isCustomer && !isProvider) {
@@ -341,14 +343,16 @@ invoicesRouter.post('/', authenticate, async (req: Request, res: Response, next:
       return next(new AppError('Invalid booking ID', 400, 'INVALID_ID'));
     }
 
-    const booking = await BookingModel.findById(bookingId)
-      .populate('serviceId', 'title')
-      .lean();
+    const [booking, providerCompanyId] = await Promise.all([
+      BookingModel.findById(bookingId)
+        .populate('serviceId', 'title')
+        .lean(),
+      resolveProviderCompanyId(req),
+    ]);
     if (!booking) {
       return next(new AppError('Booking not found', 404, 'NOT_FOUND'));
     }
 
-    const providerCompanyId = await resolveProviderCompanyId(req);
     const isAdmin = ADMIN_ROLES.includes(req.user!.role);
     if (!isAdmin && (!providerCompanyId || String(booking.companyId) !== providerCompanyId)) {
       return next(new AppError('You can only invoice bookings belonging to your company', 403, 'FORBIDDEN'));

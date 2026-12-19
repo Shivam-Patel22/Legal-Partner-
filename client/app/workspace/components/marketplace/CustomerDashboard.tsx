@@ -1329,6 +1329,7 @@ export function CustomerDashboard({
 
       <InvoiceDetailModal
         invoiceId={selectedInvoiceId}
+        initialInvoice={selectedInvoiceId ? invoices.find((i) => i._id === selectedInvoiceId) ?? null : null}
         role="customer"
         onClose={() => setSelectedInvoiceId(null)}
         onUpdated={loadAll}

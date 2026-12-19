@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: { absolute: 'My Legal Service' },
+  title: { absolute: 'My Legal Team' },
   description: 'Confidential institutional gateway and session authentication.',
   robots: {
     index: false,

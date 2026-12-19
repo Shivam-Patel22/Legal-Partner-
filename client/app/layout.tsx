@@ -23,12 +23,12 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'My Legal Service',
-    template: 'My Legal Service',
+    default: 'My Legal Team',
+    template: 'My Legal Team',
   },
   description:
     'Discover verified law firms and legal service providers, compare transparent service listings, request custom quotations, and book legal services in one place.',
-  applicationName: 'My Legal Service',
+  applicationName: 'My Legal Team',
   authors: [{ name: 'Legal Partner' }],
   generator: 'Next.js',
   keywords: [
@@ -72,11 +72,11 @@ export const metadata: Metadata = {
     apple: [{ url: '/apple-touch-icon.png?v=3', sizes: '180x180', type: 'image/png' }],
   },
   openGraph: {
-    title: 'My Legal Service',
+    title: 'My Legal Team',
     description:
       'Discover verified law firms and legal service providers, compare transparent service listings, request custom quotations, and book legal services in one place.',
     url: SITE_URL,
-    siteName: 'My Legal Service',
+    siteName: 'My Legal Team',
     locale: 'en_US',
     type: 'website',
     images: [
@@ -84,13 +84,13 @@ export const metadata: Metadata = {
         url: `${SITE_URL}/og-image.png`,
         width: 1200,
         height: 630,
-        alt: 'My Legal Service — Legal Services Marketplace',
+        alt: 'My Legal Team — Legal Services Marketplace',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'My Legal Service',
+    title: 'My Legal Team',
     description:
       'Discover verified law firms and legal service providers, compare transparent service listings, request custom quotations, and book legal services in one place.',
     images: [`${SITE_URL}/og-image.png`],

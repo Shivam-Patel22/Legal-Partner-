@@ -75,9 +75,9 @@ export default function AuditVerifyPage() {
             title="MY LEGAL TEAM"
           >
             <img
-              src="/brand/my-legal-team-high-resolution-logo.png"
-              alt="MY LEGAL TEAM"
-              className="h-9 w-auto max-w-[175px] object-contain"
+              src="/brand/my-legal-team-logo-1.png"
+              alt="My Legal Team"
+              className="w-[155px] sm:w-[185px] lg:w-[210px] h-auto object-contain"
             />
           </Link>
           <Link

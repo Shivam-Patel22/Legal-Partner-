@@ -10,9 +10,9 @@ export function MarketplaceFooter() {
             className="inline-flex items-center rounded-lg dark:bg-white/95 dark:px-2.5 dark:py-1.5 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)]"
           >
             <img
-              src="/brand/legal-partner-lockup.svg"
-              alt="Legal Partner"
-              className="w-[165px] sm:w-[180px] h-auto object-contain"
+              src="/brand/my-legal-team-logo-1.png"
+              alt="My Legal Team"
+              className="w-[165px] sm:w-[190px] lg:w-[215px] h-auto object-contain"
             />
           </Link>
           <p className="text-sm text-[var(--lp-text)] dark:text-white/80 leading-relaxed">

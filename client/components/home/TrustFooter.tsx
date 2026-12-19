@@ -15,9 +15,9 @@ export function TrustFooter() {
             title={HOMEPAGE_CONTENT.brandName}
           >
             <img
-              src="/brand/my-legal-team-high-resolution-logo.png"
-              alt="MY LEGAL TEAM"
-              className="w-[155px] sm:w-[175px] h-auto object-contain"
+              src="/brand/my-legal-team-logo-1.png"
+              alt="My Legal Team"
+              className="w-[165px] sm:w-[190px] lg:w-[210px] h-auto object-contain"
             />
           </Link>
 

@@ -7,9 +7,9 @@ export function CustomFooter() {
         <div className="space-y-4">
           <Link href="/" className="inline-flex items-center">
             <img
-              src="/brand/legal-partner-lockup.svg"
-              alt="Legal Partner"
-              className="w-[165px] sm:w-[180px] h-auto max-h-[44px] object-contain"
+              src="/brand/my-legal-team-logo-1.png"
+              alt="My Legal Team"
+              className="w-[165px] sm:w-[190px] lg:w-[215px] h-auto object-contain"
             />
           </Link>
           <p className="text-[14px] text-[#414141] leading-relaxed">

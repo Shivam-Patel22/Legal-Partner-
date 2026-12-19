@@ -91,9 +91,9 @@ export default function AdminLoginPage() {
         <Link href="/" className="lp-focus flex flex-col gap-[4px] rounded-[6px]" title="MY LEGAL TEAM">
           <span className="inline-flex items-center rounded-lg dark:bg-white/95 dark:px-2 dark:py-1 w-fit">
             <img
-              src="/brand/my-legal-team-high-resolution-logo.png"
-              alt="MY LEGAL TEAM"
-              className="h-8 w-auto max-w-[165px] object-contain"
+              src="/brand/my-legal-team-logo-1.png"
+              alt="My Legal Team"
+              className="w-[155px] sm:w-[180px] lg:w-[205px] h-auto object-contain"
             />
           </span>
           <span className="text-[11px] uppercase tracking-[0.08em] text-[var(--lp-muted)] font-semibold">

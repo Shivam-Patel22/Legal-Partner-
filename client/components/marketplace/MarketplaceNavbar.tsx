@@ -73,9 +73,9 @@ export function MarketplaceNavbar() {
           className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded-lg dark:bg-white/95 dark:px-2.5 dark:py-1"
         >
           <img
-            src="/brand/legal-partner-lockup.svg"
-            alt="Legal Partner"
-            className="h-[36px] sm:h-[40px] w-[150px] sm:w-[175px] object-contain"
+            src="/brand/my-legal-team-logo-1.png"
+            alt="My Legal Team"
+            className="w-[155px] sm:w-[185px] lg:w-[215px] h-auto object-contain"
           />
         </Link>
 

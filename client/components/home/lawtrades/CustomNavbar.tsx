@@ -64,9 +64,9 @@ export function CustomNavbar() {
           className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#438E91] rounded-lg"
         >
           <img
-            src="/brand/legal-partner-lockup.svg"
-            alt="Legal Partner"
-            className="w-[148px] sm:w-[168px] lg:w-[180px] h-auto max-h-[44px] object-contain"
+            src="/brand/my-legal-team-logo-1.png"
+            alt="My Legal Team"
+            className="w-[155px] sm:w-[185px] lg:w-[215px] h-auto object-contain"
           />
         </Link>
 

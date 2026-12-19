@@ -83,12 +83,16 @@ bookingsRouter.post(
         }
       }
 
-      const service = await ServiceListingModel.findById(parsed.data.serviceId);
+      const service = await ServiceListingModel.findById(parsed.data.serviceId)
+        .select('_id companyId title status pricingModel price currency')
+        .lean();
       if (!service || service.status !== 'ACTIVE') {
         return next(new AppError('Service is not available for booking', 404, 'SERVICE_UNAVAILABLE'));
       }
 
-      const company = await CompanyModel.findById(service.companyId);
+      const company = await CompanyModel.findById(service.companyId)
+        .select('_id ownerId verificationStatus isActive')
+        .lean();
       if (!company || company.verificationStatus !== 'VERIFIED' || !company.isActive) {
         return next(new AppError('Service provider is not currently active', 400, 'PROVIDER_UNAVAILABLE'));
       }
@@ -168,9 +172,9 @@ bookingsRouter.post(
       });
 
       booking.conversationId = conversation._id;
-      await booking.save();
 
       await Promise.all([
+        booking.save(),
         ServiceListingModel.updateOne({ _id: service._id }, { $inc: { bookingCount: 1 } }),
         ownerUser
           ? NotificationModel.create({

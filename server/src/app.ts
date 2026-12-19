@@ -86,6 +86,7 @@ const corsOptions: cors.CorsOptions = {
     'Authorization',
     'X-Request-Id',
     'X-Active-Role',
+    'Idempotency-Key',
   ],
   exposedHeaders: ['X-Request-Id', 'X-Effective-Role'],
 };

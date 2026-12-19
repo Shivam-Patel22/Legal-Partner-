@@ -313,7 +313,7 @@ export function HomePageClient() {
             <div className="max-w-xl lg:max-w-[560px] space-y-5">
               <div className="inline-flex items-center gap-3">
                 <span className="w-8 h-[1px] bg-[#D6B36A]/80" aria-hidden="true" />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D6B36A]">
+                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#D6B36A]">
                   BUSINESS LEGAL SOLUTIONS
                 </span>
               </div>
@@ -350,7 +350,6 @@ export function HomePageClient() {
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Link href="/services">
                   <SpecularButton
-                    className="!bg-[#079DD5] !border-[#079DD5] hover:!bg-[#0AA9E0] hover:!border-[#0AA9E0] !text-white"
                     trailingIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
                   >
                     Explore Services
@@ -415,7 +414,7 @@ export function HomePageClient() {
                 <Button
                   type="submit"
                   variant="primary"
-                  className="w-full h-11 !py-0 !bg-[#079DD5] hover:!bg-[#0AA9E0] !border-[#079DD5]"
+                  className="w-full h-11 !py-0"
                   icon={<Search className="w-3.5 h-3.5" aria-hidden="true" />}
                 >
                   Search
@@ -439,7 +438,7 @@ export function HomePageClient() {
                   key={stat.label}
                   className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-background)]"
                 >
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                  <p className="text-xs font-semibold tracking-normal text-[var(--lp-muted)]">
                     {stat.label}
                   </p>
                   <p className="lp-font-serif font-bold text-3xl sm:text-4xl text-[var(--lp-inverse)] mt-1">
@@ -544,7 +543,7 @@ export function HomePageClient() {
                           {comp.practiceAreas.slice(0, 3).map((area) => (
                             <span
                               key={area}
-                              className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--lp-surface)] border border-[var(--lp-border)] text-[var(--lp-inverse)]"
+                              className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--lp-surface)] border border-[var(--lp-border)] text-[var(--lp-inverse)]"
                             >
                               {area}
                             </span>

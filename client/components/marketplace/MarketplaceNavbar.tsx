@@ -56,7 +56,7 @@ export function MarketplaceNavbar() {
       >
         <Link
           href="/"
-          className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded dark:bg-white/95 dark:px-2.5 dark:py-1 dark:rounded-lg"
+          className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded-lg dark:bg-white/95 dark:px-2.5 dark:py-1"
         >
           <img
             src="/brand/my-legal-team-logo.svg"
@@ -73,7 +73,7 @@ export function MarketplaceNavbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded px-1 py-1 ${
+                className={`text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded-lg px-1 py-1 ${
                   isActive
                     ? 'text-[#008BDC] font-semibold'
                     : 'text-[var(--lp-inverse)] hover:text-[#008BDC]'

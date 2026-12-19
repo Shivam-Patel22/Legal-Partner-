@@ -21,7 +21,7 @@ export function MarketplaceFooter() {
         </div>
 
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-white/60">
+          <h3 className="text-sm font-semibold tracking-normal text-white/90">
             Marketplace
           </h3>
           <ul className="space-y-2 text-sm">
@@ -49,7 +49,7 @@ export function MarketplaceFooter() {
         </div>
 
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-white/60">
+          <h3 className="text-sm font-semibold tracking-normal text-white/90">
             Company & Resources
           </h3>
           <ul className="space-y-2 text-sm">
@@ -87,7 +87,7 @@ export function MarketplaceFooter() {
         </div>
 
         <div className="space-y-3">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-white/60">
+          <h3 className="text-sm font-semibold tracking-normal text-white/90">
             Legal & Governance
           </h3>
           <ul className="space-y-2 text-sm">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import {
   LayoutDashboard,
@@ -60,6 +60,7 @@ interface BookingItem {
   requirementsSummary: string;
   conversationId?: string;
   createdAt: string;
+  completedAt?: string;
   serviceId?: { _id: string; title: string; slug: string; pricingModel: string; price?: number; currency: string };
   companyId?: { _id: string; name: string; slug: string; headquarters: string };
 }
@@ -98,6 +99,7 @@ interface InvoiceItem {
 
 interface ReviewItem {
   _id: string;
+  bookingId?: string;
   overallRating: number;
   serviceRating: number;
   comment: string;
@@ -105,6 +107,14 @@ interface ReviewItem {
   serviceId?: { title: string; slug: string };
   companyId?: { name: string };
 }
+
+const RATING_LABELS: Record<number, string> = {
+  1: 'Very Poor',
+  2: 'Poor',
+  3: 'Average',
+  4: 'Good',
+  5: 'Excellent',
+};
 
 interface NotificationItem {
   _id: string;
@@ -169,9 +179,11 @@ export function CustomerDashboard({
 
   // Review form
   const [reviewBookingId, setReviewBookingId] = useState<string | null>(null);
-  const [overallRating, setOverallRating] = useState(5);
-  const [serviceRating, setServiceRating] = useState(5);
+  const [overallRating, setOverallRating] = useState(0);
+  const [hoveredRating, setHoveredRating] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const reviewSubmitLockRef = useRef(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [submittingAction, setSubmittingAction] = useState(false);
 
@@ -283,29 +295,59 @@ export function CustomerDashboard({
     }
   };
 
+  const openReviewForm = (bookingId: string) => {
+    setReviewBookingId(bookingId);
+    setOverallRating(0);
+    setHoveredRating(0);
+    setReviewComment('');
+    setReviewError('');
+  };
+
+  const closeReviewForm = () => {
+    setReviewBookingId(null);
+    setHoveredRating(0);
+    setReviewError('');
+  };
+
   const submitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reviewBookingId || submittingAction) return;
+    if (!reviewBookingId || submittingAction || reviewSubmitLockRef.current) return;
+    if (overallRating < 1 || overallRating > 5) {
+      setReviewError('Please select a star rating from 1 to 5.');
+      return;
+    }
+    const trimmedComment = reviewComment.trim();
+    if (trimmedComment.length < 10) {
+      setReviewError('Please share at least 10 characters in your review.');
+      return;
+    }
+
+    reviewSubmitLockRef.current = true;
     setSubmittingAction(true);
+    setReviewError('');
     try {
       const res = await apiClient('/reviews', {
         method: 'POST',
         body: JSON.stringify({
           bookingId: reviewBookingId,
           overallRating,
-          serviceRating,
-          comment: reviewComment.trim(),
+          serviceRating: overallRating,
+          comment: trimmedComment,
         }),
       });
       if (res.success) {
         setReviewBookingId(null);
+        setOverallRating(0);
+        setHoveredRating(0);
         setReviewComment('');
+        setReviewError('');
         setFeedbackMsg('Thank you! Your review has been published.');
         await loadAll();
       } else {
-        setFeedbackMsg(res.error?.message || 'Unable to submit review.');
+        setReviewError(res.error?.message || 'Unable to submit review. Please try again.');
       }
     } finally {
+      reviewSubmitLockRef.current = false;
       setSubmittingAction(false);
     }
   };
@@ -619,14 +661,6 @@ export function CustomerDashboard({
                                 </Button>
                               ) : null;
                             })()}
-                            {bk.status === 'COMPLETED' && (
-                              <Button
-                                variant="compact"
-                                onClick={() => setReviewBookingId(bk._id)}
-                              >
-                                Leave Review
-                              </Button>
-                            )}
                           </td>
                         </tr>
                       ))}
@@ -752,28 +786,252 @@ export function CustomerDashboard({
         )}
 
         {/* REVIEWS */}
-        {tab === 'reviews' && (
-          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">My Reviews</h2>
-            {reviews.length === 0 ? (
-              <p className="text-sm text-[var(--lp-muted)]">
-                You can submit a review once a booking is marked Completed.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {reviews.map((rev) => (
-                  <div key={rev._id} className="p-4 rounded-xl border border-[var(--lp-border)] space-y-1">
-                    <div className="flex justify-between text-xs font-bold">
-                      <span>{rev.serviceId?.title}</span>
-                      <span className="text-[var(--lp-accent)]">{rev.overallRating} / 5</span>
-                    </div>
-                    <p className="text-sm text-[var(--lp-text)]">{rev.comment}</p>
+        {tab === 'reviews' && (() => {
+          const reviewedBookingIds = new Set(
+            reviews.map((rev) => String(rev.bookingId || ''))
+          );
+          const pendingReviewBookings = bookings.filter(
+            (bk) => bk.status === 'COMPLETED' && !reviewedBookingIds.has(String(bk._id))
+          );
+          const activePreviewRating = hoveredRating || overallRating;
+
+          return (
+            <div className="space-y-6">
+              {/* Pending Reviews */}
+              <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">My Reviews</h2>
+                    <p className="text-xs text-[var(--lp-muted)] mt-0.5">
+                      Rate completed legal services and view your submitted feedback.
+                    </p>
                   </div>
-                ))}
-              </div>
-            )}
-          </Card>
-        )}
+                </div>
+
+                <div className="pt-2 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                      Pending Reviews ({pendingReviewBookings.length})
+                    </h3>
+                  </div>
+
+                  {pendingReviewBookings.length === 0 ? (
+                    <p className="text-sm text-[var(--lp-muted)] py-2">
+                      No completed services are available for review.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {pendingReviewBookings.map((bk) => {
+                        const isOpen = reviewBookingId === bk._id;
+                        return (
+                          <div
+                            key={bk._id}
+                            className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/40 space-y-4"
+                          >
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="space-y-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-bold text-[var(--lp-inverse)]">
+                                    {bk.serviceId?.title || 'Legal Service'}
+                                  </span>
+                                  <StatusBadge tone="accent">COMPLETED</StatusBadge>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--lp-muted)]">
+                                  {bk.companyId?.name && <span>Provider: {bk.companyId.name}</span>}
+                                  <span className="font-mono">Ref: {bk.bookingCode}</span>
+                                  {bk.completedAt && (
+                                    <span>
+                                      Completed: {new Date(bk.completedAt).toLocaleDateString()}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              {!isOpen && (
+                                <Button
+                                  type="button"
+                                  variant="primary"
+                                  className="shrink-0"
+                                  onClick={() => openReviewForm(bk._id)}
+                                >
+                                  Leave Review
+                                </Button>
+                              )}
+                            </div>
+
+                            {isOpen && (
+                              <form
+                                onSubmit={submitReview}
+                                className="pt-3 border-t border-[var(--lp-border)] space-y-4"
+                              >
+                                <div className="space-y-2">
+                                  <label className="lp-label">Your Rating *</label>
+                                  <div className="flex flex-wrap items-center gap-3">
+                                    <div
+                                      role="radiogroup"
+                                      aria-label="Star rating"
+                                      onMouseLeave={() => setHoveredRating(0)}
+                                      className="inline-flex items-center gap-1"
+                                    >
+                                      {[1, 2, 3, 4, 5].map((star) => {
+                                        const filled = star <= activePreviewRating;
+                                        return (
+                                          <button
+                                            key={star}
+                                            type="button"
+                                            role="radio"
+                                            aria-checked={overallRating === star}
+                                            aria-label={`Rate ${star} out of 5 stars - ${RATING_LABELS[star]}`}
+                                            onMouseEnter={() => setHoveredRating(star)}
+                                            onFocus={() => setHoveredRating(star)}
+                                            onBlur={() => setHoveredRating(0)}
+                                            onClick={() => {
+                                              setOverallRating(star);
+                                              setReviewError('');
+                                            }}
+                                            className="p-1 rounded focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] transition-transform hover:scale-110"
+                                          >
+                                            <Star
+                                              className={`w-7 h-7 transition-colors ${
+                                                filled
+                                                  ? 'text-[#FBBC04] fill-[#FBBC04]'
+                                                  : 'text-slate-400 dark:text-slate-500'
+                                              }`}
+                                              aria-hidden="true"
+                                            />
+                                          </button>
+                                        );
+                                      })}
+                                    </div>
+                                    <span className="text-sm font-semibold text-[var(--lp-inverse)]">
+                                      {activePreviewRating > 0
+                                        ? `${activePreviewRating}/5 – ${RATING_LABELS[activePreviewRating]}`
+                                        : 'Select a rating'}
+                                    </span>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                  <label className="lp-label" htmlFor={`review-comment-${bk._id}`}>
+                                    Review Description *
+                                  </label>
+                                  <textarea
+                                    id={`review-comment-${bk._id}`}
+                                    required
+                                    minLength={10}
+                                    maxLength={2000}
+                                    rows={3}
+                                    value={reviewComment}
+                                    onChange={(e) => {
+                                      setReviewComment(e.target.value);
+                                      if (reviewError) setReviewError('');
+                                    }}
+                                    placeholder="Share your experience with this legal service..."
+                                    className="lp-input"
+                                  />
+                                </div>
+
+                                {reviewError && (
+                                  <p
+                                    role="alert"
+                                    className="text-xs font-semibold text-rose-600 dark:text-rose-400"
+                                  >
+                                    {reviewError}
+                                  </p>
+                                )}
+
+                                <div className="flex items-center justify-end gap-2">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={submittingAction}
+                                    onClick={closeReviewForm}
+                                  >
+                                    Cancel
+                                  </Button>
+                                  <Button
+                                    type="submit"
+                                    variant="primary"
+                                    loading={submittingAction}
+                                  >
+                                    Submit Review
+                                  </Button>
+                                </div>
+                              </form>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </Card>
+
+              {/* Submitted Reviews */}
+              <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                  Submitted Reviews ({reviews.length})
+                </h3>
+                {reviews.length === 0 ? (
+                  <p className="text-sm text-[var(--lp-muted)] py-2">
+                    You haven&apos;t submitted any reviews yet.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {reviews.map((rev) => {
+                      const ratingVal = Math.max(0, Math.min(5, Math.round(rev.overallRating)));
+                      return (
+                        <div
+                          key={rev._id}
+                          className="p-4 rounded-xl border border-[var(--lp-border)] space-y-2"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[var(--lp-inverse)]">
+                                {rev.serviceId?.title || 'Legal Service'}
+                              </p>
+                              {rev.companyId?.name && (
+                                <p className="text-xs text-[var(--lp-muted)]">
+                                  Provider: {rev.companyId.name}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span
+                                className="inline-flex items-center gap-0.5"
+                                aria-label={`Rated ${ratingVal} out of 5 stars`}
+                              >
+                                {[1, 2, 3, 4, 5].map((star) => (
+                                  <Star
+                                    key={star}
+                                    className={`w-4 h-4 ${
+                                      star <= ratingVal
+                                        ? 'text-[#FBBC04] fill-[#FBBC04]'
+                                        : 'text-slate-400 dark:text-slate-500'
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                ))}
+                              </span>
+                              <span className="text-xs font-bold text-[var(--lp-accent)]">
+                                {ratingVal}/5
+                              </span>
+                            </div>
+                          </div>
+                          <p className="text-sm text-[var(--lp-text)]">{rev.comment}</p>
+                          {rev.createdAt && (
+                            <p className="text-[11px] text-[var(--lp-muted)]">
+                              Submitted on {new Date(rev.createdAt).toLocaleDateString()}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+            </div>
+          );
+        })()}
 
         {/* INVOICES */}
         {tab === 'invoices' && (
@@ -1062,59 +1320,6 @@ export function CustomerDashboard({
         </div>
       )}
 
-      {/* Review Modal */}
-      {reviewBookingId && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <Card className="w-full max-w-md p-6 space-y-4 bg-[var(--lp-background)]">
-            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Submit Service Review</h2>
-            <form onSubmit={submitReview} className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="lp-label">Overall Rating (1–5)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={5}
-                    value={overallRating}
-                    onChange={(e) => setOverallRating(Number(e.target.value))}
-                    className="lp-input"
-                  />
-                </div>
-                <div>
-                  <label className="lp-label">Service Rating (1–5)</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={5}
-                    value={serviceRating}
-                    onChange={(e) => setServiceRating(Number(e.target.value))}
-                    className="lp-input"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="lp-label">Written Feedback *</label>
-                <textarea
-                  required
-                  minLength={10}
-                  rows={3}
-                  value={reviewComment}
-                  onChange={(e) => setReviewComment(e.target.value)}
-                  className="lp-input"
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={() => setReviewBookingId(null)}>
-                  Cancel
-                </Button>
-                <Button type="submit" variant="primary" loading={submittingAction}>
-                  Publish Review
-                </Button>
-              </div>
-            </form>
-          </Card>
-        </div>
-      )}
       <InvoiceDetailModal
         invoiceId={selectedInvoiceId}
         role="customer"

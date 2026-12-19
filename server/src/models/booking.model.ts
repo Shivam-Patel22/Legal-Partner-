@@ -33,6 +33,7 @@ export interface IBooking extends Document {
   customerDetails?: Record<string, unknown>;
   documentIds: mongoose.Types.ObjectId[];
   conversationId?: mongoose.Types.ObjectId;
+  idempotencyKey?: string;
   statusHistory: IBookingStatusHistory[];
   completedAt?: Date;
   cancelledReason?: string;
@@ -74,6 +75,7 @@ const BookingSchema = new Schema<IBooking>(
     customerDetails: { type: Schema.Types.Mixed },
     documentIds: [{ type: Schema.Types.ObjectId, ref: 'MarketplaceDocument' }],
     conversationId: { type: Schema.Types.ObjectId, ref: 'Conversation' },
+    idempotencyKey: { type: String, trim: true, maxlength: 128 },
     statusHistory: [
       {
         status: { type: String, required: true },
@@ -92,6 +94,13 @@ const BookingSchema = new Schema<IBooking>(
 BookingSchema.index({ customerId: 1, status: 1, createdAt: -1 });
 BookingSchema.index({ companyId: 1, status: 1, createdAt: -1 });
 BookingSchema.index({ serviceId: 1 });
+BookingSchema.index(
+  { customerId: 1, idempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+  }
+);
 
 export const BookingModel = mongoose.model<IBooking>('Booking', BookingSchema);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -36,14 +36,22 @@ export function Stepper({
 }: StepperProps) {
   const prefersReduced = useReducedMotion();
   const isLast = currentStep === steps.length - 1;
+  const completeLockRef = useRef(false);
+
+  useEffect(() => {
+    if (!submitting) {
+      completeLockRef.current = false;
+    }
+  }, [submitting, error]);
 
   const handleNext = () => {
-    if (submitting) return;
+    if (submitting || completeLockRef.current) return;
     if (onValidateStep) {
       const validationError = onValidateStep(currentStep);
       if (validationError) return;
     }
     if (isLast) {
+      completeLockRef.current = true;
       return onComplete();
     } else {
       return onStepChange(Math.min(steps.length - 1, currentStep + 1));

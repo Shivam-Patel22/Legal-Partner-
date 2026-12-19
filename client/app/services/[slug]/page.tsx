@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -131,6 +131,15 @@ export default function ServiceDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [bookingSuccessCode, setBookingSuccessCode] = useState('');
+  const submitLockRef = useRef(false);
+  const idempotencyKeyRef = useRef('');
+
+  const createIdempotencyKey = () => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `bk-${crypto.randomUUID()}`;
+    }
+    return `bk-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+  };
 
   useEffect(() => {
     if (!params?.slug) return;
@@ -175,6 +184,8 @@ export default function ServiceDetailPage() {
     const resolvedTarget = target ?? service;
     if (!resolvedTarget) return;
     setBookingTarget(resolvedTarget);
+    submitLockRef.current = false;
+    idempotencyKeyRef.current = createIdempotencyKey();
     setBookingStep(0);
     setBookingError('');
     setBookingSuccessCode('');
@@ -224,36 +235,50 @@ export default function ServiceDetailPage() {
   };
 
   const handleSubmitBooking = async () => {
-    if (submitting || !bookingTarget || !bookingModalMode) return;
+    if (submitLockRef.current || submitting || !bookingTarget || !bookingModalMode) return;
     if (requirementsSummary.trim().length < 10) {
       setBookingError('Please describe your legal requirements in at least 10 characters.');
       return;
     }
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = createIdempotencyKey();
+    }
+    submitLockRef.current = true;
     setSubmitting(true);
     setBookingError('');
 
-    const res = await apiClient<{ bookingCode: string }>('/bookings', {
-      method: 'POST',
-      body: JSON.stringify({
-        serviceId: bookingTarget._id,
-        requirementsSummary: requirementsSummary.trim(),
-        customerDetails:
-          contactPhone || organizationName
-            ? { contactPhone: contactPhone || undefined, organizationName: organizationName || undefined }
-            : undefined,
-        documentIds: uploadedDocIds.map((d) => d.id),
-        requestType: bookingModalMode,
-      }),
-    });
+    try {
+      const requestKey = idempotencyKeyRef.current;
+      const res = await apiClient<{ bookingCode: string }>('/bookings', {
+        method: 'POST',
+        headers: {
+          'Idempotency-Key': requestKey,
+        },
+        body: JSON.stringify({
+          serviceId: bookingTarget._id,
+          requirementsSummary: requirementsSummary.trim(),
+          customerDetails:
+            contactPhone || organizationName
+              ? { contactPhone: contactPhone || undefined, organizationName: organizationName || undefined }
+              : undefined,
+          documentIds: uploadedDocIds.map((d) => d.id),
+          requestType: bookingModalMode,
+          idempotencyKey: requestKey,
+        }),
+      });
 
-    if (res.success && res.data) {
-      setBookingSuccessCode(res.data.bookingCode);
-      setRequirementsSummary('');
-      setUploadedDocIds([]);
-    } else {
-      setBookingError(res.error?.message || 'Could not submit booking request.');
+      if (res.success && res.data) {
+        idempotencyKeyRef.current = '';
+        setBookingSuccessCode(res.data.bookingCode);
+        setRequirementsSummary('');
+        setUploadedDocIds([]);
+      } else {
+        setBookingError(res.error?.message || 'Could not submit booking request.');
+      }
+    } finally {
+      submitLockRef.current = false;
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   return (

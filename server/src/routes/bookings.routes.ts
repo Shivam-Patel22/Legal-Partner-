@@ -60,11 +60,27 @@ bookingsRouter.post(
         customerDetails: z.record(z.unknown()).optional(),
         documentIds: z.array(z.string()).default([]),
         requestType: z.enum(['BOOKING', 'QUOTATION']).optional(),
+        idempotencyKey: z.string().trim().min(8).max(128).optional(),
       });
 
-      const parsed = schema.safeParse(req.body);
+      const headerIdempotencyKey = req.get('Idempotency-Key')?.trim();
+      const parsed = schema.safeParse({
+        ...req.body,
+        idempotencyKey: req.body?.idempotencyKey ?? (headerIdempotencyKey || undefined),
+      });
       if (!parsed.success || !mongoose.Types.ObjectId.isValid(parsed.data.serviceId)) {
         return next(new AppError('Invalid booking request', 400, 'VALIDATION_ERROR', parsed.success ? undefined : parsed.error.flatten()));
+      }
+
+      const idempotencyKey = parsed.data.idempotencyKey;
+      if (idempotencyKey) {
+        const existingBooking = await BookingModel.findOne({
+          customerId: new mongoose.Types.ObjectId(req.user!.id),
+          idempotencyKey,
+        }).lean();
+        if (existingBooking) {
+          return res.status(200).json({ success: true, data: existingBooking, duplicate: true });
+        }
       }
 
       const service = await ServiceListingModel.findById(parsed.data.serviceId);
@@ -86,28 +102,44 @@ bookingsRouter.post(
 
       const isFixedDirect = service.pricingModel === 'FIXED' && parsed.data.requestType !== 'QUOTATION';
 
-      const booking = await BookingModel.create({
-        bookingCode,
-        customerId: new mongoose.Types.ObjectId(req.user!.id),
-        companyId: company._id,
-        serviceId: service._id,
-        pricingModel: service.pricingModel,
-        agreedPrice: isFixedDirect ? service.price : undefined,
-        currency: service.currency,
-        status: 'PENDING',
-        requirementsSummary: parsed.data.requirementsSummary,
-        customerDetails: parsed.data.customerDetails,
-        documentIds: validDocIds,
-        statusHistory: [
-          {
-            status: 'PENDING',
-            changedBy: new mongoose.Types.ObjectId(req.user!.id),
-            changedByRole: req.user!.role,
-            note: isFixedDirect ? 'Fixed-price booking submitted' : 'Custom quotation request submitted',
-            changedAt: new Date(),
-          },
-        ],
-      });
+      let booking;
+      try {
+        booking = await BookingModel.create({
+          bookingCode,
+          customerId: new mongoose.Types.ObjectId(req.user!.id),
+          companyId: company._id,
+          serviceId: service._id,
+          pricingModel: service.pricingModel,
+          agreedPrice: isFixedDirect ? service.price : undefined,
+          currency: service.currency,
+          status: 'PENDING',
+          requirementsSummary: parsed.data.requirementsSummary,
+          customerDetails: parsed.data.customerDetails,
+          documentIds: validDocIds,
+          ...(idempotencyKey ? { idempotencyKey } : {}),
+          statusHistory: [
+            {
+              status: 'PENDING',
+              changedBy: new mongoose.Types.ObjectId(req.user!.id),
+              changedByRole: req.user!.role,
+              note: isFixedDirect ? 'Fixed-price booking submitted' : 'Custom quotation request submitted',
+              changedAt: new Date(),
+            },
+          ],
+        });
+      } catch (createErr: unknown) {
+        const mongoErr = createErr as { code?: number };
+        if (idempotencyKey && mongoErr?.code === 11000) {
+          const existingBooking = await BookingModel.findOne({
+            customerId: new mongoose.Types.ObjectId(req.user!.id),
+            idempotencyKey,
+          }).lean();
+          if (existingBooking) {
+            return res.status(200).json({ success: true, data: existingBooking, duplicate: true });
+          }
+        }
+        throw createErr;
+      }
 
       // Create linked conversation for booking communication
       const participants = [

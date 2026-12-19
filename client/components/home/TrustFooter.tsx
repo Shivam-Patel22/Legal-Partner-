@@ -11,9 +11,14 @@ export function TrustFooter() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] pb-[16px] border-b border-[var(--lp-text)]">
           <Link
             href="/"
-            className="lp-link-inverse lp-focus text-[16px] font-bold rounded-[3px]"
+            className="inline-flex items-center rounded-lg bg-white/95 px-2.5 py-1.5 lp-focus w-fit"
+            title={HOMEPAGE_CONTENT.brandName}
           >
-            {HOMEPAGE_CONTENT.brandName}
+            <img
+              src="/brand/my-legal-team-logo.svg"
+              alt="MY LEGAL TEAM"
+              className="w-[155px] sm:w-[175px] h-auto object-contain"
+            />
           </Link>
 
           <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-[16px]">

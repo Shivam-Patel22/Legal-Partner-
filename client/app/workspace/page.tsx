@@ -1320,7 +1320,11 @@ export default function WorkspacePage() {
       <div className="flex min-h-screen items-center justify-center bg-[var(--lp-background)]">
         <div className="text-center">
           <div className="w-10 h-10 border-2 border-[var(--lp-border)] border-t-[var(--lp-primary-highlight)] rounded-full animate-spin mx-auto mb-4" />
-          <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Legal Partner</h2>
+          <img
+            src="/brand/my-legal-team-logo.svg"
+            alt="MY LEGAL TEAM"
+            className="h-10 w-auto max-w-[180px] object-contain mx-auto mb-2 dark:bg-white/95 dark:px-2.5 dark:py-1 dark:rounded-lg"
+          />
           <p className="text-xs text-[var(--lp-muted)] mt-1 font-mono">Loading Executive Workspace...</p>
         </div>
       </div>
@@ -1367,27 +1371,30 @@ export default function WorkspacePage() {
           {/* Brand Header */}
           <div className="h-16 flex items-center px-4 border-b border-[var(--lp-border)] bg-[var(--lp-surface)] justify-between shrink-0">
             {!sidebarCollapsed ? (
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-[3px] bg-[var(--lp-inverse)] flex items-center justify-center lp-font-serif text-[var(--lp-on-inverse)] text-base shrink-0">
-                  LP
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="lp-font-serif text-base text-[var(--lp-inverse)] tracking-tight truncate">
-                    Legal Partner
-                  </span>
-                  <span className="text-[10px] text-[var(--lp-muted)] uppercase tracking-[0.08em] font-semibold truncate font-mono">
-                    Institutional Placements
-                  </span>
-                </div>
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="inline-flex items-center rounded-lg dark:bg-white/95 dark:px-1.5 dark:py-0.5 w-fit max-w-full">
+                  <img
+                    src="/brand/my-legal-team-logo.svg"
+                    alt="MY LEGAL TEAM"
+                    className="h-7 w-auto max-w-[145px] object-contain"
+                  />
+                </span>
+                <span className="text-[10px] text-[var(--lp-muted)] uppercase tracking-[0.08em] font-semibold truncate font-mono">
+                  Institutional Placements
+                </span>
               </div>
             ) : (
               <button
                 onClick={(e) => toggleSidebarPin(e)}
-                className="w-8 h-8 rounded-[3px] bg-[var(--lp-inverse)] flex items-center justify-center lp-font-serif text-[var(--lp-on-inverse)] text-base mx-auto transition"
+                className="w-11 h-9 rounded-lg dark:bg-white/95 flex items-center justify-center mx-auto px-1 transition"
                 title="Expand & Pin Sidebar"
                 aria-label="Expand & Pin Sidebar"
               >
-                LP
+                <img
+                  src="/brand/my-legal-team-logo.svg"
+                  alt="MY LEGAL TEAM"
+                  className="w-full h-auto object-contain"
+                />
               </button>
             )}
 

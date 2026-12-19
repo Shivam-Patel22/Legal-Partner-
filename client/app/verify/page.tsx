@@ -69,11 +69,16 @@ export default function AuditVerifyPage() {
     <div className="lp-editorial min-h-screen w-full flex flex-col justify-between antialiased">
       <header className="w-full bg-[var(--lp-background)] border-b border-[var(--lp-border)]">
         <div className="max-w-[1200px] mx-auto px-[16px] py-[14px] flex justify-between items-center gap-[16px]">
-          <Link href="/" className="lp-link lp-focus flex items-center gap-[10px] rounded-[3px]">
-            <span className="w-[32px] h-[32px] rounded-[3px] bg-[var(--lp-inverse)] text-[var(--lp-background)] flex items-center justify-center lp-font-serif text-[16px]">
-              LP
-            </span>
-            <span className="text-[16px] font-bold text-[var(--lp-inverse)]">Legal Partner</span>
+          <Link
+            href="/"
+            className="lp-focus inline-flex items-center rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
+            title="MY LEGAL TEAM"
+          >
+            <img
+              src="/brand/my-legal-team-logo.svg"
+              alt="MY LEGAL TEAM"
+              className="h-9 w-auto max-w-[175px] object-contain"
+            />
           </Link>
           <Link
             href="/auth/login"

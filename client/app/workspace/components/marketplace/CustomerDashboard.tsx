@@ -20,7 +20,6 @@ import {
   Send,
   Menu,
   X,
-  Scale,
 } from 'lucide-react';
 import { apiClient, API_BASE_URL } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
@@ -343,18 +342,27 @@ export function CustomerDashboard({
       >
         <div>
           <div className={`flex items-center mb-6 ${sidebarHovered ? 'justify-between' : 'justify-between lg:justify-center'}`}>
-            <Link href="/" className="flex items-center gap-2.5 min-w-0" title="Legal Partner">
-              <span className="w-9 h-9 shrink-0 rounded-lg bg-[#00A5EC] text-white flex items-center justify-center shadow-[0_1px_0.5px_0_rgba(0,0,0,0.12)]">
-                <Scale className="w-4 h-4" aria-hidden="true" />
+            <Link
+              href="/"
+              className="flex flex-col gap-1 min-w-0 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded-lg"
+              title="MY LEGAL TEAM"
+            >
+              <span className="inline-flex items-center rounded-lg dark:bg-white/95 dark:px-2 dark:py-1 w-fit max-w-full">
+                <img
+                  src="/brand/my-legal-team-logo.svg"
+                  alt="MY LEGAL TEAM"
+                  className={`${
+                    sidebarHovered ? 'h-9 max-w-[175px]' : 'h-8 max-w-[165px] lg:h-auto lg:w-[52px] lg:max-w-[52px]'
+                  } w-auto object-contain`}
+                />
               </span>
-              <div className={`${sidebarHovered ? 'block' : 'lg:hidden'} whitespace-nowrap`}>
-                <span className="block lp-font-serif text-xl font-bold text-[var(--lp-inverse)] leading-tight">
-                  Legal Partner
-                </span>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-accent)]">
-                  Customer Portal
-                </p>
-              </div>
+              <p
+                className={`${
+                  sidebarHovered ? 'block' : 'lg:hidden'
+                } text-[11px] font-bold uppercase tracking-wider text-[var(--lp-accent)] whitespace-nowrap`}
+              >
+                Customer Portal
+              </p>
             </Link>
             <button
               type="button"

@@ -14,8 +14,16 @@ export function PublicPageShell({ children }: { children: ReactNode }) {
           aria-label="Primary navigation"
           className="max-w-[1200px] mx-auto px-[16px] py-[14px] flex items-center justify-between gap-[16px]"
         >
-          <Link href="/" className="lp-link lp-focus text-[16px] font-bold rounded-[3px]">
-            {brandName}
+          <Link
+            href="/"
+            className="lp-focus inline-flex items-center rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
+            title={brandName}
+          >
+            <img
+              src="/brand/my-legal-team-logo.svg"
+              alt="MY LEGAL TEAM"
+              className="h-9 w-auto max-w-[175px] object-contain"
+            />
           </Link>
 
           <div className="flex items-center gap-[12px]">

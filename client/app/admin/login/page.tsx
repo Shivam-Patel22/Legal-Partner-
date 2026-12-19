@@ -88,15 +88,16 @@ export default function AdminLoginPage() {
   return (
     <main className="lp-editorial min-h-screen flex flex-col justify-between p-[16px] sm:p-[24px] antialiased">
       <header className="max-w-[1200px] mx-auto w-full flex justify-between items-center py-[8px] border-b border-[var(--lp-border)]">
-        <Link href="/" className="lp-link lp-focus flex items-center gap-[10px] rounded-[3px]">
-          <span className="w-[32px] h-[32px] rounded-[3px] bg-[var(--lp-inverse)] text-[var(--lp-background)] flex items-center justify-center lp-font-serif text-[16px]">
-            LP
+        <Link href="/" className="lp-focus flex flex-col gap-[4px] rounded-[6px]" title="MY LEGAL TEAM">
+          <span className="inline-flex items-center rounded-lg dark:bg-white/95 dark:px-2 dark:py-1 w-fit">
+            <img
+              src="/brand/my-legal-team-logo.svg"
+              alt="MY LEGAL TEAM"
+              className="h-8 w-auto max-w-[165px] object-contain"
+            />
           </span>
-          <span className="flex flex-col">
-            <span className="text-[16px] font-bold text-[var(--lp-inverse)] leading-tight">Legal Partner</span>
-            <span className="text-[12px] uppercase tracking-[0.08em] text-[var(--lp-muted)] font-semibold">
-              Super Admin Portal
-            </span>
+          <span className="text-[11px] uppercase tracking-[0.08em] text-[var(--lp-muted)] font-semibold">
+            Super Admin Portal
           </span>
         </Link>
         <Link href="/workspace" className="lp-btn-secondary lp-focus inline-flex items-center gap-[6px]">

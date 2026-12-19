@@ -119,8 +119,16 @@ function LoginContent() {
   return (
     <main className="lp-editorial min-h-screen flex flex-col justify-between p-[16px] sm:p-[24px] antialiased">
       <header className="max-w-[1200px] mx-auto w-full flex justify-between items-center py-[8px] border-b border-[var(--lp-border)]">
-        <Link href="/" className="lp-link lp-focus text-[16px] font-bold rounded-[3px]">
-          {AUTH_CONTENT.brandName}
+        <Link
+          href="/"
+          className="lp-focus inline-flex items-center rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
+          title="MY LEGAL TEAM"
+        >
+          <img
+            src="/brand/my-legal-team-logo.svg"
+            alt="MY LEGAL TEAM"
+            className="h-9 w-auto max-w-[175px] object-contain"
+          />
         </Link>
         <Link href="/" className="lp-link lp-focus text-[14px] font-bold rounded-[3px]">
           &larr; Home

@@ -546,9 +546,17 @@ export function ProviderDashboard({
       <aside className="lg:w-64 border-b lg:border-b-0 lg:border-r border-[var(--lp-border)] bg-[var(--lp-surface)] p-4 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between mb-6">
-            <div>
-              <Link href="/" className="lp-font-serif text-xl font-bold text-[var(--lp-inverse)]">
-                Legal Partner
+            <div className="space-y-1">
+              <Link
+                href="/"
+                className="inline-flex items-center rounded-lg dark:bg-white/95 dark:px-2 dark:py-1 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)]"
+                title="MY LEGAL TEAM"
+              >
+                <img
+                  src="/brand/my-legal-team-logo.svg"
+                  alt="MY LEGAL TEAM"
+                  className="h-9 w-auto max-w-[175px] object-contain"
+                />
               </Link>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-primary-highlight)]">
                 Provider Console

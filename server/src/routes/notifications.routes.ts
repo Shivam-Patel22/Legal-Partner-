@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { NotificationModel } from '../models/notification.model.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { emitToUsers } from '../services/realtime.service.js';
 
 export const notificationsRouter = Router();
 
@@ -37,6 +38,7 @@ notificationsRouter.patch('/:id/read', async (req: Request, res: Response, next:
       { new: true }
     );
     if (!updated) return next(new AppError('Notification not found', 404, 'NOT_FOUND'));
+    emitToUsers([req.user!.id], 'notification:read', { notificationId: req.params.id });
     res.json({ success: true, data: updated });
   } catch (err) {
     next(err);
@@ -55,6 +57,7 @@ notificationsRouter.post('/read-all', async (req: Request, res: Response, next: 
       );
       unreadCount = await NotificationModel.countDocuments({ userId: req.user!.id, isRead: false });
     }
+    emitToUsers([req.user!.id], 'notification:read', { all: true, unreadCount });
     res.json({ success: true, data: { updated: true, unreadCount } });
   } catch (err) {
     next(err);

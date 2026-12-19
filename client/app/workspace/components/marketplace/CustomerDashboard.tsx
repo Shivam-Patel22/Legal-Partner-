@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiClient, API_BASE_URL } from '@/lib/api';
+import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -217,6 +218,12 @@ export function CustomerDashboard({
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useRealtime(
+    useCallback(() => {
+      loadAll();
+    }, [loadAll])
+  );
 
   const loadConversationMessages = useCallback(async (convId: string) => {
     const res = await apiClient<MessageItem[]>(`/messages/conversations/${convId}/messages`);

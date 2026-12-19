@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document } from 'mongoose';
+import { emitToUsers, emitToAdmins } from '../services/realtime.service.js';
 
 export interface INotification extends Document {
   userId: mongoose.Types.ObjectId;
@@ -28,6 +29,34 @@ const NotificationSchema = new Schema<INotification>(
 );
 
 NotificationSchema.index({ userId: 1, isRead: 1, createdAt: -1 });
+
+function mapNotificationTypeToEvent(type: string): string {
+  const t = type.toUpperCase();
+  if (t.includes('BOOKING')) return 'booking:updated';
+  if (t.includes('QUOTATION') || t.includes('QUOTE')) return 'quotation:updated';
+  if (t.includes('INVOICE')) return 'invoice:updated';
+  if (t.includes('PAYMENT')) return 'payment:updated';
+  if (t.includes('DOCUMENT')) return 'document:uploaded';
+  if (t.includes('MESSAGE')) return 'message:new';
+  if (t.includes('PROVIDER') || t.includes('COMPANY')) return 'provider:updated';
+  if (t.includes('CATEGORY')) return 'category:updated';
+  if (t.includes('SERVICE')) return 'service:updated';
+  return 'notification:new';
+}
+
+// ponytail: central post-save hook ensures every persisted Notification fans out to authorized SSE rooms automatically
+NotificationSchema.post('save', (doc) => {
+  const event = mapNotificationTypeToEvent(doc.type || '');
+  const payload = {
+    notificationId: String(doc._id),
+    type: doc.type,
+    title: doc.title,
+    message: doc.message,
+    link: doc.link,
+  };
+  emitToUsers([String(doc.userId)], event, payload);
+  emitToAdmins(event, payload);
+});
 
 export const NotificationModel = mongoose.model<INotification>(
   'Notification',

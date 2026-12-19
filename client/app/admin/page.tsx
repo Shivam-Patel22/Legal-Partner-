@@ -28,6 +28,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -305,6 +306,13 @@ export default function LegalPartnerAdminPanel() {
       loadAll();
     }
   }, [authChecked, loadAll]);
+
+  useRealtime(
+    useCallback(() => {
+      if (authChecked) loadAll();
+    }, [authChecked, loadAll]),
+    authChecked
+  );
 
   // Approval & Moderation Actions
   const handleApproveProvider = async (prov: ProviderCompany) => {

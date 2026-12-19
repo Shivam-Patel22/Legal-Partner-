@@ -5,7 +5,7 @@ import { AboutPageClient } from './AboutPageClient';
 const { about } = PUBLIC_PAGES_CONTENT;
 
 export const metadata: Metadata = {
-  title: about.metaTitle,
+  title: { absolute: 'My Legal Service' },
   description: about.metaDescription,
 };
 

@@ -5,7 +5,7 @@ import { LegalPolicyClient } from '@/components/marketplace/LegalPolicyClient';
 const { terms } = PUBLIC_PAGES_CONTENT;
 
 export const metadata: Metadata = {
-  title: terms.metaTitle,
+  title: { absolute: 'My Legal Service' },
   description: terms.metaDescription,
 };
 

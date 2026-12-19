@@ -23,12 +23,12 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Legal Partner | Legal Services Discovery & Booking Marketplace',
-    template: '%s | Legal Partner',
+    default: 'My Legal Service',
+    template: 'My Legal Service',
   },
   description:
     'Discover verified law firms and legal service providers, compare transparent service listings, request custom quotations, and book legal services in one place.',
-  applicationName: 'Legal Partner',
+  applicationName: 'My Legal Service',
   authors: [{ name: 'Legal Partner' }],
   generator: 'Next.js',
   keywords: [
@@ -65,17 +65,17 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/icon.svg?v=2', type: 'image/svg+xml' },
+      { url: '/favicon.svg?v=2', type: 'image/svg+xml' },
     ],
-    apple: [{ url: '/apple-icon.svg', type: 'image/svg+xml' }],
+    apple: [{ url: '/apple-icon.svg?v=2', type: 'image/svg+xml' }],
   },
   openGraph: {
-    title: 'Legal Partner | Legal Services Discovery & Booking Marketplace',
+    title: 'My Legal Service',
     description:
       'Discover verified law firms and legal service providers, compare transparent service listings, request custom quotations, and book legal services in one place.',
     url: SITE_URL,
-    siteName: 'Legal Partner',
+    siteName: 'My Legal Service',
     locale: 'en_US',
     type: 'website',
     images: [
@@ -83,13 +83,13 @@ export const metadata: Metadata = {
         url: `${SITE_URL}/og-image.png`,
         width: 1200,
         height: 630,
-        alt: 'Legal Partner — Legal Services Marketplace',
+        alt: 'My Legal Service — Legal Services Marketplace',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Legal Partner | Legal Services Discovery & Booking Marketplace',
+    title: 'My Legal Service',
     description:
       'Discover verified law firms and legal service providers, compare transparent service listings, request custom quotations, and book legal services in one place.',
     images: [`${SITE_URL}/og-image.png`],

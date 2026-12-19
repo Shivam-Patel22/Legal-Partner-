@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Restricted Placement Workspace | Legal Partner',
+  title: { absolute: 'My Legal Service' },
   description: 'Confidential lateral partner recruitment and placement workspace.',
   robots: {
     index: false,

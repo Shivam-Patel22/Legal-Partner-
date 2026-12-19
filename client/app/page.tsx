@@ -5,18 +5,18 @@ import { FAQ_ITEMS } from './faq-data';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://legal-partner.vercel.app';
 
 export const metadata: Metadata = {
-  title: 'Legal Partner | Find the Right Legal Expertise for Your Business',
+  title: { absolute: 'My Legal Service' },
   description:
     'Discover trusted legal service providers, explore professional legal services, compare law firms, and book or request custom quotations in one place.',
   alternates: {
     canonical: '/',
   },
   openGraph: {
-    title: 'Legal Partner | Legal Services Discovery & Booking Marketplace',
+    title: 'My Legal Service',
     description:
       'Discover trusted legal service providers, explore professional legal services, and get the legal support your business needs, all in one place.',
     url: SITE_URL,
-    siteName: 'Legal Partner',
+    siteName: 'My Legal Service',
     locale: 'en_US',
     type: 'website',
     images: [

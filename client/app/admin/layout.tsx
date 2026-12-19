@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Restricted Administration | Legal Partner',
+  title: { absolute: 'My Legal Service' },
   description: 'Confidential institutional governance and administrative clearance portal.',
   robots: {
     index: false,

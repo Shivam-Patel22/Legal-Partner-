@@ -49,7 +49,7 @@ export function MarketplaceNavbar() {
     user?.role === 'SUPER_ADMIN' || user?.role === 'PLATFORM_ADMIN' ? '/admin' : '/workspace';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-b border-[var(--lp-border)]">
+    <header className="sticky top-0 z-40 w-full bg-[#F7F4EF]/95 dark:bg-[#0B1220]/95 backdrop-blur-md border-b border-[var(--lp-border)]">
       <nav
         aria-label="Primary navigation"
         className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:gap-8"
@@ -59,9 +59,9 @@ export function MarketplaceNavbar() {
           className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded-lg dark:bg-white/95 dark:px-2.5 dark:py-1"
         >
           <img
-            src="/brand/my-legal-team-high-resolution-logo.png"
-            alt="MY LEGAL TEAM"
-            className="h-[50px] w-auto max-w-[145px] sm:max-w-[195px] lg:max-w-[220px] object-contain"
+            src="/brand/legal-partner-lockup.svg"
+            alt="Legal Partner"
+            className="h-[36px] sm:h-[40px] w-[150px] sm:w-[175px] object-contain"
           />
         </Link>
 
@@ -75,8 +75,8 @@ export function MarketplaceNavbar() {
                 href={item.href}
                 className={`text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] rounded-lg px-1 py-1 ${
                   isActive
-                    ? 'text-[#008BDC] font-semibold'
-                    : 'text-[var(--lp-inverse)] hover:text-[#008BDC]'
+                    ? 'text-[var(--lp-accent)] font-semibold'
+                    : 'text-[var(--lp-inverse)] hover:text-[var(--lp-accent)]'
                 }`}
               >
                 {item.label}

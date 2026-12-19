@@ -38,7 +38,7 @@ export function SpecularButton({
       disabled={disabled}
       onMouseMove={handleMove}
       onMouseLeave={() => setCoords((prev) => ({ ...prev, active: false }))}
-      className={`relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--lp-accent)] text-white border border-[var(--lp-accent)] px-4 py-3 text-[14px] font-semibold leading-none shadow-[var(--lp-shadow-sm)] transition-all duration-150 hover:bg-[var(--lp-primary-highlight)] hover:border-[var(--lp-primary-highlight)] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] focus-visible:outline-offset-2 disabled:opacity-55 motion-reduce:transition-none motion-reduce:transform-none ${className}`.trim()}
+      className={`relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-full bg-[#080808] text-white border border-[#080808] dark:bg-[var(--lp-accent)] dark:border-[var(--lp-accent)] px-5 py-2.5 text-[14px] font-semibold leading-none shadow-[var(--lp-shadow-sm)] transition-all duration-150 hover:bg-[#222222] hover:border-[#222222] dark:hover:bg-[var(--lp-primary-highlight)] active:translate-y-[1px] focus-visible:outline-2 focus-visible:outline-[var(--lp-accent)] focus-visible:outline-offset-2 disabled:opacity-55 motion-reduce:transition-none motion-reduce:transform-none ${className}`.trim()}
       {...props}
     >
       <span

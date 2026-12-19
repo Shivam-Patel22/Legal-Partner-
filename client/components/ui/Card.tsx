@@ -13,9 +13,9 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-xl border border-[#D5DCE4] bg-[#FAFBFD] dark:border-[#27364A] dark:bg-[var(--lp-card)] shadow-[var(--lp-shadow-md)] ${
+      className={`rounded-xl border border-[var(--lp-border)] bg-[var(--lp-card)] shadow-[var(--lp-shadow-md)] ${
         interactive
-          ? 'transition-all duration-150 hover:-translate-y-0.5 hover:border-[#C2CCD8] dark:hover:border-[#334155] hover:shadow-[0_1px_24px_0_rgba(136,166,255,0.18)] motion-reduce:transition-none motion-reduce:transform-none'
+          ? 'transition-all duration-150 hover:-translate-y-0.5 hover:border-[#C5C0B8] dark:hover:border-[#334155] hover:shadow-[var(--lp-shadow-lg)] motion-reduce:transition-none motion-reduce:transform-none'
           : ''
       } ${className}`.trim()}
     >
@@ -35,12 +35,12 @@ export function StatusBadge({
 }) {
   const toneClass =
     tone === 'accent'
-      ? 'bg-[#CAE7FF] text-[#083269] border-transparent dark:bg-[#079DD5]/20 dark:text-[#38BDF8]'
+      ? 'bg-[#E4F0E8] text-[#1D4E50] border-transparent dark:bg-[#438E91]/20 dark:text-[#7FD1D4]'
       : tone === 'highlight'
-      ? 'bg-[#008BDC] text-white border-transparent dark:bg-[#079DD5] dark:text-white'
+      ? 'bg-[var(--lp-accent)] text-white border-transparent'
       : tone === 'inverse'
-      ? 'bg-[#333333] text-white border-transparent dark:bg-[#334155] dark:text-[#F8FAFC]'
-      : 'bg-[#EEEEEE] text-[#484848] border-[#DDDDDD] dark:bg-[#172438] dark:text-[#CBD5E1] dark:border-[#334155]';
+      ? 'bg-[#080808] text-white border-transparent dark:bg-[#334155] dark:text-[#F8FAFC]'
+      : 'bg-[#EFEBE5] text-[#414141] border-[#DCD8D1] dark:bg-[#172438] dark:text-[#CBD5E1] dark:border-[#334155]';
 
   return (
     <span

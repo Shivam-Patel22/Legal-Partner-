@@ -22,17 +22,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[var(--lp-accent)] text-white border border-[var(--lp-accent)] rounded-lg px-4 py-3 text-[14px] font-semibold leading-none shadow-[var(--lp-shadow-sm)] hover:bg-[var(--lp-primary-highlight)] hover:border-[var(--lp-primary-highlight)] active:translate-y-[1px]',
+    'bg-[#080808] text-white border border-[#080808] dark:bg-[var(--lp-accent)] dark:border-[var(--lp-accent)] rounded-full px-5 py-2.5 text-[14px] font-semibold leading-none shadow-[var(--lp-shadow-sm)] hover:bg-[#222222] hover:border-[#222222] dark:hover:bg-[var(--lp-primary-highlight)] active:translate-y-[1px]',
   secondary:
-    'bg-[var(--lp-primary-highlight)] text-white border border-transparent rounded-lg px-5 py-2.5 text-[14px] font-semibold leading-none shadow-[var(--lp-shadow-sm)] hover:bg-[#083269] dark:hover:bg-[#38BDF8] active:translate-y-[1px]',
+    'bg-[var(--lp-accent)] text-white border border-transparent rounded-full px-5 py-2.5 text-[14px] font-semibold leading-none shadow-[var(--lp-shadow-sm)] hover:bg-[var(--lp-primary-highlight)] active:translate-y-[1px]',
   outline:
-    'bg-[var(--lp-background)] text-[var(--lp-inverse)] border border-[var(--lp-border-neutral)] rounded-lg px-4 py-2.5 text-[14px] font-semibold leading-none hover:bg-[var(--lp-blue-100)] hover:border-[var(--lp-accent)] active:translate-y-0',
+    'bg-transparent text-[var(--lp-inverse)] border border-[var(--lp-inverse)] dark:border-[var(--lp-border-neutral)] rounded-full px-5 py-2.5 text-[14px] font-semibold leading-none hover:bg-[#EFEBE5] dark:hover:bg-[var(--lp-surface)] active:translate-y-0',
   ghost:
-    'bg-transparent text-[var(--lp-accent)] border border-transparent rounded-lg px-3.5 py-2 text-[14px] font-semibold leading-none hover:bg-[var(--lp-blue-100)]',
+    'bg-transparent text-[var(--lp-inverse)] border border-transparent rounded-full px-4 py-2 text-[14px] font-semibold leading-none hover:bg-[#EFEBE5] dark:hover:bg-[var(--lp-surface)]',
   destructive:
-    'bg-[#DC2626] text-white border border-[#DC2626] rounded-lg px-4 py-2.5 text-[14px] font-semibold leading-none shadow-[var(--lp-shadow-sm)] hover:bg-[#B91C1C] active:translate-y-[1px]',
+    'bg-[#DC2626] text-white border border-[#DC2626] rounded-full px-5 py-2.5 text-[14px] font-semibold leading-none shadow-[var(--lp-shadow-sm)] hover:bg-[#B91C1C] active:translate-y-[1px]',
   compact:
-    'bg-[var(--lp-background)] text-[var(--lp-accent)] border border-[var(--lp-border-neutral)] rounded-lg px-3.5 py-1.5 text-[12px] font-semibold leading-none hover:bg-[var(--lp-accent)] hover:text-white hover:border-[var(--lp-accent)]',
+    'bg-transparent text-[var(--lp-inverse)] border border-[var(--lp-border-neutral)] rounded-full px-3.5 py-1.5 text-[12px] font-semibold leading-none hover:bg-[#080808] hover:text-white hover:border-[#080808] dark:hover:bg-[var(--lp-accent)] dark:hover:border-[var(--lp-accent)]',
 };
 
 export function Button({

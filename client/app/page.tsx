@@ -39,7 +39,7 @@ export default function Page() {
         '@id': `${SITE_URL}/#organization`,
         name: 'Legal Partner',
         url: SITE_URL,
-        logo: `${SITE_URL}/icon.svg`,
+        logo: `${SITE_URL}/icon-192.png`,
         description:
           'Legal services listing and booking marketplace connecting businesses and individuals with verified legal service providers.',
       },

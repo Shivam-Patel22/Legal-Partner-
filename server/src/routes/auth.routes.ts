@@ -1038,6 +1038,7 @@ authRouter.post('/change-password', authenticate, async (req: Request, res: Resp
     }
 
     user.passwordHash = await hashPassword(newPassword);
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
 
     try {
@@ -1347,6 +1348,7 @@ authRouter.post('/reset-password', async (req: Request, res: Response, next: Nex
     user.passwordHash = await hashPassword(parsed.data.newPassword);
     user.passwordResetTokenHash = undefined;
     user.passwordResetExpiresAt = undefined;
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
 
     res.status(200).json({

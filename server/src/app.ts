@@ -93,6 +93,21 @@ const corsOptions: cors.CorsOptions = {
 app.use(cors(corsOptions));
 app.options('*', cors(corsOptions));
 
+// CSRF defense-in-depth for SameSite=None cookies: reject untrusted browser Origins on state-changing requests
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+    const origin = req.headers.origin;
+    if (origin && !isAllowedOrigin(origin)) {
+      res.status(403).json({
+        success: false,
+        error: { code: 'CSRF_ORIGIN_MISMATCH', message: 'Cross-site request origin not permitted.' },
+      });
+      return;
+    }
+  }
+  next();
+});
+
 // Allow 4 MB JSON payloads specifically for base64 document, resume, and CMS media uploads
 app.use('/api/v1/documents', express.json({ limit: '4mb' }));
 app.use('/api/v1/cms/careers', express.json({ limit: '4mb' }));

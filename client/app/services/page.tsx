@@ -23,10 +23,15 @@ import {
   Gavel,
   Rocket,
   Lock,
+  Bookmark,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { useServiceLists } from '@/lib/useServiceLists';
 import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
+import { ServiceFinder } from '@/components/marketplace/ServiceFinder';
+import { CompareBar } from '@/components/marketplace/CompareBar';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
@@ -90,6 +95,8 @@ const CAT_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> 
 function ServicesDirectoryContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { recent, toggleSave, isSaved, toggleCompare, isCompared } = useServiceLists();
+  const [compareNotice, setCompareNotice] = useState('');
 
   const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
   const [categories, setCategories] = useState<CategoryNode[]>([]);
@@ -185,6 +192,15 @@ function ServicesDirectoryContent() {
           Compare transparent legal offerings from verified law firms and service providers. Book fixed-price packages or request custom quotations.
         </p>
       </div>
+
+      {/* Interactive Guided Service Finder & Help Me Choose */}
+      <ServiceFinder catalogue={catalogue} services={services} />
+
+      {compareNotice && (
+        <p role="status" className="text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">
+          {compareNotice}
+        </p>
+      )}
 
       {/* Filter Bar */}
       <Card className="p-4 sm:p-5 space-y-4">
@@ -458,11 +474,75 @@ function ServicesDirectoryContent() {
                 )}
               </div>
 
-              <Link href={`/services/${svc.slug}`} className="pt-4 block">
-                <Button variant="primary" className="w-full" trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}>
-                  View & Book
-                </Button>
-              </Link>
+              <div className="pt-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Link href={`/services/${svc.slug}`} className="flex-1">
+                    <Button variant="primary" className="w-full" trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+                      View &amp; Book
+                    </Button>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      toggleSave({
+                        id: svc._id,
+                        slug: svc.slug,
+                        title: svc.title,
+                        categoryName: svc.categoryId?.name,
+                        providerName: svc.companyId?.name,
+                        verified: svc.companyId?.verificationStatus === 'VERIFIED',
+                        pricingModel: svc.pricingModel,
+                        price: svc.price,
+                        currency: svc.currency,
+                        timeline: svc.estimatedDeliveryText || (svc.estimatedDeliveryDays ? `${svc.estimatedDeliveryDays} days` : undefined),
+                        location: svc.companyId?.headquarters,
+                        shortDescription: svc.shortDescription,
+                      })
+                    }
+                    aria-label={isSaved(svc.slug) ? `Remove ${svc.title} from saved` : `Save ${svc.title}`}
+                    title={isSaved(svc.slug) ? 'Saved' : 'Save for later'}
+                    className={`h-[42px] w-[42px] shrink-0 rounded-lg border flex items-center justify-center transition-colors ${
+                      isSaved(svc.slug)
+                        ? 'bg-[var(--lp-accent)] text-white border-[var(--lp-accent)]'
+                        : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]'
+                    }`}
+                  >
+                    <Bookmark className={`w-4 h-4 ${isSaved(svc.slug) ? 'fill-current' : ''}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const res = toggleCompare({
+                        id: svc._id,
+                        slug: svc.slug,
+                        title: svc.title,
+                        categoryName: svc.categoryId?.name,
+                        providerName: svc.companyId?.name,
+                        verified: svc.companyId?.verificationStatus === 'VERIFIED',
+                        pricingModel: svc.pricingModel,
+                        price: svc.price,
+                        currency: svc.currency,
+                        timeline: svc.estimatedDeliveryText || (svc.estimatedDeliveryDays ? `${svc.estimatedDeliveryDays} days` : undefined),
+                        location: svc.companyId?.headquarters,
+                        shortDescription: svc.shortDescription,
+                      });
+                      if (res.limitReached) {
+                        setCompareNotice('You can compare up to 3 services at a time.');
+                        window.setTimeout(() => setCompareNotice(''), 3000);
+                      }
+                    }}
+                    aria-label={isCompared(svc.slug) ? `Remove ${svc.title} from compare` : `Compare ${svc.title}`}
+                    title={isCompared(svc.slug) ? 'Added to compare' : 'Add to compare'}
+                    className={`h-[42px] w-[42px] shrink-0 rounded-lg border flex items-center justify-center transition-colors ${
+                      isCompared(svc.slug)
+                        ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)] border-[var(--lp-inverse)]'
+                        : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]'
+                    }`}
+                  >
+                    <ArrowLeftRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
             </SpotlightCard>
           ))}
         </div>
@@ -492,6 +572,31 @@ function ServicesDirectoryContent() {
           </Button>
         </div>
       )}
+      {/* Recently Viewed Services */}
+      {recent.length > 0 && (
+        <section className="pt-6 border-t border-[var(--lp-border)] space-y-3">
+          <h2 className="text-sm font-bold text-[var(--lp-inverse)]">Recently Viewed</h2>
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {recent.map((item) => (
+              <Link
+                key={item.slug}
+                href={`/services/${item.slug}`}
+                className="shrink-0 w-60 p-3.5 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-card)] hover:border-[var(--lp-accent)] transition-colors space-y-1"
+              >
+                <p className="text-xs font-semibold text-[var(--lp-muted)] truncate">{item.categoryName || 'Legal Service'}</p>
+                <p className="text-sm font-bold text-[var(--lp-inverse)] truncate">{item.title}</p>
+                <p className="text-xs font-bold text-[var(--lp-accent)]">
+                  {item.pricingModel === 'QUOTATION' || item.price === undefined
+                    ? 'Custom Quote'
+                    : `${item.currency || 'INR'} ${item.price.toLocaleString()}`}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <CompareBar />
     </div>
   );
 }

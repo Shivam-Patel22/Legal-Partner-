@@ -13,8 +13,12 @@ import {
   MapPin,
   Upload,
   X,
+  Bookmark,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { useServiceLists } from '@/lib/useServiceLists';
+import { CompareBar } from '@/components/marketplace/CompareBar';
 import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
@@ -99,6 +103,7 @@ interface CatalogueProviderOffering {
 export default function ServiceDetailPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
+  const { recordRecent, toggleSave, isSaved, toggleCompare, isCompared } = useServiceLists();
   const [catalogueService, setCatalogueService] = useState<CatalogueDetail | null>(null);
   const [providerOfferings, setProviderOfferings] = useState<CatalogueProviderOffering[]>([]);
   const [enquiryForm, setEnquiryForm] = useState({ name: '', email: '', phone: '', requirements: '' });
@@ -136,8 +141,25 @@ export default function ServiceDetailPage() {
     }>(`/catalogue/${params.slug}`)
       .then(async (catRes) => {
         if (catRes.success && catRes.data?.catalogueService) {
-          setCatalogueService(catRes.data.catalogueService);
-          setProviderOfferings(catRes.data.providerOfferings || []);
+          const cat = catRes.data.catalogueService;
+          const offs = catRes.data.providerOfferings || [];
+          setCatalogueService(cat);
+          setProviderOfferings(offs);
+          const first = offs[0];
+          recordRecent({
+            id: cat._id,
+            slug: cat.slug,
+            title: cat.title,
+            categoryName: cat.categoryName,
+            providerName: first?.companyId?.name,
+            verified: first?.companyId?.verificationStatus === 'VERIFIED',
+            pricingModel: first?.pricingModel,
+            price: first?.price,
+            currency: first?.currency,
+            timeline: first?.estimatedDeliveryText || (first?.estimatedDeliveryDays ? `${first.estimatedDeliveryDays} days` : undefined),
+            location: first?.companyId?.headquarters,
+            shortDescription: cat.shortDescription,
+          });
           return;
         }
         const svcRes = await apiClient<{
@@ -146,15 +168,30 @@ export default function ServiceDetailPage() {
           reviews: ReviewItem[];
         }>(`/services/${params.slug}`);
         if (svcRes.success && svcRes.data?.service) {
-          setService(svcRes.data.service);
+          const s = svcRes.data.service;
+          setService(s);
           setSimilarServices(svcRes.data.similarServices || []);
           setReviews(svcRes.data.reviews || []);
+          recordRecent({
+            id: s._id,
+            slug: s.slug,
+            title: s.title,
+            categoryName: s.categoryId?.name,
+            providerName: s.companyId?.name,
+            verified: s.companyId?.verificationStatus === 'VERIFIED',
+            pricingModel: s.pricingModel,
+            price: s.price,
+            currency: s.currency,
+            timeline: s.estimatedDeliveryText || (s.estimatedDeliveryDays ? `${s.estimatedDeliveryDays} days` : undefined),
+            location: s.companyId?.headquarters,
+            shortDescription: s.shortDescription,
+          });
         } else {
           setError(svcRes.error?.message || 'Service not found.');
         }
       })
       .finally(() => setLoading(false));
-  }, [params?.slug]);
+  }, [params?.slug, recordRecent]);
 
   const openBookingModal = (mode: 'BOOKING' | 'QUOTATION') => {
     const rawUser = typeof window !== 'undefined' ? localStorage.getItem('lp_user') : null;
@@ -580,14 +617,72 @@ export default function ServiceDetailPage() {
             {/* Main Content */}
             <div className="lg:col-span-8 space-y-6">
               <Card className="p-6 sm:p-8 space-y-5 bg-[var(--lp-background)]">
-                <div className="flex flex-wrap items-center gap-2">
-                  {service.categoryId?.name && <StatusBadge tone="neutral">{service.categoryId.name}</StatusBadge>}
-                  {service.subcategoryId?.name && <StatusBadge tone="neutral">{service.subcategoryId.name}</StatusBadge>}
-                  {service.companyId?.verificationStatus === 'VERIFIED' && (
-                    <StatusBadge tone="accent">
-                      <ShieldCheck className="w-3 h-3" /> Verified Provider
-                    </StatusBadge>
-                  )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {service.categoryId?.name && <StatusBadge tone="neutral">{service.categoryId.name}</StatusBadge>}
+                    {service.subcategoryId?.name && <StatusBadge tone="neutral">{service.subcategoryId.name}</StatusBadge>}
+                    {service.companyId?.verificationStatus === 'VERIFIED' && (
+                      <StatusBadge tone="accent">
+                        <ShieldCheck className="w-3 h-3" /> Verified Provider
+                      </StatusBadge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleSave({
+                          id: service._id,
+                          slug: service.slug,
+                          title: service.title,
+                          categoryName: service.categoryId?.name,
+                          providerName: service.companyId?.name,
+                          verified: service.companyId?.verificationStatus === 'VERIFIED',
+                          pricingModel: service.pricingModel,
+                          price: service.price,
+                          currency: service.currency,
+                          timeline: service.estimatedDeliveryText || (service.estimatedDeliveryDays ? `${service.estimatedDeliveryDays} days` : undefined),
+                          location: service.companyId?.headquarters,
+                          shortDescription: service.shortDescription,
+                        })
+                      }
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                        isSaved(service.slug)
+                          ? 'bg-[var(--lp-accent)] text-white border-[var(--lp-accent)]'
+                          : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)]'
+                      }`}
+                    >
+                      <Bookmark className={`w-3.5 h-3.5 ${isSaved(service.slug) ? 'fill-current' : ''}`} />
+                      {isSaved(service.slug) ? 'Saved' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleCompare({
+                          id: service._id,
+                          slug: service.slug,
+                          title: service.title,
+                          categoryName: service.categoryId?.name,
+                          providerName: service.companyId?.name,
+                          verified: service.companyId?.verificationStatus === 'VERIFIED',
+                          pricingModel: service.pricingModel,
+                          price: service.price,
+                          currency: service.currency,
+                          timeline: service.estimatedDeliveryText || (service.estimatedDeliveryDays ? `${service.estimatedDeliveryDays} days` : undefined),
+                          location: service.companyId?.headquarters,
+                          shortDescription: service.shortDescription,
+                        })
+                      }
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                        isCompared(service.slug)
+                          ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)] border-[var(--lp-inverse)]'
+                          : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)]'
+                      }`}
+                    >
+                      <ArrowLeftRight className="w-3.5 h-3.5" />
+                      {isCompared(service.slug) ? 'Comparing' : 'Compare'}
+                    </button>
+                  </div>
                 </div>
 
                 <h1 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] leading-tight">
@@ -663,16 +758,33 @@ export default function ServiceDetailPage() {
               </div>
 
               {service.faqs.length > 0 && (
-                <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
-                    Service FAQs
-                  </h2>
-                  <div className="space-y-3">
+                <Card className="p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                      Before You Book
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => openBookingModal('QUOTATION')}
+                      className="text-xs font-semibold text-[var(--lp-accent)] hover:underline"
+                    >
+                      Still have a question? Contact the Service Provider
+                    </button>
+                  </div>
+                  <div className="space-y-2.5">
                     {service.faqs.map((faq, idx) => (
-                      <div key={idx} className="p-3.5 rounded-xl bg-[var(--lp-surface)]/50 border border-[var(--lp-border)]/40">
-                        <p className="text-sm font-bold text-[var(--lp-inverse)]">{faq.question}</p>
-                        <p className="text-sm text-[var(--lp-text)] mt-1">{faq.answer}</p>
-                      </div>
+                      <details
+                        key={idx}
+                        className="group p-3.5 rounded-xl bg-[var(--lp-surface)]/50 border border-[var(--lp-border)]/60"
+                      >
+                        <summary className="text-sm font-bold text-[var(--lp-inverse)] cursor-pointer list-none flex items-center justify-between gap-2">
+                          <span>{faq.question}</span>
+                          <span className="text-[var(--lp-muted)] group-open:rotate-45 transition-transform text-base leading-none">+</span>
+                        </summary>
+                        <p className="text-sm text-[var(--lp-text)] mt-2 pt-2 border-t border-[var(--lp-border)]/40">
+                          {faq.answer}
+                        </p>
+                      </details>
                     ))}
                   </div>
                 </Card>
@@ -814,6 +926,8 @@ export default function ServiceDetailPage() {
           </section>
         )}
       </main>
+
+      <CompareBar />
 
       {/* Booking / Quote Request Modal */}
       {bookingModalMode && service && (

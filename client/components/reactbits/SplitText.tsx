@@ -51,10 +51,10 @@ export function SplitText({
       {words.map((word, idx) => {
         const isHighlight = checkHighlight(word);
         return (
-          <span key={idx} className="inline-block overflow-hidden pb-[0.22em] -mb-[0.22em] mr-[0.26em] align-bottom">
+          <span key={idx} className="inline-block overflow-hidden pb-[0.22em] -mb-[0.22em] pr-[0.18em] mr-[0.08em] align-bottom">
             <motion.span
               className={`inline-block ${
-                isHighlight ? `italic pr-[0.06em] ${highlightClassName}` : ''
+                isHighlight ? `italic pr-[0.08em] ${highlightClassName}` : ''
               }`}
               initial={{ y: '105%', opacity: 0 }}
               animate={{ y: '0%', opacity: 1 }}

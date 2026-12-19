@@ -524,9 +524,9 @@ export default function LegalPartnerAdminPanel() {
                 title="MY LEGAL TEAM"
               >
                 <img
-                  src="/brand/my-legal-team-high-resolution-logo.png"
-                  alt="MY LEGAL TEAM"
-                  className="h-9 w-auto max-w-[175px] object-contain"
+                  src="/brand/my-legal-team-logo-1.png"
+                  alt="Legal Partner"
+                  className="w-[165px] sm:w-[185px] lg:w-[200px] h-auto object-contain"
                 />
               </Link>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-accent)]">

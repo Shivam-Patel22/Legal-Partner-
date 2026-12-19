@@ -1321,9 +1321,9 @@ export default function WorkspacePage() {
         <div className="text-center">
           <div className="w-10 h-10 border-2 border-[var(--lp-border)] border-t-[var(--lp-primary-highlight)] rounded-full animate-spin mx-auto mb-4" />
           <img
-            src="/brand/my-legal-team-high-resolution-logo.png"
-            alt="MY LEGAL TEAM"
-            className="h-10 w-auto max-w-[180px] object-contain mx-auto mb-2 dark:bg-white/95 dark:px-2.5 dark:py-1 dark:rounded-lg"
+            src="/brand/my-legal-team-logo-1.png"
+            alt="Legal Partner"
+            className="w-[185px] sm:w-[210px] h-auto object-contain mx-auto mb-3 dark:bg-white/95 dark:px-2.5 dark:py-1 dark:rounded-lg"
           />
           <p className="text-xs text-[var(--lp-muted)] mt-1 font-mono">Loading Executive Workspace...</p>
         </div>
@@ -1374,9 +1374,9 @@ export default function WorkspacePage() {
               <div className="flex flex-col gap-0.5 min-w-0">
                 <span className="inline-flex items-center rounded-lg dark:bg-white/95 dark:px-1.5 dark:py-0.5 w-fit max-w-full">
                   <img
-                    src="/brand/my-legal-team-high-resolution-logo.png"
-                    alt="MY LEGAL TEAM"
-                    className="h-7 w-auto max-w-[145px] object-contain"
+                    src="/brand/my-legal-team-logo-1.png"
+                    alt="Legal Partner"
+                    className="w-[160px] sm:w-[180px] h-auto object-contain"
                   />
                 </span>
                 <span className="text-[10px] text-[var(--lp-muted)] uppercase tracking-[0.08em] font-semibold truncate font-mono">
@@ -1391,8 +1391,8 @@ export default function WorkspacePage() {
                 aria-label="Expand & Pin Sidebar"
               >
                 <img
-                  src="/brand/my-legal-team-high-resolution-logo.png"
-                  alt="MY LEGAL TEAM"
+                  src="/brand/my-legal-team-logo-1.png"
+                  alt="Legal Partner"
                   className="w-full h-auto object-contain"
                 />
               </button>

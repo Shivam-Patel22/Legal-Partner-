@@ -83,6 +83,7 @@ documentsRouter.post('/', authenticate, async (req: Request, res: Response, next
     }
 
     let bookingObjectId: mongoose.Types.ObjectId | undefined;
+    let bookingCompanyId: mongoose.Types.ObjectId | undefined;
     if (parsed.data.bookingId && mongoose.Types.ObjectId.isValid(parsed.data.bookingId)) {
       const booking = await BookingModel.findById(parsed.data.bookingId);
       if (!booking) return next(new AppError('Booking not found', 404, 'NOT_FOUND'));
@@ -93,20 +94,27 @@ documentsRouter.post('/', authenticate, async (req: Request, res: Response, next
         return next(new AppError('Access denied to attach document to this booking', 403, 'FORBIDDEN'));
       }
       bookingObjectId = booking._id;
+      bookingCompanyId = booking.companyId;
     }
 
+    const isAdmin = req.user!.role === 'SUPER_ADMIN' || req.user!.role === 'PLATFORM_ADMIN';
+    const resolvedCompanyId =
+      isAdmin && parsed.data.companyId && mongoose.Types.ObjectId.isValid(parsed.data.companyId)
+        ? new mongoose.Types.ObjectId(parsed.data.companyId)
+        : bookingCompanyId
+        ? bookingCompanyId
+        : req.user!.companyId && mongoose.Types.ObjectId.isValid(req.user!.companyId)
+        ? new mongoose.Types.ObjectId(req.user!.companyId)
+        : undefined;
+
+    const safeFileName = parsed.data.fileName.replace(/[\\/\r\n"]/g, '_').slice(0, 200);
     const storageKey = `doc_${crypto.randomUUID()}`;
     const doc = await MarketplaceDocumentModel.create({
       ownerId: new mongoose.Types.ObjectId(req.user!.id),
-      companyId:
-        parsed.data.companyId && mongoose.Types.ObjectId.isValid(parsed.data.companyId)
-          ? new mongoose.Types.ObjectId(parsed.data.companyId)
-          : req.user!.companyId && mongoose.Types.ObjectId.isValid(req.user!.companyId)
-          ? new mongoose.Types.ObjectId(req.user!.companyId)
-          : undefined,
+      companyId: resolvedCompanyId,
       bookingId: bookingObjectId,
       title: parsed.data.title,
-      fileName: parsed.data.fileName,
+      fileName: safeFileName,
       mimeType: parsed.data.mimeType,
       sizeBytes: buffer.length,
       storageKey,
@@ -225,8 +233,10 @@ documentsRouter.get('/:id/download', authenticate, async (req: Request, res: Res
     }
 
     const buffer = Buffer.from(doc.contentBase64, 'base64');
+    const safeDownloadName = doc.fileName.replace(/[\\/\r\n"]/g, '_');
     res.setHeader('Content-Type', doc.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${doc.fileName.replace(/"/g, '')}"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName}"`);
     res.send(buffer);
   } catch (err) {
     next(err);

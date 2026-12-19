@@ -20,7 +20,9 @@ interface DemoAccount {
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get('redirect') || '/workspace';
+  const rawRedirect = searchParams.get('redirect') || '/workspace';
+  const redirectPath =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '/workspace';
   const sessionExpiredReason =
     searchParams.get('reason') === 'session_expired' || searchParams.get('expired') === '1';
 

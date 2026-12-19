@@ -13,12 +13,8 @@ import {
   MapPin,
   Upload,
   X,
-  Bookmark,
-  ArrowLeftRight,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
-import { useServiceLists } from '@/lib/useServiceLists';
-import { CompareBar } from '@/components/marketplace/CompareBar';
 import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
@@ -100,10 +96,18 @@ interface CatalogueProviderOffering {
   };
 }
 
+interface BookingTarget {
+  _id: string;
+  title: string;
+  pricingModel: 'FIXED' | 'STARTING_FROM' | 'QUOTATION';
+  price?: number;
+  currency: string;
+  companyId?: { name: string };
+}
+
 export default function ServiceDetailPage() {
   const params = useParams<{ slug: string }>();
   const router = useRouter();
-  const { recordRecent, toggleSave, isSaved, toggleCompare, isCompared } = useServiceLists();
   const [catalogueService, setCatalogueService] = useState<CatalogueDetail | null>(null);
   const [providerOfferings, setProviderOfferings] = useState<CatalogueProviderOffering[]>([]);
   const [enquiryForm, setEnquiryForm] = useState({ name: '', email: '', phone: '', requirements: '' });
@@ -117,6 +121,7 @@ export default function ServiceDetailPage() {
 
   // Booking stepper modal state
   const [bookingModalMode, setBookingModalMode] = useState<'BOOKING' | 'QUOTATION' | null>(null);
+  const [bookingTarget, setBookingTarget] = useState<BookingTarget | null>(null);
   const [bookingStep, setBookingStep] = useState(0);
   const [requirementsSummary, setRequirementsSummary] = useState('');
   const [contactPhone, setContactPhone] = useState('');
@@ -141,25 +146,8 @@ export default function ServiceDetailPage() {
     }>(`/catalogue/${params.slug}`)
       .then(async (catRes) => {
         if (catRes.success && catRes.data?.catalogueService) {
-          const cat = catRes.data.catalogueService;
-          const offs = catRes.data.providerOfferings || [];
-          setCatalogueService(cat);
-          setProviderOfferings(offs);
-          const first = offs[0];
-          recordRecent({
-            id: cat._id,
-            slug: cat.slug,
-            title: cat.title,
-            categoryName: cat.categoryName,
-            providerName: first?.companyId?.name,
-            verified: first?.companyId?.verificationStatus === 'VERIFIED',
-            pricingModel: first?.pricingModel,
-            price: first?.price,
-            currency: first?.currency,
-            timeline: first?.estimatedDeliveryText || (first?.estimatedDeliveryDays ? `${first.estimatedDeliveryDays} days` : undefined),
-            location: first?.companyId?.headquarters,
-            shortDescription: cat.shortDescription,
-          });
+          setCatalogueService(catRes.data.catalogueService);
+          setProviderOfferings(catRes.data.providerOfferings || []);
           return;
         }
         const svcRes = await apiClient<{
@@ -168,37 +156,25 @@ export default function ServiceDetailPage() {
           reviews: ReviewItem[];
         }>(`/services/${params.slug}`);
         if (svcRes.success && svcRes.data?.service) {
-          const s = svcRes.data.service;
-          setService(s);
+          setService(svcRes.data.service);
           setSimilarServices(svcRes.data.similarServices || []);
           setReviews(svcRes.data.reviews || []);
-          recordRecent({
-            id: s._id,
-            slug: s.slug,
-            title: s.title,
-            categoryName: s.categoryId?.name,
-            providerName: s.companyId?.name,
-            verified: s.companyId?.verificationStatus === 'VERIFIED',
-            pricingModel: s.pricingModel,
-            price: s.price,
-            currency: s.currency,
-            timeline: s.estimatedDeliveryText || (s.estimatedDeliveryDays ? `${s.estimatedDeliveryDays} days` : undefined),
-            location: s.companyId?.headquarters,
-            shortDescription: s.shortDescription,
-          });
         } else {
           setError(svcRes.error?.message || 'Service not found.');
         }
       })
       .finally(() => setLoading(false));
-  }, [params?.slug, recordRecent]);
+  }, [params?.slug]);
 
-  const openBookingModal = (mode: 'BOOKING' | 'QUOTATION') => {
+  const openBookingModal = (mode: 'BOOKING' | 'QUOTATION', target?: BookingTarget) => {
     const rawUser = typeof window !== 'undefined' ? localStorage.getItem('lp_user') : null;
     if (!rawUser) {
       router.push(`/auth/login?redirect=${encodeURIComponent(`/services/${params.slug}`)}`);
       return;
     }
+    const resolvedTarget = target ?? service;
+    if (!resolvedTarget) return;
+    setBookingTarget(resolvedTarget);
     setBookingStep(0);
     setBookingError('');
     setBookingSuccessCode('');
@@ -248,7 +224,7 @@ export default function ServiceDetailPage() {
   };
 
   const handleSubmitBooking = async () => {
-    if (!service || !bookingModalMode) return;
+    if (submitting || !bookingTarget || !bookingModalMode) return;
     if (requirementsSummary.trim().length < 10) {
       setBookingError('Please describe your legal requirements in at least 10 characters.');
       return;
@@ -259,7 +235,7 @@ export default function ServiceDetailPage() {
     const res = await apiClient<{ bookingCode: string }>('/bookings', {
       method: 'POST',
       body: JSON.stringify({
-        serviceId: service._id,
+        serviceId: bookingTarget._id,
         requirementsSummary: requirementsSummary.trim(),
         customerDetails:
           contactPhone || organizationName
@@ -299,7 +275,7 @@ export default function ServiceDetailPage() {
             const showOverview =
               catalogueService.detailedDescription &&
               catalogueService.detailedDescription.trim() !==
-                (catalogueService.shortDescription || '').trim();
+              (catalogueService.shortDescription || '').trim();
 
             return (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -493,11 +469,16 @@ export default function ServiceDetailPage() {
                                 </p>
                               )}
                             </div>
-                            <Link href={`/services/${off.slug}`}>
-                              <Button variant="primary" className="w-full">
-                                {off.pricingModel === 'QUOTATION' ? 'Request Quote' : 'Book Service'}
-                              </Button>
-                            </Link>
+                            <Button
+                              type="button"
+                              variant="primary"
+                              className="w-full"
+                              onClick={() =>
+                                openBookingModal(off.pricingModel === 'QUOTATION' ? 'QUOTATION' : 'BOOKING', off)
+                              }
+                            >
+                              {off.pricingModel === 'QUOTATION' ? 'Request Quote' : 'Book Service'}
+                            </Button>
                           </Card>
                         ))}
                       </div>
@@ -513,15 +494,15 @@ export default function ServiceDetailPage() {
                         {!primaryOffering
                           ? 'Custom Quote'
                           : primaryOffering.pricingModel === 'FIXED'
-                          ? 'Fixed Price'
-                          : primaryOffering.pricingModel === 'STARTING_FROM'
-                          ? 'Starting Price'
-                          : 'Custom Quote'}
+                            ? 'Fixed Price'
+                            : primaryOffering.pricingModel === 'STARTING_FROM'
+                              ? 'Starting Price'
+                              : 'Custom Quote'}
                       </p>
                       <p className="lp-font-serif text-3xl text-[var(--lp-inverse)]">
                         {!primaryOffering ||
-                        primaryOffering.pricingModel === 'QUOTATION' ||
-                        primaryOffering.price === undefined
+                          primaryOffering.pricingModel === 'QUOTATION' ||
+                          primaryOffering.price === undefined
                           ? 'Request Quote'
                           : `${primaryOffering.currency} ${primaryOffering.price.toLocaleString()}`}
                       </p>
@@ -549,13 +530,19 @@ export default function ServiceDetailPage() {
                     <div className="space-y-2.5 pt-2">
                       {primaryOffering ? (
                         <>
-                          <Link href={`/services/${primaryOffering.slug}`} className="block">
-                            <SpecularButton className="w-full">
-                              {primaryOffering.pricingModel === 'QUOTATION'
-                                ? 'Request a Custom Quote'
-                                : 'Book This Service'}
-                            </SpecularButton>
-                          </Link>
+                          <SpecularButton
+                            className="w-full"
+                            onClick={() =>
+                              openBookingModal(
+                                primaryOffering.pricingModel === 'QUOTATION' ? 'QUOTATION' : 'BOOKING',
+                                primaryOffering
+                              )
+                            }
+                          >
+                            {primaryOffering.pricingModel === 'QUOTATION'
+                              ? 'Request a Custom Quote'
+                              : 'Book This Service'}
+                          </SpecularButton>
                           {primaryOffering.pricingModel !== 'QUOTATION' && (
                             <Link href={`/services/${primaryOffering.slug}`} className="block">
                               <Button variant="secondary" className="w-full">
@@ -617,72 +604,14 @@ export default function ServiceDetailPage() {
             {/* Main Content */}
             <div className="lg:col-span-8 space-y-6">
               <Card className="p-6 sm:p-8 space-y-5 bg-[var(--lp-background)]">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {service.categoryId?.name && <StatusBadge tone="neutral">{service.categoryId.name}</StatusBadge>}
-                    {service.subcategoryId?.name && <StatusBadge tone="neutral">{service.subcategoryId.name}</StatusBadge>}
-                    {service.companyId?.verificationStatus === 'VERIFIED' && (
-                      <StatusBadge tone="accent">
-                        <ShieldCheck className="w-3 h-3" /> Verified Provider
-                      </StatusBadge>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        toggleSave({
-                          id: service._id,
-                          slug: service.slug,
-                          title: service.title,
-                          categoryName: service.categoryId?.name,
-                          providerName: service.companyId?.name,
-                          verified: service.companyId?.verificationStatus === 'VERIFIED',
-                          pricingModel: service.pricingModel,
-                          price: service.price,
-                          currency: service.currency,
-                          timeline: service.estimatedDeliveryText || (service.estimatedDeliveryDays ? `${service.estimatedDeliveryDays} days` : undefined),
-                          location: service.companyId?.headquarters,
-                          shortDescription: service.shortDescription,
-                        })
-                      }
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                        isSaved(service.slug)
-                          ? 'bg-[var(--lp-accent)] text-white border-[var(--lp-accent)]'
-                          : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)]'
-                      }`}
-                    >
-                      <Bookmark className={`w-3.5 h-3.5 ${isSaved(service.slug) ? 'fill-current' : ''}`} />
-                      {isSaved(service.slug) ? 'Saved' : 'Save'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        toggleCompare({
-                          id: service._id,
-                          slug: service.slug,
-                          title: service.title,
-                          categoryName: service.categoryId?.name,
-                          providerName: service.companyId?.name,
-                          verified: service.companyId?.verificationStatus === 'VERIFIED',
-                          pricingModel: service.pricingModel,
-                          price: service.price,
-                          currency: service.currency,
-                          timeline: service.estimatedDeliveryText || (service.estimatedDeliveryDays ? `${service.estimatedDeliveryDays} days` : undefined),
-                          location: service.companyId?.headquarters,
-                          shortDescription: service.shortDescription,
-                        })
-                      }
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
-                        isCompared(service.slug)
-                          ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)] border-[var(--lp-inverse)]'
-                          : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)]'
-                      }`}
-                    >
-                      <ArrowLeftRight className="w-3.5 h-3.5" />
-                      {isCompared(service.slug) ? 'Comparing' : 'Compare'}
-                    </button>
-                  </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {service.categoryId?.name && <StatusBadge tone="neutral">{service.categoryId.name}</StatusBadge>}
+                  {service.subcategoryId?.name && <StatusBadge tone="neutral">{service.subcategoryId.name}</StatusBadge>}
+                  {service.companyId?.verificationStatus === 'VERIFIED' && (
+                    <StatusBadge tone="accent">
+                      <ShieldCheck className="w-3 h-3" /> Verified Provider
+                    </StatusBadge>
+                  )}
                 </div>
 
                 <h1 className="lp-font-serif text-3xl sm:text-4xl text-[var(--lp-inverse)] leading-tight">
@@ -758,33 +687,16 @@ export default function ServiceDetailPage() {
               </div>
 
               {service.faqs.length > 0 && (
-                <Card className="p-6 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
-                      Before You Book
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => openBookingModal('QUOTATION')}
-                      className="text-xs font-semibold text-[var(--lp-accent)] hover:underline"
-                    >
-                      Still have a question? Contact the Service Provider
-                    </button>
-                  </div>
-                  <div className="space-y-2.5">
+                <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+                  <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--lp-inverse)]">
+                    Service FAQs
+                  </h2>
+                  <div className="space-y-3">
                     {service.faqs.map((faq, idx) => (
-                      <details
-                        key={idx}
-                        className="group p-3.5 rounded-xl bg-[var(--lp-surface)]/50 border border-[var(--lp-border)]/60"
-                      >
-                        <summary className="text-sm font-bold text-[var(--lp-inverse)] cursor-pointer list-none flex items-center justify-between gap-2">
-                          <span>{faq.question}</span>
-                          <span className="text-[var(--lp-muted)] group-open:rotate-45 transition-transform text-base leading-none">+</span>
-                        </summary>
-                        <p className="text-sm text-[var(--lp-text)] mt-2 pt-2 border-t border-[var(--lp-border)]/40">
-                          {faq.answer}
-                        </p>
-                      </details>
+                      <div key={idx} className="p-3.5 rounded-xl bg-[var(--lp-surface)]/50 border border-[var(--lp-border)]/40">
+                        <p className="text-sm font-bold text-[var(--lp-inverse)]">{faq.question}</p>
+                        <p className="text-sm text-[var(--lp-text)] mt-1">{faq.answer}</p>
+                      </div>
                     ))}
                   </div>
                 </Card>
@@ -838,8 +750,8 @@ export default function ServiceDetailPage() {
                     {service.pricingModel === 'FIXED'
                       ? 'Fixed Price'
                       : service.pricingModel === 'STARTING_FROM'
-                      ? 'Starting Price'
-                      : 'Custom Quotation'}
+                        ? 'Starting Price'
+                        : 'Custom Quotation'}
                   </p>
                   <p className="lp-font-serif text-3xl text-[var(--lp-inverse)]">
                     {service.pricingModel === 'QUOTATION' || service.price === undefined
@@ -927,10 +839,8 @@ export default function ServiceDetailPage() {
         )}
       </main>
 
-      <CompareBar />
-
       {/* Booking / Quote Request Modal */}
-      {bookingModalMode && service && (
+      {bookingModalMode && bookingTarget && (
         <div
           role="dialog"
           aria-modal="true"
@@ -989,11 +899,11 @@ export default function ServiceDetailPage() {
                         <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
                           Selected Service
                         </p>
-                        <p className="text-base font-bold text-[var(--lp-inverse)]">{service.title}</p>
-                        <p className="text-[var(--lp-text)]">Provider: {service.companyId?.name}</p>
+                        <p className="text-base font-bold text-[var(--lp-inverse)]">{bookingTarget.title}</p>
+                        <p className="text-[var(--lp-text)]">Provider: {bookingTarget.companyId?.name}</p>
                         <p className="font-bold text-[var(--lp-accent)]">
-                          {bookingModalMode === 'BOOKING' && service.price !== undefined
-                            ? `Fixed / Starting Price: ${service.currency} ${service.price.toLocaleString()}`
+                          {bookingModalMode === 'BOOKING' && bookingTarget.price !== undefined
+                            ? `Fixed / Starting Price: ${bookingTarget.currency} ${bookingTarget.price.toLocaleString()}`
                             : 'Mode: Custom Quotation Request'}
                         </p>
                       </div>
@@ -1077,7 +987,7 @@ export default function ServiceDetailPage() {
                     content: (
                       <div className="p-4 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-2 text-xs">
                         <p className="font-bold text-sm text-[var(--lp-inverse)]">Review Before Submitting</p>
-                        <p><strong>Service:</strong> {service.title}</p>
+                        <p><strong>Service:</strong> {bookingTarget.title}</p>
                         <p><strong>Request Type:</strong> {bookingModalMode === 'QUOTATION' ? 'Custom Quotation' : 'Fixed-Price Booking'}</p>
                         <p><strong>Requirements:</strong> {requirementsSummary}</p>
                         <p><strong>Attached Files:</strong> {uploadedDocIds.length}</p>

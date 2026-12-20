@@ -47,6 +47,9 @@ const AccessRequestsSection = dynamic(() =>
 const AdminCmsSection = dynamic(() =>
   import('./components/AdminCmsSection').then((m) => m.AdminCmsSection)
 );
+const AdminAnalyticsSection = dynamic(() =>
+  import('./components/AdminAnalyticsSection').then((m) => m.AdminAnalyticsSection)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -1288,9 +1291,11 @@ export default function LegalPartnerAdminPanel() {
 
         {/* 9. REPORTS & ANALYTICS */}
         {tab === 'reports' && (
-          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-            <h1 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Reports & Analytics</h1>
-            <div className="grid md:grid-cols-2 gap-4">
+          <div className="space-y-6">
+            <AdminAnalyticsSection />
+            <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+              <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Directory CSV Exports</h2>
+              <div className="grid md:grid-cols-2 gap-4">
               <div className="p-5 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)] space-y-3">
                 <h2 className="font-bold text-sm text-[var(--lp-inverse)]">User & Client Directory Report</h2>
                 <p className="text-xs text-[var(--lp-muted)]">Export all registered users, roles, and account statuses.</p>
@@ -1317,6 +1322,7 @@ export default function LegalPartnerAdminPanel() {
               </div>
             </div>
           </Card>
+          </div>
         )}
 
         {/* 10. ACTIVITY LOGS */}

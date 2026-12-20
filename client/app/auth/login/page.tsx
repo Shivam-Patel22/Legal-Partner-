@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useDelayedLoading } from '@/lib/useDelayedLoading';
 import { apiClient } from '@/lib/api';
+import { trackEvent } from '@/lib/analytics';
 import { AUTH_CONTENT } from '@/content/auth';
 
 interface DemoAccount {
@@ -110,6 +111,7 @@ function LoginContent() {
         localStorage.setItem('lp_token', res.data.token);
       }
 
+      trackEvent('login', { roleTarget: res.data?.user?.role });
       router.push(targetRoute);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to reach the server. Please try again.');

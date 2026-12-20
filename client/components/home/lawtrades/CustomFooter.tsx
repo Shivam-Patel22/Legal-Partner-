@@ -44,6 +44,7 @@ export function CustomFooter() {
           <h3 className="text-[14px] font-semibold text-[#080808]">Contact &amp; Access</h3>
           <ul className="space-y-2 text-[14px] text-[#414141]">
             <li><Link href="/contact" className="hover:text-[#080808] transition-colors">Contact Us</Link></li>
+            <li><Link href="/feedback" className="hover:text-[#080808] transition-colors">Share Feedback</Link></li>
             <li><Link href="/auth/login" className="hover:text-[#080808] transition-colors">Sign In</Link></li>
             <li><Link href="/auth/signup" className="hover:text-[#080808] transition-colors">Create Account</Link></li>
             <li><Link href="/privacy" className="hover:text-[#080808] transition-colors">Privacy Policy</Link></li>

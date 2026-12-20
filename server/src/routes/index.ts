@@ -36,6 +36,7 @@ import { invoicesRouter } from './invoices.routes.js';
 import { cmsRouter } from './cms.routes.js';
 import { cmsAdminRouter } from './cmsAdmin.routes.js';
 import { realtimeRouter } from './realtime.routes.js';
+import { platformAnalyticsRouter } from './platformAnalytics.routes.js';
 
 export const v1Router = Router();
 
@@ -122,5 +123,6 @@ v1Router.use('/invoices', invoicesRouter);
 v1Router.use('/cms', cmsRouter);
 v1Router.use('/cms-admin', cmsAdminRouter);
 v1Router.use('/realtime', realtimeRouter);
+v1Router.use('/platform-analytics', platformAnalyticsRouter);
 
 

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { trackEvent } from '@/lib/analytics';
 
 export function ContactForm() {
   const [name, setName] = useState('');
@@ -34,6 +35,7 @@ export function ContactForm() {
         }),
       });
       if (res.success) {
+        trackEvent('contact_form_submitted');
         setSubmitted(true);
       } else {
         setError(res.error?.message || 'Unable to submit enquiry. Please try again.');

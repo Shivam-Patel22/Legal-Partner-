@@ -83,6 +83,11 @@ export function MarketplaceFooter() {
                 Contact
               </Link>
             </li>
+            <li>
+              <Link href="/feedback" className="hover:text-[var(--lp-accent)] transition-colors">
+                Share Feedback
+              </Link>
+            </li>
           </ul>
         </div>
 

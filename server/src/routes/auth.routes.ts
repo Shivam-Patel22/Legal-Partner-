@@ -6,6 +6,7 @@ import { env } from '../config/env.js';
 import { UserModel, UserRole } from '../models/user.model.js';
 import { AccessRequestModel, POSITION_LABEL_MAP } from '../models/accessRequest.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
+import { AnalyticsEventModel } from '../models/analyticsEvent.model.js';
 import { createSessionToken, verifySessionToken } from '../utils/token.js';
 import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.js';
 import { authenticate } from '../middleware/auth.middleware.js';
@@ -205,6 +206,16 @@ authRouter.post('/register', async (req: Request, res: Response, next: NextFunct
   try {
     const parsed = marketplaceRegisterSchema.safeParse(req.body);
     if (!parsed.success) {
+      if (mongoose.connection.readyState === 1) {
+        void AnalyticsEventModel.create({
+          eventType: 'REG_FAILED',
+          sessionId: 'server-auth',
+          visitorId: 'server-auth',
+          path: '/auth/signup',
+          source: 'DIRECT',
+          device: 'DESKTOP',
+        }).catch(() => {});
+      }
       return next(new AppError('Invalid registration data', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
     }
 
@@ -221,6 +232,15 @@ authRouter.post('/register', async (req: Request, res: Response, next: NextFunct
     const { fullName, email, password, phone, role, companyName, location } = parsed.data;
     const existing = await UserModel.findOne({ email }).lean();
     if (existing) {
+      void AnalyticsEventModel.create({
+        eventType: 'REG_FAILED',
+        sessionId: 'server-auth',
+        visitorId: 'server-auth',
+        path: '/auth/signup',
+        source: 'DIRECT',
+        device: 'DESKTOP',
+        roleTarget: role,
+      }).catch(() => {});
       return next(new AppError('An account with this email already exists.', 409, 'DUPLICATE_EMAIL'));
     }
 
@@ -268,6 +288,15 @@ authRouter.post('/register', async (req: Request, res: Response, next: NextFunct
         ipAddress: req.ip,
         userAgent: req.get('user-agent'),
       });
+      void AnalyticsEventModel.create({
+        eventType: 'REG_COMPLETED',
+        sessionId: 'server-auth',
+        visitorId: userPayload.id,
+        path: '/auth/signup',
+        source: 'DIRECT',
+        device: 'DESKTOP',
+        roleTarget: role,
+      }).catch(() => {});
     } catch {
       // Non-fatal
     }

@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, Info, ShieldCheck } from 'lucide-react';
 import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
+import { trackEvent } from '@/lib/analytics';
 
 type BillingCycle = 'monthly' | 'yearly';
 
@@ -224,6 +225,7 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: BillingCycle }) {
         {plan.ctaHref ? (
           <Link
             href={plan.ctaHref}
+            onClick={() => trackEvent('pricing_plan_selected', { planId: plan.id })}
             className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[#080808] bg-transparent text-[#080808] px-5 py-3 text-[14px] font-semibold hover:bg-[#080808] hover:text-[#FFFFFF] transition-colors"
           >
             {plan.ctaLabel}
@@ -254,6 +256,10 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: BillingCycle }) {
 
 export function PricingPageClient() {
   const [billing, setBilling] = useState<BillingCycle>('monthly');
+
+  useEffect(() => {
+    trackEvent('pricing_viewed');
+  }, []);
 
   const topRow = PLANS.slice(0, 3);
   const bottomRow = PLANS.slice(3);

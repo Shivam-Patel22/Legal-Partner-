@@ -1,6 +1,7 @@
 import { app } from './app.js';
 import { env } from './config/env.js';
 import { logger } from './utils/logger.js';
+import { generateDailyAcquisitionReport } from './services/platformAnalytics.service.js';
 
 // Vercel's Express runtime uses the exported application as the request handler.
 export { app };
@@ -19,4 +20,10 @@ if (!process.env.VERCEL) {
       },
     });
   });
+
+  // Idempotent daily acquisition report scheduler (checks hourly in persistent server mode)
+  const ONE_HOUR_MS = 60 * 60 * 1000;
+  setInterval(() => {
+    void generateDailyAcquisitionReport().catch(() => {});
+  }, ONE_HOUR_MS).unref();
 }

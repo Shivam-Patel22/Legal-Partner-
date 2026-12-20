@@ -1,10 +1,11 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff, Building2, User } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { trackBackendFunnelStep, trackEvent } from '@/lib/analytics';
 import { Button } from '@/components/ui/Button';
 import { PasswordStrengthChecklist } from '@/components/ui/PasswordStrengthChecklist';
 
@@ -27,10 +28,23 @@ function SignupContent() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const startedTrackedRef = useRef(false);
+
+  useEffect(() => {
+    trackBackendFunnelStep('REG_VISITED', { path: '/auth/signup', roleTarget: role });
+  }, [role]);
+
+  const markStarted = () => {
+    if (startedTrackedRef.current) return;
+    startedTrackedRef.current = true;
+    trackEvent('sign_up_started', { roleTarget: role });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    markStarted();
+    trackBackendFunnelStep('REG_SUBMITTED', { path: '/auth/signup', roleTarget: role });
 
     if (fullName.trim().length < 2) {
       setError('Full name must be at least 2 characters.');
@@ -80,6 +94,9 @@ function SignupContent() {
     if (res.data.token) {
       localStorage.setItem('lp_token', res.data.token);
     }
+    trackEvent(role === 'PROVIDER' ? 'service_provider_registered' : 'sign_up_completed', {
+      roleTarget: role,
+    });
     router.push(redirectPath);
   };
 

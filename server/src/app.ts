@@ -11,6 +11,7 @@ import { logger } from './utils/logger.js';
 import { v1Router } from './routes/index.js';
 import { healthRouter } from './routes/health.routes.js';
 import { errorHandler, AppError } from './middleware/errorHandler.js';
+import { MonitoringIncidentModel } from './models/monitoring.model.js';
 
 export const app = express();
 
@@ -222,6 +223,43 @@ app.use(async (req: Request, _res: Response, next: NextFunction) => {
 
 // Root status and Health check endpoints
 app.use('/', healthRouter);
+
+// Lightweight API latency & 5xx error monitoring (non-blocking, skips test mode & analytics ingestion)
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (env.isTest || req.path.startsWith('/api/v1/platform-analytics')) {
+    return next();
+  }
+  const startedAt = Date.now();
+  res.on('finish', () => {
+    if (mongoose.connection.readyState !== 1) return;
+    const elapsed = Date.now() - startedAt;
+    if (res.statusCode >= 500) {
+      void MonitoringIncidentModel.create({
+        source: 'BACKEND',
+        severity: 'CRITICAL',
+        message: `HTTP ${res.statusCode} on ${req.method} ${req.path}`,
+        path: req.path,
+        method: req.method,
+        statusCode: res.statusCode,
+        responseTimeMs: elapsed,
+        environment: env.NODE_ENV,
+      }).catch(() => {});
+    } else if (req.path === '/api/v1/health' || req.path === '/health') {
+      void MonitoringIncidentModel.create({
+        source: 'UPTIME',
+        severity: res.statusCode < 400 ? 'INFO' : 'CRITICAL',
+        message: `Health check HTTP ${res.statusCode}`,
+        path: req.path,
+        method: req.method,
+        statusCode: res.statusCode,
+        responseTimeMs: elapsed,
+        isUp: res.statusCode < 400,
+        environment: env.NODE_ENV,
+      }).catch(() => {});
+    }
+  });
+  next();
+});
 
 // Versioned API routes
 app.use('/api/v1', v1Router);

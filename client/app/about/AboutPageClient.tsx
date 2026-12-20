@@ -155,14 +155,31 @@ export function AboutPageClient() {
             </div>
 
             <div className="lg:col-span-6 min-w-0">
-              <div className="relative aspect-[4/3] w-full rounded-[24px] overflow-hidden border border-[#DCD8D1] bg-[#E4F0E8] shadow-[0_20px_50px_-20px_rgba(8,8,8,0.16)]">
+              <div
+                className="relative aspect-[4/3] w-full overflow-hidden"
+                style={{
+                  WebkitMaskImage:
+                    'radial-gradient(ellipse 88% 85% at 54% 50%, #000 58%, transparent 100%)',
+                  maskImage:
+                    'radial-gradient(ellipse 88% 85% at 54% 50%, #000 58%, transparent 100%)',
+                }}
+              >
                 <Image
                   src="/images/hero-consultation.jpg"
                   alt="Legal professionals collaborating during a client consultation"
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover"
+                  className="object-cover object-center"
+                />
+                {/* Subtle directional fades into #F7F4EF so text & image share one seamless canvas */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F7F4EF] via-[#F7F4EF]/25 to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#F7F4EF]/85 via-transparent to-[#F7F4EF]/60"
                 />
               </div>
             </div>

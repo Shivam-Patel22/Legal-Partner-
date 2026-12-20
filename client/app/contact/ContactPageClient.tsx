@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowRight,
   Building2,
   Clock,
   Headphones,
@@ -162,6 +163,33 @@ export function ContactPageClient() {
             <ContactForm />
           </div>
         </div>
+
+        {/* F. CLOSING CTA */}
+        <section className="rounded-[28px] bg-[#E4F0E8] border border-[#DCD8D1] p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1.5 max-w-xl">
+            <h2 className="text-[22px] sm:text-[26px] font-bold tracking-[-0.02em] text-[#080808]">
+              Looking for a specific legal service?
+            </h2>
+            <p className="text-[14px] sm:text-[15px] text-[#414141]">
+              Browse verified service listings or learn more about how My Legal Team works.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href="/services"
+              className="inline-flex items-center gap-2 rounded-full bg-[#080808] text-[#FFFFFF] px-6 py-3 text-[14px] font-semibold hover:bg-[#242424] transition-colors"
+            >
+              Explore Services
+              <ArrowRight className="w-4 h-4 lp-cta-arrow" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/about"
+              className="inline-flex items-center justify-center rounded-full border border-[#080808] text-[#080808] px-6 py-3 text-[14px] font-semibold hover:bg-[#080808]/5 transition-colors"
+            >
+              About Us
+            </Link>
+          </div>
+        </section>
       </main>
 
       <CustomFooter />

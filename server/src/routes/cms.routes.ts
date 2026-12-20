@@ -85,6 +85,7 @@ cmsRouter.get('/blog', async (req: Request, res: Response, next: NextFunction) =
       filter.$or = [
         { title: { $regex: q, $options: 'i' } },
         { excerpt: { $regex: q, $options: 'i' } },
+        { category: { $regex: q, $options: 'i' } },
         { tags: { $regex: q, $options: 'i' } },
       ];
     }

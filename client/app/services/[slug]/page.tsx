@@ -19,7 +19,6 @@ import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
-import { Stepper } from '@/components/reactbits/Stepper';
 import { SpecularButton } from '@/components/reactbits/SpecularButton';
 
 interface ServiceDetail {
@@ -119,20 +118,21 @@ export default function ServiceDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Booking stepper modal state
+  // Single-screen booking modal state
   const [bookingModalMode, setBookingModalMode] = useState<'BOOKING' | 'QUOTATION' | null>(null);
   const [bookingTarget, setBookingTarget] = useState<BookingTarget | null>(null);
-  const [bookingStep, setBookingStep] = useState(0);
   const [requirementsSummary, setRequirementsSummary] = useState('');
-  const [contactPhone, setContactPhone] = useState('');
-  const [organizationName, setOrganizationName] = useState('');
-  const [uploadedDocIds, setUploadedDocIds] = useState<Array<{ id: string; fileName: string }>>([]);
+  const [uploadedDocIds, setUploadedDocIds] = useState<
+    Array<{ id: string; fileName: string; mimeType: string; sizeBytes: number }>
+  >([]);
+  const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [bookingSuccessCode, setBookingSuccessCode] = useState('');
   const submitLockRef = useRef(false);
   const idempotencyKeyRef = useRef('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const createIdempotencyKey = () => {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -186,58 +186,105 @@ export default function ServiceDetailPage() {
     setBookingTarget(resolvedTarget);
     submitLockRef.current = false;
     idempotencyKeyRef.current = createIdempotencyKey();
-    setBookingStep(0);
     setBookingError('');
     setBookingSuccessCode('');
     setBookingModalMode(mode);
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
+  const ALLOWED_DOC_MIMES = new Set([
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'image/jpeg',
+    'image/png',
+  ]);
+
+  const formatFileSize = (bytes: number) =>
+    bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+
+  const uploadSingleFile = async (file: File) => {
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    const resolvedMime =
+      file.type ||
+      (ext === 'pdf'
+        ? 'application/pdf'
+        : ext === 'doc'
+        ? 'application/msword'
+        : ext === 'docx'
+        ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        : ext === 'png'
+        ? 'image/png'
+        : ext === 'jpg' || ext === 'jpeg'
+        ? 'image/jpeg'
+        : '');
+
+    if (!ALLOWED_DOC_MIMES.has(resolvedMime)) {
+      setBookingError('Unsupported file type. Allowed formats: PDF, DOC, DOCX, JPG, JPEG, PNG.');
+      return;
+    }
+    if (file.size === 0 || file.size > 2 * 1024 * 1024) {
       setBookingError('File size must be under 2 MB.');
       return;
     }
+
     setUploading(true);
     setBookingError('');
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64 = String(reader.result || '');
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Failed to read selected file.'));
+        reader.readAsDataURL(file);
+      });
+
       const res = await apiClient<{ _id: string; fileName: string }>('/documents', {
         method: 'POST',
         body: JSON.stringify({
           title: file.name,
           fileName: file.name,
-          mimeType: file.type || 'application/octet-stream',
+          mimeType: resolvedMime,
           contentBase64: base64,
           visibility: 'BOOKING_PARTICIPANTS',
         }),
       });
       if (res.success && res.data) {
-        setUploadedDocIds((prev) => [...prev, { id: res.data!._id, fileName: res.data!.fileName }]);
+        setUploadedDocIds((prev) => [
+          ...prev,
+          { id: res.data!._id, fileName: res.data!.fileName, mimeType: resolvedMime, sizeBytes: file.size },
+        ]);
       } else {
         setBookingError(res.error?.message || 'Failed to upload document.');
       }
+    } catch (err) {
+      setBookingError(err instanceof Error ? err.message : 'Failed to upload document.');
+    } finally {
       setUploading(false);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const validateBookingStep = (stepIndex: number): string | null => {
-    setBookingError('');
-    if (stepIndex === 2 && requirementsSummary.trim().length < 10) {
-      const msg = 'Please describe your legal requirements in at least 10 characters.';
-      setBookingError(msg);
-      return msg;
     }
-    return null;
   };
 
-  const handleSubmitBooking = async () => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    for (const file of files) {
+      await uploadSingleFile(file);
+    }
+  };
+
+  const handleDropFiles = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (uploading) return;
+    const files = Array.from(e.dataTransfer.files || []);
+    for (const file of files) {
+      await uploadSingleFile(file);
+    }
+  };
+
+  const handleSubmitBooking = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (submitLockRef.current || submitting || !bookingTarget || !bookingModalMode) return;
-    if (requirementsSummary.trim().length < 10) {
-      setBookingError('Please describe your legal requirements in at least 10 characters.');
+    if (requirementsSummary.trim().length === 0 && uploadedDocIds.length === 0) {
+      setBookingError('Please describe your requirements or upload a supporting document.');
       return;
     }
     if (!idempotencyKeyRef.current) {
@@ -254,10 +301,6 @@ export default function ServiceDetailPage() {
         body: JSON.stringify({
           serviceId: bookingTarget._id,
           requirementsSummary: requirementsSummary.trim(),
-          customerDetails:
-            contactPhone || organizationName
-              ? { contactPhone: contactPhone || undefined, organizationName: organizationName || undefined }
-              : undefined,
           documentIds: uploadedDocIds.map((d) => d.id),
           requestType: bookingModalMode,
           idempotencyKey: requestKey,
@@ -864,24 +907,24 @@ export default function ServiceDetailPage() {
         )}
       </main>
 
-      {/* Booking / Quote Request Modal */}
+      {/* Single-Screen Book Service / Quote Request Modal */}
       {bookingModalMode && bookingTarget && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Submit Service Request"
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3 sm:p-4"
         >
-          <Card className="w-full max-w-2xl p-6 space-y-4 bg-[var(--lp-background)]">
-            <div className="flex items-center justify-between">
-              <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
+          <Card className="w-full max-w-xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 space-y-5 bg-[var(--lp-background)]">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="lp-font-serif text-xl sm:text-2xl text-[var(--lp-inverse)]">
                 {bookingModalMode === 'QUOTATION' ? 'Request Custom Quotation' : 'Book Legal Service'}
               </h2>
               <button
                 type="button"
                 onClick={() => setBookingModalMode(null)}
                 aria-label="Close modal"
-                className="p-1.5 rounded-lg border border-[var(--lp-border)]"
+                className="p-1.5 rounded-lg border border-[var(--lp-border)] hover:bg-[var(--lp-surface)]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -890,11 +933,11 @@ export default function ServiceDetailPage() {
             {bookingSuccessCode ? (
               <div className="space-y-4 py-2">
                 <StatusBadge tone="accent">Request Submitted</StatusBadge>
-                <p className="text-sm text-[var(--lp-inverse)]">
+                <p className="text-sm text-[var(--lp-inverse)] leading-relaxed">
                   Your booking reference is <strong>{bookingSuccessCode}</strong>. You can track status updates, quotations, and messages in your dashboard.
                 </p>
-                <div className="flex gap-3">
-                  <Link href="/workspace" className="flex-1">
+                <div className="flex flex-wrap gap-3">
+                  <Link href="/workspace" className="flex-1 min-w-[160px]">
                     <Button variant="primary" className="w-full">
                       Go to My Bookings
                     </Button>
@@ -905,122 +948,142 @@ export default function ServiceDetailPage() {
                 </div>
               </div>
             ) : (
-              <Stepper
-                currentStep={bookingStep}
-                onStepChange={(next) => {
-                  setBookingError('');
-                  setBookingStep(next);
-                }}
-                onValidateStep={validateBookingStep}
-                onComplete={handleSubmitBooking}
-                submitting={submitting}
-                error={bookingError}
-                completeLabel={bookingModalMode === 'QUOTATION' ? 'Submit Quote Request' : 'Confirm & Submit Booking'}
-                steps={[
-                  {
-                    title: 'Service',
-                    content: (
-                      <div className="p-4 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-2 text-xs">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
-                          Selected Service
-                        </p>
-                        <p className="text-base font-bold text-[var(--lp-inverse)]">{bookingTarget.title}</p>
-                        <p className="text-[var(--lp-text)]">Provider: {bookingTarget.companyId?.name}</p>
-                        <p className="font-bold text-[var(--lp-accent)]">
-                          {bookingModalMode === 'BOOKING' && bookingTarget.price !== undefined
-                            ? `Fixed / Starting Price: ${bookingTarget.currency} ${bookingTarget.price.toLocaleString()}`
-                            : 'Mode: Custom Quotation Request'}
-                        </p>
-                      </div>
-                    ),
-                  },
-                  {
-                    title: 'Details',
-                    content: (
-                      <div className="space-y-3">
-                        <div className="space-y-1.5">
-                          <label className="lp-label" htmlFor="org-name">
-                            Company / Organization Name (optional)
-                          </label>
-                          <input
-                            id="org-name"
-                            type="text"
-                            value={organizationName}
-                            onChange={(e) => setOrganizationName(e.target.value)}
-                            placeholder="Acme Technologies Pvt Ltd"
-                            className="lp-input"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <label className="lp-label" htmlFor="contact-phone">
-                            Contact Phone (optional)
-                          </label>
-                          <input
-                            id="contact-phone"
-                            type="text"
-                            value={contactPhone}
-                            onChange={(e) => setContactPhone(e.target.value)}
-                            placeholder="+91 98..."
-                            className="lp-input"
-                          />
-                        </div>
-                      </div>
-                    ),
-                  },
-                  {
-                    title: 'Requirements',
-                    content: (
-                      <div className="space-y-1.5">
-                        <label className="lp-label" htmlFor="req-summary">
-                          Describe Your Legal Requirements *
-                        </label>
-                        <textarea
-                          id="req-summary"
-                          required
-                          minLength={10}
-                          rows={4}
-                          value={requirementsSummary}
-                          onChange={(e) => setRequirementsSummary(e.target.value)}
-                          placeholder="Provide context, jurisdiction, timeline, or specific questions for the provider..."
-                          className="lp-input"
-                        />
-                      </div>
-                    ),
-                  },
-                  {
-                    title: 'Documents',
-                    content: (
-                      <div className="space-y-2">
-                        <label className="lp-label">Supporting Documents (optional, max 2 MB)</label>
-                        <label className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-surface)] text-xs font-bold cursor-pointer">
-                          <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                          {uploading ? 'Uploading...' : 'Attach Document'}
-                          <input type="file" className="sr-only" onChange={handleFileUpload} disabled={uploading} />
-                        </label>
-                        {uploadedDocIds.length > 0 && (
-                          <ul className="text-xs text-[var(--lp-accent)] space-y-1 pt-1">
-                            {uploadedDocIds.map((d) => (
-                              <li key={d.id}>Attached: {d.fileName}</li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    ),
-                  },
-                  {
-                    title: 'Confirm',
-                    content: (
-                      <div className="p-4 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-2 text-xs">
-                        <p className="font-bold text-sm text-[var(--lp-inverse)]">Review Before Submitting</p>
-                        <p><strong>Service:</strong> {bookingTarget.title}</p>
-                        <p><strong>Request Type:</strong> {bookingModalMode === 'QUOTATION' ? 'Custom Quotation' : 'Fixed-Price Booking'}</p>
-                        <p><strong>Requirements:</strong> {requirementsSummary}</p>
-                        <p><strong>Attached Files:</strong> {uploadedDocIds.length}</p>
-                      </div>
-                    ),
-                  },
-                ]}
-              />
+              <form onSubmit={handleSubmitBooking} className="space-y-5">
+                {/* A. Selected Service Information */}
+                <div className="p-4 rounded-xl bg-[var(--lp-surface)] border border-[var(--lp-border)] space-y-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                    Selected Service
+                  </p>
+                  <p className="text-base font-bold text-[var(--lp-inverse)]">{bookingTarget.title}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--lp-text)] pt-0.5">
+                    <span>
+                      Provider: <strong>{bookingTarget.companyId?.name || 'Verified Provider'}</strong>
+                    </span>
+                    <span className="font-bold text-[var(--lp-accent)]">
+                      {bookingModalMode === 'BOOKING' && bookingTarget.price !== undefined
+                        ? `${bookingTarget.currency} ${bookingTarget.price.toLocaleString()}`
+                        : 'Custom Quotation'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* B. Comment / Requirements */}
+                <div className="space-y-1.5">
+                  <label className="lp-label" htmlFor="req-summary">
+                    Describe Your Requirements
+                  </label>
+                  <textarea
+                    id="req-summary"
+                    rows={4}
+                    maxLength={4000}
+                    value={requirementsSummary}
+                    onChange={(e) => setRequirementsSummary(e.target.value)}
+                    placeholder="Explain what legal service you need, describe your situation, or share any specific requirements..."
+                    className="lp-input"
+                  />
+                </div>
+
+                {/* C. Document Upload */}
+                <div className="space-y-2.5">
+                  <label className="lp-label">Upload Supporting Documents (Optional)</label>
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
+                    onDrop={handleDropFiles}
+                    className={`rounded-xl border-2 border-dashed p-4 text-center transition-colors ${
+                      isDragging
+                        ? 'border-[var(--lp-accent)] bg-[var(--lp-surface)]'
+                        : 'border-[var(--lp-border)] bg-[var(--lp-surface)]/50'
+                    }`}
+                  >
+                    <Upload className="w-5 h-5 mx-auto mb-1.5 text-[var(--lp-accent)]" aria-hidden="true" />
+                    <p className="text-xs text-[var(--lp-text)] mb-2">
+                      Drag and drop files here, or browse from your device (PDF, DOC, DOCX, JPG, JPEG, PNG · max 2 MB)
+                    </p>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      multiple
+                      accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                      className="sr-only"
+                      onChange={handleFileUpload}
+                      disabled={uploading}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploading}
+                    >
+                      {uploading ? 'Uploading...' : 'Browse Files'}
+                    </Button>
+                  </div>
+
+                  {uploadedDocIds.length > 0 && (
+                    <ul className="space-y-1.5">
+                      {uploadedDocIds.map((doc) => (
+                        <li
+                          key={doc.id}
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-[var(--lp-border)] bg-[var(--lp-card)] text-xs"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <FileText className="w-4 h-4 text-[var(--lp-accent)] shrink-0" aria-hidden="true" />
+                            <span className="font-semibold text-[var(--lp-inverse)] truncate">
+                              {doc.fileName}
+                            </span>
+                            <span className="text-[11px] text-[var(--lp-muted)] shrink-0">
+                              ({doc.mimeType.split('/').pop()?.toUpperCase()}, {formatFileSize(doc.sizeBytes)})
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setUploadedDocIds((prev) => prev.filter((item) => item.id !== doc.id))
+                            }
+                            aria-label={`Remove ${doc.fileName}`}
+                            className="p-1 rounded hover:bg-[var(--lp-surface)] text-[var(--lp-muted)] hover:text-[var(--lp-inverse)] shrink-0"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                {bookingError && (
+                  <div
+                    role="alert"
+                    className="p-3 rounded-lg border border-red-200 bg-red-50 text-xs font-semibold text-red-700"
+                  >
+                    {bookingError}
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-[var(--lp-border)]">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setBookingModalMode(null)}
+                    disabled={submitting}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={submitting}
+                    disabled={uploading}
+                    loadingText="Submitting..."
+                  >
+                    {bookingModalMode === 'QUOTATION' ? 'Submit Quote Request' : 'Book Service'}
+                  </Button>
+                </div>
+              </form>
             )}
           </Card>
         </div>

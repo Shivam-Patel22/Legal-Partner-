@@ -119,11 +119,6 @@ export function AboutPageClient() {
         <section className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pt-12 sm:pt-16 lg:pt-20 pb-16 lg:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
             <div className="lg:col-span-6 min-w-0 space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#E4F0E8] border border-[#DCD8D1] px-3.5 py-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#080808]">
-                <span className="w-2 h-2 rounded-full bg-[#438E91]" aria-hidden="true" />
-                {page?.eyebrow || 'About Us'}
-              </div>
-
               <h1 className="font-bold text-[clamp(2.15rem,4.6vw,3.85rem)] leading-[1.06] tracking-[-0.03em] text-[#080808]">
                 {page?.title || (
                   <>

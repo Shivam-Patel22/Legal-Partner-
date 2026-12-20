@@ -225,7 +225,7 @@ describe('Simplified Booking & Document Upload Flow', () => {
     const pngDocId = pngJson.data._id;
     createdDocIds.push(pngDocId);
 
-    // Reject when both comment and documents are missing
+    // Allow booking when both comment and documents are omitted (both optional)
     const emptyRes = await fetch(`${baseUrl}/api/v1/bookings`, {
       method: 'POST',
       headers: {
@@ -236,9 +236,14 @@ describe('Simplified Booking & Document Upload Flow', () => {
         serviceId: testServiceId,
         requirementsSummary: '   ',
         documentIds: [],
+        requestType: 'BOOKING',
+        idempotencyKey: `test-empty-optional-${Date.now()}`,
       }),
     });
-    expect(emptyRes.status).toBe(400);
+    expect(emptyRes.status).toBe(201);
+    const emptyJson = (await emptyRes.json()) as { data: { _id: string; requirementsSummary: string } };
+    createdBookingIds.push(emptyJson.data._id);
+    expect(emptyJson.data.requirementsSummary).toBe('No additional requirements provided.');
 
     // 1. Comment-only booking
     const commentOnlyRes = await fetch(`${baseUrl}/api/v1/bookings`, {

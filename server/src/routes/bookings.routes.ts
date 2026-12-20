@@ -54,19 +54,14 @@ bookingsRouter.post(
   requireRole(CUSTOMER_ROLES),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const schema = z
-        .object({
-          serviceId: z.string(),
-          requirementsSummary: z.string().trim().max(4000).optional().default(''),
-          customerDetails: z.record(z.unknown()).optional(),
-          documentIds: z.array(z.string()).default([]),
-          requestType: z.enum(['BOOKING', 'QUOTATION']).optional(),
-          idempotencyKey: z.string().trim().min(8).max(128).optional(),
-        })
-        .refine(
-          (val) => val.requirementsSummary.trim().length > 0 || val.documentIds.length > 0,
-          { message: 'Please describe your requirements or attach a supporting document.' }
-        );
+      const schema = z.object({
+        serviceId: z.string(),
+        requirementsSummary: z.string().trim().max(4000).optional().default(''),
+        customerDetails: z.record(z.unknown()).optional(),
+        documentIds: z.array(z.string()).default([]),
+        requestType: z.enum(['BOOKING', 'QUOTATION']).optional(),
+        idempotencyKey: z.string().trim().min(8).max(128).optional(),
+      });
 
       const headerIdempotencyKey = req.get('Idempotency-Key')?.trim();
       const parsed = schema.safeParse({
@@ -112,7 +107,8 @@ bookingsRouter.post(
       const isFixedDirect = service.pricingModel === 'FIXED' && parsed.data.requestType !== 'QUOTATION';
 
       const normalizedRequirements =
-        parsed.data.requirementsSummary.trim() || 'Supporting documents attached.';
+        parsed.data.requirementsSummary.trim() ||
+        (validDocIds.length > 0 ? 'Supporting documents attached.' : 'No additional requirements provided.');
 
       let booking;
       try {

@@ -283,10 +283,6 @@ export default function ServiceDetailPage() {
   const handleSubmitBooking = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (submitLockRef.current || submitting || !bookingTarget || !bookingModalMode) return;
-    if (requirementsSummary.trim().length === 0 && uploadedDocIds.length === 0) {
-      setBookingError('Please describe your requirements or upload a supporting document.');
-      return;
-    }
     if (!idempotencyKeyRef.current) {
       idempotencyKeyRef.current = createIdempotencyKey();
     }
@@ -970,7 +966,7 @@ export default function ServiceDetailPage() {
                 {/* B. Comment / Requirements */}
                 <div className="space-y-1.5">
                   <label className="lp-label" htmlFor="req-summary">
-                    Describe Your Requirements
+                    Describe Your Requirements (Optional)
                   </label>
                   <textarea
                     id="req-summary"

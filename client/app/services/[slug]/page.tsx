@@ -251,9 +251,6 @@ export default function ServiceDetailPage() {
       const requestKey = idempotencyKeyRef.current;
       const res = await apiClient<{ bookingCode: string }>('/bookings', {
         method: 'POST',
-        headers: {
-          'Idempotency-Key': requestKey,
-        },
         body: JSON.stringify({
           serviceId: bookingTarget._id,
           requirementsSummary: requirementsSummary.trim(),
@@ -569,11 +566,14 @@ export default function ServiceDetailPage() {
                               : 'Book This Service'}
                           </SpecularButton>
                           {primaryOffering.pricingModel !== 'QUOTATION' && (
-                            <Link href={`/services/${primaryOffering.slug}`} className="block">
-                              <Button variant="secondary" className="w-full">
-                                Request a Custom Quote
-                              </Button>
-                            </Link>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              className="w-full"
+                              onClick={() => openBookingModal('QUOTATION', primaryOffering)}
+                            >
+                              Request a Custom Quote
+                            </Button>
                           )}
                         </>
                       ) : (

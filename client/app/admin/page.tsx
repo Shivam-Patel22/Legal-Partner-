@@ -271,34 +271,44 @@ export default function LegalPartnerAdminPanel() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [ovRes, provRes, catRes, svcRes, bkRes, invRes, usrRes, roleRes, logRes, setRes] = await Promise.all([
-        apiClient<OverviewStats>('/marketplace-admin/overview'),
-        apiClient<ProviderCompany[]>('/marketplace-admin/providers'),
-        apiClient<CategoryItem[]>('/marketplace-admin/categories'),
-        apiClient<ServiceItem[]>('/marketplace-admin/services'),
-        apiClient<BookingItem[]>('/marketplace-admin/bookings'),
+      await Promise.allSettled([
+        apiClient<OverviewStats>('/marketplace-admin/overview').then((ovRes) => {
+          if (ovRes.success && ovRes.data) setOverview(ovRes.data);
+          setLoading(false);
+        }),
+        apiClient<ProviderCompany[]>('/marketplace-admin/providers').then((provRes) => {
+          if (provRes.success && Array.isArray(provRes.data)) setProviders(provRes.data);
+        }),
+        apiClient<CategoryItem[]>('/marketplace-admin/categories').then((catRes) => {
+          if (catRes.success && Array.isArray(catRes.data)) setCategories(catRes.data);
+        }),
+        apiClient<ServiceItem[]>('/marketplace-admin/services').then((svcRes) => {
+          if (svcRes.success && Array.isArray(svcRes.data)) setServices(svcRes.data);
+        }),
+        apiClient<BookingItem[]>('/marketplace-admin/bookings').then((bkRes) => {
+          if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
+        }),
         apiClient<{ items: InvoiceRecord[]; summary: { totalInvoiced: number; totalCollected: number; outstanding: number } }>(
           '/marketplace-admin/invoices'
-        ),
-        apiClient<{ users: PlatformUser[] }>('/admin/users'),
-        apiClient<{ matrix: Record<string, string[]> }>('/admin/roles'),
-        apiClient<{ logs: AuditEntry[] }>('/admin/audit-logs'),
-        apiClient<{ settings: Array<{ key: string; value: unknown; description?: string }> }>('/admin/settings'),
+        ).then((invRes) => {
+          if (invRes.success && invRes.data) {
+            setInvoices(invRes.data.items || []);
+            if (invRes.data.summary) setInvoiceSummary(invRes.data.summary);
+          }
+        }),
+        apiClient<{ users: PlatformUser[] }>('/admin/users').then((usrRes) => {
+          if (usrRes.success && usrRes.data?.users) setUsers(usrRes.data.users);
+        }),
+        apiClient<{ matrix: Record<string, string[]> }>('/admin/roles').then((roleRes) => {
+          if (roleRes.success && roleRes.data?.matrix) setRolesMatrix(roleRes.data.matrix);
+        }),
+        apiClient<{ logs: AuditEntry[] }>('/admin/audit-logs').then((logRes) => {
+          if (logRes.success && logRes.data?.logs) setAuditLogs(logRes.data.logs);
+        }),
+        apiClient<{ settings: Array<{ key: string; value: unknown; description?: string }> }>('/admin/settings').then((setRes) => {
+          if (setRes.success && setRes.data?.settings) setSettings(setRes.data.settings);
+        }),
       ]);
-
-      if (ovRes.success && ovRes.data) setOverview(ovRes.data);
-      if (provRes.success && Array.isArray(provRes.data)) setProviders(provRes.data);
-      if (catRes.success && Array.isArray(catRes.data)) setCategories(catRes.data);
-      if (svcRes.success && Array.isArray(svcRes.data)) setServices(svcRes.data);
-      if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
-      if (invRes.success && invRes.data) {
-        setInvoices(invRes.data.items || []);
-        if (invRes.data.summary) setInvoiceSummary(invRes.data.summary);
-      }
-      if (usrRes.success && usrRes.data?.users) setUsers(usrRes.data.users);
-      if (roleRes.success && roleRes.data?.matrix) setRolesMatrix(roleRes.data.matrix);
-      if (logRes.success && logRes.data?.logs) setAuditLogs(logRes.data.logs);
-      if (setRes.success && setRes.data?.settings) setSettings(setRes.data.settings);
     } finally {
       setLoading(false);
     }

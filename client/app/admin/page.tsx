@@ -26,6 +26,7 @@ import {
   Download,
   UserPlus,
   FileText,
+  MessageSquare,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
@@ -50,6 +51,9 @@ const AdminCmsSection = dynamic(() =>
 const AdminAnalyticsSection = dynamic(() =>
   import('./components/AdminAnalyticsSection').then((m) => m.AdminAnalyticsSection)
 );
+const ContactInquiriesSection = dynamic(() =>
+  import('./components/ContactInquiriesSection').then((m) => m.ContactInquiriesSection)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -58,6 +62,7 @@ type AdminTab =
   | 'providers'
   | 'services'
   | 'requests'
+  | 'inquiries'
   | 'invoices'
   | 'roles'
   | 'reports'
@@ -190,6 +195,7 @@ export default function LegalPartnerAdminPanel() {
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [newInquiriesCount, setNewInquiriesCount] = useState(0);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [invoiceSummary, setInvoiceSummary] = useState({ totalInvoiced: 0, totalCollected: 0, outstanding: 0 });
   const [rolesMatrix, setRolesMatrix] = useState<Record<string, string[]>>({});
@@ -287,6 +293,11 @@ export default function LegalPartnerAdminPanel() {
         }),
         apiClient<BookingItem[]>('/marketplace-admin/bookings').then((bkRes) => {
           if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
+        }),
+        apiClient<Array<{ status: string }>>('/cms-admin/enquiries').then((enqRes) => {
+          if (enqRes.success && Array.isArray(enqRes.data)) {
+            setNewInquiriesCount(enqRes.data.filter((item) => item.status === 'NEW').length);
+          }
         }),
         apiClient<{ items: InvoiceRecord[]; summary: { totalInvoiced: number; totalCollected: number; outstanding: number } }>(
           '/marketplace-admin/invoices'
@@ -508,6 +519,7 @@ export default function LegalPartnerAdminPanel() {
     { id: 'providers', label: 'Service Providers', icon: Building2, badge: providers.length },
     { id: 'services', label: 'Service Management', icon: Briefcase, badge: services.length },
     { id: 'requests', label: 'Service Requests', icon: ClipboardList, badge: bookings.length },
+    { id: 'inquiries', label: 'Contact Inquiries', icon: MessageSquare, badge: newInquiriesCount },
     { id: 'invoices', label: 'Invoices & Payments', icon: Receipt, badge: invoices.length },
     { id: 'roles', label: 'Roles & Permissions', icon: KeyRound },
     { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
@@ -1217,6 +1229,11 @@ export default function LegalPartnerAdminPanel() {
               </table>
             </div>
           </Card>
+        )}
+
+        {/* 6B. CONTACT INQUIRIES */}
+        {tab === 'inquiries' && (
+          <ContactInquiriesSection showToast={showToast} onNewCountChange={setNewInquiriesCount} />
         )}
 
         {/* 7. INVOICES & PAYMENTS */}

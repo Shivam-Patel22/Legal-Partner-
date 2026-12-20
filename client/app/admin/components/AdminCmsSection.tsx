@@ -128,6 +128,7 @@ export function AdminCmsSection({ showToast }: Props) {
 
   // Enquiries
   const [enquiries, setEnquiries] = useState<Array<{ _id: string; name: string; email: string; phone?: string; subject: string; message: string; status: string; createdAt: string }>>([]);
+  const [enquiriesError, setEnquiriesError] = useState<string | null>(null);
 
   // Legal
   const [legalType, setLegalType] = useState<'privacy' | 'terms'>('privacy');
@@ -213,8 +214,13 @@ export function AdminCmsSection({ showToast }: Props) {
         const res = await apiClient<typeof faqs>('/cms-admin/faqs');
         if (res.success && Array.isArray(res.data)) setFaqs(res.data);
       } else if (tab === 'enquiries') {
+        setEnquiriesError(null);
         const res = await apiClient<typeof enquiries>('/cms-admin/enquiries');
-        if (res.success && Array.isArray(res.data)) setEnquiries(res.data);
+        if (res.success && Array.isArray(res.data)) {
+          setEnquiries(res.data);
+        } else {
+          setEnquiriesError(res.error?.message || 'Failed to load contact enquiries.');
+        }
       } else if (tab === 'legal') {
         const res = await apiClient<{ title: string; effectiveDate?: string; draftSections?: unknown[]; status: string; version: number }>(`/cms-admin/legal/${legalType}`);
         if (res.success && res.data) {
@@ -486,8 +492,17 @@ export function AdminCmsSection({ showToast }: Props) {
 
       {subTab === 'enquiries' && (
         <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-          <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Contact Us Enquiries ({enquiries.length})</h2>
-          {enquiries.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Contact Us Enquiries ({enquiries.length})</h2>
+            <Button variant="compact" onClick={() => loadSectionData('enquiries')} disabled={loading}>
+              {loading ? 'Refreshing...' : 'Refresh'}
+            </Button>
+          </div>
+          {enquiriesError ? (
+            <p className="text-xs text-red-600 font-medium">{enquiriesError}</p>
+          ) : loading && enquiries.length === 0 ? (
+            <p className="text-xs text-[var(--lp-muted)]">Loading contact enquiries...</p>
+          ) : enquiries.length === 0 ? (
             <p className="text-xs text-[var(--lp-muted)]">No contact enquiries submitted yet.</p>
           ) : (
             <div className="space-y-3">
@@ -495,7 +510,12 @@ export function AdminCmsSection({ showToast }: Props) {
                 <div key={enq._id} className="p-4 rounded-xl border border-[var(--lp-border)] bg-[var(--lp-surface)]/50 space-y-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-[var(--lp-inverse)]">{enq.subject}</span>
-                    <StatusBadge tone={enq.status === 'RESOLVED' ? 'accent' : 'highlight'}>{enq.status}</StatusBadge>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-[var(--lp-muted)]">
+                        {new Date(enq.createdAt).toLocaleString()}
+                      </span>
+                      <StatusBadge tone={enq.status === 'RESOLVED' ? 'accent' : 'highlight'}>{enq.status}</StatusBadge>
+                    </div>
                   </div>
                   <p className="text-[var(--lp-muted)]">{enq.name} ({enq.email}{enq.phone ? ` · ${enq.phone}` : ''})</p>
                   <p>{enq.message}</p>

@@ -277,7 +277,10 @@ cmsRouter.post('/contact-enquiries', async (req: Request, res: Response, next: N
       phone: z.string().trim().max(25).optional(),
       subject: z.string().trim().min(2).max(200),
       message: z.string().trim().min(10).max(4000),
-      privacyAccepted: z.boolean().default(true),
+      privacyAccepted: z
+        .boolean()
+        .refine((v) => v === true, { message: 'Privacy policy acknowledgement is required.' })
+        .default(true),
     });
 
     const parsed = schema.safeParse(req.body);

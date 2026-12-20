@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Search, Calendar, User, ArrowRight, Clock, RefreshCw } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import type { CmsBlogPost } from '@/lib/cms';
 import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
+
+const BLOG_CACHE_KEY = 'lp_blog_posts_cache_v1';
 
 function estimateReadTime(excerpt?: string): string {
   const words = (excerpt || '').split(/\s+/).filter(Boolean).length;
@@ -15,44 +18,82 @@ function estimateReadTime(excerpt?: string): string {
 }
 
 export default function BlogListingPage() {
-  const [posts, setPosts] = useState<CmsBlogPost[]>([]);
-  const [total, setTotal] = useState(0);
+  const [allPosts, setAllPosts] = useState<CmsBlogPost[]>([]);
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadPosts = useCallback(async () => {
-    setLoading(true);
+  const loadPosts = useCallback(async (background = false) => {
+    if (!background) setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ page: String(page), limit: '9' });
-      if (q.trim()) params.set('q', q.trim());
-      if (typeFilter !== 'ALL') params.set('type', typeFilter);
       const res = await apiClient<{ items: CmsBlogPost[]; total: number }>(
-        `/cms/blog?${params.toString()}`
+        '/cms/blog?limit=50'
       );
       if (res.success && res.data) {
-        setPosts(res.data.items || []);
-        setTotal(res.data.total || 0);
-      } else {
+        const items = res.data.items || [];
+        setAllPosts(items);
+        try {
+          sessionStorage.setItem(BLOG_CACHE_KEY, JSON.stringify(items));
+        } catch {
+          // ignore storage quota errors
+        }
+      } else if (!background) {
         setError(res.error?.message || 'Unable to load articles right now.');
       }
     } catch {
-      setError('Unable to reach the insights service. Please try again.');
+      if (!background) {
+        setError('Unable to reach the insights service. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
-  }, [page, q, typeFilter]);
+  }, []);
 
   useEffect(() => {
-    void loadPosts();
+    let hasCache = false;
+    try {
+      const cached = sessionStorage.getItem(BLOG_CACHE_KEY);
+      if (cached) {
+        const parsed = JSON.parse(cached) as CmsBlogPost[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setAllPosts(parsed);
+          setLoading(false);
+          hasCache = true;
+        }
+      }
+    } catch {
+      // ignore invalid cache
+    }
+    void loadPosts(hasCache);
   }, [loadPosts]);
 
-  const showFeatured = page === 1 && typeFilter === 'ALL' && !q.trim() && posts.length > 1;
-  const featuredPost = showFeatured ? posts[0] : null;
-  const gridPosts = showFeatured ? posts.slice(1) : posts;
+  // Instant 0ms client-side filtering & search across loaded articles
+  const filteredPosts = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    return allPosts.filter((post) => {
+      if (typeFilter !== 'ALL' && post.type !== typeFilter) return false;
+      if (!query) return true;
+      return (
+        post.title.toLowerCase().includes(query) ||
+        post.excerpt.toLowerCase().includes(query) ||
+        post.category.toLowerCase().includes(query) ||
+        (post.tags || []).some((t) => t.toLowerCase().includes(query))
+      );
+    });
+  }, [allPosts, q, typeFilter]);
+
+  const total = filteredPosts.length;
+  const pagePosts = useMemo(
+    () => filteredPosts.slice((page - 1) * 9, page * 9),
+    [filteredPosts, page]
+  );
+
+  const showFeatured = page === 1 && typeFilter === 'ALL' && !q.trim() && pagePosts.length > 1;
+  const featuredPost = showFeatured ? pagePosts[0] : null;
+  const gridPosts = showFeatured ? pagePosts.slice(1) : pagePosts;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F4EF] text-[#080808] antialiased">
@@ -132,14 +173,14 @@ export default function BlogListingPage() {
             <p className="text-[16px] font-bold text-[#080808]">{error}</p>
             <button
               type="button"
-              onClick={() => void loadPosts()}
+              onClick={() => void loadPosts(false)}
               className="inline-flex items-center gap-2 rounded-full bg-[#080808] text-[#FFFFFF] px-5 py-2.5 text-[14px] font-medium hover:bg-[#242424]"
             >
               <RefreshCw className="w-4 h-4" aria-hidden="true" />
               Retry
             </button>
           </div>
-        ) : posts.length === 0 ? (
+        ) : pagePosts.length === 0 ? (
           <div className="rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-10 text-center space-y-2">
             <p className="text-[17px] font-bold text-[#080808]">No matching articles found</p>
             <p className="text-[14px] text-[#414141]">
@@ -154,11 +195,14 @@ export default function BlogListingPage() {
                 href={`/blog/${featuredPost.slug}`}
                 className="group grid grid-cols-1 lg:grid-cols-12 gap-6 rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-5 sm:p-6 hover:border-[#080808]/50 transition-colors"
               >
-                <div className="lg:col-span-6 overflow-hidden rounded-xl bg-[#E4F0E8] border border-[#DCD8D1]">
-                  <img
+                <div className="lg:col-span-6 relative h-56 sm:h-72 overflow-hidden rounded-xl bg-[#E4F0E8] border border-[#DCD8D1]">
+                  <Image
                     src={featuredPost.featuredImageUrl || '/images/hero-consultation.jpg'}
                     alt={featuredPost.title}
-                    className="w-full h-56 sm:h-72 object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.02]"
                   />
                 </div>
                 <div className="lg:col-span-6 flex flex-col justify-between gap-4 py-1">
@@ -207,11 +251,13 @@ export default function BlogListingPage() {
                   className="group rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-5 flex flex-col justify-between gap-4 hover:border-[#080808]/50 hover:-translate-y-0.5 transition-all"
                 >
                   <div className="space-y-3">
-                    <div className="overflow-hidden rounded-xl border border-[#DCD8D1] bg-[#EFEBE5]">
-                      <img
+                    <div className="relative h-44 w-full overflow-hidden rounded-xl border border-[#DCD8D1] bg-[#EFEBE5]">
+                      <Image
                         src={post.featuredImageUrl || '/images/hero-consultation.jpg'}
                         alt={post.title}
-                        className="w-full h-44 object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        className="object-cover object-[50%_22%] transition-transform duration-500 group-hover:scale-[1.03]"
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2 text-[11px]">

@@ -105,6 +105,7 @@ cmsRouter.get('/blog', async (req: Request, res: Response, next: NextFunction) =
       CmsBlogPostModel.countDocuments(filter),
     ]);
 
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ success: true, data: { items, total, page, limit } });
   } catch (err) {
     next(err);
@@ -122,6 +123,7 @@ cmsRouter.get('/blog/:slug', async (req: Request, res: Response, next: NextFunct
     if (!post) {
       return next(new AppError('Article not found', 404, 'NOT_FOUND'));
     }
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json({ success: true, data: post });
   } catch (err) {
     next(err);

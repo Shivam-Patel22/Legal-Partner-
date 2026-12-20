@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowLeft, ArrowRight, Calendar, Clock, User } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import type { CmsBlogPost } from '@/lib/cms';
@@ -105,11 +106,16 @@ export default function BlogArticlePage() {
               </div>
 
               {post.featuredImageUrl && (
-                <img
-                  src={post.featuredImageUrl}
-                  alt={post.title}
-                  className="w-full max-h-[420px] object-cover rounded-2xl border border-[#DCD8D1]"
-                />
+                <div className="relative w-full h-64 sm:h-[380px] rounded-2xl border border-[#DCD8D1] overflow-hidden bg-[#EFEBE5]">
+                  <Image
+                    src={post.featuredImageUrl}
+                    alt={post.title}
+                    fill
+                    priority
+                    sizes="(max-width: 920px) 100vw, 920px"
+                    className="object-cover object-[50%_22%]"
+                  />
+                </div>
               )}
 
               <div className="rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 sm:p-10 space-y-5">

@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { CmsBlogPostModel, CmsTestimonialModel } from '../models/cms.model.js';
+import { CmsBlogPostModel, CmsPricingPlanModel, CmsTestimonialModel } from '../models/cms.model.js';
 
 export const DEMO_ARTICLES = [
   {
@@ -308,4 +308,143 @@ export async function ensureDemoTestimonialsSeeded(): Promise<{ created: number;
     });
   }
   return testimonialsSeedPromise;
+}
+
+const DEFAULT_PRICING_PLANS = [
+  {
+    planKey: 'basic',
+    name: 'Basic',
+    monthlyPrice: 'Free',
+    yearlyPrice: 'Free',
+    billingOptions: 'BOTH' as const,
+    description: 'For individuals and newly registered providers.',
+    features: [
+      '1 account administrator',
+      'Basic organisation workspace',
+      'Basic account management',
+      'Onboarding and verification workflow',
+      'Standard notifications',
+    ],
+    ctaLabel: 'Get Started Free',
+    ctaHref: '/auth/signup?role=PROVIDER',
+    highlighted: false,
+    isEnabled: true,
+    displayOrder: 1,
+    disconnectedNote: false,
+  },
+  {
+    planKey: 'starter',
+    name: 'Starter',
+    monthlyPrice: '₹799',
+    yearlyPrice: '₹7,990',
+    monthlyPeriod: '/month',
+    yearlyPeriod: '/year',
+    billingOptions: 'BOTH' as const,
+    description: 'For small providers and teams.',
+    features: [
+      'Up to 3 team members',
+      '10 GB document storage',
+      'Basic workflow and appointment management',
+      'Quotation and invoice records',
+      'Basic activity history',
+      'Email support',
+    ],
+    ctaLabel: 'Buy Now',
+    highlighted: false,
+    isEnabled: true,
+    displayOrder: 2,
+    disconnectedNote: true,
+  },
+  {
+    planKey: 'professional',
+    name: 'Professional',
+    monthlyPrice: '₹1,499',
+    yearlyPrice: '₹14,990',
+    monthlyPeriod: '/month',
+    yearlyPeriod: '/year',
+    billingOptions: 'BOTH' as const,
+    description: 'For growing firms.',
+    features: [
+      'Up to 10 team members',
+      '50 GB document storage',
+      'Advanced workflow management',
+      'Team collaboration tools',
+      'Detailed operational reports',
+      'Appointment and calendar management',
+      'Advanced quotation and invoice records',
+      'Priority support',
+    ],
+    ctaLabel: 'Buy Now',
+    highlighted: true,
+    isEnabled: true,
+    displayOrder: 3,
+    disconnectedNote: true,
+  },
+  {
+    planKey: 'business',
+    name: 'Business',
+    monthlyPrice: '₹2,999',
+    yearlyPrice: '₹29,990',
+    monthlyPeriod: '/month',
+    yearlyPeriod: '/year',
+    billingOptions: 'BOTH' as const,
+    description: 'For established firms and organisations.',
+    features: [
+      'Up to 25 team members',
+      '100 GB document storage',
+      'Multiple office/workspace management',
+      'Advanced role and permission management',
+      'Audit and activity logs',
+      'Advanced reports and data exports',
+      'Priority support and onboarding',
+    ],
+    ctaLabel: 'Buy Now',
+    highlighted: false,
+    isEnabled: true,
+    displayOrder: 4,
+    disconnectedNote: true,
+  },
+  {
+    planKey: 'enterprise',
+    name: 'Enterprise',
+    monthlyPrice: 'Custom',
+    yearlyPrice: 'Custom',
+    billingOptions: 'CUSTOM' as const,
+    description: 'For larger organisations with tailored requirements.',
+    features: [
+      'Custom team capacity and storage',
+      'Custom integrations',
+      'Dedicated onboarding',
+      'Advanced organisational controls',
+      'Dedicated support and service agreement',
+    ],
+    ctaLabel: 'Contact Sales',
+    highlighted: false,
+    isEnabled: true,
+    displayOrder: 5,
+    disconnectedNote: true,
+  },
+];
+
+let pricingSeedPromise: Promise<void> | null = null;
+
+export async function ensureDefaultPricingPlansSeeded(): Promise<void> {
+  if (mongoose.connection.readyState !== 1) return;
+  const existingCount = await CmsPricingPlanModel.countDocuments();
+  if (existingCount > 0) return;
+
+  if (!pricingSeedPromise) {
+    pricingSeedPromise = (async () => {
+      for (const plan of DEFAULT_PRICING_PLANS) {
+        await CmsPricingPlanModel.updateOne(
+          { planKey: plan.planKey },
+          { $setOnInsert: plan },
+          { upsert: true }
+        );
+      }
+    })().finally(() => {
+      pricingSeedPromise = null;
+    });
+  }
+  await pricingSeedPromise;
 }

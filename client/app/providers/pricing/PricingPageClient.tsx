@@ -6,6 +6,7 @@ import { ArrowRight, Check, Info, ShieldCheck } from 'lucide-react';
 import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
 import { trackEvent } from '@/lib/analytics';
+import { apiClient } from '@/lib/api';
 
 type BillingCycle = 'monthly' | 'yearly';
 
@@ -16,6 +17,7 @@ interface Plan {
   yearlyPrice: string;
   monthlyPeriod?: string;
   yearlyPeriod?: string;
+  billingOptions?: 'BOTH' | 'MONTHLY_ONLY' | 'YEARLY_ONLY' | 'CUSTOM';
   description: string;
   features: string[];
   ctaLabel: string;
@@ -175,8 +177,14 @@ const SUBSCRIPTION_FAQS = [
 ];
 
 function PlanCard({ plan, billing }: { plan: Plan; billing: BillingCycle }) {
-  const price = billing === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice;
-  const period = billing === 'yearly' ? plan.yearlyPeriod : plan.monthlyPeriod;
+  const effectiveBilling: BillingCycle =
+    plan.billingOptions === 'MONTHLY_ONLY'
+      ? 'monthly'
+      : plan.billingOptions === 'YEARLY_ONLY'
+        ? 'yearly'
+        : billing;
+  const price = effectiveBilling === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice;
+  const period = effectiveBilling === 'yearly' ? plan.yearlyPeriod : plan.monthlyPeriod;
 
   return (
     <div
@@ -256,13 +264,52 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: BillingCycle }) {
 
 export function PricingPageClient() {
   const [billing, setBilling] = useState<BillingCycle>('monthly');
+  const [plans, setPlans] = useState<Plan[]>(PLANS);
 
   useEffect(() => {
     trackEvent('pricing_viewed');
+    apiClient<
+      Array<{
+        _id: string;
+        planKey: string;
+        name: string;
+        description: string;
+        monthlyPrice: string;
+        yearlyPrice: string;
+        monthlyPeriod?: string;
+        yearlyPeriod?: string;
+        billingOptions?: 'BOTH' | 'MONTHLY_ONLY' | 'YEARLY_ONLY' | 'CUSTOM';
+        features: string[];
+        ctaLabel: string;
+        ctaHref?: string;
+        highlighted?: boolean;
+        disconnectedNote?: boolean;
+      }>
+    >('/cms/pricing-plans').then((res) => {
+      if (res.success && Array.isArray(res.data)) {
+        setPlans(
+          res.data.map((p) => ({
+            id: p.planKey || p._id,
+            name: p.name,
+            description: p.description,
+            monthlyPrice: p.monthlyPrice,
+            yearlyPrice: p.yearlyPrice,
+            monthlyPeriod: p.monthlyPeriod,
+            yearlyPeriod: p.yearlyPeriod,
+            billingOptions: p.billingOptions,
+            features: Array.isArray(p.features) ? p.features : [],
+            ctaLabel: p.ctaLabel,
+            ctaHref: p.ctaHref,
+            highlighted: Boolean(p.highlighted),
+            disconnectedNote: p.disconnectedNote !== false,
+          }))
+        );
+      }
+    });
   }, []);
 
-  const topRow = PLANS.slice(0, 3);
-  const bottomRow = PLANS.slice(3);
+  const topRow = plans.slice(0, 3);
+  const bottomRow = plans.slice(3);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F4EF] text-[#080808] antialiased">

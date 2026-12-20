@@ -7,7 +7,7 @@ export type CmsPublishStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
 /* -------------------------------------------------------------------------- */
 
 export interface ICmsPageConfig extends Document {
-  pageKey: 'home' | 'about' | 'contact';
+  pageKey: 'home' | 'about' | 'contact' | 'footer' | 'settings';
   status: 'DRAFT' | 'PUBLISHED';
   publishedAt?: Date;
   updatedBy?: mongoose.Types.ObjectId;
@@ -51,13 +51,34 @@ export interface ICmsPageConfig extends Document {
   businessHours?: string;
   supportInfo?: string;
   socialLinks?: Array<{ label: string; url: string }>;
+  // Footer & Website Settings fields
+  siteTitle?: string;
+  siteDescription?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  logoUrl?: string;
+  footerDescription?: string;
+  footerCopyright?: string;
+  footerTagline?: string;
+  featureFlags?: {
+    showTestimonials?: boolean;
+    showBlog?: boolean;
+    showCareers?: boolean;
+    showPricing?: boolean;
+    showAnnouncements?: boolean;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
 
 const CmsPageConfigSchema = new Schema<ICmsPageConfig>(
   {
-    pageKey: { type: String, required: true, unique: true, enum: ['home', 'about', 'contact'] },
+    pageKey: {
+      type: String,
+      required: true,
+      unique: true,
+      enum: ['home', 'about', 'contact', 'footer', 'settings'],
+    },
     status: { type: String, required: true, enum: ['DRAFT', 'PUBLISHED'], default: 'DRAFT' },
     publishedAt: { type: Date },
     updatedBy: { type: Schema.Types.ObjectId, ref: 'User' },
@@ -157,6 +178,21 @@ const CmsPageConfigSchema = new Schema<ICmsPageConfig>(
         url: { type: String, required: true, trim: true },
       },
     ],
+    siteTitle: { type: String, trim: true },
+    siteDescription: { type: String, trim: true },
+    seoTitle: { type: String, trim: true },
+    seoDescription: { type: String, trim: true },
+    logoUrl: { type: String, trim: true },
+    footerDescription: { type: String, trim: true },
+    footerCopyright: { type: String, trim: true },
+    footerTagline: { type: String, trim: true },
+    featureFlags: {
+      showTestimonials: { type: Boolean, default: true },
+      showBlog: { type: Boolean, default: true },
+      showCareers: { type: Boolean, default: true },
+      showPricing: { type: Boolean, default: true },
+      showAnnouncements: { type: Boolean, default: true },
+    },
   },
   { timestamps: true }
 );
@@ -613,3 +649,62 @@ const CmsLegalPolicySchema = new Schema<ICmsLegalPolicy>(
 );
 
 export const CmsLegalPolicyModel = mongoose.model<ICmsLegalPolicy>('CmsLegalPolicy', CmsLegalPolicySchema);
+
+/* -------------------------------------------------------------------------- */
+/* 10. PROVIDER SUBSCRIPTION PRICING PLANS                                  */
+/* -------------------------------------------------------------------------- */
+
+export interface ICmsPricingPlan extends Document {
+  planKey: string;
+  name: string;
+  description: string;
+  monthlyPrice: string;
+  yearlyPrice: string;
+  monthlyPeriod?: string;
+  yearlyPeriod?: string;
+  billingOptions: 'BOTH' | 'MONTHLY_ONLY' | 'YEARLY_ONLY' | 'CUSTOM';
+  features: string[];
+  ctaLabel: string;
+  ctaHref?: string;
+  highlighted: boolean;
+  isEnabled: boolean;
+  displayOrder: number;
+  disconnectedNote: boolean;
+  updatedBy?: mongoose.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const CmsPricingPlanSchema = new Schema<ICmsPricingPlan>(
+  {
+    planKey: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    name: { type: String, required: true, trim: true },
+    description: { type: String, required: true, trim: true },
+    monthlyPrice: { type: String, required: true, trim: true },
+    yearlyPrice: { type: String, required: true, trim: true },
+    monthlyPeriod: { type: String, trim: true },
+    yearlyPeriod: { type: String, trim: true },
+    billingOptions: {
+      type: String,
+      required: true,
+      enum: ['BOTH', 'MONTHLY_ONLY', 'YEARLY_ONLY', 'CUSTOM'],
+      default: 'BOTH',
+    },
+    features: [{ type: String, trim: true }],
+    ctaLabel: { type: String, required: true, trim: true, default: 'Buy Now' },
+    ctaHref: { type: String, trim: true },
+    highlighted: { type: Boolean, default: false },
+    isEnabled: { type: Boolean, default: true },
+    displayOrder: { type: Number, default: 0 },
+    disconnectedNote: { type: Boolean, default: true },
+    updatedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  },
+  { timestamps: true }
+);
+
+CmsPricingPlanSchema.index({ isEnabled: 1, displayOrder: 1 });
+
+export const CmsPricingPlanModel = mongoose.model<ICmsPricingPlan>(
+  'CmsPricingPlan',
+  CmsPricingPlanSchema
+);

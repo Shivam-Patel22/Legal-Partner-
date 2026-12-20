@@ -5,11 +5,14 @@ import { apiClient, getApiBaseUrl } from '@/lib/api';
 import { getCmsMediaFileUrl } from '@/lib/cms';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
+import { PricingPlansManager } from './PricingPlansManager';
 
 type CmsSubTab =
   | 'home'
   | 'about'
   | 'contact'
+  | 'footer'
+  | 'pricing'
   | 'media'
   | 'catalogue'
   | 'blog'
@@ -39,6 +42,16 @@ export function AdminCmsSection({ showToast }: Props) {
     companyIntro: '',
     vision: '',
     bannerImageUrl: '',
+    primaryCtaLabel: '',
+    primaryCtaHref: '',
+    secondaryCtaLabel: '',
+    secondaryCtaHref: '',
+  });
+  const [footerForm, setFooterForm] = useState({
+    status: 'DRAFT',
+    footerDescription: '',
+    footerCopyright: '',
+    footerTagline: '',
   });
   const [aboutForm, setAboutForm] = useState({
     status: 'DRAFT',
@@ -152,6 +165,20 @@ export function AdminCmsSection({ showToast }: Props) {
             companyIntro: String(res.data.companyIntro || ''),
             vision: String(res.data.vision || ''),
             bannerImageUrl: String(res.data.bannerImageUrl || ''),
+            primaryCtaLabel: String(res.data.primaryCtaLabel || ''),
+            primaryCtaHref: String(res.data.primaryCtaHref || ''),
+            secondaryCtaLabel: String(res.data.secondaryCtaLabel || ''),
+            secondaryCtaHref: String(res.data.secondaryCtaHref || ''),
+          });
+        }
+      } else if (tab === 'footer') {
+        const res = await apiClient<Record<string, unknown>>('/cms-admin/pages/footer');
+        if (res.success && res.data) {
+          setFooterForm({
+            status: String(res.data.status || 'DRAFT'),
+            footerDescription: String(res.data.footerDescription || ''),
+            footerCopyright: String(res.data.footerCopyright || ''),
+            footerTagline: String(res.data.footerTagline || ''),
           });
         }
       } else if (tab === 'about') {
@@ -244,6 +271,8 @@ export function AdminCmsSection({ showToast }: Props) {
     ['home', 'Home Page'],
     ['about', 'About Us'],
     ['contact', 'Contact Info'],
+    ['footer', 'Footer & CTAs'],
+    ['pricing', 'Pricing Plans'],
     ['enquiries', 'Enquiries'],
     ['catalogue', 'Services & Pricing'],
     ['blog', 'Blog & News'],
@@ -342,6 +371,22 @@ export function AdminCmsSection({ showToast }: Props) {
             <div className="sm:col-span-2">
               <label className="lp-label">Company Vision</label>
               <textarea rows={2} value={homeForm.vision} onChange={(e) => setHomeForm((p) => ({ ...p, vision: e.target.value }))} className="lp-input" />
+            </div>
+            <div>
+              <label className="lp-label">Primary CTA Text</label>
+              <input value={homeForm.primaryCtaLabel} onChange={(e) => setHomeForm((p) => ({ ...p, primaryCtaLabel: e.target.value }))} placeholder="Explore Services" className="lp-input" />
+            </div>
+            <div>
+              <label className="lp-label">Primary CTA Link</label>
+              <input value={homeForm.primaryCtaHref} onChange={(e) => setHomeForm((p) => ({ ...p, primaryCtaHref: e.target.value }))} placeholder="/services" className="lp-input" />
+            </div>
+            <div>
+              <label className="lp-label">Secondary CTA Text</label>
+              <input value={homeForm.secondaryCtaLabel} onChange={(e) => setHomeForm((p) => ({ ...p, secondaryCtaLabel: e.target.value }))} placeholder="Register as a Provider" className="lp-input" />
+            </div>
+            <div>
+              <label className="lp-label">Secondary CTA Link</label>
+              <input value={homeForm.secondaryCtaHref} onChange={(e) => setHomeForm((p) => ({ ...p, secondaryCtaHref: e.target.value }))} placeholder="/auth/signup?role=PROVIDER" className="lp-input" />
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -486,6 +531,43 @@ export function AdminCmsSection({ showToast }: Props) {
               const res = await apiClient('/cms-admin/pages/contact', { method: 'PUT', body: JSON.stringify({ ...contactForm, status: 'PUBLISHED' }) });
               if (res.success) { showToast('success', 'Contact info published.'); loadSectionData('contact'); } else showToast('error', res.error?.message || 'Failed.');
             }}>Publish Contact Info</Button>
+          </div>
+        </Card>
+      )}
+
+      {subTab === 'pricing' && <PricingPlansManager showToast={showToast} />}
+
+      {subTab === 'footer' && (
+        <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+          <div className="flex items-center justify-between">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Footer Content CMS</h2>
+            <StatusBadge tone={footerForm.status === 'PUBLISHED' ? 'accent' : 'neutral'}>{footerForm.status}</StatusBadge>
+          </div>
+          <div className="space-y-4">
+            <div>
+              <label className="lp-label">Footer Brand Description</label>
+              <textarea rows={2} value={footerForm.footerDescription} onChange={(e) => setFooterForm((p) => ({ ...p, footerDescription: e.target.value }))} className="lp-input" />
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label className="lp-label">Copyright Line</label>
+                <input value={footerForm.footerCopyright} onChange={(e) => setFooterForm((p) => ({ ...p, footerCopyright: e.target.value }))} className="lp-input" />
+              </div>
+              <div>
+                <label className="lp-label">Footer Tagline</label>
+                <input value={footerForm.footerTagline} onChange={(e) => setFooterForm((p) => ({ ...p, footerTagline: e.target.value }))} className="lp-input" />
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={async () => {
+              const res = await apiClient('/cms-admin/pages/footer', { method: 'PUT', body: JSON.stringify({ ...footerForm, status: 'DRAFT' }) });
+              if (res.success) { showToast('success', 'Footer draft saved.'); loadSectionData('footer'); } else showToast('error', res.error?.message || 'Failed.');
+            }}>Save Draft</Button>
+            <Button variant="primary" onClick={async () => {
+              const res = await apiClient('/cms-admin/pages/footer', { method: 'PUT', body: JSON.stringify({ ...footerForm, status: 'PUBLISHED' }) });
+              if (res.success) { showToast('success', 'Footer published.'); loadSectionData('footer'); } else showToast('error', res.error?.message || 'Failed.');
+            }}>Publish Footer</Button>
           </div>
         </Card>
       )}

@@ -54,6 +54,9 @@ const AdminAnalyticsSection = dynamic(() =>
 const ContactInquiriesSection = dynamic(() =>
   import('./components/ContactInquiriesSection').then((m) => m.ContactInquiriesSection)
 );
+const WebsiteSettingsForm = dynamic(() =>
+  import('./components/WebsiteSettingsForm').then((m) => m.WebsiteSettingsForm)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -1376,24 +1379,27 @@ export default function LegalPartnerAdminPanel() {
         {tab === 'cms' && <AdminCmsSection showToast={showToast} />}
 
         {tab === 'settings' && (
-          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-            <h1 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Platform Settings</h1>
-            {settings.length === 0 ? (
-              <p className="text-xs text-[var(--lp-muted)]">No configurable settings loaded.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {settings.map((s) => (
-                  <div key={s.key} className="p-3 rounded-xl border border-[var(--lp-border)] flex justify-between text-xs">
-                    <div>
-                      <p className="font-mono font-bold text-[var(--lp-inverse)]">{s.key}</p>
-                      {s.description && <p className="text-[var(--lp-muted)]">{s.description}</p>}
+          <div className="space-y-6">
+            <WebsiteSettingsForm showToast={showToast} />
+            <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+              <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Platform Parameters</h2>
+              {settings.length === 0 ? (
+                <p className="text-xs text-[var(--lp-muted)]">No configurable settings loaded.</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {settings.map((s) => (
+                    <div key={s.key} className="p-3 rounded-xl border border-[var(--lp-border)] flex justify-between text-xs">
+                      <div>
+                        <p className="font-mono font-bold text-[var(--lp-inverse)]">{s.key}</p>
+                        {s.description && <p className="text-[var(--lp-muted)]">{s.description}</p>}
+                      </div>
+                      <span className="font-mono font-semibold">{String(s.value)}</span>
                     </div>
-                    <span className="font-mono font-semibold">{String(s.value)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
         )}
       </main>
 

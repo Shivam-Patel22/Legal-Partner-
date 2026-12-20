@@ -11,12 +11,14 @@ import {
   CmsMediaModel,
   CmsPageConfigModel,
   CmsPartnerModel,
+  CmsPricingPlanModel,
   CmsTestimonialModel,
 } from '../models/cms.model.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { accountUpdateRateLimiter } from '../utils/rateLimiter.js';
 import { ALLOWED_RESUME_MIMES, matchesCmsFileSignature } from '../utils/cmsSecurity.js';
 import {
+  ensureDefaultPricingPlansSeeded,
   ensureDemoInsightsSeeded,
   ensureDemoTestimonialsSeeded,
 } from '../services/cmsDemoSeed.service.js';
@@ -25,11 +27,11 @@ export const cmsRouter = Router();
 
 const MAX_RESUME_BYTES = 2 * 1024 * 1024; // 2 MB
 
-// GET /api/v1/cms/pages/:key - Public page config (home | about | contact)
+// GET /api/v1/cms/pages/:key - Public page config (home | about | contact | footer | settings)
 cmsRouter.get('/pages/:key', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = req.params.key;
-    if (!['home', 'about', 'contact'].includes(key)) {
+    if (!['home', 'about', 'contact', 'footer', 'settings'].includes(key)) {
       return next(new AppError('Invalid page key', 400, 'INVALID_PAGE_KEY'));
     }
     if (mongoose.connection.readyState !== 1) {
@@ -397,6 +399,22 @@ cmsRouter.get('/legal/:type', async (req: Request, res: Response, next: NextFunc
         },
       },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/v1/cms/pricing-plans - Public enabled provider subscription plans
+cmsRouter.get('/pricing-plans', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.json({ success: true, data: [] });
+    }
+    await ensureDefaultPricingPlansSeeded();
+    const plans = await CmsPricingPlanModel.find({ isEnabled: true })
+      .sort({ displayOrder: 1, createdAt: 1 })
+      .lean();
+    res.json({ success: true, data: plans });
   } catch (err) {
     next(err);
   }

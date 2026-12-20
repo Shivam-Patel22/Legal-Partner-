@@ -11,8 +11,10 @@ import {
   CmsMediaModel,
   CmsPageConfigModel,
   CmsPartnerModel,
+  CmsPricingPlanModel,
   CmsTestimonialModel,
 } from '../models/cms.model.js';
+import { ensureDefaultPricingPlansSeeded } from '../services/cmsDemoSeed.service.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -58,7 +60,7 @@ const safeUrlSchema = z
 cmsAdminRouter.get('/pages/:key', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = req.params.key;
-    if (!['home', 'about', 'contact'].includes(key)) {
+    if (!['home', 'about', 'contact', 'footer', 'settings'].includes(key)) {
       return next(new AppError('Invalid page key', 400, 'INVALID_PAGE_KEY'));
     }
     const page = await CmsPageConfigModel.findOne({ pageKey: key }).lean();
@@ -71,7 +73,7 @@ cmsAdminRouter.get('/pages/:key', async (req: Request, res: Response, next: Next
 cmsAdminRouter.put('/pages/:key', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const key = req.params.key;
-    if (!['home', 'about', 'contact'].includes(key)) {
+    if (!['home', 'about', 'contact', 'footer', 'settings'].includes(key)) {
       return next(new AppError('Invalid page key', 400, 'INVALID_PAGE_KEY'));
     }
 
@@ -190,6 +192,23 @@ cmsAdminRouter.put('/pages/:key', async (req: Request, res: Response, next: Next
             url: safeUrlSchema,
           })
         )
+        .optional(),
+      siteTitle: z.string().trim().max(120).optional(),
+      siteDescription: z.string().trim().max(500).optional(),
+      seoTitle: z.string().trim().max(160).optional(),
+      seoDescription: z.string().trim().max(500).optional(),
+      logoUrl: safeUrlSchema.optional().or(z.literal('')),
+      footerDescription: z.string().trim().max(600).optional(),
+      footerCopyright: z.string().trim().max(240).optional(),
+      footerTagline: z.string().trim().max(240).optional(),
+      featureFlags: z
+        .object({
+          showTestimonials: z.boolean().optional(),
+          showBlog: z.boolean().optional(),
+          showCareers: z.boolean().optional(),
+          showPricing: z.boolean().optional(),
+          showAnnouncements: z.boolean().optional(),
+        })
         .optional(),
     });
 
@@ -912,6 +931,102 @@ cmsAdminRouter.put('/legal/:type', async (req: Request, res: Response, next: Nex
     );
     auditCms(req, 'CMS_LEGAL_UPDATED', 'CMS_LEGAL', policyType, { status: nextStatus });
     res.json({ success: true, data: saved });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/* -------------------------------------------------------------------------- */
+/* 10. PRICING PLANS MANAGEMENT                                               */
+/* -------------------------------------------------------------------------- */
+
+const pricingPlanBodySchema = z.object({
+  planKey: z.string().trim().min(2).max(60).optional(),
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().min(1).max(300),
+  monthlyPrice: z.string().trim().min(1).max(40),
+  yearlyPrice: z.string().trim().min(1).max(40),
+  monthlyPeriod: z.string().trim().max(30).optional(),
+  yearlyPeriod: z.string().trim().max(30).optional(),
+  billingOptions: z.enum(['BOTH', 'MONTHLY_ONLY', 'YEARLY_ONLY', 'CUSTOM']).default('BOTH'),
+  features: z.array(z.string().trim().min(1).max(200)).default([]),
+  ctaLabel: z.string().trim().min(1).max(60).default('Buy Now'),
+  ctaHref: safeUrlSchema.optional().or(z.literal('')),
+  highlighted: z.boolean().default(false),
+  isEnabled: z.boolean().default(true),
+  displayOrder: z.number().int().min(0).max(999).default(0),
+  disconnectedNote: z.boolean().default(true),
+});
+
+cmsAdminRouter.get('/pricing-plans', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    await ensureDefaultPricingPlansSeeded();
+    const plans = await CmsPricingPlanModel.find().sort({ displayOrder: 1, createdAt: 1 }).lean();
+    res.json({ success: true, data: plans });
+  } catch (err) {
+    next(err);
+  }
+});
+
+cmsAdminRouter.post('/pricing-plans', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = pricingPlanBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid pricing plan payload', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+    const baseKey = toSlug(parsed.data.planKey || parsed.data.name) || `plan-${Date.now()}`;
+    const existing = await CmsPricingPlanModel.findOne({ planKey: baseKey }).lean();
+    const planKey = existing ? `${baseKey}-${Date.now().toString().slice(-4)}` : baseKey;
+    const created = await CmsPricingPlanModel.create({
+      ...parsed.data,
+      planKey,
+      ctaHref: parsed.data.ctaHref || undefined,
+      updatedBy: mongoose.Types.ObjectId.isValid(req.user!.id) ? new mongoose.Types.ObjectId(req.user!.id) : undefined,
+    });
+    auditCms(req, 'CMS_PRICING_PLAN_CREATED', 'CMS_PRICING_PLAN', String(created._id), { name: created.name });
+    res.status(201).json({ success: true, data: created });
+  } catch (err) {
+    next(err);
+  }
+});
+
+cmsAdminRouter.patch('/pricing-plans/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return next(new AppError('Invalid pricing plan ID', 400, 'INVALID_ID'));
+    }
+    const parsed = pricingPlanBodySchema.partial().safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid pricing plan update', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+    const updated = await CmsPricingPlanModel.findByIdAndUpdate(
+      req.params.id,
+      {
+        $set: {
+          ...parsed.data,
+          ...(parsed.data.ctaHref === '' ? { ctaHref: undefined } : {}),
+          updatedBy: mongoose.Types.ObjectId.isValid(req.user!.id) ? new mongoose.Types.ObjectId(req.user!.id) : undefined,
+        },
+      },
+      { new: true }
+    );
+    if (!updated) return next(new AppError('Pricing plan not found', 404, 'NOT_FOUND'));
+    auditCms(req, 'CMS_PRICING_PLAN_UPDATED', 'CMS_PRICING_PLAN', String(updated._id), { name: updated.name });
+    res.json({ success: true, data: updated });
+  } catch (err) {
+    next(err);
+  }
+});
+
+cmsAdminRouter.delete('/pricing-plans/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return next(new AppError('Invalid pricing plan ID', 400, 'INVALID_ID'));
+    }
+    const deleted = await CmsPricingPlanModel.findByIdAndDelete(req.params.id);
+    if (!deleted) return next(new AppError('Pricing plan not found', 404, 'NOT_FOUND'));
+    auditCms(req, 'CMS_PRICING_PLAN_DELETED', 'CMS_PRICING_PLAN', req.params.id, { name: deleted.name });
+    res.json({ success: true, data: { deleted: true } });
   } catch (err) {
     next(err);
   }

@@ -27,6 +27,7 @@ import {
   UserPlus,
   FileText,
   MessageSquare,
+  Tag,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
@@ -57,6 +58,9 @@ const ContactInquiriesSection = dynamic(() =>
 const WebsiteSettingsForm = dynamic(() =>
   import('./components/WebsiteSettingsForm').then((m) => m.WebsiteSettingsForm)
 );
+const PricingPlansManager = dynamic(() =>
+  import('./components/PricingPlansManager').then((m) => m.PricingPlansManager)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -64,6 +68,7 @@ type AdminTab =
   | 'users'
   | 'providers'
   | 'services'
+  | 'pricing'
   | 'requests'
   | 'inquiries'
   | 'invoices'
@@ -521,6 +526,7 @@ export default function LegalPartnerAdminPanel() {
     { id: 'users', label: 'Users & Clients', icon: Users, badge: users.length },
     { id: 'providers', label: 'Service Providers', icon: Building2, badge: providers.length },
     { id: 'services', label: 'Service Management', icon: Briefcase, badge: services.length },
+    { id: 'pricing', label: 'Pricing Management', icon: Tag },
     { id: 'requests', label: 'Service Requests', icon: ClipboardList, badge: bookings.length },
     { id: 'inquiries', label: 'Contact Inquiries', icon: MessageSquare, badge: newInquiriesCount },
     { id: 'invoices', label: 'Invoices & Payments', icon: Receipt, badge: invoices.length },
@@ -1181,6 +1187,9 @@ export default function LegalPartnerAdminPanel() {
             </div>
           </Card>
         )}
+
+        {/* 5B. PRICING MANAGEMENT */}
+        {tab === 'pricing' && <PricingPlansManager showToast={showToast} />}
 
         {/* 6. SERVICE REQUESTS */}
         {tab === 'requests' && (

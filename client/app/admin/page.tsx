@@ -604,7 +604,7 @@ export default function LegalPartnerAdminPanel() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-5 sm:p-8 max-w-7xl w-full space-y-6">
+      <main className="flex-1 min-w-0 p-4 sm:p-8 max-w-7xl w-full space-y-6">
         {feedback && (
           <div
             role="status"

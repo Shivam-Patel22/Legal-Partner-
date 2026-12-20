@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   :root {
     --pure-white: #ffffff;
     --cool-grey: #f1f5f9;
@@ -14,6 +20,9 @@
   }
 
   html {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -22,9 +31,17 @@
   }
 
   body {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
     background-color: var(--lp-background);
     color: var(--lp-text);
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'tnum';
+  }
+
+  img,
+  video {
+    max-width: 100%;
   }
 
   ::selection {

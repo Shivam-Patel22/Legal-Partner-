@@ -164,12 +164,12 @@ export function HomePageClient() {
     >
       <CustomNavbar />
 
-      <main className="flex-1">
+      <main className="flex-1 min-w-0">
         {/* HERO SECTION — ASYMMETRIC LAWTRADES-INSPIRED EDITORIAL COMPOSITION */}
-        <section className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pt-10 sm:pt-14 lg:pt-16 pb-16 sm:pb-20 lg:pb-24">
+        <section className="max-w-[1280px] mx-auto px-4 sm:px-8 lg:px-12 pt-10 sm:pt-14 lg:pt-16 pb-16 sm:pb-20 lg:pb-24 overflow-x-clip">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* LEFT SIDE: Oversized Editorial Headline, Copy & Pill CTAs */}
-            <div className="lg:col-span-6 space-y-7">
+            <div className="lg:col-span-6 min-w-0 space-y-7">
               <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -180,7 +180,7 @@ export function HomePageClient() {
                 Legal Services Marketplace
               </motion.div>
 
-              <h1 className="font-bold text-[clamp(2.8rem,5.4vw,4.75rem)] leading-[1.03] tracking-[-0.03em] text-[#080808]">
+              <h1 className="font-bold text-[clamp(2.15rem,5.4vw,4.75rem)] leading-[1.03] tracking-[-0.03em] text-[#080808]">
                 {['Legal', 'expertise,'].map((word, idx) => (
                   <motion.span
                     key={word}
@@ -238,7 +238,7 @@ export function HomePageClient() {
             </div>
 
             {/* RIGHT SIDE: Overlapping B&W Portrait Frames + Floating Cards + SVG Dotted Paths */}
-            <div className="lg:col-span-6 relative min-h-[460px] sm:min-h-[540px] lg:min-h-[560px] flex items-center justify-center">
+            <div className="lg:col-span-6 min-w-0 relative min-h-[440px] sm:min-h-[540px] lg:min-h-[560px] flex items-center justify-center max-w-full">
               <DottedConnectionPaths />
 
               {/* Portrait Frame 1 — Pale Green Background (#E4F0E8) */}

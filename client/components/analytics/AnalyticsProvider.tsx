@@ -109,7 +109,7 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
       {mounted && consent === null && (
         <aside
           aria-label="Analytics consent"
-          className="fixed bottom-4 right-4 z-50 max-w-sm rounded-2xl border border-[#DCD8D1] bg-[#F7F4EF] p-4 shadow-[0_14px_34px_-12px_rgba(8,8,8,0.18)] text-[#080808]"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto z-50 sm:max-w-sm rounded-2xl border border-[#DCD8D1] bg-[#F7F4EF] p-4 shadow-[0_14px_34px_-12px_rgba(8,8,8,0.18)] text-[#080808]"
         >
           <p className="text-[13px] font-semibold">Analytics &amp; Privacy</p>
           <p className="text-[12px] text-[#414141] mt-1 leading-relaxed">

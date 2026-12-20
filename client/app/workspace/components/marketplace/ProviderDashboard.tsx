@@ -632,7 +632,7 @@ export function ProviderDashboard({
         </div>
       </aside>
 
-      <main className="flex-1 p-5 sm:p-8 max-w-6xl space-y-6">
+      <main className="flex-1 min-w-0 w-full p-4 sm:p-8 max-w-6xl space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="lp-font-serif text-3xl text-[var(--lp-inverse)]">

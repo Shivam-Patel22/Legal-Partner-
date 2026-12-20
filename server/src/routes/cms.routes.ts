@@ -16,6 +16,10 @@ import {
 import { AppError } from '../middleware/errorHandler.js';
 import { accountUpdateRateLimiter } from '../utils/rateLimiter.js';
 import { ALLOWED_RESUME_MIMES, matchesCmsFileSignature } from '../utils/cmsSecurity.js';
+import {
+  ensureDemoInsightsSeeded,
+  ensureDemoTestimonialsSeeded,
+} from '../services/cmsDemoSeed.service.js';
 
 export const cmsRouter = Router();
 
@@ -72,6 +76,7 @@ cmsRouter.get('/blog', async (req: Request, res: Response, next: NextFunction) =
     if (mongoose.connection.readyState !== 1) {
       return res.json({ success: true, data: { items: [], total: 0, page: 1, limit: 12 } });
     }
+    await ensureDemoInsightsSeeded();
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
@@ -109,6 +114,7 @@ cmsRouter.get('/blog', async (req: Request, res: Response, next: NextFunction) =
 // GET /api/v1/cms/blog/:slug - Public published article detail
 cmsRouter.get('/blog/:slug', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    await ensureDemoInsightsSeeded();
     const post = await CmsBlogPostModel.findOne({
       slug: req.params.slug.toLowerCase(),
       status: 'PUBLISHED',
@@ -128,6 +134,7 @@ cmsRouter.get('/careers', async (req: Request, res: Response, next: NextFunction
     if (mongoose.connection.readyState !== 1) {
       return res.json({ success: true, data: [] });
     }
+    await ensureDemoTestimonialsSeeded();
     const type = typeof req.query.type === 'string' ? req.query.type.trim() : '';
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
 
@@ -309,6 +316,7 @@ cmsRouter.get('/partners', async (_req: Request, res: Response, next: NextFuncti
     if (mongoose.connection.readyState !== 1) {
       return res.json({ success: true, data: [] });
     }
+    await ensureDemoTestimonialsSeeded();
     const items = await CmsPartnerModel.find({ status: 'PUBLISHED' }).sort({ order: 1, createdAt: -1 }).lean();
     res.json({ success: true, data: items });
   } catch (err) {
@@ -322,6 +330,7 @@ cmsRouter.get('/testimonials', async (_req: Request, res: Response, next: NextFu
     if (mongoose.connection.readyState !== 1) {
       return res.json({ success: true, data: [] });
     }
+    await ensureDemoTestimonialsSeeded();
     const items = await CmsTestimonialModel.find({ status: 'PUBLISHED' })
       .sort({ featured: -1, order: 1, publishedAt: -1, createdAt: -1 })
       .lean();

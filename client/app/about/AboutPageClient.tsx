@@ -159,9 +159,9 @@ export function AboutPageClient() {
                 className="relative aspect-[4/3] w-full overflow-hidden"
                 style={{
                   WebkitMaskImage:
-                    'radial-gradient(ellipse 88% 85% at 54% 50%, #000 58%, transparent 100%)',
+                    'radial-gradient(ellipse 96% 94% at 50% 48%, #000 76%, transparent 100%)',
                   maskImage:
-                    'radial-gradient(ellipse 88% 85% at 54% 50%, #000 58%, transparent 100%)',
+                    'radial-gradient(ellipse 96% 94% at 50% 48%, #000 76%, transparent 100%)',
                 }}
               >
                 <Image
@@ -169,17 +169,26 @@ export function AboutPageClient() {
                   alt="Legal professionals collaborating during a client consultation"
                   fill
                   priority
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover object-center"
+                  quality={95}
+                  sizes="(max-width: 1024px) 100vw, 55vw"
+                  className="object-cover object-[50%_35%]"
                 />
-                {/* Subtle directional fades into #F7F4EF so text & image share one seamless canvas */}
+                {/* Edge-only cream fades into #F7F4EF — central faces & details remain 100% sharp */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F7F4EF] via-[#F7F4EF]/25 to-transparent"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-24 bg-gradient-to-r from-[#F7F4EF] to-transparent"
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#F7F4EF]/85 via-transparent to-[#F7F4EF]/60"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-16 bg-gradient-to-l from-[#F7F4EF] to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-10 sm:h-14 bg-gradient-to-b from-[#F7F4EF] to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-12 sm:h-16 bg-gradient-to-t from-[#F7F4EF] to-transparent"
                 />
               </div>
             </div>

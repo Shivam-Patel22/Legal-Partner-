@@ -251,6 +251,7 @@ authRouter.post('/register', async (req: Request, res: Response, next: NextFunct
     }
 
     const passwordHash = await hashPassword(password);
+    const otpEnabled = isEmailOtpEnabled();
     const created = await UserModel.create({
       email,
       passwordHash,
@@ -260,6 +261,7 @@ authRouter.post('/register', async (req: Request, res: Response, next: NextFunct
       companyName,
       location,
       isActive: true,
+      emailVerified: !otpEnabled,
       mfaEnabled: false,
       lastLoginAt: new Date(),
     });
@@ -271,15 +273,6 @@ authRouter.post('/register', async (req: Request, res: Response, next: NextFunct
       fullName: created.fullName,
       companyId: created.companyId?.toString(),
     };
-
-    const token = createSessionToken(userPayload);
-    res.cookie('lp_session', token, {
-      httpOnly: true,
-      secure: env.isProduction,
-      sameSite: env.isProduction ? 'none' : 'lax',
-      maxAge: 24 * 60 * 60 * 1000,
-      path: '/',
-    });
 
     try {
       await AuditLogModel.createAuditEntry({
@@ -306,6 +299,31 @@ authRouter.post('/register', async (req: Request, res: Response, next: NextFunct
     } catch {
       // Non-fatal
     }
+
+    if (otpEnabled) {
+      try {
+        const challenge = await createAndSendOtpChallenge(userPayload, req.ip);
+        return res.status(201).json({
+          success: true,
+          data: {
+            otpRequired: true,
+            ...challenge,
+          },
+        });
+      } catch (otpErr) {
+        await UserModel.deleteOne({ _id: created._id }).catch(() => {});
+        return next(otpErr);
+      }
+    }
+
+    const token = createSessionToken(userPayload);
+    res.cookie('lp_session', token, {
+      httpOnly: true,
+      secure: env.isProduction,
+      sameSite: env.isProduction ? 'none' : 'lax',
+      maxAge: 24 * 60 * 60 * 1000,
+      path: '/',
+    });
 
     return res.status(201).json({
       success: true,
@@ -830,6 +848,9 @@ authRouter.post('/verify-otp', async (req: Request, res: Response, next: NextFun
     }
 
     const verifiedUser = await verifyOtpChallenge(parsed.data.challengeId, parsed.data.otp);
+    if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(verifiedUser.id)) {
+      await UserModel.updateOne({ _id: verifiedUser.id }, { $set: { emailVerified: true } }).catch(() => {});
+    }
     await issueAuthenticatedSession(res, verifiedUser);
   } catch (error) {
     next(error);

@@ -44,3 +44,6 @@ coverage/
 !.env.example
 
 scratch.zip
+
+# Database backups
+server/backups/

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { apiClient } from '@/lib/api';
@@ -18,6 +18,9 @@ interface Props {
 export function AccountProfileSettings({ initialName, email, onNameUpdated, showToast }: Props) {
   const router = useRouter();
   const [fullName, setFullName] = useState(initialName);
+  useEffect(() => {
+    setFullName(initialName);
+  }, [initialName]);
   const [savingName, setSavingName] = useState(false);
   const [nameMsg, setNameMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 

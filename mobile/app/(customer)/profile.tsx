@@ -21,6 +21,7 @@ export default function CustomerProfileScreen() {
         <Text style={styles.role}>Role: {user?.role}</Text>
       </Card>
       <Button label="Browse Services" variant="outline" onPress={() => router.push('/(public)/services' as never)} />
+      <Button label="My Documents" variant="outline" onPress={() => router.push('/(customer)/documents' as never)} />
       <Button label="Messages" variant="outline" onPress={() => router.push('/(customer)/messages' as never)} />
       <Button label="Notifications" variant="outline" onPress={() => router.push('/(customer)/notifications' as never)} />
       <Button label="Sign Out" variant="danger" onPress={logout} />

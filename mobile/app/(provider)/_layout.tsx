@@ -18,6 +18,10 @@ export default function ProviderLayout() {
       <Tabs.Screen name="bookings" options={{ title: 'Bookings', tabBarIcon: ({ color, size }) => <ClipboardList size={size} color={color} /> }} />
       <Tabs.Screen name="invoices" options={{ title: 'Invoices', tabBarIcon: ({ color, size }) => <Receipt size={size} color={color} /> }} />
       <Tabs.Screen name="profile" options={{ title: 'Company', tabBarIcon: ({ color, size }) => <Building2 size={size} color={color} /> }} />
+      <Tabs.Screen name="company" options={{ href: null }} />
+      <Tabs.Screen name="reviews" options={{ href: null }} />
+      <Tabs.Screen name="messages" options={{ href: null }} />
+      <Tabs.Screen name="notifications" options={{ href: null }} />
     </Tabs>
   );
 }

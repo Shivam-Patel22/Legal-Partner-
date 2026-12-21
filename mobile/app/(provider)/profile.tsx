@@ -20,6 +20,10 @@ export default function ProviderProfileScreen() {
         <Text style={styles.meta}>{user?.email}</Text>
         <Text style={styles.role}>Role: {user?.role}</Text>
       </Card>
+      <Button label="Edit Company Profile" variant="primary" onPress={() => router.push('/(provider)/company' as never)} />
+      <Button label="Client Messages" variant="outline" onPress={() => router.push('/(provider)/messages' as never)} />
+      <Button label="Client Reviews" variant="outline" onPress={() => router.push('/(provider)/reviews' as never)} />
+      <Button label="Notifications" variant="outline" onPress={() => router.push('/(provider)/notifications' as never)} />
       <Button label="View Public Marketplace" variant="outline" onPress={() => router.push('/(public)' as never)} />
       <Button label="Sign Out" variant="danger" onPress={logout} />
     </Screen>

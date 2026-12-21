@@ -20,6 +20,9 @@ export default function AdminProfileScreen() {
         <Text style={styles.meta}>{user?.email}</Text>
         <Text style={styles.role}>Role: {user?.role}</Text>
       </Card>
+      <Button label="Manage Services" variant="primary" onPress={() => router.push('/(admin)/services' as never)} />
+      <Button label="Transactions & Invoices" variant="outline" onPress={() => router.push('/(admin)/invoices' as never)} />
+      <Button label="Review Moderation" variant="outline" onPress={() => router.push('/(admin)/reviews' as never)} />
       <Button label="Open Legacy Workspace" variant="outline" onPress={() => router.push('/(app)' as never)} />
       <Button label="View Public Marketplace" variant="outline" onPress={() => router.push('/(public)' as never)} />
       <Button label="Sign Out" variant="danger" onPress={logout} />

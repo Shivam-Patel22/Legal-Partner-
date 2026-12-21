@@ -18,6 +18,9 @@ export default function AdminLayout() {
       <Tabs.Screen name="users" options={{ title: 'Users', tabBarIcon: ({ color, size }) => <Users size={size} color={color} /> }} />
       <Tabs.Screen name="bookings" options={{ title: 'Bookings', tabBarIcon: ({ color, size }) => <ClipboardList size={size} color={color} /> }} />
       <Tabs.Screen name="profile" options={{ title: 'Admin', tabBarIcon: ({ color, size }) => <Shield size={size} color={color} /> }} />
+      <Tabs.Screen name="services" options={{ href: null }} />
+      <Tabs.Screen name="invoices" options={{ href: null }} />
+      <Tabs.Screen name="reviews" options={{ href: null }} />
     </Tabs>
   );
 }

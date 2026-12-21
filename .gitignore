@@ -42,7 +42,7 @@ coverage/
 
 # Environment files
 .env.*
-!.env.example
+.env.example
 
 scratch.zip
 

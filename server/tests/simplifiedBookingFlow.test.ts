@@ -108,7 +108,7 @@ describe('Simplified Booking & Document Upload Flow', () => {
     const membership = await CompanyMembershipModel.create({
       companyId: company._id,
       userId: providerUser._id,
-      role: 'COMPANY_ADMIN',
+      role: 'OWNER',
       status: 'ACTIVE',
     });
     createdMembershipId = String(membership._id);

@@ -1,16 +1,18 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/auth.middleware.js';
+import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { AuditLogModel } from '../models/auditLog.model.js';
 import { InvoiceModel, PaymentModel } from '../models/billing.model.js';
 import { CompanyModel } from '../models/company.model.js';
 import { NotificationModel } from '../models/notification.model.js';
 import { UserModel } from '../models/user.model.js';
 import {
   createRazorpayOrder,
-  getRazorpayMode,
-  getRazorpayPublicStatus,
+  getRazorpayConfigAsync,
+  getRazorpayPublicStatusAsync,
+  saveRazorpayConfig,
   verifyRazorpayPaymentSignature,
   verifyRazorpayWebhookSignature,
   type RazorpayMode,
@@ -31,6 +33,15 @@ const verifyPaymentSchema = z.object({
   razorpay_order_id: z.string().min(1),
   razorpay_payment_id: z.string().min(1),
   razorpay_signature: z.string().min(1),
+});
+
+const updateConfigSchema = z.object({
+  mode: z.enum(['test', 'live']).optional(),
+  testKeyId: z.string().trim().max(120).optional(),
+  testKeySecret: z.string().trim().max(200).optional(),
+  liveKeyId: z.string().trim().max(120).optional(),
+  liveKeySecret: z.string().trim().max(200).optional(),
+  webhookSecret: z.string().trim().max(200).optional(),
 });
 
 async function recomputeInvoiceTotals(invoiceId: mongoose.Types.ObjectId, lastPaymentId?: mongoose.Types.ObjectId) {
@@ -58,9 +69,57 @@ async function recomputeInvoiceTotals(invoiceId: mongoose.Types.ObjectId, lastPa
   return invoice;
 }
 
-// GET /api/v1/payments/razorpay/status - Safe status check (no keys/secrets exposed)
-razorpayRouter.get('/status', authenticate, (_req: Request, res: Response) => {
-  res.status(200).json({ success: true, data: getRazorpayPublicStatus() });
+// GET /api/v1/payments/razorpay/status - Safe status check (never exposes secrets)
+razorpayRouter.get('/status', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const isAdmin = ADMIN_ROLES.includes(req.user!.role);
+    const data = await getRazorpayPublicStatusAsync(isAdmin);
+    res.status(200).json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/v1/payments/razorpay/config - Admin-only encrypted key & mode configuration
+razorpayRouter.put('/config', authenticate, requireAdmin, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = updateConfigSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid Razorpay configuration payload.', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    if (parsed.data.testKeyId && !parsed.data.testKeyId.startsWith('rzp_test_')) {
+      return next(new AppError('Test Key ID must start with "rzp_test_".', 400, 'INVALID_TEST_KEY'));
+    }
+    if (parsed.data.liveKeyId && !parsed.data.liveKeyId.startsWith('rzp_live_')) {
+      return next(new AppError('Live Key ID must start with "rzp_live_".', 400, 'INVALID_LIVE_KEY'));
+    }
+
+    await saveRazorpayConfig(parsed.data, req.user!.email);
+    const status = await getRazorpayPublicStatusAsync(true);
+
+    void AuditLogModel.createAuditEntry({
+      userId: req.user!.id,
+      userEmail: req.user!.email,
+      userRole: req.user!.role,
+      action: 'RAZORPAY_CONFIG_UPDATED',
+      resource: 'SETTINGS',
+      resourceId: 'razorpay_config',
+      details: {
+        activeMode: status.activeMode,
+        testConfigured: status.testConfigured,
+        liveConfigured: status.liveConfigured,
+        webhookConfigured: status.webhookConfigured,
+      },
+      status: 'SUCCESS',
+      ipAddress: req.ip,
+      userAgent: req.get('user-agent'),
+    }).catch(() => {});
+
+    res.status(200).json({ success: true, data: status });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // POST /api/v1/payments/razorpay/orders - Create Razorpay order for an invoice
@@ -85,7 +144,12 @@ razorpayRouter.post('/orders', authenticate, async (req: Request, res: Response,
       return next(new AppError('Access denied to pay this invoice.', 403, 'FORBIDDEN'));
     }
 
-    const alreadyPaid = typeof invoice.amountPaid === 'number' ? invoice.amountPaid : invoice.status === 'PAID' ? invoice.totalAmount : 0;
+    const alreadyPaid =
+      typeof invoice.amountPaid === 'number'
+        ? invoice.amountPaid
+        : invoice.status === 'PAID'
+          ? invoice.totalAmount
+          : 0;
     const outstanding =
       typeof invoice.outstandingAmount === 'number'
         ? invoice.outstandingAmount
@@ -104,18 +168,18 @@ razorpayRouter.post('/orders', authenticate, async (req: Request, res: Response,
     const amountPaise = Math.round(chargeAmount * 100);
     const receipt = `${invoice.invoiceNumber}-${Date.now().toString(36)}`.slice(0, 40);
 
-    const activeMode = getRazorpayMode();
+    const cfg = await getRazorpayConfigAsync();
     const { order, keyId, mode } = await createRazorpayOrder({
       amountPaise,
       currency,
       receipt,
-      mode: activeMode,
+      mode: cfg.mode,
       notes: {
         invoiceId: String(invoice._id),
         invoiceNumber: invoice.invoiceNumber,
         bookingId: String(invoice.bookingId),
         customerId: String(invoice.customerId),
-        mode: activeMode,
+        mode: cfg.mode,
       },
     });
 
@@ -191,7 +255,7 @@ razorpayRouter.post('/verify', authenticate, async (req: Request, res: Response,
     }
 
     const mode: RazorpayMode = payment.notes?.includes('LIVE') ? 'live' : 'test';
-    const isValid = verifyRazorpayPaymentSignature({
+    const isValid = await verifyRazorpayPaymentSignature({
       orderId: razorpay_order_id,
       paymentId: razorpay_payment_id,
       signature: razorpay_signature,
@@ -202,7 +266,6 @@ razorpayRouter.post('/verify', authenticate, async (req: Request, res: Response,
       return next(new AppError('Invalid Razorpay payment signature.', 400, 'INVALID_SIGNATURE'));
     }
 
-    // Idempotent confirmation
     if (payment.status !== 'PAID') {
       const receiptNumber = payment.receiptNumber || `RZP-${Date.now().toString(36).toUpperCase()}`;
       payment.status = 'PAID';
@@ -255,7 +318,7 @@ razorpayRouter.post('/webhook', async (req: Request, res: Response, next: NextFu
     const signature = req.get('x-razorpay-signature') || '';
     const rawBody = (req as Request & { rawBody?: string }).rawBody || JSON.stringify(req.body || {});
 
-    if (!verifyRazorpayWebhookSignature({ rawBody, signature })) {
+    if (!(await verifyRazorpayWebhookSignature({ rawBody, signature }))) {
       logger.warn('Rejected Razorpay webhook due to invalid signature');
       return next(new AppError('Invalid webhook signature.', 400, 'INVALID_WEBHOOK_SIGNATURE'));
     }

@@ -9,6 +9,8 @@ import { InvoiceModel, PaymentModel } from '../src/models/billing.model.js';
 import { CompanyModel } from '../src/models/company.model.js';
 import { BookingModel } from '../src/models/booking.model.js';
 import { ServiceListingModel } from '../src/models/serviceListing.model.js';
+import { SystemSettingModel } from '../src/models/systemSetting.model.js';
+import { invalidateRazorpayCache } from '../src/services/razorpay.service.js';
 import { createSessionToken } from '../src/utils/token.js';
 
 describe('Razorpay Integration (Test & Live Modes)', () => {
@@ -116,6 +118,8 @@ describe('Razorpay Integration (Test & Live Modes)', () => {
     delete process.env.RAZORPAY_LIVE_KEY_SECRET;
     delete process.env.RAZORPAY_WEBHOOK_SECRET;
 
+    await SystemSettingModel.deleteOne({ key: 'razorpay_config' });
+    invalidateRazorpayCache();
     await PaymentModel.deleteMany({ invoiceId: new mongoose.Types.ObjectId(invoiceId) });
     await InvoiceModel.deleteOne({ _id: new mongoose.Types.ObjectId(invoiceId) });
     await BookingModel.deleteOne({ _id: new mongoose.Types.ObjectId(bookingId) });
@@ -154,6 +158,7 @@ describe('Razorpay Integration (Test & Live Modes)', () => {
     process.env.RAZORPAY_LIVE_KEY_ID = LIVE_KEY_ID;
     process.env.RAZORPAY_LIVE_KEY_SECRET = LIVE_KEY_SECRET;
     process.env.RAZORPAY_WEBHOOK_SECRET = WEBHOOK_SECRET;
+    invalidateRazorpayCache();
 
     const origFetch = global.fetch;
     vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
@@ -254,5 +259,51 @@ describe('Razorpay Integration (Test & Live Modes)', () => {
       body: hookBody,
     });
     expect(goodHook.status).toBe(200);
+  });
+
+  it('allows only admins to save encrypted Razorpay config from dashboard and never exposes secrets', async () => {
+    const custDenied = await fetch(`${baseUrl}/api/v1/payments/razorpay/config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ mode: 'live' }),
+    });
+    expect(custDenied.status).toBe(403);
+
+    const admin = await UserModel.findOne({ role: { $in: ['SUPER_ADMIN', 'PLATFORM_ADMIN'] }, isActive: true }).lean();
+    const adminToken = createSessionToken({
+      id: admin?._id ? String(admin._id) : new mongoose.Types.ObjectId().toString(),
+      email: admin?.email || 'admin@test.local',
+      role: admin?.role || 'PLATFORM_ADMIN',
+      fullName: admin?.fullName || 'Admin',
+    });
+
+    const badPrefix = await fetch(`${baseUrl}/api/v1/payments/razorpay/config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ testKeyId: 'wrong_prefix_123' }),
+    });
+    expect(badPrefix.status).toBe(400);
+
+    const saveRes = await fetch(`${baseUrl}/api/v1/payments/razorpay/config`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({
+        mode: 'live',
+        testKeyId: TEST_KEY_ID,
+        testKeySecret: TEST_KEY_SECRET,
+        liveKeyId: LIVE_KEY_ID,
+        liveKeySecret: LIVE_KEY_SECRET,
+        webhookSecret: WEBHOOK_SECRET,
+      }),
+    });
+    expect(saveRes.status).toBe(200);
+    const saveJson = (await saveRes.json()) as {
+      data: { activeMode: string; testConfigured: boolean; liveConfigured: boolean; testKeySecret?: string; liveKeySecret?: string };
+    };
+    expect(saveJson.data.activeMode).toBe('live');
+    expect(saveJson.data.testConfigured).toBe(true);
+    expect(saveJson.data.liveConfigured).toBe(true);
+    expect(saveJson.data.testKeySecret).toBeUndefined();
+    expect(saveJson.data.liveKeySecret).toBeUndefined();
   });
 });

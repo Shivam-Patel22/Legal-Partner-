@@ -139,9 +139,9 @@ export function ContactInquiriesSection({ showToast, onNewCountChange }: Props) 
         </Button>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-3.5 h-3.5 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full min-w-0">
+        <div className="relative flex-1 min-w-0 w-full">
+          <Search className="w-4 h-4 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
           <input
             type="text"
             value={searchQuery}
@@ -150,7 +150,7 @@ export function ContactInquiriesSection({ showToast, onNewCountChange }: Props) 
               setPage(1);
             }}
             placeholder="Search by name, email, subject, or message..."
-            className="lp-input h-10 py-0 pl-9 w-full leading-normal"
+            className="lp-input !h-10 !py-0 !pl-10 !pr-3 w-full min-w-0 leading-normal box-border"
           />
         </div>
         <select
@@ -159,7 +159,7 @@ export function ContactInquiriesSection({ showToast, onNewCountChange }: Props) 
             setStatusFilter(e.target.value as 'ALL' | ContactEnquiryItem['status']);
             setPage(1);
           }}
-          className="lp-input h-10 py-0 w-full sm:w-[190px] leading-normal shrink-0"
+          className="lp-input !h-10 !py-0 !px-3 w-full sm:w-[190px] leading-normal shrink-0 box-border"
         >
           <option value="ALL">All Statuses</option>
           <option value="NEW">New</option>

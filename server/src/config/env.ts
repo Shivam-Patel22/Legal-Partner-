@@ -92,6 +92,32 @@ export const env = {
   DEMO_SHOW_ADMIN_CREDENTIALS,
   DEMO_ACCOUNT_PASSWORD,
   features,
+  razorpay: {
+    get mode(): 'test' | 'live' {
+      return process.env.RAZORPAY_MODE?.trim().toLowerCase() === 'live' ? 'live' : 'test';
+    },
+    get testKeyId(): string {
+      return (process.env.RAZORPAY_TEST_KEY_ID || '').trim();
+    },
+    get testKeySecret(): string {
+      return (process.env.RAZORPAY_TEST_KEY_SECRET || '').trim();
+    },
+    get liveKeyId(): string {
+      return (process.env.RAZORPAY_LIVE_KEY_ID || '').trim();
+    },
+    get liveKeySecret(): string {
+      return (process.env.RAZORPAY_LIVE_KEY_SECRET || '').trim();
+    },
+    get legacyKeyId(): string {
+      return (process.env.RAZORPAY_KEY_ID || '').trim();
+    },
+    get legacyKeySecret(): string {
+      return (process.env.RAZORPAY_KEY_SECRET || '').trim();
+    },
+    get webhookSecret(): string {
+      return (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+    },
+  },
   isProduction,
   isTest,
 };

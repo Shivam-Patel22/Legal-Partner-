@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X, CheckCircle2, CreditCard, FileText } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { loadRazorpayScript } from '@/lib/loadRazorpay';
 import { Button } from '@/components/ui/Button';
 import { StatusBadge } from '@/components/ui/Card';
 import { ReceiptPrinter } from './ReceiptPrinter';
@@ -115,7 +116,91 @@ export function InvoiceDetailModal({ invoiceId, initialInvoice, role, onClose, o
   const [payRef, setPayRef] = useState('');
   const [payNotes, setPayNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [razorpayStatus, setRazorpayStatus] = useState<{ activeMode: 'test' | 'live'; activeConfigured: boolean } | null>(null);
+  const [razorpayBusy, setRazorpayBusy] = useState(false);
   const actionLockRef = useRef(false);
+
+  useEffect(() => {
+    if (role !== 'customer') return;
+    apiClient<{ activeMode: 'test' | 'live'; activeConfigured: boolean }>('/payments/razorpay/status').then((res) => {
+      if (res.success && res.data) setRazorpayStatus(res.data);
+    });
+  }, [role]);
+
+  const handleRazorpayPay = async () => {
+    if (!invoice || razorpayBusy || actionLockRef.current) return;
+    setError(null);
+    setRazorpayBusy(true);
+    actionLockRef.current = true;
+    try {
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
+        setError('Unable to load Razorpay Checkout. Please check your connection and try again.');
+        return;
+      }
+
+      const orderRes = await apiClient<{
+        orderId: string;
+        amount: number;
+        currency: string;
+        keyId: string;
+        mode: 'test' | 'live';
+        invoiceId: string;
+        invoiceNumber: string;
+        prefill?: { name?: string; email?: string; contact?: string };
+      }>('/payments/razorpay/orders', {
+        method: 'POST',
+        body: JSON.stringify({ invoiceId: invoice._id }),
+      });
+
+      if (!orderRes.success || !orderRes.data) {
+        setError(orderRes.error?.message || 'Unable to initiate Razorpay payment.');
+        return;
+      }
+
+      const ord = orderRes.data;
+      const rzp = new window.Razorpay({
+        key: ord.keyId,
+        amount: ord.amount,
+        currency: ord.currency,
+        name: 'My Legal Team',
+        description: `Invoice ${ord.invoiceNumber}${ord.mode === 'test' ? ' (Test Mode)' : ''}`,
+        order_id: ord.orderId,
+        prefill: ord.prefill,
+        theme: { color: '#080808' },
+        handler: async (response) => {
+          const verifyRes = await apiClient('/payments/razorpay/verify', {
+            method: 'POST',
+            body: JSON.stringify({
+              invoiceId: ord.invoiceId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            }),
+          });
+          if (verifyRes.success) {
+            await loadDetail(ord.invoiceId, { background: true });
+            onUpdated?.();
+          } else {
+            setError(verifyRes.error?.message || 'Payment verification failed. Contact support.');
+          }
+          setRazorpayBusy(false);
+          actionLockRef.current = false;
+        },
+        modal: {
+          ondismiss: () => {
+            setRazorpayBusy(false);
+            actionLockRef.current = false;
+          },
+        },
+      });
+      rzp.open();
+    } catch {
+      setError('Unable to initiate online payment. Please try again.');
+      setRazorpayBusy(false);
+      actionLockRef.current = false;
+    }
+  };
   const initialInvoiceRef = useRef<InvoiceRecord | null | undefined>(initialInvoice);
   initialInvoiceRef.current = initialInvoice;
 
@@ -366,8 +451,14 @@ export function InvoiceDetailModal({ invoiceId, initialInvoice, role, onClose, o
                       Void Invoice
                     </Button>
                   )}
+                  {role === 'customer' && !['PAID', 'VOID', 'DRAFT'].includes(invoice.status) && outstanding > 0 && razorpayStatus?.activeConfigured && (
+                    <Button variant="primary" loading={razorpayBusy} disabled={razorpayBusy || submitting} onClick={handleRazorpayPay}>
+                      <CreditCard className="w-3.5 h-3.5" />
+                      {razorpayStatus.activeMode === 'test' ? 'Pay with Razorpay (Test Mode)' : 'Pay with Razorpay'}
+                    </Button>
+                  )}
                   {!['PAID', 'VOID', 'DRAFT'].includes(invoice.status) && outstanding > 0 && (
-                    <Button variant="primary" onClick={() => setShowPayForm((v) => !v)}>
+                    <Button variant={role === 'customer' && razorpayStatus?.activeConfigured ? 'outline' : 'primary'} onClick={() => setShowPayForm((v) => !v)}>
                       <CreditCard className="w-3.5 h-3.5" />
                       {role === 'provider' ? 'Record Confirmed Payment' : 'Submit Manual Payment Reference'}
                     </Button>

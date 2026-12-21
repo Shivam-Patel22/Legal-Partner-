@@ -64,6 +64,9 @@ const PricingPlansManager = dynamic(() =>
 const AccountProfileSettings = dynamic(() =>
   import('@/components/account/AccountProfileSettings').then((m) => m.AccountProfileSettings)
 );
+const RazorpayStatusCard = dynamic(() =>
+  import('./components/RazorpayStatusCard').then((m) => m.RazorpayStatusCard)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -1400,6 +1403,7 @@ export default function LegalPartnerAdminPanel() {
               }
               showToast={showToast}
             />
+            <RazorpayStatusCard />
             <WebsiteSettingsForm showToast={showToast} />
             <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
               <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Platform Parameters</h2>

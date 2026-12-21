@@ -110,6 +110,17 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
+// Capture raw body for Razorpay webhook HMAC verification
+app.use(
+  '/api/v1/payments/razorpay/webhook',
+  express.json({
+    limit: '1mb',
+    verify: (req, _res, buf) => {
+      (req as Request & { rawBody?: string }).rawBody = buf.toString('utf8');
+    },
+  })
+);
+
 // Allow 4 MB JSON payloads specifically for base64 document, resume, and CMS media uploads
 app.use('/api/v1/documents', express.json({ limit: '4mb' }));
 app.use('/api/v1/cms/careers', express.json({ limit: '4mb' }));

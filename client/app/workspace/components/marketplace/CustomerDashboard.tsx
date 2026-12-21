@@ -20,7 +20,9 @@ import {
   Send,
   Menu,
   X,
+  Settings,
 } from 'lucide-react';
+import { AccountProfileSettings } from '@/components/account/AccountProfileSettings';
 import { apiClient, API_BASE_URL } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
@@ -42,7 +44,8 @@ type CustomerTab =
   | 'documents'
   | 'reviews'
   | 'invoices'
-  | 'notifications';
+  | 'notifications'
+  | 'account';
 
 interface UserInfo {
   id: string;
@@ -153,6 +156,7 @@ export function CustomerDashboard({
   onLogout: () => void;
 }) {
   const [tab, setTab] = useState<CustomerTab>('overview');
+  const [displayName, setDisplayName] = useState(user.fullName);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarHovered, setSidebarHovered] = useState(false);
 
@@ -382,6 +386,7 @@ export function CustomerDashboard({
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices & Billing', icon: Receipt },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
+    { id: 'account', label: 'Account Settings', icon: Settings },
   ];
 
   return (
@@ -487,7 +492,7 @@ export function CustomerDashboard({
             <>
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs min-w-0">
-                  <p className="font-bold text-[var(--lp-inverse)] truncate">{user.fullName}</p>
+                  <p className="font-bold text-[var(--lp-inverse)] truncate">{displayName}</p>
                   <p className="text-[var(--lp-muted)] truncate">{user.email}</p>
                 </div>
                 <ThemeToggle compact />
@@ -504,10 +509,10 @@ export function CustomerDashboard({
           ) : (
             <div className="flex flex-col items-center gap-2">
               <div
-                title={`${user.fullName} (${user.email})`}
+                title={`${displayName} (${user.email})`}
                 className="w-9 h-9 rounded-full bg-[var(--lp-inverse)] text-[var(--lp-background)] text-xs font-bold flex items-center justify-center"
               >
-                {user.fullName?.charAt(0).toUpperCase() || 'C'}
+                {displayName?.charAt(0).toUpperCase() || 'C'}
               </div>
               <ThemeToggle compact />
               <Button
@@ -528,7 +533,7 @@ export function CustomerDashboard({
         <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
           <div>
             <h1 className="lp-font-serif text-3xl text-[var(--lp-inverse)]">
-              Welcome, {user.fullName}
+              Welcome, {displayName}
             </h1>
             <p className="text-sm text-[var(--lp-muted)]">
               Track your legal service bookings, quotations, documents, and provider messages.
@@ -1229,6 +1234,14 @@ export function CustomerDashboard({
               </div>
             )}
           </Card>
+        )}
+
+        {tab === 'account' && (
+          <AccountProfileSettings
+            initialName={displayName}
+            email={user.email}
+            onNameUpdated={setDisplayName}
+          />
         )}
       </main>
 

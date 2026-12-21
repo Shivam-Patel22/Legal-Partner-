@@ -15,7 +15,7 @@ import {
   verifyOtpChallenge,
 } from '../services/emailOtp.service.js';
 import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.js';
-import { authenticate } from '../middleware/auth.middleware.js';
+import { authenticate, invalidateAuthCache } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getPermissionsForRole } from '../utils/permissions.js';
 import { signupRateLimiter, loginRateLimiter, accountUpdateRateLimiter, checkDistributedRateLimit } from '../utils/rateLimiter.js';
@@ -1123,6 +1123,43 @@ function hashVerificationCode(code: string): string {
 }
 
 // POST /api/v1/auth/change-password
+// PATCH /api/v1/auth/profile - Update authenticated user's own profile name
+authRouter.patch('/profile', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = z
+      .object({ fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(80) })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError(parsed.error.issues[0]?.message || 'Invalid profile name.', 400, 'VALIDATION_ERROR'));
+    }
+    if (mongoose.connection.readyState !== 1 || !mongoose.Types.ObjectId.isValid(req.user!.id)) {
+      return next(new AppError('Profile updates require an active persisted account.', 400, 'ACCOUNT_NOT_PERSISTED'));
+    }
+    const user = await UserModel.findByIdAndUpdate(
+      req.user!.id,
+      { $set: { fullName: parsed.data.fullName } },
+      { new: true }
+    ).select('email role fullName companyId firmId');
+    if (!user) return next(new AppError('User account not found.', 404, 'NOT_FOUND'));
+
+    res.status(200).json({
+      success: true,
+      data: {
+        user: {
+          id: user._id.toString(),
+          email: user.email,
+          role: user.role,
+          fullName: user.fullName,
+          companyId: user.companyId?.toString(),
+          firmId: user.firmId?.toString(),
+        },
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 authRouter.post('/change-password', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const rate = accountUpdateRateLimiter.check(`pwd:${req.user!.id}`, 10, 15 * 60 * 1000);
@@ -1164,6 +1201,7 @@ authRouter.post('/change-password', authenticate, async (req: Request, res: Resp
     user.passwordHash = await hashPassword(newPassword);
     user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
+    invalidateAuthCache(user._id.toString());
 
     try {
       await AuditLogModel.createAuditEntry({
@@ -1181,9 +1219,10 @@ authRouter.post('/change-password', authenticate, async (req: Request, res: Resp
       // Non-fatal audit fallback
     }
 
+    res.clearCookie('lp_session', { path: '/', httpOnly: true, secure: env.isProduction, sameSite: env.isProduction ? 'none' : 'lax' });
     res.status(200).json({
       success: true,
-      data: { message: 'Password updated successfully.' },
+      data: { message: 'Password updated successfully. Please sign in again.', sessionRevoked: true },
     });
   } catch (err) {
     next(err);

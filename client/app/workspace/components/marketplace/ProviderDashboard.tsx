@@ -19,7 +19,9 @@ import {
   Menu,
   X,
   Upload,
+  Settings,
 } from 'lucide-react';
+import { AccountProfileSettings } from '@/components/account/AccountProfileSettings';
 import { apiClient } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
@@ -50,7 +52,8 @@ type ProviderTab =
   | 'messages'
   | 'reviews'
   | 'invoices'
-  | 'notifications';
+  | 'notifications'
+  | 'account';
 
 interface UserInfo {
   id: string;
@@ -165,6 +168,7 @@ export function ProviderDashboard({
   onLogout: () => void;
 }) {
   const [tab, setTab] = useState<ProviderTab>('overview');
+  const [displayName, setDisplayName] = useState(user.fullName);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
 
@@ -553,6 +557,7 @@ export function ProviderDashboard({
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices', icon: Receipt },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
+    { id: 'account', label: 'Account Settings', icon: Settings },
   ];
 
   return (
@@ -621,7 +626,7 @@ export function ProviderDashboard({
         <div className="hidden lg:block pt-6 border-t border-[var(--lp-border)]/40 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="text-xs min-w-0">
-              <p className="font-bold text-[var(--lp-inverse)] truncate">{company?.name || user.fullName}</p>
+              <p className="font-bold text-[var(--lp-inverse)] truncate">{company?.name || displayName}</p>
               <p className="text-[var(--lp-muted)] truncate">{user.email}</p>
             </div>
             <ThemeToggle compact />
@@ -1486,6 +1491,14 @@ export function ProviderDashboard({
               </div>
             ))}
           </Card>
+        )}
+
+        {tab === 'account' && (
+          <AccountProfileSettings
+            initialName={displayName}
+            email={user.email}
+            onNameUpdated={setDisplayName}
+          />
         )}
       </main>
 

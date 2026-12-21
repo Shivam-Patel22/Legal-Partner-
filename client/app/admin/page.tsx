@@ -61,6 +61,9 @@ const WebsiteSettingsForm = dynamic(() =>
 const PricingPlansManager = dynamic(() =>
   import('./components/PricingPlansManager').then((m) => m.PricingPlansManager)
 );
+const AccountProfileSettings = dynamic(() =>
+  import('@/components/account/AccountProfileSettings').then((m) => m.AccountProfileSettings)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -1389,6 +1392,14 @@ export default function LegalPartnerAdminPanel() {
 
         {tab === 'settings' && (
           <div className="space-y-6">
+            <AccountProfileSettings
+              initialName={currentUser?.fullName || ''}
+              email={currentUser?.email}
+              onNameUpdated={(newName) =>
+                setCurrentUser((prev) => (prev ? { ...prev, fullName: newName } : prev))
+              }
+              showToast={showToast}
+            />
             <WebsiteSettingsForm showToast={showToast} />
             <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
               <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Platform Parameters</h2>

@@ -358,3 +358,91 @@ razorpayRouter.post('/webhook', async (req: Request, res: Response, next: NextFu
     next(err);
   }
 });
+
+// POST /api/v1/payments/razorpay/test-order - Authenticated demo/test checkout order
+razorpayRouter.post('/test-order', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = z
+      .object({
+        amount: z.number().min(1).max(100000).default(1),
+        description: z.string().trim().max(120).optional(),
+      })
+      .safeParse(req.body || {});
+    if (!parsed.success) {
+      return next(new AppError('Amount must be between INR 1 and INR 100,000.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const cfg = await getRazorpayConfigAsync();
+    const receipt = `TEST-${Date.now().toString(36).toUpperCase()}`;
+    const { order, keyId, mode } = await createRazorpayOrder({
+      amountPaise: Math.round(parsed.data.amount * 100),
+      currency: 'INR',
+      receipt,
+      mode: cfg.mode,
+      notes: {
+        purpose: 'payment_gateway_test',
+        userId: req.user!.id,
+        description: parsed.data.description || 'Gateway test payment',
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      data: {
+        orderId: order.id,
+        amount: order.amount,
+        currency: order.currency,
+        keyId,
+        mode,
+        receipt,
+        prefill: {
+          name: req.user!.fullName || '',
+          email: req.user!.email || '',
+        },
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/payments/razorpay/test-verify - Verify test/demo checkout signature
+razorpayRouter.post('/test-verify', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = z
+      .object({
+        razorpay_order_id: z.string().min(1),
+        razorpay_payment_id: z.string().min(1),
+        razorpay_signature: z.string().min(1),
+        mode: z.enum(['test', 'live']).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Invalid verification payload.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const cfg = await getRazorpayConfigAsync();
+    const mode: RazorpayMode = parsed.data.mode || cfg.mode;
+    const valid = await verifyRazorpayPaymentSignature({
+      orderId: parsed.data.razorpay_order_id,
+      paymentId: parsed.data.razorpay_payment_id,
+      signature: parsed.data.razorpay_signature,
+      mode,
+    });
+    if (!valid) {
+      return next(new AppError('Invalid Razorpay payment signature.', 400, 'INVALID_SIGNATURE'));
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        verified: true,
+        orderId: parsed.data.razorpay_order_id,
+        paymentId: parsed.data.razorpay_payment_id,
+        mode,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});

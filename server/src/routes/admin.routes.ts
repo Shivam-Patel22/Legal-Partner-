@@ -2561,3 +2561,40 @@ adminRouter.put('/settings', requireSuperAdmin, async (req: Request, res: Respon
     next(error);
   }
 });
+
+// TEMPORARY: Authenticated admin-only Brevo REST API test endpoint (remove after verification)
+adminRouter.post('/test-brevo-email', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = z
+      .object({
+        to: z.string().trim().email(),
+        subject: z.string().trim().min(1).max(160).optional(),
+        text: z.string().trim().min(1).max(1000).optional(),
+      })
+      .safeParse(req.body);
+
+    if (!parsed.success) {
+      return next(new AppError('Valid recipient email ("to") is required.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const { sendBrevoEmail } = await import('../services/brevoEmail.service.js');
+    const subject = parsed.data.subject || 'My Legal Team — Brevo REST API Test';
+    const text = parsed.data.text || 'This is a verification test email sent via Brevo REST API.';
+    const result = await sendBrevoEmail({
+      to: parsed.data.to,
+      subject,
+      htmlContent: `<p>${text}</p>`,
+      textContent: text,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: {
+        messageId: result.messageId,
+        recipient: parsed.data.to,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});

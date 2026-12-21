@@ -33,7 +33,14 @@ function SignupContent() {
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [resendCooldown, setResendCooldown] = useState(0);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const errorRef = useRef<HTMLDivElement | null>(null);
   const startedTrackedRef = useRef(false);
+
+  useEffect(() => {
+    if (error) {
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [error]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -311,6 +318,7 @@ function SignupContent() {
 
           {error && (
             <div
+              ref={errorRef}
               role="alert"
               className="p-3 rounded-lg border border-[var(--lp-primary-highlight)] bg-[var(--lp-background)] text-xs font-semibold text-[var(--lp-primary-highlight)]"
             >

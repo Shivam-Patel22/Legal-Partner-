@@ -225,8 +225,12 @@ authRouter.post('/register', async (req: Request, res: Response, next: NextFunct
       return next(new AppError('Invalid registration data', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
     }
 
-    const rawIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.ip || 'unknown';
-    const ipCheck = await checkDistributedRateLimit(`reg:${rawIp}`, 10, 3600000, signupRateLimiter);
+    const rawIp =
+      (req.headers['x-real-ip'] as string)?.trim() ||
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      req.ip ||
+      'unknown';
+    const ipCheck = await checkDistributedRateLimit(`reg:${rawIp}`, 30, 15 * 60 * 1000, signupRateLimiter);
     if (!ipCheck.allowed) {
       return next(new AppError(`Too many registration attempts. Try again in ${ipCheck.retryAfterSeconds}s.`, 429, 'RATE_LIMIT_EXCEEDED'));
     }

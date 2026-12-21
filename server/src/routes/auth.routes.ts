@@ -8,6 +8,12 @@ import { AccessRequestModel, POSITION_LABEL_MAP } from '../models/accessRequest.
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { AnalyticsEventModel } from '../models/analyticsEvent.model.js';
 import { createSessionToken, verifySessionToken } from '../utils/token.js';
+import {
+  createAndSendOtpChallenge,
+  isEmailOtpEnabled,
+  resendOtpChallenge,
+  verifyOtpChallenge,
+} from '../services/emailOtp.service.js';
 import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -747,42 +753,104 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
       return next(new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS'));
     }
 
-    let tokenVersion = 0;
-    if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(user.id)) {
-      try {
-        const tvDoc = await UserModel.findById(user.id).select('tokenVersion').lean();
-        if (tvDoc && typeof tvDoc.tokenVersion === 'number') {
-          tokenVersion = tvDoc.tokenVersion;
-        }
-      } catch {
-        // Fallback to 0 if transient DB lookup fails
-      }
-    }
-    const token = createSessionToken({ ...user, tokenVersion });
-
-    // Set secure httpOnly cookie with cross-site support in production
-    res.cookie('lp_session', token, {
-      httpOnly: true,
-      secure: env.isProduction,
-      sameSite: env.isProduction ? 'none' : 'lax',
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      path: '/',
-    });
-
-    res.status(200).json({
-      success: true,
-      data: {
-        user: {
-          id: user.id,
-          email: user.email,
-          role: user.role,
-          fullName: user.fullName,
-          companyId: user.companyId,
-          firmId: user.firmId,
+    if (isEmailOtpEnabled()) {
+      const challenge = await createAndSendOtpChallenge(user, req.ip);
+      return res.status(200).json({
+        success: true,
+        data: {
+          otpRequired: true,
+          ...challenge,
         },
-        token, // Also return in body for client token storage fallback
+      });
+    }
+
+    await issueAuthenticatedSession(res, user);
+  } catch (error) {
+    next(error);
+  }
+});
+
+async function issueAuthenticatedSession(
+  res: Response,
+  user: { id: string; email: string; role: string; fullName: string; companyId?: string; firmId?: string }
+) {
+  let tokenVersion = 0;
+  if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(user.id)) {
+    try {
+      const tvDoc = await UserModel.findById(user.id).select('tokenVersion').lean();
+      if (tvDoc && typeof tvDoc.tokenVersion === 'number') {
+        tokenVersion = tvDoc.tokenVersion;
+      }
+    } catch {
+      // Fallback to 0 if transient DB lookup fails
+    }
+  }
+  const token = createSessionToken({ ...user, tokenVersion });
+
+  res.cookie('lp_session', token, {
+    httpOnly: true,
+    secure: env.isProduction,
+    sameSite: env.isProduction ? 'none' : 'lax',
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    path: '/',
+  });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        fullName: user.fullName,
+        companyId: user.companyId,
+        firmId: user.firmId,
       },
-    });
+      token,
+    },
+  });
+}
+
+authRouter.post('/verify-otp', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const ip = req.ip || 'unknown';
+    const limit = loginRateLimiter.check(`otp-verify:${ip}`, 15, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      return next(new AppError('Too many verification attempts. Please try again later.', 429, 'RATE_LIMIT_EXCEEDED'));
+    }
+
+    const parsed = z
+      .object({
+        challengeId: z.string().trim().min(1),
+        otp: z.string().trim().regex(/^\d{6}$/, 'Enter a valid 6-digit code'),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Valid challenge ID and 6-digit OTP are required.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const verifiedUser = await verifyOtpChallenge(parsed.data.challengeId, parsed.data.otp);
+    await issueAuthenticatedSession(res, verifiedUser);
+  } catch (error) {
+    next(error);
+  }
+});
+
+authRouter.post('/resend-otp', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const ip = req.ip || 'unknown';
+    const limit = loginRateLimiter.check(`otp-resend:${ip}`, 10, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      return next(new AppError('Too many resend requests. Please try again later.', 429, 'RATE_LIMIT_EXCEEDED'));
+    }
+
+    const parsed = z.object({ challengeId: z.string().trim().min(1) }).safeParse(req.body);
+    if (!parsed.success) {
+      return next(new AppError('Valid challenge ID is required.', 400, 'VALIDATION_ERROR'));
+    }
+
+    const challenge = await resendOtpChallenge(parsed.data.challengeId);
+    res.status(200).json({ success: true, data: challenge });
   } catch (error) {
     next(error);
   }

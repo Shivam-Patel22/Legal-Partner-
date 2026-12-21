@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
@@ -36,6 +36,17 @@ function LoginContent() {
   const [loading, setLoading] = useState(false);
   const showSlowLoader = useDelayedLoading(loading, 2000);
   const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
+  const [otpChallenge, setOtpChallenge] = useState<{ challengeId: string; maskedEmail: string } | null>(null);
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [otpStatusMsg, setOtpStatusMsg] = useState<string | null>(null);
+  const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   useEffect(() => {
     router.prefetch('/workspace');
@@ -63,13 +74,17 @@ function LoginContent() {
     try {
       const trimmedEmail = email.trim().toLowerCase();
 
-      const res = await apiClient<{ user: { id: string; email: string; role: string; fullName: string }; token?: string }>(
-        '/auth/login',
-        {
-          method: 'POST',
-          body: JSON.stringify({ email: trimmedEmail, password }),
-        }
-      );
+      const res = await apiClient<{
+        otpRequired?: boolean;
+        challengeId?: string;
+        maskedEmail?: string;
+        resendCooldownSeconds?: number;
+        user?: { id: string; email: string; role: string; fullName: string };
+        token?: string;
+      }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: trimmedEmail, password }),
+      });
 
       if (!res.success) {
         const code = res.error?.code;
@@ -95,6 +110,18 @@ function LoginContent() {
         return;
       }
 
+      if (res.data?.otpRequired && res.data.challengeId) {
+        setOtpChallenge({
+          challengeId: res.data.challengeId,
+          maskedEmail: res.data.maskedEmail || trimmedEmail,
+        });
+        setOtpDigits(['', '', '', '', '', '']);
+        setResendCooldown(res.data.resendCooldownSeconds ?? 60);
+        setOtpStatusMsg('A 6-digit verification code has been sent to your email.');
+        setTimeout(() => otpRefs.current[0]?.focus(), 50);
+        return;
+      }
+
       let targetRoute = redirectPath;
       if (res.data?.user) {
         localStorage.removeItem('lp_user');
@@ -115,6 +142,123 @@ function LoginContent() {
       router.push(targetRoute);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to reach the server. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const completeLoginSession = (data?: {
+    user?: { id: string; email: string; role: string; fullName: string };
+    token?: string;
+  }) => {
+    let targetRoute = redirectPath;
+    if (data?.user) {
+      localStorage.removeItem('lp_user');
+      localStorage.setItem('lp_user', JSON.stringify(data.user));
+      if (
+        (data.user.role === 'SUPER_ADMIN' || data.user.role === 'PLATFORM_ADMIN') &&
+        redirectPath === '/workspace'
+      ) {
+        targetRoute = '/admin';
+      }
+    }
+    if (data?.token) {
+      localStorage.removeItem('lp_token');
+      localStorage.setItem('lp_token', data.token);
+    }
+    trackEvent('login', { roleTarget: data?.user?.role });
+    router.push(targetRoute);
+  };
+
+  const handleOtpChange = (index: number, value: string) => {
+    const clean = value.replace(/\D/g, '');
+    if (!clean) {
+      const next = [...otpDigits];
+      next[index] = '';
+      setOtpDigits(next);
+      return;
+    }
+    if (clean.length > 1) {
+      const chars = clean.slice(0, 6).split('');
+      const next = ['', '', '', '', '', ''];
+      chars.forEach((ch, idx) => {
+        next[idx] = ch;
+      });
+      setOtpDigits(next);
+      const focusIdx = Math.min(chars.length, 5);
+      otpRefs.current[focusIdx]?.focus();
+      return;
+    }
+    const next = [...otpDigits];
+    next[index] = clean;
+    setOtpDigits(next);
+    if (index < 5) otpRefs.current[index + 1]?.focus();
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      otpRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      otpRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading || !otpChallenge) return;
+    const code = otpDigits.join('');
+    if (!/^\d{6}$/.test(code)) {
+      setError('Please enter all 6 digits of your verification code.');
+      return;
+    }
+    setError(null);
+    setOtpStatusMsg(null);
+    setLoading(true);
+    try {
+      const res = await apiClient<{
+        user?: { id: string; email: string; role: string; fullName: string };
+        token?: string;
+      }>('/auth/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({ challengeId: otpChallenge.challengeId, otp: code }),
+      });
+      if (!res.success) {
+        setError(res.error?.message || 'Verification failed. Please check the code and try again.');
+        return;
+      }
+      completeLoginSession(res.data);
+    } catch {
+      setError('Unable to verify code. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (loading || resendCooldown > 0 || !otpChallenge) return;
+    setError(null);
+    setOtpStatusMsg(null);
+    setLoading(true);
+    try {
+      const res = await apiClient<{ challengeId: string; maskedEmail: string; resendCooldownSeconds?: number }>(
+        '/auth/resend-otp',
+        {
+          method: 'POST',
+          body: JSON.stringify({ challengeId: otpChallenge.challengeId }),
+        }
+      );
+      if (!res.success) {
+        setError(res.error?.message || 'Unable to resend verification code.');
+        return;
+      }
+      setOtpDigits(['', '', '', '', '', '']);
+      setResendCooldown(res.data?.resendCooldownSeconds ?? 60);
+      setOtpStatusMsg('A new 6-digit verification code has been sent to your email.');
+      otpRefs.current[0]?.focus();
+    } catch {
+      setError('Unable to resend verification code.');
     } finally {
       setLoading(false);
     }
@@ -162,6 +306,85 @@ function LoginContent() {
             </div>
           )}
 
+          {otpStatusMsg && !error && (
+            <div
+              role="status"
+              className="p-[12px] rounded-[3px] border border-[var(--lp-accent)] bg-[var(--lp-background)] text-[var(--lp-inverse)] text-[14px] font-medium"
+            >
+              {otpStatusMsg}
+            </div>
+          )}
+
+          {otpChallenge ? (
+            <form onSubmit={handleVerifyOtp} className="flex flex-col gap-[18px]">
+              <div className="space-y-1">
+                <p className="text-[14px] font-semibold text-[var(--lp-inverse)]">
+                  Enter 6-digit verification code
+                </p>
+                <p className="text-[13px] text-[var(--lp-muted)]">
+                  Sent to <strong>{otpChallenge.maskedEmail}</strong>. Code expires in 5 minutes.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-6 gap-2 sm:gap-3">
+                {otpDigits.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    ref={(el) => {
+                      otpRefs.current[idx] = el;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                    maxLength={6}
+                    aria-label={`Verification digit ${idx + 1}`}
+                    value={digit}
+                    onChange={(e) => handleOtpChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                    className="lp-input h-12 text-center text-lg font-bold tracking-widest px-0"
+                  />
+                ))}
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="lp-btn lp-btn-primary lp-focus w-full h-[46px] mt-[4px] disabled:opacity-70 inline-flex items-center justify-center gap-2"
+              >
+                {showSlowLoader ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Verifying...</span>
+                  </>
+                ) : (
+                  'Verify & Sign In'
+                )}
+              </button>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                <button
+                  type="button"
+                  disabled={loading || resendCooldown > 0}
+                  onClick={handleResendOtp}
+                  className="lp-link font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend verification code'}
+                </button>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setOtpChallenge(null);
+                    setError(null);
+                    setOtpStatusMsg(null);
+                  }}
+                  className="text-[var(--lp-muted)] hover:text-[var(--lp-inverse)]"
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            </form>
+          ) : (
           <form onSubmit={handleLogin} className="flex flex-col gap-[16px]">
             <div className="flex flex-col gap-[6px]">
               <label htmlFor="login-email" className="lp-label">
@@ -222,6 +445,7 @@ function LoginContent() {
               {showSlowLoader ? AUTH_CONTENT.login.submittingLabel : AUTH_CONTENT.login.submitLabel}
             </button>
           </form>
+          )}
 
           <p className="text-[14px] leading-[1.6] text-[var(--lp-text)] bg-[var(--lp-background)] border border-[var(--lp-border)] rounded-[3px] p-[12px]">
             {AUTH_CONTENT.login.pendingNotice}

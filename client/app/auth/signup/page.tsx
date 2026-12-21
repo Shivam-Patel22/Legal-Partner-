@@ -27,6 +27,7 @@ function SignupContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const startedTrackedRef = useRef(false);
 
@@ -42,12 +43,19 @@ function SignupContent() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError(null);
+    setSuccessMsg(null);
     markStarted();
     trackBackendFunnelStep('REG_SUBMITTED', { path: '/auth/signup', roleTarget: role });
 
+    const trimmedEmail = email.trim().toLowerCase();
     if (fullName.trim().length < 2) {
       setError('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
       return;
     }
     if (role === 'PROVIDER' && companyName.trim().length < 2) {
@@ -68,36 +76,42 @@ function SignupContent() {
     }
 
     setLoading(true);
-    const res = await apiClient<{
-      user: { id: string; email: string; role: string; fullName: string; companyId?: string };
-      token?: string;
-    }>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({
-        role,
-        fullName: fullName.trim(),
-        companyName: role === 'PROVIDER' ? companyName.trim() : undefined,
-        location: location.trim() || undefined,
-        phone: phone.trim() || undefined,
-        email: email.trim().toLowerCase(),
-        password,
-      }),
-    });
+    try {
+      const res = await apiClient<{
+        user: { id: string; email: string; role: string; fullName: string; companyId?: string };
+        token?: string;
+      }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          role,
+          fullName: fullName.trim(),
+          companyName: role === 'PROVIDER' ? companyName.trim() : undefined,
+          location: location.trim() || undefined,
+          phone: phone.trim() || undefined,
+          email: trimmedEmail,
+          password,
+        }),
+      });
 
-    if (!res.success || !res.data?.user) {
-      setError(res.error?.message || 'Registration failed. Please check your details.');
+      if (!res.success || !res.data?.user) {
+        setError(res.error?.message || 'Registration failed. Please check your details.');
+        return;
+      }
+
+      localStorage.setItem('lp_user', JSON.stringify(res.data.user));
+      if (res.data.token) {
+        localStorage.setItem('lp_token', res.data.token);
+      }
+      trackEvent(role === 'PROVIDER' ? 'service_provider_registered' : 'sign_up_completed', {
+        roleTarget: role,
+      });
+      setSuccessMsg('Account created successfully! Redirecting...');
+      router.push(redirectPath);
+    } catch {
+      setError('Unable to reach the server. Please try again.');
+    } finally {
       setLoading(false);
-      return;
     }
-
-    localStorage.setItem('lp_user', JSON.stringify(res.data.user));
-    if (res.data.token) {
-      localStorage.setItem('lp_token', res.data.token);
-    }
-    trackEvent(role === 'PROVIDER' ? 'service_provider_registered' : 'sign_up_completed', {
-      roleTarget: role,
-    });
-    router.push(redirectPath);
   };
 
   return (
@@ -305,7 +319,12 @@ function SignupContent() {
               />
             </div>
 
-            <Button type="submit" variant="primary" loading={loading} className="w-full py-3">
+            {successMsg && (
+              <div role="status" className="p-3 rounded-lg border border-[var(--lp-accent)] bg-[var(--lp-background)] text-[var(--lp-inverse)] text-xs font-bold mb-2">
+                {successMsg}
+              </div>
+            )}
+            <Button type="submit" variant="primary" loading={loading} disabled={loading} className="w-full py-3">
               {role === 'PROVIDER' ? 'Create Provider Account' : 'Create Customer Account'}
             </Button>
           </form>

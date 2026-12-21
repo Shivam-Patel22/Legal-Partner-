@@ -7,13 +7,29 @@ const USER_KEY = 'lp_secure_user';
 const ACTIVE_SCOPE_KEY = 'lp_secure_active_scope';
 const BIOMETRIC_ENABLED_KEY = 'lp_biometric_enabled';
 
-// In-memory fallback if secure store is unavailable (e.g. web testing)
+// In-memory fallback if secure store is unavailable (e.g. web testing / SSR)
 const memoryStorage = new Map<string, string>();
+
+function getWebStorage(): Storage | null {
+  try {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+  } catch {
+    // Ignore storage access errors in restricted browser contexts
+  }
+  return null;
+}
 
 async function setItem(key: string, value: string): Promise<void> {
   try {
     if (Platform.OS === 'web') {
-      memoryStorage.set(key, value);
+      const storage = getWebStorage();
+      if (storage) {
+        storage.setItem(key, value);
+      } else {
+        memoryStorage.set(key, value);
+      }
       return;
     }
     await SecureStore.setItemAsync(key, value, {
@@ -27,7 +43,8 @@ async function setItem(key: string, value: string): Promise<void> {
 async function getItem(key: string): Promise<string | null> {
   try {
     if (Platform.OS === 'web') {
-      return memoryStorage.get(key) || null;
+      const storage = getWebStorage();
+      return (storage ? storage.getItem(key) : null) || memoryStorage.get(key) || null;
     }
     const val = await SecureStore.getItemAsync(key);
     return val || memoryStorage.get(key) || null;
@@ -39,9 +56,11 @@ async function getItem(key: string): Promise<string | null> {
 async function deleteItem(key: string): Promise<void> {
   try {
     memoryStorage.delete(key);
-    if (Platform.OS !== 'web') {
-      await SecureStore.deleteItemAsync(key);
+    if (Platform.OS === 'web') {
+      getWebStorage()?.removeItem(key);
+      return;
     }
+    await SecureStore.deleteItemAsync(key);
   } catch {
     // Ignore error on deletion
   }

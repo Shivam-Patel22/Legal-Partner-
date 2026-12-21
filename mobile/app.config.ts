@@ -30,6 +30,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundColor: '#14213D',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
+      monochromeImage: './assets/android-icon-monochrome.png',
     },
     package: 'com.legalpartner.app',
     predictiveBackGestureEnabled: false,

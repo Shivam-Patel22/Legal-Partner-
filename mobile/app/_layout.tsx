@@ -7,13 +7,13 @@ import { queryClient } from '../src/api/queryClient';
 import { AuthProvider } from '../src/auth/authContext';
 import { NetworkBanner } from '../src/components/navigation/NetworkBanner';
 import { LockOverlay } from '../src/components/common/LockOverlay';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
 import { colors } from '../src/theme/tokens';
 
 export default function RootLayout() {
   useEffect(() => {
     async function checkForOtaUpdates() {
-      if (__DEV__) return;
+      if (__DEV__ || Platform.OS === 'web') return;
       try {
         const update = await Updates.checkForUpdateAsync();
         if (update.isAvailable) {

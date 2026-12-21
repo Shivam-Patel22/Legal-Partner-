@@ -59,8 +59,7 @@ describe('Consent & NDA Screen Helper and Safe Rendering Logic', () => {
         },
       ];
 
-      records.forEach((record, index) => {
-        const rawStatus = typeof record.status === 'string' ? record.status : '';
+      records.forEach((record) => {
         const statusLabel = formatConsentStatus(record.status);
         const stageLabel = formatConsentStage(record.stage);
         const candRef = (record as any).candidateRef || 'REF-CANDIDATE';

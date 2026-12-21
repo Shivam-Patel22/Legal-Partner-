@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
+import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { SystemSettingModel } from '../models/systemSetting.model.js';
+import { decryptString, encryptString, type EncryptedPayload } from '../utils/crypto.js';
 
 export type RazorpayMode = 'test' | 'live';
 
@@ -22,46 +25,173 @@ export interface RazorpayOrderResult {
   status: string;
 }
 
-export function getRazorpayMode(): RazorpayMode {
-  return env.razorpay.mode;
+interface StoredRazorpayConfig {
+  mode?: RazorpayMode;
+  testKeyId?: string;
+  testKeySecretEnc?: EncryptedPayload;
+  liveKeyId?: string;
+  liveKeySecretEnc?: EncryptedPayload;
+  webhookSecretEnc?: EncryptedPayload;
 }
 
-export function getRazorpayCredentials(requestedMode?: RazorpayMode): RazorpayCredentials {
-  const mode: RazorpayMode = requestedMode || getRazorpayMode();
+interface ResolvedRazorpayConfig {
+  mode: RazorpayMode;
+  testKeyId: string;
+  testKeySecret: string;
+  liveKeyId: string;
+  liveKeySecret: string;
+  webhookSecret: string;
+  source: 'database' | 'env';
+}
 
-  let keyId = mode === 'live' ? env.razorpay.liveKeyId : env.razorpay.testKeyId;
-  let keySecret = mode === 'live' ? env.razorpay.liveKeySecret : env.razorpay.testKeySecret;
+const SETTING_KEY = 'razorpay_config';
+const CACHE_TTL_MS = 10_000;
+let configCache: { value: ResolvedRazorpayConfig; expiresAt: number } | null = null;
 
-  // Fallback to single RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET pair if prefix matches requested mode
-  if ((!keyId || !keySecret) && env.razorpay.legacyKeyId && env.razorpay.legacyKeySecret) {
-    const legacyIsLive = env.razorpay.legacyKeyId.startsWith('rzp_live_');
-    const legacyIsTest = env.razorpay.legacyKeyId.startsWith('rzp_test_');
-    if ((mode === 'live' && legacyIsLive) || (mode === 'test' && legacyIsTest)) {
-      keyId = env.razorpay.legacyKeyId;
-      keySecret = env.razorpay.legacyKeySecret;
+export function invalidateRazorpayCache(): void {
+  configCache = null;
+}
+
+function safeDecrypt(payload?: EncryptedPayload): string {
+  if (!payload?.encryptedData || !payload?.iv || !payload?.authTag) return '';
+  try {
+    return decryptString(payload);
+  } catch {
+    return '';
+  }
+}
+
+export async function getRazorpayConfigAsync(): Promise<ResolvedRazorpayConfig> {
+  const now = Date.now();
+  if (configCache && configCache.expiresAt > now) {
+    return configCache.value;
+  }
+
+  let dbCfg: StoredRazorpayConfig | null = null;
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const doc = await SystemSettingModel.findOne({ key: SETTING_KEY }).lean();
+      if (doc?.value && typeof doc.value === 'object') {
+        dbCfg = doc.value as StoredRazorpayConfig;
+      }
+    } catch {
+      // Fallback to env if DB lookup fails
     }
   }
 
-  return {
+  const dbTestSecret = safeDecrypt(dbCfg?.testKeySecretEnc);
+  const dbLiveSecret = safeDecrypt(dbCfg?.liveKeySecretEnc);
+  const dbWebhookSecret = safeDecrypt(dbCfg?.webhookSecretEnc);
+
+  let testKeyId = (dbCfg?.testKeyId || env.razorpay.testKeyId || '').trim();
+  let testKeySecret = (dbTestSecret || env.razorpay.testKeySecret || '').trim();
+  let liveKeyId = (dbCfg?.liveKeyId || env.razorpay.liveKeyId || '').trim();
+  let liveKeySecret = (dbLiveSecret || env.razorpay.liveKeySecret || '').trim();
+
+  // Fallback to single RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET pair if prefix matches mode
+  if (env.razorpay.legacyKeyId && env.razorpay.legacyKeySecret) {
+    if ((!testKeyId || !testKeySecret) && env.razorpay.legacyKeyId.startsWith('rzp_test_')) {
+      testKeyId = env.razorpay.legacyKeyId;
+      testKeySecret = env.razorpay.legacyKeySecret;
+    }
+    if ((!liveKeyId || !liveKeySecret) && env.razorpay.legacyKeyId.startsWith('rzp_live_')) {
+      liveKeyId = env.razorpay.legacyKeyId;
+      liveKeySecret = env.razorpay.legacyKeySecret;
+    }
+  }
+
+  const mode: RazorpayMode =
+    dbCfg?.mode === 'live' || dbCfg?.mode === 'test' ? dbCfg.mode : env.razorpay.mode;
+
+  const resolved: ResolvedRazorpayConfig = {
     mode,
-    keyId,
-    keySecret,
-    configured: Boolean(keyId && keySecret),
+    testKeyId,
+    testKeySecret,
+    liveKeyId,
+    liveKeySecret,
+    webhookSecret: (dbWebhookSecret || env.razorpay.webhookSecret || '').trim(),
+    source: dbCfg ? 'database' : 'env',
   };
+
+  configCache = { value: resolved, expiresAt: now + CACHE_TTL_MS };
+  return resolved;
 }
 
-export function getRazorpayPublicStatus() {
-  const activeMode = getRazorpayMode();
-  const testCreds = getRazorpayCredentials('test');
-  const liveCreds = getRazorpayCredentials('live');
-  const activeCreds = activeMode === 'live' ? liveCreds : testCreds;
+export async function saveRazorpayConfig(
+  input: {
+    mode?: RazorpayMode;
+    testKeyId?: string;
+    testKeySecret?: string;
+    liveKeyId?: string;
+    liveKeySecret?: string;
+    webhookSecret?: string;
+  },
+  updatedBy: string
+): Promise<ResolvedRazorpayConfig> {
+  const existingDoc = await SystemSettingModel.findOne({ key: SETTING_KEY });
+  const prev: StoredRazorpayConfig =
+    existingDoc?.value && typeof existingDoc.value === 'object'
+      ? { ...(existingDoc.value as StoredRazorpayConfig) }
+      : {};
+
+  const next: StoredRazorpayConfig = { ...prev };
+  if (input.mode === 'test' || input.mode === 'live') {
+    next.mode = input.mode;
+  }
+  if (typeof input.testKeyId === 'string') {
+    next.testKeyId = input.testKeyId.trim();
+  }
+  if (typeof input.testKeySecret === 'string' && input.testKeySecret.trim()) {
+    next.testKeySecretEnc = encryptString(input.testKeySecret.trim());
+  }
+  if (typeof input.liveKeyId === 'string') {
+    next.liveKeyId = input.liveKeyId.trim();
+  }
+  if (typeof input.liveKeySecret === 'string' && input.liveKeySecret.trim()) {
+    next.liveKeySecretEnc = encryptString(input.liveKeySecret.trim());
+  }
+  if (typeof input.webhookSecret === 'string' && input.webhookSecret.trim()) {
+    next.webhookSecretEnc = encryptString(input.webhookSecret.trim());
+  }
+
+  if (existingDoc) {
+    existingDoc.value = next;
+    existingDoc.updatedBy = updatedBy;
+    await existingDoc.save();
+  } else {
+    await SystemSettingModel.create({
+      key: SETTING_KEY,
+      value: next,
+      category: 'SYSTEM',
+      label: 'Razorpay Payment Gateway Configuration',
+      description: 'Encrypted Razorpay test/live credentials and active payment mode',
+      updatedBy,
+    });
+  }
+
+  invalidateRazorpayCache();
+  return getRazorpayConfigAsync();
+}
+
+export async function getRazorpayPublicStatusAsync(includePublicKeyIds = false) {
+  const cfg = await getRazorpayConfigAsync();
+  const testConfigured = Boolean(cfg.testKeyId && cfg.testKeySecret);
+  const liveConfigured = Boolean(cfg.liveKeyId && cfg.liveKeySecret);
+  const activeConfigured = cfg.mode === 'live' ? liveConfigured : testConfigured;
 
   return {
-    activeMode,
-    testConfigured: testCreds.configured,
-    liveConfigured: liveCreds.configured,
-    activeConfigured: activeCreds.configured,
-    webhookConfigured: Boolean(env.razorpay.webhookSecret),
+    activeMode: cfg.mode,
+    testConfigured,
+    liveConfigured,
+    activeConfigured,
+    webhookConfigured: Boolean(cfg.webhookSecret),
+    source: cfg.source,
+    ...(includePublicKeyIds
+      ? {
+          testKeyId: cfg.testKeyId || '',
+          liveKeyId: cfg.liveKeyId || '',
+        }
+      : {}),
   };
 }
 
@@ -79,16 +209,20 @@ export async function createRazorpayOrder(params: {
   notes?: Record<string, string>;
   mode?: RazorpayMode;
 }): Promise<{ order: RazorpayOrderResult; keyId: string; mode: RazorpayMode }> {
-  const creds = getRazorpayCredentials(params.mode);
-  if (!creds.configured) {
+  const cfg = await getRazorpayConfigAsync();
+  const mode: RazorpayMode = params.mode || cfg.mode;
+  const keyId = mode === 'live' ? cfg.liveKeyId : cfg.testKeyId;
+  const keySecret = mode === 'live' ? cfg.liveKeySecret : cfg.testKeySecret;
+
+  if (!keyId || !keySecret) {
     throw new AppError(
-      `Razorpay ${creds.mode} mode credentials are not configured on the server.`,
+      `Razorpay ${mode} mode credentials are not configured.`,
       503,
       'RAZORPAY_NOT_CONFIGURED'
     );
   }
 
-  const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
+  const authHeader = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
   let response: Response;
   try {
     response = await fetch('https://api.razorpay.com/v1/orders', {
@@ -134,32 +268,34 @@ export async function createRazorpayOrder(params: {
 
   return {
     order: parsed as unknown as RazorpayOrderResult,
-    keyId: creds.keyId,
-    mode: creds.mode,
+    keyId,
+    mode,
   };
 }
 
-export function verifyRazorpayPaymentSignature(params: {
+export async function verifyRazorpayPaymentSignature(params: {
   orderId: string;
   paymentId: string;
   signature: string;
   mode?: RazorpayMode;
-}): boolean {
-  const creds = getRazorpayCredentials(params.mode);
-  if (!creds.configured) return false;
+}): Promise<boolean> {
+  const cfg = await getRazorpayConfigAsync();
+  const mode: RazorpayMode = params.mode || cfg.mode;
+  const keySecret = mode === 'live' ? cfg.liveKeySecret : cfg.testKeySecret;
+  if (!keySecret) return false;
   const expected = crypto
-    .createHmac('sha256', creds.keySecret)
+    .createHmac('sha256', keySecret)
     .update(`${params.orderId}|${params.paymentId}`)
     .digest('hex');
   return timingSafeHexEqual(expected, params.signature);
 }
 
-export function verifyRazorpayWebhookSignature(params: {
+export async function verifyRazorpayWebhookSignature(params: {
   rawBody: string;
   signature: string;
-}): boolean {
-  const secret = env.razorpay.webhookSecret;
-  if (!secret || !params.signature) return false;
-  const expected = crypto.createHmac('sha256', secret).update(params.rawBody).digest('hex');
+}): Promise<boolean> {
+  const cfg = await getRazorpayConfigAsync();
+  if (!cfg.webhookSecret || !params.signature) return false;
+  const expected = crypto.createHmac('sha256', cfg.webhookSecret).update(params.rawBody).digest('hex');
   return timingSafeHexEqual(expected, params.signature);
 }

@@ -56,11 +56,11 @@ export function resolveDateRange(
 
 export function getIntegrationStatuses() {
   const ga4Configured = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
-  const gscSite = process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL;
+  const gscSite = process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL?.trim();
   const gscOAuth =
-    Boolean(process.env.GOOGLE_CLIENT_ID) &&
-    Boolean(process.env.GOOGLE_CLIENT_SECRET) &&
-    Boolean(process.env.GOOGLE_REFRESH_TOKEN);
+    Boolean(process.env.GOOGLE_CLIENT_ID?.trim()) &&
+    Boolean(process.env.GOOGLE_CLIENT_SECRET?.trim()) &&
+    Boolean(process.env.GOOGLE_REFRESH_TOKEN?.trim());
   const sentryConfigured = Boolean(process.env.SENTRY_DSN);
   const uptimeConfigured = Boolean(process.env.UPTIME_MONITOR_URL || process.env.PUBLIC_WEBSITE_URL);
   const emailConfigured =
@@ -378,10 +378,10 @@ export async function getAdminAnalyticsOverview(
 }
 
 export async function getSearchConsoleReport(days = 28) {
-  const siteUrl = process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL;
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const refreshToken = process.env.GOOGLE_REFRESH_TOKEN;
+  const siteUrl = process.env.GOOGLE_SEARCH_CONSOLE_SITE_URL?.trim();
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const refreshToken = process.env.GOOGLE_REFRESH_TOKEN?.trim();
   const publicBaseUrl =
     process.env.PUBLIC_WEBSITE_URL || process.env.NEXT_PUBLIC_SITE_URL || siteUrl;
 
@@ -404,7 +404,14 @@ export async function getSearchConsoleReport(days = 28) {
     }
   }
 
+  const missingVars: string[] = [];
+  if (!siteUrl) missingVars.push('GOOGLE_SEARCH_CONSOLE_SITE_URL');
+  if (!clientId) missingVars.push('GOOGLE_CLIENT_ID');
+  if (!clientSecret) missingVars.push('GOOGLE_CLIENT_SECRET');
+  if (!refreshToken) missingVars.push('GOOGLE_REFRESH_TOKEN');
+
   if (!siteUrl || !clientId || !clientSecret || !refreshToken) {
+    logger.warn('Missing Google Search Console environment variables', { context: { missingVars } });
     return {
       status: siteUrl ? 'CONFIGURATION_REQUIRED' : 'NOT_CONNECTED',
       siteUrl: siteUrl || null,
@@ -413,8 +420,8 @@ export async function getSearchConsoleReport(days = 28) {
       metrics: null,
       queries: [],
       pages: [],
-      message:
-        'Google Search Console OAuth2 credentials (GOOGLE_SEARCH_CONSOLE_SITE_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN) are not configured yet.',
+      missingVars,
+      message: `Missing Google Search Console environment variable(s) on the backend API deployment: ${missingVars.join(', ')}.`,
     };
   }
 

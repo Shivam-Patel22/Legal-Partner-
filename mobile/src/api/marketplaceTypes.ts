@@ -1,0 +1,269 @@
+export interface CategoryItem {
+  _id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  icon?: string;
+  serviceCount?: number;
+  subcategories?: Array<{ _id: string; name?: string; slug?: string }>;
+}
+
+export interface CatalogueService {
+  _id: string;
+  title: string;
+  slug: string;
+  categoryName: string;
+  shortDescription: string;
+  detailedDescription?: string;
+  subServices?: string[];
+  scopeOfWork?: string[];
+  deliverables?: string[];
+  typicalRequirements?: string[];
+  icon?: string;
+  pricingModel?: 'FIXED' | 'STARTING_FROM' | 'QUOTATION';
+  price?: number;
+  currency?: string;
+  providerCount?: number;
+  faqs?: Array<{ question: string; answer: string }>;
+}
+
+export interface CompanySummary {
+  _id: string;
+  name: string;
+  slug: string;
+  headquarters?: string;
+  locations?: string[];
+  introduction?: string;
+  description?: string;
+  practiceAreas?: string[];
+  legalEntityType?: string;
+  registrationNumber?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  website?: string;
+  verificationStatus?: string;
+  isActive?: boolean;
+  ratingAverage?: number;
+  ratingCount?: number;
+  authorizedRepresentative?: {
+    name: string;
+    title: string;
+    email: string;
+  };
+}
+
+export interface ServiceListing {
+  _id: string;
+  title: string;
+  slug: string;
+  shortDescription: string;
+  detailedDescription?: string;
+  scopeOfWork?: string[];
+  deliverables?: string[];
+  customerRequirements?: string[];
+  requiredDocuments?: string[];
+  pricingModel: 'FIXED' | 'STARTING_FROM' | 'QUOTATION';
+  price?: number;
+  currency: string;
+  estimatedDeliveryDays?: number;
+  estimatedDeliveryText?: string;
+  status?: string;
+  ratingAverage?: number;
+  ratingCount?: number;
+  bookingCount?: number;
+  faqs?: Array<{ question: string; answer: string }>;
+  categoryId?: { _id?: string; name: string; slug: string };
+  subcategoryId?: { _id?: string; name: string; slug: string };
+  companyId?: CompanySummary;
+}
+
+export interface BookingRecord {
+  _id: string;
+  bookingCode: string;
+  pricingModel: string;
+  agreedPrice?: number;
+  currency: string;
+  status: string;
+  requirementsSummary: string;
+  conversationId?: string;
+  createdAt: string;
+  completedAt?: string;
+  statusHistory?: Array<{ status: string; note?: string; changedAt: string }>;
+  serviceId?: { _id: string; title: string; slug: string; pricingModel: string; price?: number; currency: string };
+  companyId?: { _id: string; name: string; slug: string; headquarters?: string };
+  customerId?: { _id: string; fullName: string; email?: string; phone?: string };
+}
+
+export interface QuotationRecord {
+  _id: string;
+  bookingId: string;
+  amount: number;
+  currency: string;
+  estimatedDeliveryDays?: number;
+  scopeNotes: string;
+  deliverables?: string[];
+  status: string;
+  createdAt: string;
+}
+
+export interface InvoiceRecord {
+  _id: string;
+  invoiceNumber: string;
+  bookingId?: { _id?: string; bookingCode?: string; status?: string } | string;
+  serviceName?: string;
+  companyId?: { _id?: string; name?: string; slug?: string } | string;
+  customerId?: { _id?: string; fullName?: string; email?: string } | string;
+  lineItems: Array<{ description: string; quantity?: number; unitPrice?: number; amount: number }>;
+  subtotal: number;
+  discountAmount?: number;
+  taxRate?: number;
+  taxAmount: number;
+  totalAmount: number;
+  amountPaid?: number;
+  outstandingAmount?: number;
+  currency: string;
+  status: string;
+  effectiveStatus?: string;
+  paymentStatus?: string;
+  issuedAt: string;
+  dueDate?: string;
+  paymentTerms?: string;
+  notes?: string;
+  providerSnapshot?: { name?: string; address?: string; email?: string; phone?: string; gstin?: string };
+  customerSnapshot?: { name?: string; companyName?: string; billingAddress?: string; email?: string; phone?: string; gstin?: string };
+}
+
+export interface PaymentRecord {
+  _id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  paymentMethod?: string;
+  gateway?: string;
+  externalReference?: string;
+  receiptNumber?: string;
+  notes?: string;
+  paidAt?: string;
+  createdAt: string;
+  invoiceId?: { _id?: string; invoiceNumber?: string } | string;
+  bookingId?: { _id?: string; bookingCode?: string } | string;
+}
+
+export interface ReviewRecord {
+  _id: string;
+  bookingId?: string;
+  overallRating: number;
+  serviceRating: number;
+  comment: string;
+  status?: string;
+  createdAt: string;
+  serviceId?: { title: string; slug: string };
+  companyId?: { name: string; slug?: string };
+  customerId?: { fullName: string };
+  providerResponse?: { text: string; respondedAt?: string };
+}
+
+export interface DocRecord {
+  _id: string;
+  title: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  createdAt: string;
+}
+
+export interface NotificationRecord {
+  _id: string;
+  title: string;
+  message: string;
+  type?: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface ConversationRecord {
+  id?: string;
+  _id?: string;
+  title: string;
+  lastMessagePreview?: string;
+  lastMessageAt?: string;
+  unreadCount?: number;
+}
+
+export interface MessageRecord {
+  id?: string;
+  _id?: string;
+  senderId: string;
+  senderName: string;
+  text?: string;
+  body?: string;
+  createdAt: string;
+  isOwnMessage?: boolean;
+}
+
+export interface BlogPost {
+  _id: string;
+  title: string;
+  slug: string;
+  excerpt?: string;
+  content?: string;
+  category?: string;
+  authorName?: string;
+  publishedAt?: string;
+  createdAt?: string;
+  type?: string;
+}
+
+export interface CareerItem {
+  _id: string;
+  title: string;
+  slug: string;
+  department?: string;
+  employmentType?: string;
+  location?: string;
+  summary?: string;
+  description?: string;
+}
+
+export interface PartnerItem {
+  _id: string;
+  name: string;
+  description?: string;
+  category?: string;
+  website?: string;
+}
+
+export interface TestimonialItem {
+  _id: string;
+  authorName: string;
+  authorRole?: string;
+  companyName?: string;
+  quote: string;
+  rating?: number;
+}
+
+export interface AdminOverview {
+  totalUsers?: number;
+  totalCustomers?: number;
+  totalProviders?: number;
+  pendingProviders?: number;
+  verifiedProviders?: number;
+  totalServices?: number;
+  activeServices?: number;
+  totalBookings?: number;
+  pendingBookings?: number;
+  completedBookings?: number;
+  totalInvoiced?: number;
+  totalCollected?: number;
+}
+
+export interface PlatformUser {
+  id?: string;
+  _id?: string;
+  fullName: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  isSuspended?: boolean;
+  createdAt?: string;
+}

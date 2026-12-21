@@ -12,7 +12,9 @@ export default function AuthLayout() {
     >
       <Stack.Screen name="index" options={{ title: 'Welcome' }} />
       <Stack.Screen name="login" options={{ title: 'Sign In' }} />
-      <Stack.Screen name="signup" options={{ title: 'Request Access' }} />
+      <Stack.Screen name="signup" options={{ title: 'Create Account' }} />
+      <Stack.Screen name="forgot-password" options={{ title: 'Forgot Password' }} />
+      <Stack.Screen name="reset-password" options={{ title: 'Reset Password' }} />
     </Stack>
   );
 }

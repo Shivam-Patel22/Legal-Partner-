@@ -1,6 +1,10 @@
 // @mirror: client/app/workspace/page.tsx & server/src/middleware/activeRole.middleware.ts
 
 export type PlatformRole =
+  | 'CUSTOMER'
+  | 'PROVIDER'
+  | 'PROVIDER_ADMIN'
+  | 'PROVIDER_MEMBER'
   | 'PLATFORM_ADMIN'
   | 'SUPER_ADMIN'
   | 'RECRUITER'
@@ -44,6 +48,34 @@ export interface RoleMeta {
 }
 
 export const ROLE_DEFINITIONS: Record<PlatformRole, RoleMeta> = {
+  CUSTOMER: {
+    name: 'Customer',
+    badge: 'Customer Portal',
+    description: 'Browse legal services, book consultations, request quotations, pay invoices, and submit reviews.',
+    permittedViews: ['overview', 'messages'],
+    bottomTabs: ['overview', 'messages'],
+  },
+  PROVIDER: {
+    name: 'Service Provider',
+    badge: 'Provider Console',
+    description: 'Manage company profile, publish legal services, respond to bookings, and issue invoices.',
+    permittedViews: ['overview', 'messages'],
+    bottomTabs: ['overview', 'messages'],
+  },
+  PROVIDER_ADMIN: {
+    name: 'Provider Administrator',
+    badge: 'Provider Console',
+    description: 'Manage company profile, verification, legal services, bookings, quotations, and invoices.',
+    permittedViews: ['overview', 'messages'],
+    bottomTabs: ['overview', 'messages'],
+  },
+  PROVIDER_MEMBER: {
+    name: 'Provider Team Member',
+    badge: 'Provider Console',
+    description: 'Collaborate on company bookings, quotations, client messages, and legal service delivery.',
+    permittedViews: ['overview', 'messages'],
+    bottomTabs: ['overview', 'messages'],
+  },
   PLATFORM_ADMIN: {
     name: 'Platform Administrator',
     badge: 'Super Admin',

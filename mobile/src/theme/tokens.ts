@@ -4,6 +4,15 @@
  */
 
 export const colors = {
+  // My Legal Service Marketplace Brand Tokens
+  brand: {
+    cyan: '#00A5EC',
+    cyanDark: '#008BDC',
+    navy: '#0B2545',
+    star: '#FBBC04',
+    cardBorder: '#D5DCE4',
+    cardBg: '#FAFBFD',
+  },
   // Primary Navy & Dark Chrome
   navy: {
     primary: '#14213D',

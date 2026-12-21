@@ -1,0 +1,23 @@
+import React from 'react';
+import { Tabs } from 'expo-router';
+import { LayoutDashboard, Building2, Users, ClipboardList, Shield } from 'lucide-react-native';
+import { colors } from '../../src/theme/tokens';
+
+export default function AdminLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: colors.brand.cyanDark,
+        tabBarInactiveTintColor: colors.slate.muted,
+        tabBarStyle: { backgroundColor: colors.white, borderTopColor: colors.brand.cardBorder },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: 'Overview', tabBarIcon: ({ color, size }) => <LayoutDashboard size={size} color={color} /> }} />
+      <Tabs.Screen name="providers" options={{ title: 'Providers', tabBarIcon: ({ color, size }) => <Building2 size={size} color={color} /> }} />
+      <Tabs.Screen name="users" options={{ title: 'Users', tabBarIcon: ({ color, size }) => <Users size={size} color={color} /> }} />
+      <Tabs.Screen name="bookings" options={{ title: 'Bookings', tabBarIcon: ({ color, size }) => <ClipboardList size={size} color={color} /> }} />
+      <Tabs.Screen name="profile" options={{ title: 'Admin', tabBarIcon: ({ color, size }) => <Shield size={size} color={color} /> }} />
+    </Tabs>
+  );
+}

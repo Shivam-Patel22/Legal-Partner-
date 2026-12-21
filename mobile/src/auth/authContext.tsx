@@ -42,6 +42,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const isAuthenticated = useMemo(() => Boolean(user && token), [user, token]);
 
+  const getHomeRouteForRole = useCallback((role: string): string => {
+    if (role === 'CUSTOMER') return '/(customer)';
+    if (['PROVIDER', 'PROVIDER_ADMIN', 'PROVIDER_MEMBER'].includes(role)) return '/(provider)';
+    if (role === 'SUPER_ADMIN' || role === 'PLATFORM_ADMIN') return '/(admin)';
+    return '/(app)';
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await apiClient.post(ENDPOINTS.LOGOUT, {}, { skipAuth: false });
@@ -56,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setActiveRole('RECRUITER');
       setAllowedScopes(['RECRUITER']);
       setIsLocked(false);
-      router.replace('/(auth)');
+      router.replace('/(public)' as never);
     }
   }, [router]);
 
@@ -141,8 +148,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAllowedScopes([newUser.role]);
     setIsLocked(false);
 
-    router.replace('/(app)');
-  }, [router]);
+    router.replace(getHomeRouteForRole(newUser.role) as never);
+  }, [router, getHomeRouteForRole]);
 
   const updateSession = useCallback(async (updatedUser: UserSession, newToken?: string) => {
     await secureAuthStorage.saveUser(updatedUser);
@@ -194,14 +201,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading) return;
 
-    const inAuthGroup = segments[0] === '(auth)';
+    const topGroup = segments[0] as string | undefined;
+    const inAuthGroup = topGroup === '(auth)';
+    const inPublicGroup = topGroup === '(public)';
 
-    if (!isAuthenticated && !inAuthGroup) {
-      router.replace('/(auth)');
-    } else if (isAuthenticated && inAuthGroup) {
-      router.replace('/(app)');
+    if (!isAuthenticated && !inAuthGroup && !inPublicGroup) {
+      router.replace('/(public)' as never);
+    } else if (isAuthenticated && inAuthGroup && user) {
+      router.replace(getHomeRouteForRole(user.role) as never);
     }
-  }, [isAuthenticated, isLoading, segments, router]);
+  }, [isAuthenticated, isLoading, segments, router, user, getHomeRouteForRole]);
 
   // AppState inactivity handling
   useEffect(() => {

@@ -28,6 +28,7 @@ describe('Simplified Booking & Document Upload Flow', () => {
 
   const createdBookingIds: string[] = [];
   const createdDocIds: string[] = [];
+  const createdUserIds: string[] = [];
   let createdCompanyId: string | null = null;
   let createdServiceId: string | null = null;
   let createdMembershipId: string | null = null;
@@ -39,93 +40,121 @@ describe('Simplified Booking & Document Upload Flow', () => {
     const port = (server.address() as { port: number }).port;
     baseUrl = `http://localhost:${port}`;
 
-    const customer = await UserModel.findOne({ role: 'CUSTOMER', isActive: true }).lean();
-    const admin = await UserModel.findOne({ role: { $in: ['SUPER_ADMIN', 'ADMIN'] }, isActive: true }).lean();
-    let service = await ServiceListingModel.findOne({ status: 'ACTIVE' }).lean();
+    const suffix = Date.now();
 
-    expect(customer).toBeTruthy();
-    expect(admin).toBeTruthy();
+    let customer = await UserModel.findOne({ role: 'CUSTOMER', isActive: true }).lean();
+    if (!customer) {
+      const createdCustomer = await UserModel.create({
+        email: `sbf-cust-${suffix}@test.local`,
+        passwordHash: 'salt:hash',
+        fullName: 'Simplified Booking Test Customer',
+        role: 'CUSTOMER',
+        isActive: true,
+      });
+      createdUserIds.push(String(createdCustomer._id));
+      customer = createdCustomer.toObject();
+    }
+
+    let admin = await UserModel.findOne({ role: { $in: ['SUPER_ADMIN', 'PLATFORM_ADMIN', 'ADMIN'] }, isActive: true }).lean();
+    if (!admin) {
+      const createdAdmin = await UserModel.create({
+        email: `sbf-admin-${suffix}@test.local`,
+        passwordHash: 'salt:hash',
+        fullName: 'Simplified Booking Test Admin',
+        role: 'PLATFORM_ADMIN',
+        isActive: true,
+      });
+      createdUserIds.push(String(createdAdmin._id));
+      admin = createdAdmin.toObject();
+    }
 
     let providerUser = await UserModel.findOne({
       role: { $in: ['PROVIDER_ADMIN', 'COMPANY_ADMIN', 'SERVICE_PROVIDER'] },
       isActive: true,
     }).lean();
-
-    if (!service) {
-      const ownerId = providerUser?._id || admin!._id;
-      const suffix = Date.now();
-      const company = await CompanyModel.create({
-        name: `[TEST] Legal Firm ${suffix}`,
-        slug: `test-legal-firm-${suffix}`,
-        legalEntityType: 'Law Firm / LLP',
-        headquarters: 'Mumbai',
-        contactEmail: `firm-${suffix}@test.local`,
-        authorizedRepresentative: {
-          name: 'Test Rep',
-          title: 'Partner',
-          email: `rep-${suffix}@test.local`,
-        },
-        verificationStatus: 'VERIFIED',
+    if (!providerUser) {
+      const createdProvider = await UserModel.create({
+        email: `sbf-prov-${suffix}@test.local`,
+        passwordHash: 'salt:hash',
+        fullName: 'Simplified Booking Test Provider',
+        role: 'PROVIDER_ADMIN',
+        isActive: true,
       });
-      createdCompanyId = String(company._id);
-
-      const membership = await CompanyMembershipModel.create({
-        companyId: company._id,
-        userId: ownerId,
-        role: 'COMPANY_ADMIN',
-        status: 'ACTIVE',
-      });
-      createdMembershipId = String(membership._id);
-
-      const createdService = await ServiceListingModel.create({
-        companyId: company._id,
-        createdBy: ownerId,
-        title: `[TEST] Contract Review ${suffix}`,
-        slug: `test-contract-review-${suffix}`,
-        shortDescription: 'Test legal service listing',
-        detailedDescription: 'Detailed test legal service listing',
-        pricingModel: 'FIXED',
-        price: 5000,
-        currency: 'INR',
-        status: 'ACTIVE',
-      });
-      createdServiceId = String(createdService._id);
-      service = createdService.toObject();
-      if (!providerUser) {
-        providerUser = admin;
-      }
-    } else {
-      const membership = await CompanyMembershipModel.findOne({ companyId: service.companyId }).lean();
-      if (membership) {
-        const memberUser = await UserModel.findById(membership.userId).lean();
-        if (memberUser) providerUser = memberUser;
-      }
+      createdUserIds.push(String(createdProvider._id));
+      providerUser = createdProvider.toObject();
     }
 
+    const company = await CompanyModel.create({
+      ownerId: providerUser._id,
+      name: `[TEST] Legal Firm ${suffix}`,
+      slug: `test-legal-firm-${suffix}`,
+      legalEntityType: 'Law Firm / LLP',
+      headquarters: 'Mumbai',
+      contactEmail: `firm-${suffix}@test.local`,
+      authorizedRepresentative: {
+        name: 'Test Rep',
+        title: 'Partner',
+        email: `rep-${suffix}@test.local`,
+      },
+      verificationStatus: 'VERIFIED',
+      isActive: true,
+    });
+    createdCompanyId = String(company._id);
+
+    if (!providerUser.companyId) {
+      await UserModel.updateOne({ _id: providerUser._id }, { companyId: company._id });
+    }
+
+    const membership = await CompanyMembershipModel.create({
+      companyId: company._id,
+      userId: providerUser._id,
+      role: 'COMPANY_ADMIN',
+      status: 'ACTIVE',
+    });
+    createdMembershipId = String(membership._id);
+
+    const createdService = await ServiceListingModel.create({
+      companyId: company._id,
+      createdBy: providerUser._id,
+      title: `[TEST] Contract Review ${suffix}`,
+      slug: `test-contract-review-${suffix}`,
+      shortDescription: 'Test legal service listing',
+      detailedDescription: 'Detailed test legal service listing',
+      pricingModel: 'FIXED',
+      price: 5000,
+      currency: 'INR',
+      status: 'ACTIVE',
+    });
+    createdServiceId = String(createdService._id);
+    const service = createdService.toObject();
+
+    expect(customer).toBeTruthy();
+    expect(admin).toBeTruthy();
     expect(service).toBeTruthy();
     expect(providerUser).toBeTruthy();
 
-    testServiceId = String(service!._id);
+    testServiceId = String(service._id);
 
     customerToken = createSessionToken({
-      id: String(customer!._id),
-      email: customer!.email,
-      role: customer!.role,
-      fullName: customer!.fullName || 'Customer User',
+      id: String(customer._id),
+      email: customer.email,
+      role: customer.role,
+      fullName: customer.fullName || 'Customer User',
     });
 
     providerToken = createSessionToken({
-      id: String(providerUser!._id),
-      email: providerUser!.email,
-      role: providerUser!.role,
-      fullName: providerUser!.fullName || 'Provider User',
+      id: String(providerUser._id),
+      email: providerUser.email,
+      role: providerUser.role,
+      fullName: providerUser.fullName || 'Provider User',
+      companyId: String(company._id),
     });
 
     adminToken = createSessionToken({
-      id: String(admin!._id),
-      email: admin!.email,
-      role: admin!.role,
-      fullName: admin!.fullName || 'Admin User',
+      id: String(admin._id),
+      email: admin.email,
+      role: admin.role,
+      fullName: admin.fullName || 'Admin User',
     });
   });
 
@@ -148,6 +177,9 @@ describe('Simplified Booking & Document Upload Flow', () => {
     }
     if (createdCompanyId) {
       await CompanyModel.deleteOne({ _id: new mongoose.Types.ObjectId(createdCompanyId) });
+    }
+    if (createdUserIds.length > 0) {
+      await UserModel.deleteMany({ _id: { $in: createdUserIds.map((id) => new mongoose.Types.ObjectId(id)) } });
     }
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });

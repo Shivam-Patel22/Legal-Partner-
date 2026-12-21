@@ -9,11 +9,19 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import mongoose from 'mongoose';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BACKUP_ROOT = path.resolve(__dirname, '..', 'backups');
+const SCRYPT_KEY_LEN = 64;
+
+function hashPasswordScrypt(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derivedKey = crypto.scryptSync(password, salt, SCRYPT_KEY_LEN);
+  return `${salt}:${derivedKey.toString('hex')}`;
+}
 
 const args = process.argv.slice(2);
 const getArg = (flag) => {
@@ -23,11 +31,16 @@ const getArg = (flag) => {
 
 const toEmail = (getArg('--to') || '').trim().toLowerCase();
 const fromEmail = (getArg('--from') || '').trim().toLowerCase();
+const newPassword = process.env.NEW_ADMIN_PASSWORD || '';
 const dryRun = args.includes('--dry-run');
 const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/legal_partner';
 
 if (!toEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
   console.error('Usage: node server/scripts/migrate-admin-email.mjs --to <new-email> [--from <old-email>] [--dry-run]');
+  process.exit(1);
+}
+if (newPassword && newPassword.length < 10) {
+  console.error('NEW_ADMIN_PASSWORD must be at least 10 characters long.');
   process.exit(1);
 }
 
@@ -50,7 +63,7 @@ async function run() {
     process.exit(1);
   }
 
-  if (target.email === toEmail) {
+  if (target.email === toEmail && !newPassword) {
     console.log(`Admin account ${target._id} already uses ${toEmail}. No changes needed.`);
     await mongoose.disconnect();
     return;
@@ -74,6 +87,7 @@ async function run() {
       role: target.role,
       from: target.email,
       to: toEmail,
+      passwordUpdated: Boolean(newPassword),
       tokenVersionIncrement: 1,
     });
     await mongoose.disconnect();
@@ -88,10 +102,15 @@ async function run() {
   fs.writeFileSync(backupFile, JSON.stringify({ backedUpAt: new Date().toISOString(), previous: safeBackup }, null, 2), 'utf8');
   console.log(`Backup written to ${backupFile}`);
 
+  const setFields = { email: toEmail, updatedAt: new Date() };
+  if (newPassword) {
+    setFields.passwordHash = hashPasswordScrypt(newPassword);
+  }
+
   const result = await users.updateOne(
     { _id: target._id },
     {
-      $set: { email: toEmail, updatedAt: new Date() },
+      $set: setFields,
       $inc: { tokenVersion: 1 },
     }
   );
@@ -103,6 +122,7 @@ async function run() {
     role: target.role,
     previousEmail: target.email,
     newEmail: toEmail,
+    passwordUpdated: Boolean(newPassword),
   });
 
   await mongoose.disconnect();

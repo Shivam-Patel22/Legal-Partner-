@@ -139,11 +139,12 @@ export function ContactInquiriesSection({ showToast, onNewCountChange }: Props) 
         </Button>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full min-w-0">
-        <div className="relative flex-1 min-w-0 w-full">
+      <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_190px] gap-3 items-center w-full">
+        <div className="relative w-full min-w-0">
           <Search className="w-4 h-4 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
           <input
             type="text"
+            autoComplete="off"
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -159,7 +160,7 @@ export function ContactInquiriesSection({ showToast, onNewCountChange }: Props) 
             setStatusFilter(e.target.value as 'ALL' | ContactEnquiryItem['status']);
             setPage(1);
           }}
-          className="lp-input !h-10 !py-0 !px-3 w-full sm:w-[190px] leading-normal shrink-0 box-border"
+          className="lp-input !h-10 !py-0 !px-3 w-full leading-normal box-border"
         >
           <option value="ALL">All Statuses</option>
           <option value="NEW">New</option>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { HomePageClient } from './HomePageClient';
 import { FAQ_ITEMS } from './faq-data';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://legal-partner.vercel.app';
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.mylegalteam.cv').replace(/\/+$/, '');
 
 export const metadata: Metadata = {
   title: { absolute: 'My Legal Team' },

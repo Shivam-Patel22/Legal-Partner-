@@ -5,8 +5,9 @@ import { ContactPageClient } from './ContactPageClient';
 const { contact } = PUBLIC_PAGES_CONTENT;
 
 export const metadata: Metadata = {
-  title: { absolute: 'My Legal Team' },
+  title: 'Contact Us',
   description: contact.metaDescription,
+  alternates: { canonical: '/contact' },
 };
 
 export default function ContactPage() {

@@ -12,7 +12,7 @@ const inter = Inter({
   display: 'swap',
 });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://legal-partner.vercel.app';
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.mylegalteam.cv').replace(/\/+$/, '');
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: 'My Legal Team',
-    template: 'My Legal Team',
+    template: '%s | My Legal Team',
   },
   description:
     'Discover verified law firms and legal service providers, compare transparent service listings, request custom quotations, and book legal services in one place.',
@@ -49,9 +49,6 @@ export const metadata: Metadata = {
     email: false,
     address: false,
     telephone: false,
-  },
-  alternates: {
-    canonical: '/',
   },
   robots: {
     index: true,

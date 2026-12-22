@@ -18,8 +18,31 @@ export interface OtpUserSnapshot {
   firmId?: string;
 }
 
+export const TEST_OTP_ALLOWLIST: ReadonlySet<string> = new Set([
+  'test.starter@mylegalteam.cv',
+  'test.professional@mylegalteam.cv',
+  'test.firm@mylegalteam.cv',
+  'test.enterprise@mylegalteam.cv',
+]);
+
+export function isTestOtpEnabled(): boolean {
+  return process.env.NODE_ENV !== 'production' && process.env.TEST_OTP_ENABLED === 'true';
+}
+
+export function getTestOtpForEmail(email: string): string | null {
+  if (!isTestOtpEnabled()) return null;
+  const normalized = (email || '').trim().toLowerCase();
+  if (!TEST_OTP_ALLOWLIST.has(normalized)) return null;
+  const code = (process.env.TEST_OTP_CODE || '').trim();
+  return /^\d{6}$/.test(code) ? code : null;
+}
+
 export function isEmailOtpEnabled(): boolean {
-  return Boolean(process.env.BREVO_API_KEY?.trim()) || process.env.FORCE_EMAIL_OTP === 'true';
+  return (
+    Boolean(process.env.BREVO_API_KEY?.trim()) ||
+    process.env.FORCE_EMAIL_OTP === 'true' ||
+    isTestOtpEnabled()
+  );
 }
 
 export function maskEmail(email: string): string {
@@ -75,7 +98,8 @@ export async function createAndSendOtpChallenge(user: OtpUserSnapshot, ipAddress
 
   const now = new Date();
   const challengeId = new mongoose.Types.ObjectId();
-  const otp = generateSixDigitOtp();
+  const testOtp = getTestOtpForEmail(user.email);
+  const otp = testOtp ?? generateSixDigitOtp();
   const otpHash = hashOtp(String(challengeId), otp);
 
   await EmailOtpChallengeModel.create({
@@ -94,7 +118,9 @@ export async function createAndSendOtpChallenge(user: OtpUserSnapshot, ipAddress
     ipAddress,
   });
 
-  await dispatchOtpEmail(user.email, user.fullName, otp);
+  if (!testOtp) {
+    await dispatchOtpEmail(user.email, user.fullName, otp);
+  }
 
   return {
     challengeId: String(challengeId),
@@ -182,7 +208,8 @@ export async function resendOtpChallenge(challengeId: string) {
   }
 
   const now = new Date();
-  const otp = generateSixDigitOtp();
+  const testOtp = getTestOtpForEmail(challenge.email);
+  const otp = testOtp ?? generateSixDigitOtp();
   challenge.otpHash = hashOtp(String(challenge._id), otp);
   challenge.attempts = 0;
   challenge.resendCount += 1;
@@ -190,7 +217,9 @@ export async function resendOtpChallenge(challengeId: string) {
   challenge.expiresAt = new Date(now.getTime() + OTP_TTL_MS);
   await challenge.save();
 
-  await dispatchOtpEmail(challenge.email, challenge.fullName, otp);
+  if (!testOtp) {
+    await dispatchOtpEmail(challenge.email, challenge.fullName, otp);
+  }
 
   return {
     challengeId: String(challenge._id),

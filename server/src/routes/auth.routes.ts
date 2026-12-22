@@ -14,8 +14,14 @@ import {
   resendOtpChallenge,
   verifyOtpChallenge,
 } from '../services/emailOtp.service.js';
+import {
+  clearTrustedDeviceCookie,
+  isTrustedDeviceValid,
+  issueTrustedDevice,
+  revokeAllTrustedDevices,
+} from '../services/trustedDevice.service.js';
 import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.js';
-import { authenticate, invalidateAuthCache } from '../middleware/auth.middleware.js';
+import { authenticate, invalidateAuthCache, requireAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getPermissionsForRole } from '../utils/permissions.js';
 import { signupRateLimiter, loginRateLimiter, accountUpdateRateLimiter, checkDistributedRateLimit } from '../utils/rateLimiter.js';
@@ -776,14 +782,17 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
     }
 
     if (isEmailOtpEnabled()) {
-      const challenge = await createAndSendOtpChallenge(user, req.ip);
-      return res.status(200).json({
-        success: true,
-        data: {
-          otpRequired: true,
-          ...challenge,
-        },
-      });
+      const trusted = await isTrustedDeviceValid(req, user.id);
+      if (!trusted) {
+        const challenge = await createAndSendOtpChallenge(user, req.ip);
+        return res.status(200).json({
+          success: true,
+          data: {
+            otpRequired: true,
+            ...challenge,
+          },
+        });
+      }
     }
 
     await issueAuthenticatedSession(res, user);
@@ -855,6 +864,7 @@ authRouter.post('/verify-otp', async (req: Request, res: Response, next: NextFun
     if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(verifiedUser.id)) {
       await UserModel.updateOne({ _id: verifiedUser.id }, { $set: { emailVerified: true } }).catch(() => {});
     }
+    await issueTrustedDevice(res, verifiedUser.id, req.get('user-agent')).catch(() => {});
     await issueAuthenticatedSession(res, verifiedUser);
   } catch (error) {
     next(error);
@@ -1202,6 +1212,8 @@ authRouter.post('/change-password', authenticate, async (req: Request, res: Resp
     user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
     invalidateAuthCache(user._id.toString());
+    await revokeAllTrustedDevices(user._id.toString()).catch(() => {});
+    clearTrustedDeviceCookie(res);
 
     try {
       await AuditLogModel.createAuditEntry({
@@ -1438,6 +1450,52 @@ authRouter.post('/logout', async (req: Request, res: Response) => {
     },
   });
 });
+
+// POST /api/v1/auth/logout-all - Revoke all sessions and 24-hour trusted devices for current user
+authRouter.post('/logout-all', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(req.user!.id)) {
+      await UserModel.updateOne({ _id: req.user!.id }, { $inc: { tokenVersion: 1 } });
+      await revokeAllTrustedDevices(req.user!.id);
+    }
+    invalidateAuthCache(req.user!.id);
+    res.clearCookie('lp_session', {
+      httpOnly: true,
+      secure: env.isProduction,
+      sameSite: env.isProduction ? 'none' : 'lax',
+      path: '/',
+    });
+    clearTrustedDeviceCookie(res);
+    res.status(200).json({
+      success: true,
+      data: { message: 'Logged out from all devices and revoked trusted browsers.' },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/auth/admin/revoke-trusted-devices/:userId - Admin revocation of a user's trusted devices
+authRouter.post(
+  '/admin/revoke-trusted-devices/:userId',
+  authenticate,
+  requireAdmin,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const targetUserId = req.params.userId?.trim();
+      if (!targetUserId) {
+        return next(new AppError('User ID is required.', 400, 'VALIDATION_ERROR'));
+      }
+      await revokeAllTrustedDevices(targetUserId);
+      res.status(200).json({
+        success: true,
+        data: { revoked: true, userId: targetUserId },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 // POST /api/v1/auth/forgot-password - Issue time-limited password reset token
 authRouter.post('/forgot-password', async (req: Request, res: Response, next: NextFunction) => {

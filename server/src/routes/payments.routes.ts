@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
-import mongoose from 'mongoose';
+import mongoose, { type HydratedDocument } from 'mongoose';
 import { z } from 'zod';
 import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -197,8 +197,10 @@ async function sendConfirmationEmailOnce(
   } catch (err) {
     // Email failure must NEVER reverse a verified payment.
     logger.warn('Payment confirmation email failed', {
-      transactionId: tx.transactionId,
-      err: err instanceof Error ? err.message : String(err),
+      context: {
+        transactionId: tx.transactionId,
+        error: err instanceof Error ? err.message : String(err),
+      },
     });
   }
 }
@@ -211,12 +213,15 @@ async function sendConfirmationEmailOnce(
  * - sends confirmation notification & email (non-blocking)
  */
 async function finalizeVerifiedSuccess(
-  tx: ISubscriptionTransaction,
+  tx: HydratedDocument<ISubscriptionTransaction>,
   verification: {
     gatewayPaymentId?: string;
     paymentMethod?: string;
   }
-): Promise<{ transaction: ISubscriptionTransaction; invoice: ISubscriptionInvoice | null }> {
+): Promise<{
+  transaction: HydratedDocument<ISubscriptionTransaction>;
+  invoice: HydratedDocument<ISubscriptionInvoice> | null;
+}> {
   const now = new Date();
   const { startDate, endDate } = computeSubscriptionDates(tx.billingCycle, now);
 
@@ -288,8 +293,8 @@ async function finalizeVerifiedSuccess(
       invoice = await SubscriptionInvoiceModel.findOne({ transactionId: activeTx.transactionId });
       if (!invoice) {
         logger.error('Failed to generate subscription invoice after verified payment', {
-          transactionId: activeTx.transactionId,
-          err: err instanceof Error ? err.message : String(err),
+          context: { transactionId: activeTx.transactionId },
+          err,
         });
       }
     }
@@ -582,6 +587,10 @@ paymentsRouter.post(
         await tx.save();
       }
 
+      if (!tx) {
+        return next(new AppError('Transaction not found after payment verification.', 404, 'TRANSACTION_NOT_FOUND'));
+      }
+
       res.status(200).json({
         success: true,
         data: { transaction: toSafeTransactionView(tx) },
@@ -648,6 +657,10 @@ paymentsRouter.get(
         }
       }
 
+      if (!tx) {
+        return next(new AppError('Transaction not found after payment verification.', 404, 'TRANSACTION_NOT_FOUND'));
+      }
+
       res.status(200).json({
         success: true,
         data: { transaction: toSafeTransactionView(tx) },
@@ -712,6 +725,10 @@ paymentsRouter.post(
         tx.failureReason = 'Payment was cancelled before completion.';
         tx.cancelledAt = new Date();
         await tx.save();
+      }
+
+      if (!tx) {
+        return next(new AppError('Transaction not found after payment verification.', 404, 'TRANSACTION_NOT_FOUND'));
       }
 
       res.status(200).json({
@@ -873,9 +890,11 @@ paymentsRouter.post('/webhook', async (req: Request, res: Response, next: NextFu
         !event.currency || event.currency.toUpperCase() === tx.currency.toUpperCase();
       if (!amountOk || !currencyOk) {
         logger.warn('Webhook amount/currency mismatch', {
-          transactionId: tx.transactionId,
-          expected: `${tx.currency} ${tx.totalAmount}`,
-          received: `${event.currency} ${event.amount}`,
+          context: {
+            transactionId: tx.transactionId,
+            expected: `${tx.currency} ${tx.totalAmount}`,
+            received: `${event.currency} ${event.amount}`,
+          },
         });
         return next(new AppError('Webhook amount or currency mismatch.', 400, 'AMOUNT_MISMATCH'));
       }

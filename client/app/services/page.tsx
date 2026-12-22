@@ -383,8 +383,8 @@ function ServicesDirectoryContent() {
                         {catSvc.pricingModel === 'QUOTATION'
                           ? 'Custom Quotation'
                           : catSvc.price !== undefined
-                          ? `${catSvc.pricingModel === 'STARTING_FROM' ? 'From ' : ''}${catSvc.currency || 'INR'} ${catSvc.price.toLocaleString()}`
-                          : catSvc.pricingModel.replace('_', ' ')}
+                            ? `${catSvc.pricingModel === 'STARTING_FROM' ? 'From ' : ''}${catSvc.currency || 'INR'} ${catSvc.price.toLocaleString()}`
+                            : catSvc.pricingModel.replace('_', ' ')}
                       </p>
                     )}
                   </div>
@@ -446,8 +446,8 @@ function ServicesDirectoryContent() {
                     {svc.pricingModel === 'QUOTATION' || svc.price === undefined
                       ? 'Custom Quote'
                       : svc.pricingModel === 'STARTING_FROM'
-                      ? `From ${svc.currency} ${svc.price.toLocaleString()}`
-                      : `${svc.currency} ${svc.price.toLocaleString()}`}
+                        ? `From ${svc.currency} ${svc.price.toLocaleString()}`
+                        : `${svc.currency} ${svc.price.toLocaleString()}`}
                   </span>
                 </div>
 
@@ -501,11 +501,10 @@ function ServicesDirectoryContent() {
                     }
                     aria-label={isSaved(svc.slug) ? `Remove ${svc.title} from saved` : `Save ${svc.title}`}
                     title={isSaved(svc.slug) ? 'Saved' : 'Save for later'}
-                    className={`h-[42px] w-[42px] shrink-0 rounded-lg border flex items-center justify-center transition-colors ${
-                      isSaved(svc.slug)
-                        ? 'bg-[var(--lp-accent)] text-white border-[var(--lp-accent)]'
-                        : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]'
-                    }`}
+                    className={`h-[42px] w-[42px] shrink-0 rounded-lg border flex items-center justify-center transition-colors ${isSaved(svc.slug)
+                      ? 'bg-[var(--lp-accent)] text-white border-[var(--lp-accent)]'
+                      : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]'
+                      }`}
                   >
                     <Bookmark className={`w-4 h-4 ${isSaved(svc.slug) ? 'fill-current' : ''}`} />
                   </button>
@@ -533,11 +532,10 @@ function ServicesDirectoryContent() {
                     }}
                     aria-label={isCompared(svc.slug) ? `Remove ${svc.title} from compare` : `Compare ${svc.title}`}
                     title={isCompared(svc.slug) ? 'Added to compare' : 'Add to compare'}
-                    className={`h-[42px] w-[42px] shrink-0 rounded-lg border flex items-center justify-center transition-colors ${
-                      isCompared(svc.slug)
-                        ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)] border-[var(--lp-inverse)]'
-                        : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]'
-                    }`}
+                    className={`h-[42px] w-[42px] shrink-0 rounded-lg border flex items-center justify-center transition-colors ${isCompared(svc.slug)
+                      ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)] border-[var(--lp-inverse)]'
+                      : 'bg-[var(--lp-background)] text-[var(--lp-muted)] border-[var(--lp-border-neutral)] hover:border-[var(--lp-accent)] hover:text-[var(--lp-accent)]'
+                      }`}
                   >
                     <ArrowLeftRight className="w-4 h-4" />
                   </button>

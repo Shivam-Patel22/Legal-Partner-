@@ -37,6 +37,8 @@ const PLANS: Plan[] = [
     yearlyPeriod: '/year',
     description: 'For individual legal professionals.',
     features: [
+      '1 Active Job Requirement Posting',
+      'Basic Job & Applicant Management',
       'Professional Profile Management',
       'Personal Dashboard',
       'Existing Client Management',
@@ -62,6 +64,9 @@ const PLANS: Plan[] = [
     description: 'For independent legal professionals handling multiple matters.',
     features: [
       'Everything in Starter',
+      '3 Active Job Requirement Postings',
+      'Custom Screening Questions & Applicant Notes',
+      'Interview Scheduling & CSV Applicant Export',
       'Advanced Dashboard Analytics',
       'Advanced Enquiry Management',
       'Advanced Task Management',
@@ -90,6 +95,9 @@ const PLANS: Plan[] = [
     description: 'For law firms and professional teams.',
     features: [
       'Everything in Professional',
+      '10 Active Job Requirement Postings',
+      'Multiple Authorized Recruiters & Team Hiring',
+      'Internal Applicant Comments & Recruitment Reports',
       'Multiple Team Member Accounts',
       'Team Member Management',
       'Role-Based Permissions',
@@ -114,6 +122,9 @@ const PLANS: Plan[] = [
     description: 'For larger legal organisations and corporate legal departments.',
     features: [
       'Everything in Firm',
+      'Custom Active Job Posting Limit',
+      'Department-Wise Recruitment Management',
+      'Organisation-Wide Recruitment Analytics',
       'Custom User Roles and Permissions',
       'Multiple Department Management',
       'Organisation-Wide Activity Monitoring',
@@ -160,6 +171,16 @@ const COMPARISON_SECTIONS: Array<{
       { label: 'Document Templates', starter: false, professional: true, firm: true, enterprise: true },
       { label: 'PDF & CSV Report Export', starter: false, professional: true, firm: true, enterprise: true },
       { label: 'Custom Report Generation & Bulk CSV Export', starter: false, professional: false, firm: false, enterprise: true },
+    ],
+  },
+  {
+    category: 'Jobs & Recruitment',
+    rows: [
+      { label: 'Active Job Posting Limits (1 / 3 / 10 / Custom)', starter: true, professional: true, firm: true, enterprise: true },
+      { label: 'Job Requirement & Applicant Management', starter: true, professional: true, firm: true, enterprise: true },
+      { label: 'Screening Questions, Interviews & CSV Export', starter: false, professional: true, firm: true, enterprise: true },
+      { label: 'Team Recruitment & Internal Applicant Comments', starter: false, professional: false, firm: true, enterprise: true },
+      { label: 'Department-Wise Hiring & Custom Job Limits', starter: false, professional: false, firm: false, enterprise: true },
     ],
   },
   {

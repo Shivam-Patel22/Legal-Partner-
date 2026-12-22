@@ -48,6 +48,7 @@ const EMPTY_FORM = {
   billingOptions: 'BOTH' as AdminPricingPlan['billingOptions'],
   featuresText: 'Professional Profile Management\nPersonal Dashboard',
   enabledFeatures: [] as string[],
+  maxActiveJobs: '' as string,
   ctaLabel: 'Buy Now',
   ctaHref: '',
   highlighted: false,
@@ -106,6 +107,10 @@ export function PricingPlansManager({ showToast }: Props) {
       billingOptions: plan.billingOptions || 'BOTH',
       featuresText: (plan.features || []).join('\n'),
       enabledFeatures: Array.isArray(plan.enabledFeatures) ? plan.enabledFeatures : [],
+      maxActiveJobs:
+        plan.limits && typeof plan.limits.maxActiveJobs === 'number'
+          ? String(plan.limits.maxActiveJobs)
+          : '',
       ctaLabel: plan.ctaLabel,
       ctaHref: plan.ctaHref || '',
       highlighted: Boolean(plan.highlighted),
@@ -134,6 +139,12 @@ export function PricingPlansManager({ showToast }: Props) {
         billingOptions: form.billingOptions,
         features,
         enabledFeatures: form.enabledFeatures,
+        limits: {
+          maxActiveJobs:
+            form.maxActiveJobs.trim() === ''
+              ? null
+              : Math.max(0, Number.parseInt(form.maxActiveJobs, 10) || 0),
+        },
         ctaLabel: form.ctaLabel.trim() || 'Buy Now',
         ctaHref: form.ctaHref.trim(),
         highlighted: form.highlighted,
@@ -293,6 +304,17 @@ export function PricingPlansManager({ showToast }: Props) {
                 min={0}
                 value={form.displayOrder}
                 onChange={(e) => setForm((p) => ({ ...p, displayOrder: Number(e.target.value) }))}
+                className="lp-input"
+              />
+            </div>
+            <div>
+              <label className="lp-label">Active Job Posting Limit (blank = Unlimited)</label>
+              <input
+                type="number"
+                min={0}
+                value={form.maxActiveJobs}
+                onChange={(e) => setForm((p) => ({ ...p, maxActiveJobs: e.target.value }))}
+                placeholder="e.g. 1, 3, 10 or blank"
                 className="lp-input"
               />
             </div>

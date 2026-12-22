@@ -137,6 +137,8 @@ export const DEFAULT_PLAN_FEATURES: Record<CanonicalPlanKey, string[]> = {
 
 export const DEFAULT_PLAN_FEATURE_LABELS: Record<CanonicalPlanKey, string[]> = {
   starter: [
+    '1 Active Job Requirement Posting',
+    'Basic Job & Applicant Management',
     'Professional Profile Management',
     'Personal Dashboard',
     'Existing Client Management',
@@ -151,6 +153,9 @@ export const DEFAULT_PLAN_FEATURE_LABELS: Record<CanonicalPlanKey, string[]> = {
   ],
   professional: [
     'Everything in Starter',
+    '3 Active Job Requirement Postings',
+    'Custom Screening Questions & Applicant Notes',
+    'Interview Scheduling & CSV Applicant Export',
     'Advanced Dashboard Analytics',
     'Advanced Enquiry Management',
     'Advanced Task Management',
@@ -167,6 +172,9 @@ export const DEFAULT_PLAN_FEATURE_LABELS: Record<CanonicalPlanKey, string[]> = {
   ],
   firm: [
     'Everything in Professional',
+    '10 Active Job Requirement Postings',
+    'Multiple Authorized Recruiters & Team Hiring',
+    'Internal Applicant Comments & Recruitment Reports',
     'Multiple Team Member Accounts',
     'Team Member Management',
     'Role-Based Permissions',
@@ -182,6 +190,9 @@ export const DEFAULT_PLAN_FEATURE_LABELS: Record<CanonicalPlanKey, string[]> = {
   ],
   enterprise: [
     'Everything in Firm',
+    'Custom Active Job Posting Limit',
+    'Department-Wise Recruitment Management',
+    'Organisation-Wide Recruitment Analytics',
     'Custom User Roles and Permissions',
     'Multiple Department Management',
     'Organisation-Wide Activity Monitoring',

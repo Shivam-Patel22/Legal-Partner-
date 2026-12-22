@@ -61,6 +61,7 @@ type ProviderTab =
   | 'messages'
   | 'reviews'
   | 'invoices'
+  | 'jobs'
   | 'notifications'
   | 'account';
 
@@ -565,6 +566,7 @@ export function ProviderDashboard({
     { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices', icon: Receipt },
+    { id: 'jobs', label: 'Jobs & Recruitment', icon: Briefcase },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
     { id: 'account', label: 'Account Settings', icon: Settings },
   ];
@@ -1456,9 +1458,11 @@ export function ProviderDashboard({
             </Card>
             <PaymentHistoryPanel />
             <SubscriptionWorkspacePanel />
-            <EmployerJobsPanel />
           </div>
         )}
+
+        {/* JOBS & RECRUITMENT */}
+        {tab === 'jobs' && <EmployerJobsPanel />}
 
         {/* NOTIFICATIONS */}
         {tab === 'notifications' && (

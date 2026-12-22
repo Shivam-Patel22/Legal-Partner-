@@ -55,6 +55,7 @@ export function EmployerJobsPanel() {
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
+  const [editingJobId, setEditingJobId] = useState<string | null>(null);
 
   const [form, setForm] = useState({
     jobTitle: '',
@@ -118,13 +119,26 @@ export function EmployerJobsPanel() {
       applicationDeadline: form.applicationDeadline || undefined,
     };
 
-    const res = await apiClient<EmployerJob>('/jobs/employer/listings', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    const res = editingJobId
+      ? await apiClient<EmployerJob>(`/jobs/employer/listings/${editingJobId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(payload),
+        })
+      : await apiClient<EmployerJob>('/jobs/employer/listings', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
 
     if (!res.success || !res.data) {
       setNotice(res.error?.message || 'Unable to save job posting.');
+      return;
+    }
+
+    if (editingJobId) {
+      setEditingJobId(null);
+      setNotice('Job updated successfully.');
+      setSubTab('listings');
+      await loadAll();
       return;
     }
 
@@ -313,6 +327,33 @@ export function EmployerJobsPanel() {
                   <StatusBadge tone={job.status === 'PUBLISHED' ? 'accent' : 'neutral'}>
                     {job.status}
                   </StatusBadge>
+                  <Link
+                    href={`/jobs/${job._id}`}
+                    className="rounded-full border border-[var(--lp-border)] px-3 py-1 font-semibold"
+                  >
+                    Preview
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingJobId(job._id);
+                      setForm((prev) => ({
+                        ...prev,
+                        jobTitle: job.jobTitle,
+                        jobCategory: job.jobCategory,
+                        location: job.location,
+                        employmentType: job.employmentType,
+                        workMode: job.workMode,
+                        applicationDeadline: job.applicationDeadline
+                          ? new Date(job.applicationDeadline).toISOString().slice(0, 10)
+                          : '',
+                      }));
+                      setSubTab('post');
+                    }}
+                    className="rounded-full border border-[var(--lp-border)] px-3 py-1 font-semibold"
+                  >
+                    Edit
+                  </button>
                   {job.status === 'DRAFT' && (
                     <>
                       <button
@@ -470,19 +511,42 @@ export function EmployerJobsPanel() {
             className="lp-input sm:col-span-2"
           />
           <div className="sm:col-span-2 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={(e) => void handleCreate(e, false)}
-              className="rounded-full border border-[var(--lp-border)] px-5 py-2 font-semibold"
-            >
-              Save as Draft
-            </button>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1 rounded-full bg-[#080808] text-white px-5 py-2 font-semibold"
-            >
-              <Plus className="w-3.5 h-3.5" /> Publish Job
-            </button>
+            {editingJobId ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingJobId(null);
+                    setSubTab('listings');
+                  }}
+                  className="rounded-full border border-[var(--lp-border)] px-5 py-2 font-semibold"
+                >
+                  Cancel Edit
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#080808] text-white px-5 py-2 font-semibold"
+                >
+                  Save Changes
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => void handleCreate(e, false)}
+                  className="rounded-full border border-[var(--lp-border)] px-5 py-2 font-semibold"
+                >
+                  Save as Draft
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#080808] text-white px-5 py-2 font-semibold"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Publish Job
+                </button>
+              </>
+            )}
           </div>
         </form>
       ) : subTab === 'applications' ? (

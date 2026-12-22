@@ -28,6 +28,9 @@ const PaymentHistoryPanel = dynamic(() =>
 const SubscriptionWorkspacePanel = dynamic(() =>
   import('@/components/workspace/SubscriptionWorkspacePanel').then((m) => m.SubscriptionWorkspacePanel)
 );
+const EmployerJobsPanel = dynamic(() =>
+  import('@/components/jobs/EmployerJobsPanel').then((m) => m.EmployerJobsPanel)
+);
 import { apiClient } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
@@ -1453,6 +1456,7 @@ export function ProviderDashboard({
             </Card>
             <PaymentHistoryPanel />
             <SubscriptionWorkspacePanel />
+            <EmployerJobsPanel />
           </div>
         )}
 

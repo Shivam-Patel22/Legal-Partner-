@@ -87,6 +87,16 @@ export function CustomNavbar() {
             Find Services
           </Link>
 
+          <Link
+            href="/jobs"
+            data-active={(pathname || '/').startsWith('/jobs') ? 'true' : undefined}
+            className={`lp-nav-link text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#438E91] rounded px-1 py-1 ${
+              (pathname || '/').startsWith('/jobs') ? 'text-[#080808]' : 'text-[#414141] hover:text-[#080808]'
+            }`}
+          >
+            Jobs
+          </Link>
+
           <div
             className="relative"
             onMouseEnter={() => setProvidersOpen(true)}

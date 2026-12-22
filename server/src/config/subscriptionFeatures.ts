@@ -196,10 +196,10 @@ export const DEFAULT_PLAN_FEATURE_LABELS: Record<CanonicalPlanKey, string[]> = {
 };
 
 export const DEFAULT_PLAN_LIMITS: Record<CanonicalPlanKey, Record<string, number | null>> = {
-  starter: { maxTeamMembers: 1, maxDepartments: 1 },
-  professional: { maxTeamMembers: 1, maxDepartments: 1 },
-  firm: { maxTeamMembers: 25, maxDepartments: 5 },
-  enterprise: { maxTeamMembers: null, maxDepartments: null },
+  starter: { maxTeamMembers: 1, maxDepartments: 1, maxActiveJobs: 1 },
+  professional: { maxTeamMembers: 1, maxDepartments: 1, maxActiveJobs: 3 },
+  firm: { maxTeamMembers: 25, maxDepartments: 5, maxActiveJobs: 10 },
+  enterprise: { maxTeamMembers: null, maxDepartments: null, maxActiveJobs: null },
 };
 
 const PLAN_ORDER: Record<CanonicalPlanKey, number> = {

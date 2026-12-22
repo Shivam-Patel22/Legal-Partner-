@@ -70,6 +70,9 @@ const RazorpayStatusCard = dynamic(() =>
 const PaymentTransactionsSection = dynamic(() =>
   import('./components/PaymentTransactionsSection').then((m) => m.PaymentTransactionsSection)
 );
+const AdminJobsSection = dynamic(() =>
+  import('./components/AdminJobsSection').then((m) => m.AdminJobsSection)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -1313,6 +1316,7 @@ export default function LegalPartnerAdminPanel() {
             )}
           </Card>
           <PaymentTransactionsSection />
+          <AdminJobsSection />
           </div>
         )}
 

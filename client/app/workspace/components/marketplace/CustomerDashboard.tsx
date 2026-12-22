@@ -35,6 +35,7 @@ import {
   getInvoiceStatusTone,
   type InvoiceRecord,
 } from '@/components/marketplace/InvoiceDetailModal';
+import { MyApplicationsPanel } from '@/components/jobs/MyApplicationsPanel';
 
 type CustomerTab =
   | 'overview'
@@ -1052,6 +1053,7 @@ export function CustomerDashboard({
 
         {/* INVOICES */}
         {tab === 'invoices' && (
+          <div className="space-y-6">
           <Card className="p-6 space-y-4 bg-[var(--lp-background)] print:border-0 print:shadow-none print:p-0">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1199,6 +1201,8 @@ export function CustomerDashboard({
               );
             })()}
           </Card>
+          <MyApplicationsPanel />
+          </div>
         )}
 
         {/* NOTIFICATIONS */}

@@ -110,9 +110,9 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next();
 });
 
-// Capture raw body for Razorpay webhook HMAC verification
+// Capture raw body for payment webhook HMAC verification
 app.use(
-  '/api/v1/payments/razorpay/webhook',
+  ['/api/v1/payments/razorpay/webhook', '/api/v1/payments/webhook'],
   express.json({
     limit: '1mb',
     verify: (req, _res, buf) => {

@@ -22,6 +22,9 @@ import {
   Settings,
 } from 'lucide-react';
 import { AccountProfileSettings } from '@/components/account/AccountProfileSettings';
+const PaymentHistoryPanel = dynamic(() =>
+  import('@/components/payment/PaymentHistoryPanel').then((m) => m.PaymentHistoryPanel)
+);
 import { apiClient } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
@@ -1445,6 +1448,7 @@ export function ProviderDashboard({
                 })()
               )}
             </Card>
+            <PaymentHistoryPanel />
           </div>
         )}
 

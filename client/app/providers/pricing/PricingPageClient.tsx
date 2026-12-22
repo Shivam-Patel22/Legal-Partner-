@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Info, ShieldCheck } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowRight, Check, Info, Loader2, ShieldCheck } from 'lucide-react';
 import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
 import { trackEvent } from '@/lib/analytics';
@@ -176,7 +177,21 @@ const SUBSCRIPTION_FAQS = [
   },
 ];
 
-function PlanCard({ plan, billing }: { plan: Plan; billing: BillingCycle }) {
+function PlanCard({
+  plan,
+  billing,
+  busy,
+  highlightedByRetry,
+  notice,
+  onBuyNow,
+}: {
+  plan: Plan;
+  billing: BillingCycle;
+  busy?: boolean;
+  highlightedByRetry?: boolean;
+  notice?: string | null;
+  onBuyNow?: (plan: Plan, billing: BillingCycle) => void;
+}) {
   const effectiveBilling: BillingCycle =
     plan.billingOptions === 'MONTHLY_ONLY'
       ? 'monthly'
@@ -185,11 +200,12 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: BillingCycle }) {
         : billing;
   const price = effectiveBilling === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice;
   const period = effectiveBilling === 'yearly' ? plan.yearlyPeriod : plan.monthlyPeriod;
+  const isPurchasable = !plan.ctaHref && plan.id !== 'enterprise';
 
   return (
     <div
       className={`rounded-2xl bg-[#FFFFFF] p-7 flex flex-col justify-between gap-7 border transition-colors ${
-        plan.highlighted
+        plan.highlighted || highlightedByRetry
           ? 'border-[#438E91] shadow-[0_14px_34px_-16px_rgba(8,8,8,0.16)]'
           : 'border-[#DCD8D1] hover:border-[#080808]/40'
       }`}
@@ -239,20 +255,30 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: BillingCycle }) {
             {plan.ctaLabel}
             <ArrowRight className="w-4 h-4 lp-cta-arrow" aria-hidden="true" />
           </Link>
-        ) : (
-          /* ponytail: intentionally disconnected display-only button until payment APIs are supplied */
+        ) : isPurchasable ? (
           <button
             type="button"
-            className={`w-full inline-flex items-center justify-center rounded-full px-5 py-3 text-[14px] font-semibold transition-colors cursor-default ${
-              plan.id === 'enterprise'
-                ? 'border border-[#080808] bg-transparent text-[#080808]'
-                : 'bg-[#080808] border border-[#080808] text-[#FFFFFF]'
-            }`}
+            disabled={busy}
+            onClick={() => onBuyNow?.(plan, effectiveBilling)}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-[14px] font-semibold transition-colors bg-[#080808] border border-[#080808] text-[#FFFFFF] hover:bg-[#1f1f1f] disabled:opacity-60"
           >
+            {busy && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
             {plan.ctaLabel}
           </button>
+        ) : (
+          <Link
+            href="/contact"
+            className="w-full inline-flex items-center justify-center rounded-full px-5 py-3 text-[14px] font-semibold transition-colors border border-[#080808] bg-transparent text-[#080808] hover:bg-[#080808] hover:text-[#FFFFFF]"
+          >
+            {plan.ctaLabel}
+          </Link>
         )}
-        {plan.disconnectedNote && (
+        {notice && (
+          <p className="text-center text-[12px] text-[#8F5B00] font-medium leading-snug">
+            {notice}
+          </p>
+        )}
+        {!notice && plan.disconnectedNote && (
           <p className="text-center text-[11px] text-[#5c5a55]">
             Online plan purchases will be available soon.
           </p>
@@ -263,10 +289,25 @@ function PlanCard({ plan, billing }: { plan: Plan; billing: BillingCycle }) {
 }
 
 export function PricingPageClient() {
+  const router = useRouter();
   const [billing, setBilling] = useState<BillingCycle>('monthly');
   const [plans, setPlans] = useState<Plan[]>(PLANS);
+  const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
+  const [planNotices, setPlanNotices] = useState<Record<string, string>>({});
+  const [retryPlanKey, setRetryPlanKey] = useState<string>('');
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const cycleParam = params.get('cycle');
+      if (cycleParam === 'yearly' || cycleParam === 'monthly') {
+        setBilling(cycleParam);
+      }
+      const planParam = params.get('plan');
+      if (planParam) {
+        setRetryPlanKey(planParam.toLowerCase());
+      }
+    }
     trackEvent('pricing_viewed');
     apiClient<
       Array<{
@@ -307,6 +348,65 @@ export function PricingPageClient() {
       }
     });
   }, []);
+
+  const handleBuyNow = async (plan: Plan, effectiveBilling: BillingCycle) => {
+    if (busyPlanId) return;
+    setBusyPlanId(plan.id);
+    setPlanNotices((prev) => {
+      const next = { ...prev };
+      delete next[plan.id];
+      return next;
+    });
+    trackEvent('pricing_plan_selected', { planId: plan.id });
+
+    try {
+      const res = await apiClient<{
+        transaction?: { transactionId: string; status: string };
+        order?: { checkoutUrl?: string };
+      }>('/payments/create-order', {
+        method: 'POST',
+        body: JSON.stringify({ planId: plan.id, billingCycle: effectiveBilling }),
+      });
+
+      if (!res.success) {
+        const code = res.error?.code;
+        if (code === 'UNAUTHORIZED') {
+          router.push(
+            `/auth/login?next=${encodeURIComponent(
+              `/providers/pricing?plan=${encodeURIComponent(plan.id)}&cycle=${effectiveBilling}`
+            )}`
+          );
+          return;
+        }
+        setPlanNotices((prev) => ({
+          ...prev,
+          [plan.id]:
+            code === 'PAYMENT_GATEWAY_NOT_CONFIGURED'
+              ? 'Online payment gateway is awaiting official provider configuration. No charge was made.'
+              : res.error?.message || 'Unable to start checkout right now. Please try again.',
+        }));
+        return;
+      }
+
+      if (res.data?.order?.checkoutUrl) {
+        window.location.href = res.data.order.checkoutUrl;
+        return;
+      }
+
+      if (res.data?.transaction?.transactionId) {
+        router.push(
+          `/payment/pending?transactionId=${encodeURIComponent(res.data.transaction.transactionId)}`
+        );
+      }
+    } catch {
+      setPlanNotices((prev) => ({
+        ...prev,
+        [plan.id]: 'Unable to connect to the server. Please try again.',
+      }));
+    } finally {
+      setBusyPlanId(null);
+    }
+  };
 
   const topRow = plans.slice(0, 3);
   const bottomRow = plans.slice(3);
@@ -372,12 +472,28 @@ export function PricingPageClient() {
         <section className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pb-20 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {topRow.map((plan) => (
-              <PlanCard key={plan.id} plan={plan} billing={billing} />
+              <PlanCard
+                key={plan.id}
+                plan={plan}
+                billing={billing}
+                busy={busyPlanId === plan.id}
+                highlightedByRetry={retryPlanKey === plan.id.toLowerCase()}
+                notice={planNotices[plan.id] || null}
+                onBuyNow={handleBuyNow}
+              />
             ))}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:max-w-[850px] lg:mx-auto">
             {bottomRow.map((plan) => (
-              <PlanCard key={plan.id} plan={plan} billing={billing} />
+              <PlanCard
+                key={plan.id}
+                plan={plan}
+                billing={billing}
+                busy={busyPlanId === plan.id}
+                highlightedByRetry={retryPlanKey === plan.id.toLowerCase()}
+                notice={planNotices[plan.id] || null}
+                onBuyNow={handleBuyNow}
+              />
             ))}
           </div>
 

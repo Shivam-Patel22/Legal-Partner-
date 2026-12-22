@@ -67,6 +67,9 @@ const AccountProfileSettings = dynamic(() =>
 const RazorpayStatusCard = dynamic(() =>
   import('./components/RazorpayStatusCard').then((m) => m.RazorpayStatusCard)
 );
+const PaymentTransactionsSection = dynamic(() =>
+  import('./components/PaymentTransactionsSection').then((m) => m.PaymentTransactionsSection)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -1256,6 +1259,7 @@ export default function LegalPartnerAdminPanel() {
 
         {/* 7. INVOICES & PAYMENTS */}
         {tab === 'invoices' && (
+          <div className="space-y-6">
           <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Invoices & Payments</h1>
@@ -1308,6 +1312,8 @@ export default function LegalPartnerAdminPanel() {
               </div>
             )}
           </Card>
+          <PaymentTransactionsSection />
+          </div>
         )}
 
         {/* 8. ROLES & PERMISSIONS */}

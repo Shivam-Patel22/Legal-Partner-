@@ -98,33 +98,59 @@ function computeSubscriptionDates(billingCycle: SubscriptionBillingCycle, fromDa
   return { startDate, endDate };
 }
 
-function toSafeTransactionView(tx: ISubscriptionTransaction | Record<string, unknown>) {
-  const raw = tx as Record<string, unknown>;
+interface SafeTransactionInput {
+  transactionId?: string;
+  planId?: string;
+  planKey?: string;
+  planName?: string;
+  billingCycle?: SubscriptionBillingCycle;
+  amount?: number;
+  taxRate?: number;
+  taxAmount?: number;
+  totalAmount?: number;
+  currency?: string;
+  gateway?: string;
+  gatewayOrderId?: string | null;
+  gatewayPaymentId?: string | null;
+  invoiceNumber?: string | null;
+  status?: SubscriptionPaymentStatus;
+  paymentMethod?: string | null;
+  failureReason?: string | null;
+  subscriptionStartDate?: Date | string | null;
+  subscriptionEndDate?: Date | string | null;
+  verifiedAt?: Date | string | null;
+  paidAt?: Date | string | null;
+  cancelledAt?: Date | string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+}
+
+function toSafeTransactionView(tx: SafeTransactionInput) {
   return {
-    transactionId: raw.transactionId,
-    planId: raw.planId,
-    planKey: raw.planKey,
-    planName: raw.planName,
-    billingCycle: raw.billingCycle,
-    amount: raw.amount,
-    taxRate: raw.taxRate ?? 0,
-    taxAmount: raw.taxAmount ?? 0,
-    totalAmount: raw.totalAmount,
-    currency: raw.currency,
-    gateway: raw.gateway,
-    gatewayOrderId: raw.gatewayOrderId || null,
-    gatewayPaymentId: raw.gatewayPaymentId || null,
-    invoiceNumber: raw.invoiceNumber || null,
-    status: raw.status as SubscriptionPaymentStatus,
-    paymentMethod: raw.paymentMethod || null,
-    failureReason: raw.failureReason || null,
-    subscriptionStartDate: raw.subscriptionStartDate || null,
-    subscriptionEndDate: raw.subscriptionEndDate || null,
-    verifiedAt: raw.verifiedAt || null,
-    paidAt: raw.paidAt || null,
-    cancelledAt: raw.cancelledAt || null,
-    createdAt: raw.createdAt,
-    updatedAt: raw.updatedAt,
+    transactionId: tx.transactionId,
+    planId: tx.planId,
+    planKey: tx.planKey,
+    planName: tx.planName,
+    billingCycle: tx.billingCycle,
+    amount: tx.amount,
+    taxRate: tx.taxRate ?? 0,
+    taxAmount: tx.taxAmount ?? 0,
+    totalAmount: tx.totalAmount,
+    currency: tx.currency,
+    gateway: tx.gateway,
+    gatewayOrderId: tx.gatewayOrderId || null,
+    gatewayPaymentId: tx.gatewayPaymentId || null,
+    invoiceNumber: tx.invoiceNumber || null,
+    status: tx.status as SubscriptionPaymentStatus,
+    paymentMethod: tx.paymentMethod || null,
+    failureReason: tx.failureReason || null,
+    subscriptionStartDate: tx.subscriptionStartDate || null,
+    subscriptionEndDate: tx.subscriptionEndDate || null,
+    verifiedAt: tx.verifiedAt || null,
+    paidAt: tx.paidAt || null,
+    cancelledAt: tx.cancelledAt || null,
+    createdAt: tx.createdAt,
+    updatedAt: tx.updatedAt,
   };
 }
 
@@ -206,8 +232,8 @@ async function finalizeVerifiedSuccess(
         subscriptionEndDate: endDate,
         ...(verification.gatewayPaymentId ? { gatewayPaymentId: verification.gatewayPaymentId } : {}),
         ...(verification.paymentMethod ? { paymentMethod: verification.paymentMethod } : {}),
-        failureReason: undefined,
       },
+      $unset: { failureReason: 1 },
     },
     { new: true }
   );

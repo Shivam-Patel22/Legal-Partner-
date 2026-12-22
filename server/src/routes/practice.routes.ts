@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
-import mongoose from 'mongoose';
+import mongoose, { type FilterQuery } from 'mongoose';
 import { z } from 'zod';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -22,6 +22,7 @@ import {
   PracticeDepartmentModel,
   PracticeFollowUpModel,
   PracticeTaskModel,
+  type IPracticeTask,
 } from '../models/practice.model.js';
 import {
   buildPracticeBillingPdf,
@@ -43,7 +44,7 @@ function getUserScope(req: Request) {
   return { userId, organizationId };
 }
 
-function buildOwnerOrOrgFilter(req: Request) {
+function buildOwnerOrOrgFilter(req: Request): FilterQuery<IPracticeTask> {
   const { userId, organizationId } = getUserScope(req);
   if (organizationId) {
     return { $or: [{ ownerId: userId }, { organizationId }, { assignedTo: userId }] };

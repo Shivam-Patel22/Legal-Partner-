@@ -17,9 +17,13 @@ import { Card, StatusBadge } from '@/components/ui/Card';
 interface SubscriptionEntitlements {
   isActive: boolean;
   status: string;
+  source?: 'PAYMENT' | 'ADMIN_GRANT' | 'DEFAULT';
   planKey: string;
   planName: string;
+  startDate?: string | null;
+  endDate?: string | null;
   enabledFeatures: string[];
+  limits?: Record<string, number | null>;
 }
 
 interface PracticeTask {
@@ -237,11 +241,24 @@ export function SubscriptionWorkspacePanel() {
             Features unlocked by your active subscription plan.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {sub && (
-            <StatusBadge tone="accent">
-              {sub.planName.toUpperCase()} PLAN
-            </StatusBadge>
+            <>
+              <StatusBadge tone={sub.isActive ? 'accent' : 'highlight'}>
+                {sub.planName.toUpperCase()} PLAN
+              </StatusBadge>
+              <StatusBadge tone={sub.status === 'ACTIVE' ? 'accent' : sub.status === 'NONE' ? 'neutral' : 'highlight'}>
+                {sub.status}
+              </StatusBadge>
+              {sub.source === 'ADMIN_GRANT' && (
+                <StatusBadge tone="neutral">ADMIN GRANTED</StatusBadge>
+              )}
+              {sub.endDate && (
+                <span className="text-[11px] text-[var(--lp-muted)]">
+                  Expires {new Date(sub.endDate).toLocaleDateString()}
+                </span>
+              )}
+            </>
           )}
           <button
             type="button"

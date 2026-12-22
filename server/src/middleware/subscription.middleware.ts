@@ -16,7 +16,8 @@ const ADMIN_BYPASS_ROLES = new Set(['SUPER_ADMIN', 'PLATFORM_ADMIN']);
 export interface ResolvedUserSubscription {
   isActive: boolean;
   isExpired: boolean;
-  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'NONE';
+  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'SUSPENDED' | 'NONE';
+  source: 'PAYMENT' | 'ADMIN_GRANT' | 'DEFAULT';
   planKey: CanonicalPlanKey | null;
   rawPlanKey: string | null;
   planName: string;
@@ -39,6 +40,7 @@ export async function getUserSubscription(
       isActive: true,
       isExpired: false,
       status: 'ACTIVE',
+      source: 'DEFAULT',
       planKey: 'enterprise',
       rawPlanKey: 'enterprise',
       planName: 'Platform Admin',
@@ -56,6 +58,7 @@ export async function getUserSubscription(
       isActive: true,
       isExpired: false,
       status: 'NONE',
+      source: 'DEFAULT',
       planKey: 'starter',
       rawPlanKey: 'starter',
       planName: 'Starter',
@@ -72,6 +75,7 @@ export async function getUserSubscription(
       isActive: false,
       isExpired,
       status: isExpired ? 'EXPIRED' : sub.status,
+      source: sub.source === 'ADMIN_GRANT' ? 'ADMIN_GRANT' : 'PAYMENT',
       planKey: 'starter',
       rawPlanKey: sub.planKey,
       planName: sub.planName,
@@ -101,6 +105,7 @@ export async function getUserSubscription(
     isActive: true,
     isExpired: false,
     status: 'ACTIVE',
+    source: sub.source === 'ADMIN_GRANT' ? 'ADMIN_GRANT' : 'PAYMENT',
     planKey: canonical,
     rawPlanKey: sub.planKey,
     planName: planDoc?.name || sub.planName,
@@ -111,7 +116,7 @@ export async function getUserSubscription(
   };
 }
 
-export function checkSubscriptionStatus(sub: ResolvedUserSubscription): 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'NONE' {
+export function checkSubscriptionStatus(sub: ResolvedUserSubscription): 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'SUSPENDED' | 'NONE' {
   return sub.status;
 }
 

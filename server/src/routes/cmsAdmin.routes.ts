@@ -15,6 +15,7 @@ import {
   CmsTestimonialModel,
 } from '../models/cms.model.js';
 import { ensureDefaultPricingPlansSeeded } from '../services/cmsDemoSeed.service.js';
+import { SUBSCRIPTION_FEATURE_CATALOG } from '../config/subscriptionFeatures.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -950,12 +951,18 @@ const pricingPlanBodySchema = z.object({
   yearlyPeriod: z.string().trim().max(30).optional(),
   billingOptions: z.enum(['BOTH', 'MONTHLY_ONLY', 'YEARLY_ONLY', 'CUSTOM']).default('BOTH'),
   features: z.array(z.string().trim().min(1).max(200)).default([]),
+  enabledFeatures: z.array(z.string().trim().min(1).max(80)).optional(),
+  limits: z.record(z.number().min(0).nullable()).optional(),
   ctaLabel: z.string().trim().min(1).max(60).default('Buy Now'),
   ctaHref: safeUrlSchema.optional().or(z.literal('')),
   highlighted: z.boolean().default(false),
   isEnabled: z.boolean().default(true),
   displayOrder: z.number().int().min(0).max(999).default(0),
   disconnectedNote: z.boolean().default(true),
+});
+
+cmsAdminRouter.get('/pricing-plans/catalog', async (_req: Request, res: Response) => {
+  res.json({ success: true, data: SUBSCRIPTION_FEATURE_CATALOG });
 });
 
 cmsAdminRouter.get('/pricing-plans', async (_req: Request, res: Response, next: NextFunction) => {

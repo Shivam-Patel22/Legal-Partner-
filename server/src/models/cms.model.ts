@@ -664,6 +664,8 @@ export interface ICmsPricingPlan extends Document {
   yearlyPeriod?: string;
   billingOptions: 'BOTH' | 'MONTHLY_ONLY' | 'YEARLY_ONLY' | 'CUSTOM';
   features: string[];
+  enabledFeatures?: string[];
+  limits?: Record<string, number | null>;
   ctaLabel: string;
   ctaHref?: string;
   highlighted: boolean;
@@ -691,6 +693,8 @@ const CmsPricingPlanSchema = new Schema<ICmsPricingPlan>(
       default: 'BOTH',
     },
     features: [{ type: String, trim: true }],
+    enabledFeatures: [{ type: String, trim: true }],
+    limits: { type: Schema.Types.Mixed, default: {} },
     ctaLabel: { type: String, required: true, trim: true, default: 'Buy Now' },
     ctaHref: { type: String, trim: true },
     highlighted: { type: Boolean, default: false },

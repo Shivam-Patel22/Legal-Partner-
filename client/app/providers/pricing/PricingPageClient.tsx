@@ -29,36 +29,25 @@ interface Plan {
 
 const PLANS: Plan[] = [
   {
-    id: 'basic',
-    name: 'Basic',
-    monthlyPrice: 'Free',
-    yearlyPrice: 'Free',
-    description: 'For individuals and newly registered providers.',
-    features: [
-      '1 account administrator',
-      'Basic organisation workspace',
-      'Basic account management',
-      'Onboarding and verification workflow',
-      'Standard notifications',
-    ],
-    ctaLabel: 'Get Started Free',
-    ctaHref: '/auth/signup?role=PROVIDER',
-  },
-  {
     id: 'starter',
     name: 'Starter',
     monthlyPrice: '₹799',
     yearlyPrice: '₹7,990',
     monthlyPeriod: '/month',
     yearlyPeriod: '/year',
-    description: 'For small providers and teams.',
+    description: 'For individual legal professionals.',
     features: [
-      'Up to 3 team members',
-      '10 GB document storage',
-      'Basic workflow and appointment management',
-      'Quotation and invoice records',
-      'Basic activity history',
-      'Email support',
+      'Professional Profile Management',
+      'Personal Dashboard',
+      'Existing Client Management',
+      'Basic Enquiry Management',
+      'Appointment Management',
+      'Basic Task Management',
+      'Calendar View',
+      'Basic In-App Notifications',
+      'Subscription Management',
+      'Payment History',
+      'Basic Activity Overview',
     ],
     ctaLabel: 'Buy Now',
     disconnectedNote: true,
@@ -70,16 +59,22 @@ const PLANS: Plan[] = [
     yearlyPrice: '₹14,990',
     monthlyPeriod: '/month',
     yearlyPeriod: '/year',
-    description: 'For growing firms.',
+    description: 'For independent legal professionals handling multiple matters.',
     features: [
-      'Up to 10 team members',
-      '50 GB document storage',
-      'Advanced workflow management',
-      'Team collaboration tools',
-      'Detailed operational reports',
-      'Appointment and calendar management',
-      'Advanced quotation and invoice records',
-      'Priority support',
+      'Everything in Starter',
+      'Advanced Dashboard Analytics',
+      'Advanced Enquiry Management',
+      'Advanced Task Management',
+      'Follow-up Management',
+      'Automated Task Deadline Reminders',
+      'Advanced Calendar Management',
+      'Invoice Generator',
+      'Quotation Generator',
+      'PDF and CSV Report Export',
+      'Document Templates',
+      'Monthly Performance Reports',
+      'Advanced Search and Filters',
+      'Advanced Activity History',
     ],
     ctaLabel: 'Buy Now',
     highlighted: true,
@@ -87,20 +82,26 @@ const PLANS: Plan[] = [
   },
   {
     id: 'business',
-    name: 'Business',
+    name: 'Firm',
     monthlyPrice: '₹2,999',
     yearlyPrice: '₹29,990',
     monthlyPeriod: '/month',
     yearlyPeriod: '/year',
-    description: 'For established firms and organisations.',
+    description: 'For law firms and professional teams.',
     features: [
-      'Up to 25 team members',
-      '100 GB document storage',
-      'Multiple office/workspace management',
-      'Advanced role and permission management',
-      'Audit and activity logs',
-      'Advanced reports and data exports',
-      'Priority support and onboarding',
+      'Everything in Professional',
+      'Multiple Team Member Accounts',
+      'Team Member Management',
+      'Role-Based Permissions',
+      'Task Assignment',
+      'Shared Team Calendar',
+      'Team Activity Dashboard',
+      'Internal Notes and Comments',
+      'Team Performance Reports',
+      'Task Status Tracking',
+      'Team-Wise Work Overview',
+      'Admin Activity Log',
+      'Advanced Dashboard Filters',
     ],
     ctaLabel: 'Buy Now',
     disconnectedNote: true,
@@ -110,39 +111,67 @@ const PLANS: Plan[] = [
     name: 'Enterprise',
     monthlyPrice: 'Custom',
     yearlyPrice: 'Custom',
-    description: 'For larger organisations with tailored requirements.',
+    description: 'For larger legal organisations and corporate legal departments.',
     features: [
-      'Custom team capacity and storage',
-      'Custom integrations',
-      'Dedicated onboarding',
-      'Advanced organisational controls',
-      'Dedicated support and service agreement',
+      'Everything in Firm',
+      'Custom User Roles and Permissions',
+      'Multiple Department Management',
+      'Organisation-Wide Activity Monitoring',
+      'Advanced Administrative Reports',
+      'Custom Report Generation',
+      'Bulk CSV Exports',
+      'Custom Dashboard Configuration',
+      'Advanced Audit Log Access',
+      'Customisation Settings',
+      'Priority Technical Support',
     ],
     ctaLabel: 'Contact Sales',
     disconnectedNote: true,
   },
 ];
 
-const ADD_ONS = [
+const COMPARISON_SECTIONS: Array<{
+  category: string;
+  rows: Array<{ label: string; starter: boolean; professional: boolean; firm: boolean; enterprise: boolean }>;
+}> = [
   {
-    name: 'Additional Team Member',
-    price: '₹199/month',
-    description: 'Per additional seat, subject to plan eligibility.',
+    category: 'Dashboard & Profile',
+    rows: [
+      { label: 'Professional Profile Management', starter: true, professional: true, firm: true, enterprise: true },
+      { label: 'Personal Dashboard & Activity Overview', starter: true, professional: true, firm: true, enterprise: true },
+      { label: 'Subscription Management & Payment History', starter: true, professional: true, firm: true, enterprise: true },
+      { label: 'Advanced Dashboard Analytics', starter: false, professional: true, firm: true, enterprise: true },
+      { label: 'Custom Dashboard Configuration', starter: false, professional: false, firm: false, enterprise: true },
+    ],
   },
   {
-    name: 'Additional Storage',
-    price: '₹299/month',
-    description: 'Additional 50 GB storage.',
+    category: 'Productivity & Calendar',
+    rows: [
+      { label: 'Client & Enquiry Management', starter: true, professional: true, firm: true, enterprise: true },
+      { label: 'Appointments, Tasks & Calendar View', starter: true, professional: true, firm: true, enterprise: true },
+      { label: 'Follow-up Management & Deadline Reminders', starter: false, professional: true, firm: true, enterprise: true },
+      { label: 'Advanced Search & Filters', starter: false, professional: true, firm: true, enterprise: true },
+    ],
   },
   {
-    name: 'Custom Onboarding',
-    price: 'Starting from ₹4,999',
-    description: 'One-time fee based on onboarding scope.',
+    category: 'Billing, Documents & Reports',
+    rows: [
+      { label: 'Service Invoice & Quotation Generator (PDF)', starter: false, professional: true, firm: true, enterprise: true },
+      { label: 'Document Templates', starter: false, professional: true, firm: true, enterprise: true },
+      { label: 'PDF & CSV Report Export', starter: false, professional: true, firm: true, enterprise: true },
+      { label: 'Custom Report Generation & Bulk CSV Export', starter: false, professional: false, firm: false, enterprise: true },
+    ],
   },
   {
-    name: 'Custom Integrations',
-    price: 'Quotation-based',
-    description: 'Custom integrations scoped and priced separately.',
+    category: 'Team & Enterprise Controls',
+    rows: [
+      { label: 'Multiple Team Member Accounts & Roles', starter: false, professional: false, firm: true, enterprise: true },
+      { label: 'Task Assignment & Internal Comments', starter: false, professional: false, firm: true, enterprise: true },
+      { label: 'Shared Team Calendar & Workload Reports', starter: false, professional: false, firm: true, enterprise: true },
+      { label: 'Admin Activity Log', starter: false, professional: false, firm: true, enterprise: true },
+      { label: 'Custom User Roles & Multiple Departments', starter: false, professional: false, firm: false, enterprise: true },
+      { label: 'Organisation-Wide Monitoring & Priority Support', starter: false, professional: false, firm: false, enterprise: true },
+    ],
   },
 ];
 
@@ -505,31 +534,58 @@ export function PricingPageClient() {
           </div>
         </section>
 
-        {/* OPTIONAL ADD-ONS */}
+        {/* FEATURE COMPARISON TABLE */}
         <section className="border-t border-[#DCD8D1] bg-[#EFEBE5]/50 py-16 lg:py-20">
-          <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10">
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 space-y-8">
             <div className="space-y-2 max-w-2xl">
               <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
-                Optional Add-Ons
+                Plan Comparison
               </p>
               <h2 className="text-[clamp(1.75rem,3vw,2.4rem)] font-bold tracking-[-0.02em] text-[#080808]">
-                Additional services and add-ons
+                Compare features across all plans
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {ADD_ONS.map((addon) => (
-                <div
-                  key={addon.name}
-                  className="rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 space-y-2.5 flex flex-col justify-between"
-                >
-                  <div className="space-y-1.5">
-                    <h3 className="text-[16px] font-bold text-[#080808]">{addon.name}</h3>
-                    <p className="text-[18px] font-bold text-[#438E91]">{addon.price}</p>
-                  </div>
-                  <p className="text-[13px] text-[#414141] leading-relaxed">{addon.description}</p>
-                </div>
-              ))}
+            <div className="overflow-x-auto rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF]">
+              <table className="w-full min-w-[680px] text-left text-[14px]">
+                <thead>
+                  <tr className="border-b border-[#DCD8D1] bg-[#F7F4EF]">
+                    <th className="py-4 px-5 font-bold text-[#080808]">Feature</th>
+                    <th className="py-4 px-4 text-center font-bold text-[#080808]">Starter</th>
+                    <th className="py-4 px-4 text-center font-bold text-[#438E91]">Professional</th>
+                    <th className="py-4 px-4 text-center font-bold text-[#080808]">Firm</th>
+                    <th className="py-4 px-4 text-center font-bold text-[#080808]">Enterprise</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#DCD8D1]/70">
+                  {COMPARISON_SECTIONS.flatMap((section) => [
+                    <tr key={`cat-${section.category}`} className="bg-[#F7F4EF]/60">
+                      <td
+                        colSpan={5}
+                        className="py-2.5 px-5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#438E91]"
+                      >
+                        {section.category}
+                      </td>
+                    </tr>,
+                    ...section.rows.map((row) => (
+                      <tr key={row.label} className="hover:bg-[#F7F4EF]/40">
+                        <td className="py-3 px-5 text-[#080808] font-medium">{row.label}</td>
+                        {(['starter', 'professional', 'firm', 'enterprise'] as const).map((tier) => (
+                          <td key={tier} className="py-3 px-4 text-center">
+                            {row[tier] ? (
+                              <Check className="w-4 h-4 text-[#438E91] mx-auto" aria-label="Included" />
+                            ) : (
+                              <span className="text-[#8E8A82]" aria-label="Not included">
+                                —
+                              </span>
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    )),
+                  ])}
+                </tbody>
+              </table>
             </div>
           </div>
         </section>

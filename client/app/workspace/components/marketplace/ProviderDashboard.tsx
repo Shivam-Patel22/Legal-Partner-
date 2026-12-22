@@ -25,6 +25,9 @@ import { AccountProfileSettings } from '@/components/account/AccountProfileSetti
 const PaymentHistoryPanel = dynamic(() =>
   import('@/components/payment/PaymentHistoryPanel').then((m) => m.PaymentHistoryPanel)
 );
+const SubscriptionWorkspacePanel = dynamic(() =>
+  import('@/components/workspace/SubscriptionWorkspacePanel').then((m) => m.SubscriptionWorkspacePanel)
+);
 import { apiClient } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
@@ -1449,6 +1452,7 @@ export function ProviderDashboard({
               )}
             </Card>
             <PaymentHistoryPanel />
+            <SubscriptionWorkspacePanel />
           </div>
         )}
 

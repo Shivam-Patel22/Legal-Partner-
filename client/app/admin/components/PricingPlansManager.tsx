@@ -17,6 +17,8 @@ export interface AdminPricingPlan {
   yearlyPeriod?: string;
   billingOptions: 'BOTH' | 'MONTHLY_ONLY' | 'YEARLY_ONLY' | 'CUSTOM';
   features: string[];
+  enabledFeatures?: string[];
+  limits?: Record<string, number | null>;
   ctaLabel: string;
   ctaHref?: string;
   highlighted: boolean;
@@ -29,6 +31,13 @@ interface Props {
   showToast: (type: 'success' | 'error', text: string) => void;
 }
 
+interface CatalogFeature {
+  key: string;
+  label: string;
+  category: string;
+  minimumPlan: string;
+}
+
 const EMPTY_FORM = {
   name: '',
   description: '',
@@ -37,7 +46,8 @@ const EMPTY_FORM = {
   monthlyPeriod: '/month',
   yearlyPeriod: '/year',
   billingOptions: 'BOTH' as AdminPricingPlan['billingOptions'],
-  featuresText: 'Core workspace access\nEmail support',
+  featuresText: 'Professional Profile Management\nPersonal Dashboard',
+  enabledFeatures: [] as string[],
   ctaLabel: 'Buy Now',
   ctaHref: '',
   highlighted: false,
@@ -47,6 +57,7 @@ const EMPTY_FORM = {
 
 export function PricingPlansManager({ showToast }: Props) {
   const [plans, setPlans] = useState<AdminPricingPlan[]>([]);
+  const [catalog, setCatalog] = useState<CatalogFeature[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -56,7 +67,13 @@ export function PricingPlansManager({ showToast }: Props) {
   const loadPlans = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await apiClient<AdminPricingPlan[]>('/cms-admin/pricing-plans');
+      const [res, catRes] = await Promise.all([
+        apiClient<AdminPricingPlan[]>('/cms-admin/pricing-plans'),
+        apiClient<CatalogFeature[]>('/cms-admin/pricing-plans/catalog'),
+      ]);
+      if (catRes.success && Array.isArray(catRes.data)) {
+        setCatalog(catRes.data);
+      }
       if (res.success && Array.isArray(res.data)) {
         setPlans(res.data);
       } else {
@@ -88,6 +105,7 @@ export function PricingPlansManager({ showToast }: Props) {
       yearlyPeriod: plan.yearlyPeriod || '',
       billingOptions: plan.billingOptions || 'BOTH',
       featuresText: (plan.features || []).join('\n'),
+      enabledFeatures: Array.isArray(plan.enabledFeatures) ? plan.enabledFeatures : [],
       ctaLabel: plan.ctaLabel,
       ctaHref: plan.ctaHref || '',
       highlighted: Boolean(plan.highlighted),
@@ -115,6 +133,7 @@ export function PricingPlansManager({ showToast }: Props) {
         yearlyPeriod: form.yearlyPeriod.trim() || undefined,
         billingOptions: form.billingOptions,
         features,
+        enabledFeatures: form.enabledFeatures,
         ctaLabel: form.ctaLabel.trim() || 'Buy Now',
         ctaHref: form.ctaHref.trim(),
         highlighted: form.highlighted,
@@ -296,6 +315,45 @@ export function PricingPlansManager({ showToast }: Props) {
               className="lp-input"
             />
           </div>
+          {catalog.length > 0 && (
+            <div className="space-y-2">
+              <label className="lp-label">
+                Enabled Backend Feature Entitlements ({form.enabledFeatures.length} selected)
+              </label>
+              <div className="max-h-56 overflow-y-auto rounded-xl border border-[var(--lp-border)] p-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
+                {catalog.map((feat) => {
+                  const checked = form.enabledFeatures.includes(feat.key);
+                  return (
+                    <label
+                      key={feat.key}
+                      className="flex items-start gap-2 cursor-pointer rounded-lg p-1.5 hover:bg-[var(--lp-surface)]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          setForm((prev) => ({
+                            ...prev,
+                            enabledFeatures: e.target.checked
+                              ? Array.from(new Set([...prev.enabledFeatures, feat.key]))
+                              : prev.enabledFeatures.filter((k) => k !== feat.key),
+                          }));
+                        }}
+                      />
+                      <span>
+                        <span className="font-semibold text-[var(--lp-inverse)] block">
+                          {feat.label}
+                        </span>
+                        <span className="text-[10px] text-[var(--lp-muted)]">
+                          {feat.category} · {feat.minimumPlan.toUpperCase()}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="flex flex-wrap gap-5 text-xs">
             <label className="inline-flex items-center gap-2 cursor-pointer">
               <input

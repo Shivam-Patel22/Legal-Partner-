@@ -1,0 +1,77 @@
+import { describe, it, expect } from 'vitest';
+import mongoose from 'mongoose';
+import {
+  DEFAULT_PLAN_FEATURES,
+  DEFAULT_PLAN_FEATURE_LABELS,
+  SUBSCRIPTION_FEATURE_CATALOG,
+  hasFeature,
+  isPlanAtLeast,
+  normalizePlanKey,
+} from '../src/config/subscriptionFeatures.js';
+import { buildPracticeBillingPdf, toCsv } from '../src/utils/practiceDocuments.js';
+import type { IPracticeBillingDoc } from '../src/models/practice.model.js';
+
+describe('Centralized Subscription Features & Entitlements', () => {
+  it('maps legacy plan keys cleanly without losing Firm tier access', () => {
+    expect(normalizePlanKey('basic')).toBe('starter');
+    expect(normalizePlanKey('starter')).toBe('starter');
+    expect(normalizePlanKey('professional')).toBe('professional');
+    expect(normalizePlanKey('business')).toBe('firm');
+    expect(normalizePlanKey('firm')).toBe('firm');
+    expect(normalizePlanKey('enterprise')).toBe('enterprise');
+    expect(normalizePlanKey('unknown-tier')).toBeNull();
+  });
+
+  it('enforces tier hierarchy strictly across Starter, Professional, Firm, and Enterprise', () => {
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'basicTaskManagement')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'invoiceGenerator')).toBe(false);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'teamManagement')).toBe(false);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'customRoles')).toBe(false);
+
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'invoiceGenerator')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'followUpManagement')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'teamManagement')).toBe(false);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'customRoles')).toBe(false);
+
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'teamManagement')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'internalComments')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'customRoles')).toBe(false);
+
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.enterprise, 'customRoles')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.enterprise, 'departmentManagement')).toBe(true);
+    expect(isPlanAtLeast('firm', 'professional')).toBe(true);
+    expect(isPlanAtLeast('starter', 'firm')).toBe(false);
+  });
+
+  it('removes all storage-based features from the new subscription catalog and labels', () => {
+    const allLabels = Object.values(DEFAULT_PLAN_FEATURE_LABELS).flat().join(' ');
+    const catalogLabels = SUBSCRIPTION_FEATURE_CATALOG.map((f) => `${f.label} ${f.description}`).join(' ');
+    expect(allLabels).not.toMatch(/GB document storage|storage/i);
+    expect(catalogLabels).not.toMatch(/GB document storage|cloud storage/i);
+  });
+
+  it('generates valid CSV and service invoice PDF locally without cloud storage', () => {
+    const csv = toCsv(['Title', 'Status'], [['Draft "NDA", v1', 'TODO']]);
+    expect(csv).toContain('"Draft ""NDA"", v1",TODO');
+
+    const mockDoc = {
+      docType: 'INVOICE',
+      docNumber: 'SVC-INV-2026-001',
+      userId: new mongoose.Types.ObjectId(),
+      customerName: 'Acme Corp',
+      lineItems: [{ description: 'Advisory Fee', quantity: 2, rate: 5000, amount: 10000 }],
+      subtotal: 10000,
+      taxRate: 18,
+      taxAmount: 1800,
+      totalAmount: 11800,
+      currency: 'INR',
+      issuedAt: new Date('2026-12-22T00:00:00Z'),
+    } as unknown as IPracticeBillingDoc;
+
+    const pdf = buildPracticeBillingPdf(mockDoc).toString('utf8');
+    expect(pdf.startsWith('%PDF-1.4')).toBe(true);
+    expect(pdf.trimEnd().endsWith('%%EOF')).toBe(true);
+    expect(pdf).toContain('SVC-INV-2026-001');
+    expect(pdf).toContain('INR 11800.00');
+  });
+});

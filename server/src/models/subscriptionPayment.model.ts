@@ -118,7 +118,11 @@ export interface IUserSubscription extends Document {
   planKey: string;
   planName: string;
   billingCycle: SubscriptionBillingCycle;
-  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED';
+  status: 'ACTIVE' | 'EXPIRED' | 'CANCELLED' | 'SUSPENDED';
+  source?: 'PAYMENT' | 'ADMIN_GRANT';
+  grantedBy?: mongoose.Types.ObjectId;
+  grantedAt?: Date;
+  grantNotes?: string;
   startDate: Date;
   endDate: Date;
   lastTransactionId: string;
@@ -142,9 +146,17 @@ const UserSubscriptionSchema = new Schema<IUserSubscription>(
     status: {
       type: String,
       required: true,
-      enum: ['ACTIVE', 'EXPIRED', 'CANCELLED'],
+      enum: ['ACTIVE', 'EXPIRED', 'CANCELLED', 'SUSPENDED'],
       default: 'ACTIVE',
     },
+    source: {
+      type: String,
+      enum: ['PAYMENT', 'ADMIN_GRANT'],
+      default: 'PAYMENT',
+    },
+    grantedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    grantedAt: { type: Date },
+    grantNotes: { type: String, trim: true, maxlength: 500 },
     startDate: { type: Date, required: true },
     endDate: { type: Date, required: true },
     lastTransactionId: { type: String, required: true, trim: true },

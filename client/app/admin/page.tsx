@@ -73,6 +73,9 @@ const PaymentTransactionsSection = dynamic(() =>
 const AdminJobsSection = dynamic(() =>
   import('./components/AdminJobsSection').then((m) => m.AdminJobsSection)
 );
+const AdminProvidersSection = dynamic(() =>
+  import('./components/AdminProvidersSection').then((m) => m.AdminProvidersSection)
+);
 
 type AdminTab =
   | 'dashboard'
@@ -1092,8 +1095,10 @@ export default function LegalPartnerAdminPanel() {
 
         {/* 4. SERVICE PROVIDERS */}
         {tab === 'providers' && (
-          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-            <h1 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Service Providers</h1>
+          <div className="space-y-6">
+            <AdminProvidersSection onNotify={showToast} />
+            <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+              <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Registered Provider Companies</h2>
             {providers.length === 0 ? (
               <p className="text-xs text-[var(--lp-muted)]">No registered providers.</p>
             ) : (
@@ -1131,7 +1136,8 @@ export default function LegalPartnerAdminPanel() {
                 ))}
               </div>
             )}
-          </Card>
+            </Card>
+          </div>
         )}
 
         {/* 5. SERVICE MANAGEMENT */}

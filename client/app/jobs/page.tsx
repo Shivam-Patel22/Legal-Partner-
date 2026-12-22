@@ -77,7 +77,9 @@ export default function JobsPage() {
       if (employmentType) params.set('employmentType', employmentType);
       if (workMode) params.set('workMode', workMode);
 
-      const res = await apiClient<PublicJob[]>(`/jobs?${params.toString()}`);
+      const res = await apiClient<PublicJob[]>(`/jobs?${params.toString()}`, {
+        cache: 'no-store',
+      });
       if (res.success && Array.isArray(res.data)) {
         setJobs(res.data);
         const pag = (res as unknown as { pagination?: { total: number; totalPages: number } }).pagination;

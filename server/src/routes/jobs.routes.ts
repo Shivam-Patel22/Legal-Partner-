@@ -135,16 +135,34 @@ jobsRouter.get('/categories', async (_req: Request, res: Response, next: NextFun
   }
 });
 
+function parseDeadlineEndOfDay(raw?: string): Date | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  // Date-only values (YYYY-MM-DD) should stay valid through the end of that day in UTC
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const end = new Date(`${trimmed}T23:59:59.999Z`);
+    return Number.isNaN(end.getTime()) ? undefined : end;
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
+function getStartOfTodayUtc(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+}
+
 jobsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     await ensureJobCategoriesSeeded();
-    const now = new Date();
+    const startOfToday = getStartOfTodayUtc();
     const filter: FilterQuery<IJobPosting> = {
       status: 'PUBLISHED',
       $or: [
         { applicationDeadline: { $exists: false } },
         { applicationDeadline: null },
-        { applicationDeadline: { $gte: now } },
+        { applicationDeadline: { $gte: startOfToday } },
       ],
     };
 
@@ -213,6 +231,7 @@ jobsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
       maxSalary: item.showSalary ? item.maxSalary : undefined,
     }));
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: publicItems,
@@ -306,10 +325,7 @@ jobsRouter.post('/employer/listings', authenticate, async (req: Request, res: Re
       responsibilities: d.responsibilities,
       requirements: d.requirements,
       additionalInstructions: d.additionalInstructions,
-      applicationDeadline:
-        d.applicationDeadline && !Number.isNaN(Date.parse(d.applicationDeadline))
-          ? new Date(d.applicationDeadline)
-          : undefined,
+      applicationDeadline: parseDeadlineEndOfDay(d.applicationDeadline),
       screeningQuestions: d.screeningQuestions,
       status: 'DRAFT',
     });
@@ -347,10 +363,7 @@ jobsRouter.patch('/employer/listings/:jobId', authenticate, async (req: Request,
       ...parsed.data,
       ...(parsed.data.applicationDeadline !== undefined
         ? {
-            applicationDeadline:
-              parsed.data.applicationDeadline && !Number.isNaN(Date.parse(parsed.data.applicationDeadline))
-                ? new Date(parsed.data.applicationDeadline)
-                : undefined,
+            applicationDeadline: parseDeadlineEndOfDay(parsed.data.applicationDeadline),
           }
         : {}),
     });
@@ -872,7 +885,7 @@ jobsRouter.get('/:jobId', async (req: Request, res: Response, next: NextFunction
 
     const isPublic =
       job.status === 'PUBLISHED' &&
-      (!job.applicationDeadline || new Date(job.applicationDeadline).getTime() >= Date.now());
+      (!job.applicationDeadline || new Date(job.applicationDeadline).getTime() >= getStartOfTodayUtc().getTime());
     const isOwnerOrAdmin =
       req.user && (String(job.employerId) === req.user.id || ADMIN_ROLES.has(req.user.role));
 
@@ -930,7 +943,7 @@ jobsRouter.post('/:jobId/apply', authenticate, async (req: Request, res: Respons
     if (!job || job.status !== 'PUBLISHED') {
       return next(new AppError('This job vacancy is no longer open for applications.', 400, 'JOB_CLOSED'));
     }
-    if (job.applicationDeadline && new Date(job.applicationDeadline).getTime() < Date.now()) {
+    if (job.applicationDeadline && new Date(job.applicationDeadline).getTime() < getStartOfTodayUtc().getTime()) {
       return next(new AppError('The application deadline for this job has passed.', 400, 'JOB_EXPIRED'));
     }
 

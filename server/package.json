@@ -15,6 +15,7 @@
     "seed:demo": "tsx src/scripts/seedDemoAccounts.ts",
     "seed:test-subscriptions": "tsx src/scripts/seedSubscriptionTestAccounts.ts",
     "seed:subscription-test": "tsx src/scripts/seedSubscriptionTestAccounts.ts",
+    "seed:live-test-accounts": "tsx src/scripts/seedLiveSubscriptionTestAccounts.ts",
     "seed:marketplace": "tsx src/scripts/seedMarketplaceDemo.ts",
     "seed:marketplace:cleanup": "tsx src/scripts/cleanupMarketplaceDemo.ts",
     "access-requests:purge": "tsx src/scripts/purgeAccessRequests.ts",

@@ -52,6 +52,7 @@ const ENABLE_SYNTHETIC_AUTH =
 
 const ENABLE_DEMO_ACCOUNTS = parseFeatureFlag('ENABLE_DEMO_ACCOUNTS');
 const TEST_OTP_ENABLED = process.env.TEST_OTP_ENABLED === 'true';
+const ALLOW_TEMP_PROD_TEST_OTP = process.env.ALLOW_TEMP_PROD_TEST_OTP === 'true';
 const DEMO_SHOW_ADMIN_CREDENTIALS = parseFeatureFlag('DEMO_SHOW_ADMIN_CREDENTIALS');
 const DEMO_ACCOUNT_PASSWORD =
   process.env.DEMO_ACCOUNT_PASSWORD || (!isProduction ? 'LegalPartnerDev2026!' : '');
@@ -77,8 +78,10 @@ if (isProduction) {
   if (ENABLE_DEMO_ACCOUNTS && !DEMO_ACCOUNT_PASSWORD) {
     throw new Error('FATAL: DEMO_ACCOUNT_PASSWORD is required in production when ENABLE_DEMO_ACCOUNTS is enabled.');
   }
-  if (TEST_OTP_ENABLED) {
-    throw new Error('FATAL: TEST_OTP_ENABLED cannot be enabled when NODE_ENV=production.');
+  if (TEST_OTP_ENABLED && !ALLOW_TEMP_PROD_TEST_OTP) {
+    throw new Error(
+      'FATAL: TEST_OTP_ENABLED cannot be enabled when NODE_ENV=production without explicit ALLOW_TEMP_PROD_TEST_OTP=true.'
+    );
   }
 }
 

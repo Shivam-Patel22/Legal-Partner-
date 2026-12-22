@@ -26,7 +26,9 @@ export const TEST_OTP_ALLOWLIST: ReadonlySet<string> = new Set([
 ]);
 
 export function isTestOtpEnabled(): boolean {
-  return process.env.NODE_ENV !== 'production' && process.env.TEST_OTP_ENABLED === 'true';
+  if (process.env.TEST_OTP_ENABLED !== 'true') return false;
+  if (process.env.NODE_ENV !== 'production') return true;
+  return process.env.ALLOW_TEMP_PROD_TEST_OTP === 'true';
 }
 
 export function getTestOtpForEmail(email: string): string | null {

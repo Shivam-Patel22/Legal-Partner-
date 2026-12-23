@@ -53,6 +53,7 @@ export function EmployerJobsPanel() {
   const [apps, setApps] = useState<EmployerApplication[]>([]);
   const [analytics, setAnalytics] = useState<EmployerAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
@@ -99,10 +100,13 @@ export function EmployerJobsPanel() {
 
   const handleCreate = async (e: React.FormEvent, publishNow: boolean) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     setNotice(null);
     setLimitReached(false);
 
-    const payload = {
+    try {
+      const payload = {
       jobTitle: form.jobTitle.trim(),
       jobCategory: form.jobCategory,
       location: form.location.trim(),
@@ -148,6 +152,8 @@ export function EmployerJobsPanel() {
       });
       if (!pubRes.success) {
         if (pubRes.error?.code === 'JOB_LIMIT_REACHED') setLimitReached(true);
+        // Track created draft ID so retrying does not create duplicate drafts
+        setEditingJobId(res.data._id);
         setNotice(pubRes.error?.message || 'Saved as draft, but could not publish.');
         await loadAll();
         return;
@@ -175,6 +181,9 @@ export function EmployerJobsPanel() {
     });
     setSubTab('listings');
     await loadAll();
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleJobStatus = async (id: string, status: string) => {

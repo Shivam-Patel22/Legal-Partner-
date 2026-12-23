@@ -53,6 +53,7 @@ export default function JobsPage() {
   const [jobs, setJobs] = useState<PublicJob[]>([]);
   const [categories, setCategories] = useState<JobCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -66,6 +67,7 @@ export default function JobsPage() {
 
   const fetchJobs = useCallback(async () => {
     setLoading(true);
+    setFetchError(null);
     try {
       const params = new URLSearchParams();
       params.set('page', String(page));
@@ -87,7 +89,11 @@ export default function JobsPage() {
         setTotalPages(pag?.totalPages ?? 1);
       } else {
         setJobs([]);
+        setFetchError(res.error?.message || 'Unable to load job listings right now.');
       }
+    } catch {
+      setJobs([]);
+      setFetchError('Unable to connect to the server to load job listings.');
     } finally {
       setLoading(false);
     }
@@ -229,6 +235,19 @@ export default function JobsPage() {
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-64 rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] animate-pulse" />
               ))}
+            </div>
+          ) : fetchError ? (
+            <div className="rounded-2xl border border-[#F5C2C2] bg-[#FFFFFF] p-10 text-center space-y-3">
+              <Briefcase className="w-8 h-8 mx-auto text-[#A62626]" />
+              <h2 className="text-[18px] font-bold text-[#080808]">Unable to load jobs</h2>
+              <p className="text-[14px] text-[#5C5A55]">{fetchError}</p>
+              <button
+                type="button"
+                onClick={() => void fetchJobs()}
+                className="rounded-full bg-[#080808] text-[#FFFFFF] px-5 py-2 text-[13px] font-semibold"
+              >
+                Retry
+              </button>
             </div>
           ) : jobs.length === 0 ? (
             <div className="rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-12 text-center space-y-3">

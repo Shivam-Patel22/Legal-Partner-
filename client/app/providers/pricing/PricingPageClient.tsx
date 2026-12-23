@@ -87,7 +87,7 @@ const PLANS: Plan[] = [
   },
   {
     id: 'business',
-    name: 'Firm',
+    name: 'Business',
     monthlyPrice: '₹2,999',
     yearlyPrice: '₹29,990',
     monthlyPeriod: '/month',
@@ -121,7 +121,7 @@ const PLANS: Plan[] = [
     yearlyPrice: 'Custom',
     description: 'For larger legal organisations and corporate legal departments.',
     features: [
-      'Everything in Firm',
+      'Everything in Business',
       'Custom Active Job Posting Limit',
       'Department-Wise Recruitment Management',
       'Organisation-Wide Recruitment Analytics',
@@ -574,7 +574,7 @@ export function PricingPageClient() {
                     <th className="py-4 px-5 font-bold text-[#080808]">Feature</th>
                     <th className="py-4 px-4 text-center font-bold text-[#080808]">Starter</th>
                     <th className="py-4 px-4 text-center font-bold text-[#438E91]">Professional</th>
-                    <th className="py-4 px-4 text-center font-bold text-[#080808]">Firm</th>
+                    <th className="py-4 px-4 text-center font-bold text-[#080808]">Business</th>
                     <th className="py-4 px-4 text-center font-bold text-[#080808]">Enterprise</th>
                   </tr>
                 </thead>

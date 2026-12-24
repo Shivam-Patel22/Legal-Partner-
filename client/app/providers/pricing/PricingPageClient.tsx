@@ -8,6 +8,7 @@ import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
 import { trackEvent } from '@/lib/analytics';
 import { apiClient } from '@/lib/api';
+import { loadRazorpayScript } from '@/lib/loadRazorpay';
 
 type BillingCycle = 'monthly' | 'yearly';
 
@@ -412,7 +413,22 @@ export function PricingPageClient() {
     try {
       const res = await apiClient<{
         transaction?: { transactionId: string; status: string };
-        order?: { checkoutUrl?: string };
+        order?: {
+          gateway?: string;
+          gatewayOrderId?: string;
+          publicKey?: string;
+          checkoutUrl?: string;
+          mode?: 'test' | 'live';
+          clientPayload?: {
+            keyId?: string;
+            orderId?: string;
+            amount?: number;
+            currency?: string;
+            businessName?: string;
+            description?: string;
+            prefill?: { name?: string; email?: string; contact?: string };
+          };
+        };
       }>('/payments/create-order', {
         method: 'POST',
         body: JSON.stringify({ planId: plan.id, billingCycle: effectiveBilling }),
@@ -443,10 +459,75 @@ export function PricingPageClient() {
         return;
       }
 
-      if (res.data?.transaction?.transactionId) {
-        router.push(
-          `/payment/pending?transactionId=${encodeURIComponent(res.data.transaction.transactionId)}`
-        );
+      const transactionId = res.data?.transaction?.transactionId;
+      const rzp = res.data?.order?.clientPayload;
+      const keyId = rzp?.keyId || res.data?.order?.publicKey;
+      const orderId = rzp?.orderId || res.data?.order?.gatewayOrderId;
+
+      if (transactionId && keyId && orderId && typeof rzp?.amount === 'number') {
+        const loaded = await loadRazorpayScript();
+        if (!loaded || !window.Razorpay) {
+          setPlanNotices((prev) => ({
+            ...prev,
+            [plan.id]: 'Unable to load Razorpay Checkout. Please check your connection and retry.',
+          }));
+          return;
+        }
+
+        let handled = false;
+        const checkout = new window.Razorpay({
+          key: keyId,
+          amount: rzp.amount,
+          currency: rzp.currency || 'INR',
+          name: rzp.businessName || 'Legal Partner',
+          description: rzp.description || `${plan.name} Plan (${effectiveBilling})`,
+          order_id: orderId,
+          prefill: rzp.prefill,
+          theme: { color: '#080808' },
+          handler: async (response) => {
+            handled = true;
+            const verifyRes = await apiClient<{ transaction?: { status?: string } }>(
+              '/payments/verify',
+              {
+                method: 'POST',
+                body: JSON.stringify({
+                  transactionId,
+                  gatewayOrderId: response.razorpay_order_id,
+                  gatewayPaymentId: response.razorpay_payment_id,
+                  signature: response.razorpay_signature,
+                }),
+              }
+            );
+            const finalStatus = verifyRes.data?.transaction?.status;
+            if (verifyRes.success && finalStatus === 'SUCCESS') {
+              router.push(`/payment/success?transactionId=${encodeURIComponent(transactionId)}`);
+            } else if (finalStatus === 'FAILED') {
+              router.push(`/payment/failed?transactionId=${encodeURIComponent(transactionId)}`);
+            } else {
+              router.push(`/payment/pending?transactionId=${encodeURIComponent(transactionId)}`);
+            }
+          },
+          modal: {
+            ondismiss: async () => {
+              if (handled) return;
+              const cancelRes = await apiClient<{ transaction?: { status?: string } }>(
+                `/payments/cancel/${encodeURIComponent(transactionId)}`,
+                { method: 'POST' }
+              );
+              if (cancelRes.data?.transaction?.status === 'SUCCESS') {
+                router.push(`/payment/success?transactionId=${encodeURIComponent(transactionId)}`);
+              } else {
+                router.push(`/payment/cancelled?transactionId=${encodeURIComponent(transactionId)}`);
+              }
+            },
+          },
+        });
+        checkout.open();
+        return;
+      }
+
+      if (transactionId) {
+        router.push(`/payment/pending?transactionId=${encodeURIComponent(transactionId)}`);
       }
     } catch {
       setPlanNotices((prev) => ({

@@ -21,7 +21,7 @@ import { UserModel } from '../models/user.model.js';
 import { sendBrevoEmail } from '../services/brevoEmail.service.js';
 import { ensureDefaultPricingPlansSeeded } from '../services/cmsDemoSeed.service.js';
 import {
-  getPaymentGatewayAdapter,
+  getActivePaymentGatewayAdapter,
   sanitizeFailureReason,
 } from '../services/paymentGateway.adapter.js';
 import { logger } from '../utils/logger.js';
@@ -314,6 +314,7 @@ async function finalizeVerifiedSuccess(
           planName: activeTx.planName,
           billingCycle: activeTx.billingCycle,
           status: 'ACTIVE',
+          source: 'PAYMENT',
           startDate,
           endDate,
           lastTransactionId: activeTx.transactionId,
@@ -361,7 +362,7 @@ async function finalizeVerifiedSuccess(
 
 // GET /api/v1/payments/config - Safe public gateway readiness check (no secrets)
 paymentsRouter.get('/config', async (_req: Request, res: Response) => {
-  const adapter = getPaymentGatewayAdapter();
+  const adapter = await getActivePaymentGatewayAdapter();
   res.status(200).json({
     success: true,
     data: {
@@ -435,7 +436,7 @@ paymentsRouter.post(
         );
       }
 
-      const adapter = getPaymentGatewayAdapter();
+      const adapter = await getActivePaymentGatewayAdapter();
       if (!adapter.isConfigured) {
         return next(
           new AppError(
@@ -497,6 +498,7 @@ paymentsRouter.post(
       });
 
       tx.gatewayOrderId = order.gatewayOrderId;
+      tx.gatewayMode = order.mode;
       tx.status = 'PENDING';
       await tx.save();
 
@@ -543,12 +545,13 @@ paymentsRouter.post(
         });
       }
 
-      const adapter = getPaymentGatewayAdapter();
+      const adapter = await getActivePaymentGatewayAdapter();
       const result = await adapter.verifyPayment({
         transactionId: tx.transactionId,
         gatewayOrderId: parsed.data.gatewayOrderId || tx.gatewayOrderId,
         gatewayPaymentId: parsed.data.gatewayPaymentId,
         signature: parsed.data.signature,
+        gatewayMode: tx.gatewayMode,
         payload: parsed.data.payload,
       });
 
@@ -624,12 +627,13 @@ paymentsRouter.get(
 
       // If still PENDING/CREATED and gateway is configured, query gateway server-side
       if (['CREATED', 'PENDING'].includes(tx.status)) {
-        const adapter = getPaymentGatewayAdapter();
+        const adapter = await getActivePaymentGatewayAdapter();
         if (adapter.isConfigured) {
           const remote = await adapter.fetchTransactionStatus({
             transactionId: tx.transactionId,
             gatewayOrderId: tx.gatewayOrderId,
             gatewayPaymentId: tx.gatewayPaymentId,
+            gatewayMode: tx.gatewayMode,
           });
           if (remote) {
             if (remote.verified && remote.status === 'SUCCESS') {
@@ -696,11 +700,12 @@ paymentsRouter.post(
       }
 
       // Check gateway status first so a browser close does not falsely cancel a captured payment
-      const adapter = getPaymentGatewayAdapter();
+      const adapter = await getActivePaymentGatewayAdapter();
       if (adapter.isConfigured && tx.gatewayOrderId) {
         const remote = await adapter.fetchTransactionStatus({
           transactionId: tx.transactionId,
           gatewayOrderId: tx.gatewayOrderId,
+          gatewayMode: tx.gatewayMode,
         });
         if (remote?.verified && remote.status === 'SUCCESS') {
           const finalized = await finalizeVerifiedSuccess(tx, {
@@ -841,7 +846,7 @@ paymentsRouter.get(
 // POST /api/v1/payments/webhook - Server-to-server webhook (raw body HMAC verified)
 paymentsRouter.post('/webhook', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const adapter = getPaymentGatewayAdapter();
+    const adapter = await getActivePaymentGatewayAdapter();
     if (!adapter.isConfigured) {
       return next(new AppError('Payment gateway is not configured.', 503, 'PAYMENT_GATEWAY_NOT_CONFIGURED'));
     }

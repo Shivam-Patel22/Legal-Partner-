@@ -290,6 +290,73 @@ export async function verifyRazorpayPaymentSignature(params: {
   return timingSafeHexEqual(expected, params.signature);
 }
 
+export interface RazorpayPaymentEntity {
+  id: string;
+  entity: string;
+  amount: number;
+  currency: string;
+  status: string;
+  order_id?: string;
+  method?: string;
+  error_description?: string;
+}
+
+export async function fetchRazorpayPayment(
+  paymentId: string,
+  modeOverride?: RazorpayMode
+): Promise<RazorpayPaymentEntity | null> {
+  const cfg = await getRazorpayConfigAsync();
+  const mode: RazorpayMode = modeOverride || cfg.mode;
+  const keyId = mode === 'live' ? cfg.liveKeyId : cfg.testKeyId;
+  const keySecret = mode === 'live' ? cfg.liveKeySecret : cfg.testKeySecret;
+  if (!keyId || !keySecret || !paymentId) return null;
+
+  const authHeader = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
+  try {
+    const response = await fetch(
+      `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
+      {
+        method: 'GET',
+        headers: { Authorization: authHeader },
+        signal: AbortSignal.timeout(10_000),
+      }
+    );
+    if (!response.ok) return null;
+    const data = (await response.json()) as RazorpayPaymentEntity;
+    return data && typeof data.id === 'string' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchRazorpayOrderPayments(
+  orderId: string,
+  modeOverride?: RazorpayMode
+): Promise<RazorpayPaymentEntity[]> {
+  const cfg = await getRazorpayConfigAsync();
+  const mode: RazorpayMode = modeOverride || cfg.mode;
+  const keyId = mode === 'live' ? cfg.liveKeyId : cfg.testKeyId;
+  const keySecret = mode === 'live' ? cfg.liveKeySecret : cfg.testKeySecret;
+  if (!keyId || !keySecret || !orderId) return [];
+
+  const authHeader = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
+  try {
+    const response = await fetch(
+      `https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}/payments`,
+      {
+        method: 'GET',
+        headers: { Authorization: authHeader },
+        signal: AbortSignal.timeout(10_000),
+      }
+    );
+    if (!response.ok) return [];
+    const data = (await response.json()) as { items?: RazorpayPaymentEntity[] };
+    return Array.isArray(data?.items) ? data.items : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function verifyRazorpayWebhookSignature(params: {
   rawBody: string;
   signature: string;

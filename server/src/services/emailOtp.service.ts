@@ -121,7 +121,13 @@ export async function createAndSendOtpChallenge(user: OtpUserSnapshot, ipAddress
   });
 
   if (!testOtp) {
-    await dispatchOtpEmail(user.email, user.fullName, otp);
+    try {
+      await dispatchOtpEmail(user.email, user.fullName, otp);
+    } catch (err) {
+      // Remove undelivered challenge so transient email timeouts do not consume hourly rate limits
+      await EmailOtpChallengeModel.deleteOne({ _id: challengeId }).catch(() => {});
+      throw err;
+    }
   }
 
   return {

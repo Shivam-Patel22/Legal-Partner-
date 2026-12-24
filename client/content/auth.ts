@@ -2,7 +2,7 @@ export const AUTH_CONTENT = {
   brandName: 'Legal Partner',
   login: {
     badge: 'Secure sign in',
-    title: 'Sign in to My Legal Partner',
+    title: 'Sign in to My Legal Team',
     subtitle: 'Enter your work email and password to access your workspace.',
     emailLabel: 'Work email',
     passwordLabel: 'Password',

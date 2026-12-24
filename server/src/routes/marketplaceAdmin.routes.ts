@@ -15,6 +15,7 @@ import { CmsPricingPlanModel } from '../models/cms.model.js';
 import { UserSubscriptionModel } from '../models/subscriptionPayment.model.js';
 import { ensureDefaultPricingPlansSeeded } from '../services/cmsDemoSeed.service.js';
 import {
+  DEFAULT_PLAN_FEATURES,
   normalizePlanKey,
   resolveEffectivePlanFeatures,
 } from '../config/subscriptionFeatures.js';

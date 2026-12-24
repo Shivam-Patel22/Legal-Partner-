@@ -456,9 +456,8 @@ export function ProviderDashboard({
   }, []);
 
   useEffect(() => {
-    if (!activeConvId) return;
+    if (!activeConvId || tab !== 'messages') return;
     loadConversationMessages(activeConvId);
-    if (tab !== 'messages') return;
     const timer = setInterval(() => {
       loadConversationMessages(activeConvId);
     }, 8000);

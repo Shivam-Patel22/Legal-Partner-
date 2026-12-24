@@ -15,9 +15,15 @@ export async function connectDB(): Promise<typeof mongoose> {
   }
 
   dbConnectPromise = (async () => {
+    const connectStart = Date.now();
     try {
       const conn = await mongoose.connect(env.MONGODB_URI, {
-        serverSelectionTimeoutMS: 3000,
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 10000,
+        socketTimeoutMS: 45000,
+        maxPoolSize: 10,
+        minPoolSize: 1,
+        maxIdleTimeMS: 60000,
         autoIndex: !env.isProduction,
       });
 
@@ -25,6 +31,7 @@ export async function connectDB(): Promise<typeof mongoose> {
         context: {
           host: conn.connection.host,
           database: conn.connection.name,
+          durationMs: Date.now() - connectStart,
         },
       });
 

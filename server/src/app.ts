@@ -237,14 +237,26 @@ app.use(async (req: Request, _res: Response, next: NextFunction) => {
 app.use('/', healthRouter);
 
 // Lightweight API latency & 5xx error monitoring (non-blocking, skips test mode & analytics ingestion)
+const SLOW_REQUEST_THRESHOLD_MS = 1500;
 app.use((req: Request, res: Response, next: NextFunction) => {
   if (env.isTest || req.path.startsWith('/api/v1/platform-analytics')) {
     return next();
   }
   const startedAt = Date.now();
   res.on('finish', () => {
-    if (mongoose.connection.readyState !== 1) return;
     const elapsed = Date.now() - startedAt;
+    if (elapsed >= SLOW_REQUEST_THRESHOLD_MS && !req.path.endsWith('/realtime/stream')) {
+      logger.warn('Slow API request detected', {
+        requestId: req.headers['x-request-id'] as string | undefined,
+        context: {
+          method: req.method,
+          path: req.path,
+          statusCode: res.statusCode,
+          durationMs: elapsed,
+        },
+      });
+    }
+    if (mongoose.connection.readyState !== 1) return;
     if (res.statusCode >= 500) {
       void MonitoringIncidentModel.create({
         source: 'BACKEND',
@@ -256,16 +268,19 @@ app.use((req: Request, res: Response, next: NextFunction) => {
         responseTimeMs: elapsed,
         environment: env.NODE_ENV,
       }).catch(() => {});
-    } else if (req.path === '/api/v1/health' || req.path === '/health') {
+    } else if (
+      (req.path === '/api/v1/health' || req.path === '/health') &&
+      res.statusCode >= 400
+    ) {
       void MonitoringIncidentModel.create({
         source: 'UPTIME',
-        severity: res.statusCode < 400 ? 'INFO' : 'CRITICAL',
+        severity: 'CRITICAL',
         message: `Health check HTTP ${res.statusCode}`,
         path: req.path,
         method: req.method,
         statusCode: res.statusCode,
         responseTimeMs: elapsed,
-        isUp: res.statusCode < 400,
+        isUp: false,
         environment: env.NODE_ENV,
       }).catch(() => {});
     }

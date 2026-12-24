@@ -15,6 +15,7 @@ import {
   JobPostingModel,
   JobReportModel,
   RecruitmentActivityLogModel,
+  normalizeScreeningQuestions,
   type IJobApplication,
   type IJobPosting,
   type JobStatus,
@@ -92,6 +93,7 @@ async function resolveActiveJobQuota(userId: string, userRole?: string) {
     activeCount,
     maxActiveJobs,
     canPublishMore: maxActiveJobs === null || activeCount < maxActiveJobs,
+    canUseScreeningQuestions: ['professional', 'firm', 'enterprise'].includes(sub.planKey || ''),
   };
 }
 
@@ -268,7 +270,18 @@ const jobBodySchema = z.object({
   requirements: z.string().trim().max(3000).optional(),
   additionalInstructions: z.string().trim().max(1500).optional(),
   applicationDeadline: z.string().optional(),
-  screeningQuestions: z.array(z.string().trim().min(1).max(240)).max(10).default([]),
+  screeningQuestions: z
+    .array(
+      z.union([
+        z.string().trim().min(1).max(240),
+        z.object({
+          text: z.string().trim().min(1).max(240),
+          required: z.boolean().default(false),
+        }),
+      ])
+    )
+    .max(10)
+    .default([]),
 });
 
 jobsRouter.get('/employer/listings', authenticate, async (req: Request, res: Response, next: NextFunction) => {
@@ -301,6 +314,21 @@ jobsRouter.post('/employer/listings', authenticate, async (req: Request, res: Re
       ? await CompanyModel.findById(req.user.companyId).select('name logoUrl').lean()
       : null;
 
+    const normalizedQuestions = normalizeScreeningQuestions(d.screeningQuestions);
+    if (normalizedQuestions.length > 0) {
+      const sub = await getUserSubscription(req.user!.id, req.user!.role);
+      if (!['professional', 'firm', 'enterprise'].includes(sub.planKey || '')) {
+        return next(
+          new AppError(
+            'Screening questions require the PROFESSIONAL plan or higher.',
+            403,
+            'SUBSCRIPTION_FEATURE_LOCKED',
+            { requiredPlan: 'professional', featureKey: 'screeningQuestions' }
+          )
+        );
+      }
+    }
+
     const created = await JobPostingModel.create({
       employerId: new mongoose.Types.ObjectId(req.user!.id),
       organizationId: company?._id,
@@ -326,7 +354,7 @@ jobsRouter.post('/employer/listings', authenticate, async (req: Request, res: Re
       requirements: d.requirements,
       additionalInstructions: d.additionalInstructions,
       applicationDeadline: parseDeadlineEndOfDay(d.applicationDeadline),
-      screeningQuestions: d.screeningQuestions,
+      screeningQuestions: normalizedQuestions,
       status: 'DRAFT',
     });
 
@@ -359,8 +387,29 @@ jobsRouter.patch('/employer/listings/:jobId', authenticate, async (req: Request,
       return next(new AppError('Job listing not found or access denied.', 404, 'NOT_FOUND'));
     }
 
+    let normalizedQuestionsUpdate: ReturnType<typeof normalizeScreeningQuestions> | undefined;
+    if (parsed.data.screeningQuestions !== undefined) {
+      normalizedQuestionsUpdate = normalizeScreeningQuestions(parsed.data.screeningQuestions);
+      if (normalizedQuestionsUpdate.length > 0) {
+        const sub = await getUserSubscription(req.user!.id, req.user!.role);
+        if (!['professional', 'firm', 'enterprise'].includes(sub.planKey || '')) {
+          return next(
+            new AppError(
+              'Screening questions require the PROFESSIONAL plan or higher.',
+              403,
+              'SUBSCRIPTION_FEATURE_LOCKED',
+              { requiredPlan: 'professional', featureKey: 'screeningQuestions' }
+            )
+          );
+        }
+      }
+    }
+
     Object.assign(job, {
       ...parsed.data,
+      ...(normalizedQuestionsUpdate !== undefined
+        ? { screeningQuestions: normalizedQuestionsUpdate }
+        : {}),
       ...(parsed.data.applicationDeadline !== undefined
         ? {
             applicationDeadline: parseDeadlineEndOfDay(parsed.data.applicationDeadline),
@@ -952,6 +1001,33 @@ jobsRouter.post('/:jobId/apply', authenticate, async (req: Request, res: Respons
       return next(new AppError('You have already applied for this job.', 409, 'DUPLICATE_APPLICATION'));
     }
 
+    const jobQuestions = normalizeScreeningQuestions(job.screeningQuestions);
+    const allowedQuestionTexts = new Set(jobQuestions.map((q) => q.text));
+    const answerMap = new Map<string, string>();
+    for (const entry of parsed.data.screeningAnswers) {
+      const qText = entry.question.trim();
+      if (allowedQuestionTexts.has(qText)) {
+        answerMap.set(qText, entry.answer.trim());
+      }
+    }
+
+    for (let i = 0; i < jobQuestions.length; i++) {
+      const q = jobQuestions[i];
+      if (q.required && !answerMap.get(q.text)) {
+        return next(
+          new AppError(
+            `Please answer required screening question ${i + 1}: ${q.text}`,
+            400,
+            'SCREENING_ANSWER_REQUIRED'
+          )
+        );
+      }
+    }
+
+    const sanitizedAnswers = jobQuestions
+      .map((q) => ({ question: q.text, answer: answerMap.get(q.text) || '' }))
+      .filter((a) => a.answer.length > 0);
+
     const referenceCode = `APP-${new Date().getUTCFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const app = await JobApplicationModel.create({
       referenceCode,
@@ -969,7 +1045,7 @@ jobsRouter.post('/:jobId/apply', authenticate, async (req: Request, res: Respons
       coverLetter: parsed.data.coverLetter,
       resumeUrl: parsed.data.resumeUrl || undefined,
       portfolioUrl: parsed.data.portfolioUrl || undefined,
-      screeningAnswers: parsed.data.screeningAnswers,
+      screeningAnswers: sanitizedAnswers,
       consent: true,
       applicationStatus: 'APPLIED',
     });

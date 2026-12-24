@@ -8,6 +8,24 @@ import { apiClient } from '@/lib/api';
 import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
 
+interface ScreeningQuestionItem {
+  text: string;
+  required: boolean;
+}
+
+type RawScreeningQuestion = string | ScreeningQuestionItem;
+
+function normalizeScreeningQuestions(raw?: RawScreeningQuestion[] | null): ScreeningQuestionItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) =>
+      typeof item === 'string'
+        ? { text: item.trim(), required: false }
+        : { text: String(item?.text || '').trim(), required: Boolean(item?.required) }
+    )
+    .filter((item) => item.text.length > 0);
+}
+
 interface JobDetail {
   _id: string;
   jobTitle: string;
@@ -30,7 +48,7 @@ interface JobDetail {
   requirements?: string;
   additionalInstructions?: string;
   applicationDeadline?: string;
-  screeningQuestions?: string[];
+  screeningQuestions?: RawScreeningQuestion[];
   status: string;
   publishedAt?: string;
 }
@@ -61,6 +79,7 @@ export default function JobDetailPage() {
     portfolioUrl: '',
     consent: false,
   });
+  const [screeningAnswerMap, setScreeningAnswerMap] = useState<Record<string, string>>({});
 
   // Report job
   const [showReport, setShowReport] = useState(false);
@@ -109,6 +128,20 @@ export default function JobDetailPage() {
         .map((s) => s.trim())
         .filter(Boolean);
 
+      const normalizedQuestions = normalizeScreeningQuestions(job.screeningQuestions);
+      for (let i = 0; i < normalizedQuestions.length; i++) {
+        const q = normalizedQuestions[i];
+        if (q.required && !(screeningAnswerMap[q.text] || '').trim()) {
+          setSubmitError(`Please answer required screening question ${i + 1}: ${q.text}`);
+          setSubmitting(false);
+          return;
+        }
+      }
+
+      const screeningAnswers = normalizedQuestions
+        .map((q) => ({ question: q.text, answer: (screeningAnswerMap[q.text] || '').trim() }))
+        .filter((qa) => qa.answer.length > 0);
+
       const res = await apiClient<{ referenceCode: string; jobTitle: string }>(
         `/jobs/${encodeURIComponent(job._id)}/apply`,
         {
@@ -125,6 +158,7 @@ export default function JobDetailPage() {
             resumeUrl: form.resumeUrl.trim() || undefined,
             portfolioUrl: form.portfolioUrl.trim() || undefined,
             consent: form.consent,
+            screeningAnswers,
           }),
         }
       );
@@ -397,6 +431,33 @@ export default function JobDetailPage() {
                       onChange={(e) => setForm((p) => ({ ...p, coverLetter: e.target.value }))}
                       className="w-full p-3 rounded-xl border border-[#DCD8D1]"
                     />
+                    {normalizeScreeningQuestions(job.screeningQuestions).length > 0 && (
+                      <div className="rounded-xl border border-[#DCD8D1] bg-[#F7F4EF]/60 p-3.5 space-y-3">
+                        <p className="text-[12px] font-bold text-[#080808]">Screening Questions</p>
+                        {normalizeScreeningQuestions(job.screeningQuestions).map((q, idx) => (
+                          <div key={`${idx}-${q.text}`} className="space-y-1">
+                            <label className="block text-[12px] font-medium text-[#080808]">
+                              {idx + 1}. {q.text}
+                              {q.required && <span className="text-[#A62626]"> *</span>}
+                            </label>
+                            <textarea
+                              rows={2}
+                              required={q.required}
+                              maxLength={800}
+                              value={screeningAnswerMap[q.text] || ''}
+                              onChange={(e) =>
+                                setScreeningAnswerMap((prev) => ({
+                                  ...prev,
+                                  [q.text]: e.target.value,
+                                }))
+                              }
+                              placeholder="Enter your answer..."
+                              className="w-full p-2.5 rounded-xl border border-[#DCD8D1] bg-[#FFFFFF] text-[13px]"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <label className="flex items-start gap-2 cursor-pointer text-[12px] text-[#414141]">
                       <input
                         required

@@ -12,6 +12,7 @@ import {
   MessageSquare,
   Star,
   Receipt,
+  CreditCard,
   Bell,
   LogOut,
   ShieldCheck,
@@ -61,6 +62,7 @@ type ProviderTab =
   | 'messages'
   | 'reviews'
   | 'invoices'
+  | 'subscription'
   | 'jobs'
   | 'notifications'
   | 'account';
@@ -566,6 +568,7 @@ export function ProviderDashboard({
     { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices', icon: Receipt },
+    { id: 'subscription', label: 'My Subscription', icon: CreditCard },
     { id: 'jobs', label: 'Jobs & Recruitment', icon: Briefcase },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
     { id: 'account', label: 'Account Settings', icon: Settings },
@@ -1456,6 +1459,12 @@ export function ProviderDashboard({
                 })()
               )}
             </Card>
+          </div>
+        )}
+
+        {/* MY SUBSCRIPTION */}
+        {tab === 'subscription' && (
+          <div className="space-y-6">
             <PaymentHistoryPanel />
             <SubscriptionWorkspacePanel />
           </div>

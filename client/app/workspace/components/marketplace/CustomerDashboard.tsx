@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Search,
   Briefcase,
+  ClipboardList,
   FileText,
   MessageSquare,
   FolderOpen,
@@ -45,6 +46,7 @@ type CustomerTab =
   | 'documents'
   | 'reviews'
   | 'invoices'
+  | 'applications'
   | 'notifications'
   | 'account';
 
@@ -386,6 +388,7 @@ export function CustomerDashboard({
     { id: 'documents', label: 'Documents', icon: FolderOpen },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices & Billing', icon: Receipt },
+    { id: 'applications', label: 'My Applications', icon: ClipboardList },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
     { id: 'account', label: 'Account Settings', icon: Settings },
   ];
@@ -1201,9 +1204,11 @@ export function CustomerDashboard({
               );
             })()}
           </Card>
-          <MyApplicationsPanel />
           </div>
         )}
+
+        {/* MY APPLICATIONS */}
+        {tab === 'applications' && <MyApplicationsPanel />}
 
         {/* NOTIFICATIONS */}
         {tab === 'notifications' && (

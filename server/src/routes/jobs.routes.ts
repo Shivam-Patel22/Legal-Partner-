@@ -546,7 +546,10 @@ jobsRouter.patch('/employer/listings/:jobId/status', authenticate, async (req: R
 jobsRouter.get('/applications/my', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const apps = await JobApplicationModel.find({ candidateId: req.user!.id })
-      .populate('jobId', 'jobTitle companyName location employmentType workMode status applicationDeadline')
+      .populate(
+        'jobId',
+        'jobTitle jobCategory companyName companyLogoUrl location employmentType workMode description status applicationDeadline minSalary maxSalary salaryPeriod showSalary'
+      )
       .select('-internalNotes')
       .sort({ createdAt: -1 })
       .limit(100)
@@ -554,6 +557,7 @@ jobsRouter.get('/applications/my', authenticate, async (req: Request, res: Respo
 
     const interviews = await JobInterviewModel.find({ candidateId: req.user!.id })
       .select('-internalNote')
+      .sort({ interviewDate: 1 })
       .lean();
     const interviewMap = new Map<string, typeof interviews>();
     for (const iv of interviews) {
@@ -565,11 +569,64 @@ jobsRouter.get('/applications/my', authenticate, async (req: Request, res: Respo
 
     res.json({
       success: true,
-      data: apps.map((app) => ({
-        ...app,
-        interviews: interviewMap.get(String(app._id)) || [],
-      })),
+      data: apps.map((app) => {
+        const job = app.jobId as unknown as {
+          showSalary?: boolean;
+          minSalary?: number;
+          maxSalary?: number;
+        } | null;
+        if (job && !job.showSalary) {
+          job.minSalary = undefined;
+          job.maxSalary = undefined;
+        }
+        return {
+          ...app,
+          interviews: interviewMap.get(String(app._id)) || [],
+        };
+      }),
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+jobsRouter.get('/applications/:applicationId', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.applicationId)) {
+      return next(new AppError('Invalid application ID.', 400, 'INVALID_ID'));
+    }
+    const app = await JobApplicationModel.findOne({
+      _id: req.params.applicationId,
+      candidateId: req.user!.id,
+    })
+      .populate(
+        'jobId',
+        'jobTitle jobCategory companyName companyLogoUrl location employmentType workMode description status applicationDeadline minSalary maxSalary salaryPeriod showSalary'
+      )
+      .select('-internalNotes')
+      .lean();
+
+    if (!app) return next(new AppError('Application not found or access denied.', 404, 'NOT_FOUND'));
+
+    const job = app.jobId as unknown as {
+      showSalary?: boolean;
+      minSalary?: number;
+      maxSalary?: number;
+    } | null;
+    if (job && !job.showSalary) {
+      job.minSalary = undefined;
+      job.maxSalary = undefined;
+    }
+
+    const interviews = await JobInterviewModel.find({
+      applicationId: app._id,
+      candidateId: req.user!.id,
+    })
+      .select('-internalNote')
+      .sort({ interviewDate: 1 })
+      .lean();
+
+    res.json({ success: true, data: { ...app, interviews } });
   } catch (err) {
     next(err);
   }

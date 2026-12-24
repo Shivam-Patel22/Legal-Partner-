@@ -23,20 +23,39 @@ describe('Centralized Subscription Features & Entitlements', () => {
   });
 
   it('enforces tier hierarchy strictly across Starter, Professional, Firm, and Enterprise', () => {
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'basicDashboard')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'profileManagement')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'subscriptionManagement')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'paymentHistory')).toBe(true);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'basicTaskManagement')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'advancedAnalytics')).toBe(false);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'teamWorkload')).toBe(false);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'customDashboard')).toBe(false);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'invoiceGenerator')).toBe(false);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'teamManagement')).toBe(false);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.starter, 'customRoles')).toBe(false);
 
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'basicDashboard')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'advancedAnalytics')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'teamWorkload')).toBe(false);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'customDashboard')).toBe(false);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'invoiceGenerator')).toBe(true);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'followUpManagement')).toBe(true);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'teamManagement')).toBe(false);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.professional, 'customRoles')).toBe(false);
 
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'basicDashboard')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'advancedAnalytics')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'teamWorkload')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'customDashboard')).toBe(false);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'teamManagement')).toBe(true);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'internalComments')).toBe(true);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.firm, 'customRoles')).toBe(false);
 
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.enterprise, 'basicDashboard')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.enterprise, 'advancedAnalytics')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.enterprise, 'teamWorkload')).toBe(true);
+    expect(hasFeature(DEFAULT_PLAN_FEATURES.enterprise, 'customDashboard')).toBe(true);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.enterprise, 'customRoles')).toBe(true);
     expect(hasFeature(DEFAULT_PLAN_FEATURES.enterprise, 'departmentManagement')).toBe(true);
     expect(isPlanAtLeast('firm', 'professional')).toBe(true);

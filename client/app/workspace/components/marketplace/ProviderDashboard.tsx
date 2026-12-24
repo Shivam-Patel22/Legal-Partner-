@@ -48,6 +48,18 @@ import {
 } from '@/components/marketplace/InvoiceDetailModal';
 import type { WizardCompany, WizardService } from './CompanyOnboardingWizard';
 import { FirmPerformanceChart } from './FirmPerformanceChart';
+import {
+  DEFAULT_DASHBOARD_WIDGETS,
+  EnterpriseDashboardConfigCard,
+  LockedOverviewFeatureCard,
+  PracticeAnalyticsSummaryCard,
+  TeamWorkloadSummaryCard,
+  saveEnterpriseDashboardConfig,
+  type DashboardConfigData,
+  type PracticeAnalyticsData,
+  type ProviderSubscriptionEntitlements,
+  type TeamWorkloadRow,
+} from './ProviderOverviewEntitlements';
 
 const CompanyOnboardingWizard = dynamic(() =>
   import('./CompanyOnboardingWizard').then((m) => m.CompanyOnboardingWizard)
@@ -265,6 +277,23 @@ export function ProviderDashboard({
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [messageText, setMessageText] = useState('');
 
+  // Subscription entitlements & Overview widgets
+  const [subscription, setSubscription] = useState<ProviderSubscriptionEntitlements | null>(null);
+  const [practiceAnalytics, setPracticeAnalytics] = useState<PracticeAnalyticsData | null>(null);
+  const [practiceAnalyticsLoading, setPracticeAnalyticsLoading] = useState(false);
+  const [practiceAnalyticsError, setPracticeAnalyticsError] = useState<string | null>(null);
+  const [teamWorkload, setTeamWorkload] = useState<TeamWorkloadRow[]>([]);
+  const [teamWorkloadLoading, setTeamWorkloadLoading] = useState(false);
+  const [dashboardConfig, setDashboardConfig] = useState<DashboardConfigData>({
+    visibleWidgets: [...DEFAULT_DASHBOARD_WIDGETS],
+    widgetOrder: [...DEFAULT_DASHBOARD_WIDGETS],
+  });
+
+  const hasFeature = useCallback(
+    (featureKey: string) => Boolean(subscription?.enabledFeatures?.includes(featureKey)),
+    [subscription]
+  );
+
   const loadAll = useCallback(async () => {
     await Promise.allSettled([
       apiClient<CompanyData | null>('/companies/me').then((compRes) => {
@@ -340,6 +369,61 @@ export function ProviderDashboard({
           }
         }
       }),
+      apiClient<{ subscription: ProviderSubscriptionEntitlements }>('/practice/entitlements').then(
+        async (entRes) => {
+          if (!entRes.success || !entRes.data?.subscription) return;
+          const s = entRes.data.subscription;
+          setSubscription(s);
+
+          const features = Array.isArray(s.enabledFeatures) ? s.enabledFeatures : [];
+          if (features.includes('advancedAnalytics')) {
+            setPracticeAnalyticsLoading(true);
+            setPracticeAnalyticsError(null);
+            try {
+              const anRes = await apiClient<PracticeAnalyticsData>('/practice/analytics');
+              if (anRes.success && anRes.data) {
+                setPracticeAnalytics(anRes.data);
+              } else {
+                setPracticeAnalytics(null);
+                setPracticeAnalyticsError(anRes.error?.message || 'Unable to load practice analytics.');
+              }
+            } finally {
+              setPracticeAnalyticsLoading(false);
+            }
+          } else {
+            setPracticeAnalytics(null);
+          }
+
+          if (features.includes('teamWorkload')) {
+            setTeamWorkloadLoading(true);
+            try {
+              const wlRes = await apiClient<TeamWorkloadRow[]>('/practice/team/workload');
+              if (wlRes.success && Array.isArray(wlRes.data)) setTeamWorkload(wlRes.data);
+              else setTeamWorkload([]);
+            } finally {
+              setTeamWorkloadLoading(false);
+            }
+          } else {
+            setTeamWorkload([]);
+          }
+
+          if (features.includes('customDashboard')) {
+            const cfgRes = await apiClient<DashboardConfigData>('/practice/dashboard-config');
+            if (cfgRes.success && cfgRes.data) {
+              setDashboardConfig({
+                visibleWidgets:
+                  Array.isArray(cfgRes.data.visibleWidgets) && cfgRes.data.visibleWidgets.length > 0
+                    ? cfgRes.data.visibleWidgets
+                    : [...DEFAULT_DASHBOARD_WIDGETS],
+                widgetOrder:
+                  Array.isArray(cfgRes.data.widgetOrder) && cfgRes.data.widgetOrder.length > 0
+                    ? cfgRes.data.widgetOrder
+                    : [...DEFAULT_DASHBOARD_WIDGETS],
+              });
+            }
+          }
+        }
+      ),
     ]);
   }, [user.email]);
 
@@ -661,11 +745,26 @@ export function ProviderDashboard({
               Manage your company profile, publish legal services, and fulfill customer bookings.
             </p>
           </div>
-          {company && (
-            <StatusBadge tone={company.verificationStatus === 'VERIFIED' ? 'accent' : 'highlight'}>
-              <ShieldCheck className="w-3 h-3" /> Verification: {company.verificationStatus}
-            </StatusBadge>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {subscription && (
+              <>
+                <StatusBadge tone={subscription.isActive ? 'accent' : 'highlight'}>
+                  {subscription.planName} Plan
+                </StatusBadge>
+                {subscription.status && subscription.status !== 'ACTIVE' && subscription.status !== 'NONE' && (
+                  <StatusBadge tone="highlight">{subscription.status}</StatusBadge>
+                )}
+                {subscription.source === 'ADMIN_GRANT' && (
+                  <StatusBadge tone="neutral">Admin Granted</StatusBadge>
+                )}
+              </>
+            )}
+            {company && (
+              <StatusBadge tone={company.verificationStatus === 'VERIFIED' ? 'accent' : 'highlight'}>
+                <ShieldCheck className="w-3 h-3" /> Verification: {company.verificationStatus}
+              </StatusBadge>
+            )}
+          </div>
         </div>
 
         {!company && (
@@ -694,23 +793,25 @@ export function ProviderDashboard({
         {/* OVERVIEW */}
         {tab === 'overview' && (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                { label: 'Published Services', value: publishedCount },
-                { label: 'Pending Bookings', value: pendingBookings },
-                { label: 'Active Bookings', value: activeBookings },
-                { label: 'Completed', value: completedBookings },
-              ].map((stat) => (
-                <Card key={stat.label} className="p-5 bg-[var(--lp-surface)]">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
-                    {stat.label}
-                  </p>
-                  <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">
-                    <CountUp to={stat.value} />
-                  </p>
-                </Card>
-              ))}
-            </div>
+            {(!hasFeature('customDashboard') || dashboardConfig.visibleWidgets.includes('overview')) && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  { label: 'Published Services', value: publishedCount },
+                  { label: 'Pending Bookings', value: pendingBookings },
+                  { label: 'Active Bookings', value: activeBookings },
+                  { label: 'Completed', value: completedBookings },
+                ].map((stat) => (
+                  <Card key={stat.label} className="p-5 bg-[var(--lp-surface)]">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                      {stat.label}
+                    </p>
+                    <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">
+                      <CountUp to={stat.value} />
+                    </p>
+                  </Card>
+                ))}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <Card className="p-6 space-y-3 bg-[var(--lp-background)]">
@@ -739,11 +840,43 @@ export function ProviderDashboard({
               </Card>
             </div>
 
-            <FirmPerformanceChart
-              bookings={bookings}
-              payments={paymentsHistory}
-              invoices={invoices}
-            />
+            {hasFeature('customDashboard') && (
+              <EnterpriseDashboardConfigCard
+                config={dashboardConfig}
+                onSave={async (next) => {
+                  const saved = await saveEnterpriseDashboardConfig(next);
+                  setDashboardConfig(saved);
+                }}
+              />
+            )}
+
+            {hasFeature('advancedAnalytics') ? (
+              (!hasFeature('customDashboard') || dashboardConfig.visibleWidgets.includes('analytics')) && (
+                <>
+                  <FirmPerformanceChart
+                    bookings={bookings}
+                    payments={paymentsHistory}
+                    invoices={invoices}
+                  />
+                  <PracticeAnalyticsSummaryCard
+                    data={practiceAnalytics}
+                    loading={practiceAnalyticsLoading}
+                    error={practiceAnalyticsError}
+                  />
+                </>
+              )
+            ) : subscription ? (
+              <LockedOverviewFeatureCard
+                title="Advanced Dashboard Analytics"
+                description="Monthly booking and revenue trends, task status breakdowns, and follow-up analytics are available on the Professional plan and above."
+                requiredPlan="Professional"
+              />
+            ) : null}
+
+            {hasFeature('teamWorkload') &&
+              (!hasFeature('customDashboard') || dashboardConfig.visibleWidgets.includes('teamWorkload')) && (
+                <TeamWorkloadSummaryCard rows={teamWorkload} loading={teamWorkloadLoading} />
+              )}
 
             {bookings.length > 0 && (
               <Card className="p-6 space-y-4 bg-[var(--lp-background)]">

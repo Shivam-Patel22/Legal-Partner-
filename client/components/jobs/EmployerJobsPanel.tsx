@@ -357,6 +357,20 @@ export function EmployerJobsPanel() {
                   <p className="text-sm font-bold text-[var(--lp-inverse)]">{job.jobTitle}</p>
                   <p className="text-[var(--lp-muted)]">
                     {job.jobCategory} · {job.location} · {job.applicationCount} Applicant{job.applicationCount === 1 ? '' : 's'}
+                    {job.applicationDeadline && (
+                      <>
+                        {' · Deadline: '}
+                        {new Date(job.applicationDeadline).toLocaleDateString('en-IN')}
+                        {new Date(job.applicationDeadline).getTime() <
+                        Date.UTC(
+                          new Date().getUTCFullYear(),
+                          new Date().getUTCMonth(),
+                          new Date().getUTCDate()
+                        )
+                          ? ' (Expired — hidden from public Jobs)'
+                          : ''}
+                      </>
+                    )}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

@@ -67,20 +67,26 @@ async function ensureJobCategoriesSeeded(): Promise<void> {
 
 function getDefaultMaxActiveJobs(planKey: string | null): number | null {
   if (planKey === 'enterprise') return null;
-  if (planKey === 'firm') return 10;
+  if (planKey === 'firm' || planKey === 'business') return 10;
   if (planKey === 'professional') return 3;
   return 1;
 }
 
+export function computeEffectiveMaxActiveJobs(
+  planKey: string | null | undefined,
+  configuredLimit: number | null | undefined
+): number | null {
+  const normalizedPlan = (planKey || '').trim().toLowerCase();
+  if (typeof configuredLimit === 'number' && Number.isFinite(configuredLimit) && configuredLimit >= 0) {
+    return configuredLimit;
+  }
+  if (normalizedPlan === 'enterprise') return null;
+  return getDefaultMaxActiveJobs(normalizedPlan || null);
+}
+
 async function resolveActiveJobQuota(userId: string, userRole?: string) {
   const sub = await getUserSubscription(userId, userRole);
-  const configuredLimit = sub.limits?.maxActiveJobs;
-  const maxActiveJobs =
-    configuredLimit === null
-      ? null
-      : typeof configuredLimit === 'number' && configuredLimit >= 0
-        ? configuredLimit
-        : getDefaultMaxActiveJobs(sub.planKey);
+  const maxActiveJobs = computeEffectiveMaxActiveJobs(sub.planKey, sub.limits?.maxActiveJobs);
 
   const activeCount = await JobPostingModel.countDocuments({
     employerId: userId,
@@ -150,62 +156,76 @@ function parseDeadlineEndOfDay(raw?: string): Date | undefined {
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
-function getStartOfTodayUtc(): Date {
-  const now = new Date();
+export function getStartOfTodayUtc(now: Date = new Date()): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+}
+
+export function buildPublicJobsFilter(
+  query: Record<string, unknown>,
+  now: Date = new Date()
+): FilterQuery<IJobPosting> {
+  const startOfToday = getStartOfTodayUtc(now);
+  const filter: FilterQuery<IJobPosting> = {
+    status: 'PUBLISHED',
+    $or: [
+      { applicationDeadline: { $exists: false } },
+      { applicationDeadline: null },
+      { applicationDeadline: { $gte: startOfToday } },
+    ],
+  };
+
+  const q = typeof query.q === 'string' ? query.q.trim() : '';
+  const category = typeof query.category === 'string' ? query.category.trim() : '';
+  const location = typeof query.location === 'string' ? query.location.trim() : '';
+  const employmentType = typeof query.employmentType === 'string' ? query.employmentType.trim().toUpperCase() : '';
+  const workMode = typeof query.workMode === 'string' ? query.workMode.trim().toUpperCase() : '';
+  const rawMaxExp = typeof query.maxExperience === 'string' ? query.maxExperience.trim() : '';
+  const rawMinSalary = typeof query.minSalary === 'string' ? query.minSalary.trim() : '';
+
+  if (q) {
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$and = [
+      {
+        $or: [
+          { jobTitle: re },
+          { companyName: re },
+          { location: re },
+          { jobCategory: re },
+          { requiredSkills: re },
+        ],
+      },
+    ];
+  }
+  if (category) filter.jobCategory = category;
+  if (location) {
+    filter.location = new RegExp(location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  }
+  if (['FULL_TIME', 'PART_TIME', 'INTERNSHIP', 'CONTRACT', 'FREELANCE'].includes(employmentType)) {
+    filter.employmentType = employmentType;
+  }
+  if (['ON_SITE', 'REMOTE', 'HYBRID'].includes(workMode)) {
+    filter.workMode = workMode;
+  }
+  if (rawMaxExp !== '') {
+    const maxExp = Number(rawMaxExp);
+    if (Number.isFinite(maxExp) && maxExp >= 0) {
+      filter.experienceMin = { $lte: maxExp };
+    }
+  }
+  if (rawMinSalary !== '') {
+    const minSalary = Number(rawMinSalary);
+    if (Number.isFinite(minSalary) && minSalary > 0) {
+      filter.maxSalary = { $gte: minSalary };
+    }
+  }
+
+  return filter;
 }
 
 jobsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     await ensureJobCategoriesSeeded();
-    const startOfToday = getStartOfTodayUtc();
-    const filter: FilterQuery<IJobPosting> = {
-      status: 'PUBLISHED',
-      $or: [
-        { applicationDeadline: { $exists: false } },
-        { applicationDeadline: null },
-        { applicationDeadline: { $gte: startOfToday } },
-      ],
-    };
-
-    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-    const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
-    const location = typeof req.query.location === 'string' ? req.query.location.trim() : '';
-    const employmentType = typeof req.query.employmentType === 'string' ? req.query.employmentType.toUpperCase() : '';
-    const workMode = typeof req.query.workMode === 'string' ? req.query.workMode.toUpperCase() : '';
-    const maxExp = Number(req.query.maxExperience);
-    const minSalary = Number(req.query.minSalary);
-
-    if (q) {
-      const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$and = [
-        {
-          $or: [
-            { jobTitle: re },
-            { companyName: re },
-            { location: re },
-            { jobCategory: re },
-            { requiredSkills: re },
-          ],
-        },
-      ];
-    }
-    if (category) filter.jobCategory = category;
-    if (location) {
-      filter.location = new RegExp(location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    }
-    if (['FULL_TIME', 'PART_TIME', 'INTERNSHIP', 'CONTRACT', 'FREELANCE'].includes(employmentType)) {
-      filter.employmentType = employmentType;
-    }
-    if (['ON_SITE', 'REMOTE', 'HYBRID'].includes(workMode)) {
-      filter.workMode = workMode;
-    }
-    if (Number.isFinite(maxExp) && maxExp >= 0) {
-      filter.experienceMin = { $lte: maxExp };
-    }
-    if (Number.isFinite(minSalary) && minSalary > 0) {
-      filter.maxSalary = { $gte: minSalary };
-    }
+    const filter = buildPublicJobsFilter(req.query as Record<string, unknown>);
 
     const page = Math.max(1, Number.parseInt(String(req.query.page || '1'), 10) || 1);
     const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit || '12'), 10) || 12));

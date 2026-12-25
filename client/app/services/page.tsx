@@ -27,6 +27,7 @@ import {
   ArrowLeftRight,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { ShadcnButton } from '@/components/ui/ShadcnButton';
 import { useServiceLists } from '@/lib/useServiceLists';
 import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
@@ -669,13 +670,19 @@ function ServicesDirectoryContent() {
                       </ul>
                     )}
                   </div>
-                  <button
+                  <ShadcnButton
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => selectCategory(cat.slug)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4F9692] hover:text-[#151515] transition-colors pt-1"
+                    className="w-fit group/btn mt-1"
                   >
-                    Explore Services <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                    Explore Services
+                    <ArrowRight
+                      className="w-3.5 h-3.5 transition-transform duration-150 group-hover/btn:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </ShadcnButton>
                 </div>
               );
             })}

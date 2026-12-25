@@ -25,6 +25,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { ShadcnButton } from '@/components/ui/ShadcnButton';
 import type { CmsFaq } from '@/lib/cms';
 import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
@@ -176,16 +177,6 @@ export function HomePageClient() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* LEFT SIDE: Oversized Editorial Headline, Copy & Pill CTAs */}
             <div className="lg:col-span-6 min-w-0 space-y-7">
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45 }}
-                className="inline-flex items-center gap-2 rounded-full bg-[#E4F0E8] border border-[#DCD8D1] px-3.5 py-1.5 text-[12px] font-medium text-[#080808]"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#438E91]" aria-hidden="true" />
-                Legal Services Marketplace
-              </motion.div>
-
               <h1 className="font-bold text-[clamp(2.15rem,5.4vw,4.75rem)] leading-[1.03] tracking-[-0.03em] text-[#080808]">
                 {['Legal', 'expertise,'].map((word, idx) => (
                   <motion.span
@@ -392,8 +383,7 @@ export function HomePageClient() {
                 const Icon = (cat.icon && ICON_MAP[cat.icon]) || Scale;
                 return (
                   <ScrollReveal key={cat._id} variant="fade-up" delay={Math.min(idx * 0.04, 0.24)} className="h-full">
-                    <Link
-                      href={`/services?category=${cat.slug}`}
+                    <div
                       className="group h-full rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 flex flex-col justify-between gap-5 hover:border-[#080808] hover:-translate-y-0.5 transition-all"
                     >
                       <div className="space-y-3">
@@ -412,10 +402,21 @@ export function HomePageClient() {
                           {cat.description}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#438E91]">
-                        Explore <ArrowRight className="w-3.5 h-3.5 lp-cta-arrow" aria-hidden="true" />
-                      </span>
-                    </Link>
+                      <ShadcnButton
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        className="w-fit group/btn"
+                      >
+                        <Link href={`/services?category=${cat.slug}`}>
+                          Explore Services
+                          <ArrowRight
+                            className="w-3.5 h-3.5 transition-transform duration-150 group-hover/btn:translate-x-0.5"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      </ShadcnButton>
+                    </div>
                   </ScrollReveal>
                 );
               })}

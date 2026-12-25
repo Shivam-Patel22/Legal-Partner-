@@ -389,7 +389,7 @@ function ServicesDirectoryContent() {
       <section className="space-y-5">
         <div className="space-y-2 max-w-2xl">
           <h1 className="lp-font-serif text-3xl sm:text-4xl lg:text-[44px] leading-[1.1] tracking-[-0.02em] text-[#151515]">
-            Legal Services Directory
+            Find the right legal support.
           </h1>
           <p className="text-sm sm:text-base text-[#414141] leading-relaxed">
             Search verified legal offerings, explore structured practice categories, or book an approved independent consultant.

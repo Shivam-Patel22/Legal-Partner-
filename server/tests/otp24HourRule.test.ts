@@ -22,6 +22,7 @@ describe('24-Hour Persistent OTP Rule Across Logout, Login & Multi-User', () => 
 
   let prevForceOtp: string | undefined;
   let prevBrevo: string | undefined;
+  let prevSenderEmail: string | undefined;
   let prevTestOtp: string | undefined;
   let prevProdTestOtp: string | undefined;
 
@@ -46,11 +47,13 @@ describe('24-Hour Persistent OTP Rule Across Logout, Login & Multi-User', () => 
     await connectDB();
     prevForceOtp = process.env.FORCE_EMAIL_OTP;
     prevBrevo = process.env.BREVO_API_KEY;
+    prevSenderEmail = process.env.BREVO_SENDER_EMAIL;
     prevTestOtp = process.env.TEST_OTP_ENABLED;
     prevProdTestOtp = process.env.ALLOW_TEMP_PROD_TEST_OTP;
 
     process.env.FORCE_EMAIL_OTP = 'true';
     process.env.BREVO_API_KEY = 'xkeysib-mock-key-for-otp-test';
+    process.env.BREVO_SENDER_EMAIL = 'noreply@mylegalteam.cv';
 
     // Intercept Brevo email API calls and extract the 6-digit OTP from HTML payload
     const realFetch = globalThis.fetch;
@@ -89,6 +92,8 @@ describe('24-Hour Persistent OTP Rule Across Logout, Login & Multi-User', () => 
     else delete process.env.FORCE_EMAIL_OTP;
     if (prevBrevo !== undefined) process.env.BREVO_API_KEY = prevBrevo;
     else delete process.env.BREVO_API_KEY;
+    if (prevSenderEmail !== undefined) process.env.BREVO_SENDER_EMAIL = prevSenderEmail;
+    else delete process.env.BREVO_SENDER_EMAIL;
     if (prevTestOtp !== undefined) process.env.TEST_OTP_ENABLED = prevTestOtp;
     else delete process.env.TEST_OTP_ENABLED;
     if (prevProdTestOtp !== undefined) process.env.ALLOW_TEMP_PROD_TEST_OTP = prevProdTestOtp;
@@ -158,6 +163,7 @@ describe('24-Hour Persistent OTP Rule Across Logout, Login & Multi-User', () => 
     // Expire the OTP challenge itself -> verification must fail
     await EmailOtpChallengeModel.updateOne({ _id: challengeId }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
     const expiredVerify = await postJson('/api/v1/auth/verify-otp', { challengeId, otp });
-    expect(expiredVerify.status).toBe(400);
+    expect(expiredVerify.status).toBe(401);
+    expect(expiredVerify.body.error?.code).toBe('OTP_EXPIRED');
   });
 });

@@ -21,13 +21,13 @@ import {
   MapPin,
   Briefcase,
   CheckCircle2,
-  ClipboardCheck,
   MessageSquare,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { ShadcnButton } from '@/components/ui/ShadcnButton';
 import type { CmsFaq } from '@/lib/cms';
 import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
+import { HowItWorksTimeline } from '@/components/home/HowItWorksTimeline';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
 import { DottedConnectionPaths } from '@/components/home/lawtrades/DottedConnectionPaths';
 import { FloatingProfileCard } from '@/components/home/lawtrades/FloatingProfileCard';
@@ -91,37 +91,6 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Rocket,
   Scale,
 };
-
-const HOW_IT_WORKS_STEPS = [
-  {
-    number: '01',
-    title: 'Explore legal services',
-    description:
-      'Browse structured legal categories and discover transparent service listings tailored to business needs.',
-    icon: Briefcase,
-  },
-  {
-    number: '02',
-    title: 'Compare professionals',
-    description:
-      'Review verified provider profiles, practice areas, scope of work, deliverables, and pricing models.',
-    icon: Building2,
-  },
-  {
-    number: '03',
-    title: 'Connect and book',
-    description:
-      'Book fixed-price offerings directly or submit your requirements to request a custom quotation.',
-    icon: ClipboardCheck,
-  },
-  {
-    number: '04',
-    title: 'Manage your legal work',
-    description:
-      'Track booking milestones, exchange documents securely, message providers, and manage invoices in one workspace.',
-    icon: MessageSquare,
-  },
-];
 
 export function HomePageClient() {
   const prefersReduced = useReducedMotion();
@@ -547,33 +516,7 @@ export function HomePageClient() {
         )}
 
         {/* HOW IT WORKS */}
-        <section id="how-it-works" className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 py-20 lg:py-24 space-y-12">
-          <div className="space-y-3 max-w-2xl">
-            <h2 className="text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#080808]">
-              From discovery to delivery in four clear steps.
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
-            {HOW_IT_WORKS_STEPS.map((step, idx) => {
-              const Icon = step.icon;
-              return (
-                <ScrollReveal key={step.number} variant="fade-up" delay={idx * 0.06} className="h-full">
-                  <div className="h-full rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 space-y-4 hover:border-[#080808]/40 transition-colors">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[13px] font-bold text-[#438E91]">{step.number}</span>
-                      <span className="w-9 h-9 rounded-full bg-[#E4F0E8] text-[#438E91] flex items-center justify-center">
-                        <Icon className="w-4 h-4" aria-hidden="true" />
-                      </span>
-                    </div>
-                    <h3 className="text-[18px] font-bold text-[#080808]">{step.title}</h3>
-                    <p className="text-[14px] text-[#414141] leading-relaxed">{step.description}</p>
-                  </div>
-                </ScrollReveal>
-              );
-            })}
-          </div>
-        </section>
+        <HowItWorksTimeline />
 
         {/* WHY LEGAL PARTNER + PROVIDER REGISTRATION CTA */}
         <section className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pb-20 lg:pb-24">

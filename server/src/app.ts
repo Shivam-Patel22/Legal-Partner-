@@ -121,8 +121,9 @@ app.use(
   })
 );
 
-// Allow 4 MB JSON payloads specifically for base64 document, resume, and CMS media uploads
+// Allow 4 MB JSON payloads specifically for base64 document, consultant registration, resume, and CMS media uploads
 app.use('/api/v1/documents', express.json({ limit: '4mb' }));
+app.use('/api/v1/consultants', express.json({ limit: '4mb' }));
 app.use('/api/v1/cms/careers', express.json({ limit: '4mb' }));
 app.use('/api/v1/cms-admin/media', express.json({ limit: '4mb' }));
 

@@ -14,7 +14,8 @@ export type UserRole =
   | 'ACCOUNT_MANAGER'
   | 'FIRM_USER'
   | 'CANDIDATE'
-  | 'COMPLIANCE_OFFICER';
+  | 'COMPLIANCE_OFFICER'
+  | 'LEGAL_CONSULTANT';
 
 export interface IUser extends Document {
   email: string;
@@ -75,6 +76,7 @@ const UserSchema = new Schema<IUser>(
         'FIRM_USER',
         'CANDIDATE',
         'COMPLIANCE_OFFICER',
+        'LEGAL_CONSULTANT',
       ],
     },
     fullName: { type: String, required: true, trim: true },

@@ -23,7 +23,8 @@ export type PlatformRole =
   | 'ACCOUNT_MANAGER'
   | 'FIRM_USER'
   | 'CANDIDATE'
-  | 'COMPLIANCE_OFFICER';
+  | 'COMPLIANCE_OFFICER'
+  | 'LEGAL_CONSULTANT';
 
 export interface UserSession {
   id: string;

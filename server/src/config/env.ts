@@ -99,6 +99,10 @@ export const env = {
   DEMO_SHOW_ADMIN_CREDENTIALS,
   DEMO_ACCOUNT_PASSWORD,
   features,
+  get consultantCommissionRate(): number {
+    const raw = Number.parseFloat(process.env.CONSULTANT_COMMISSION_RATE || '0.20');
+    return Number.isFinite(raw) && raw >= 0 && raw <= 0.5 ? raw : 0.20;
+  },
   razorpay: {
     get mode(): 'test' | 'live' {
       return process.env.RAZORPAY_MODE?.trim().toLowerCase() === 'live' ? 'live' : 'test';

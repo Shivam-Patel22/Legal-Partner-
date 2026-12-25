@@ -28,6 +28,7 @@ import {
   FileText,
   MessageSquare,
   Tag,
+  UserCheck,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
@@ -76,12 +77,16 @@ const AdminJobsSection = dynamic(() =>
 const AdminProvidersSection = dynamic(() =>
   import('./components/AdminProvidersSection').then((m) => m.AdminProvidersSection)
 );
+const AdminConsultantsSection = dynamic(() =>
+  import('./components/AdminConsultantsSection').then((m) => m.AdminConsultantsSection)
+);
 
 type AdminTab =
   | 'dashboard'
   | 'approvals'
   | 'users'
   | 'providers'
+  | 'consultants'
   | 'services'
   | 'pricing'
   | 'requests'
@@ -540,6 +545,7 @@ export default function LegalPartnerAdminPanel() {
     { id: 'approvals', label: 'Approvals', icon: CheckSquare, badge: totalPendingApprovals },
     { id: 'users', label: 'Users & Clients', icon: Users, badge: users.length },
     { id: 'providers', label: 'Service Providers', icon: Building2, badge: providers.length },
+    { id: 'consultants', label: 'Consultants', icon: UserCheck },
     { id: 'services', label: 'Service Management', icon: Briefcase, badge: services.length },
     { id: 'pricing', label: 'Pricing Management', icon: Tag },
     { id: 'requests', label: 'Service Requests', icon: ClipboardList, badge: bookings.length },
@@ -1138,6 +1144,11 @@ export default function LegalPartnerAdminPanel() {
             )}
             </Card>
           </div>
+        )}
+
+        {/* 4B. CONSULTANTS */}
+        {tab === 'consultants' && (
+          <AdminConsultantsSection onNotify={showToast} />
         )}
 
         {/* 5. SERVICE MANAGEMENT */}

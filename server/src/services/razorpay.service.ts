@@ -299,3 +299,74 @@ export async function verifyRazorpayWebhookSignature(params: {
   const expected = crypto.createHmac('sha256', cfg.webhookSecret).update(params.rawBody).digest('hex');
   return timingSafeHexEqual(expected, params.signature);
 }
+
+export async function createRazorpayRefund(params: {
+  paymentId: string;
+  amountPaise?: number;
+  notes?: Record<string, string>;
+  mode?: RazorpayMode;
+}): Promise<{ id: string; status: string; amount: number }> {
+  const cfg = await getRazorpayConfigAsync();
+  const mode: RazorpayMode = params.mode || cfg.mode;
+  const keyId = mode === 'live' ? cfg.liveKeyId : cfg.testKeyId;
+  const keySecret = mode === 'live' ? cfg.liveKeySecret : cfg.testKeySecret;
+
+  if (!keyId || !keySecret) {
+    throw new AppError(
+      `Razorpay ${mode} mode credentials are not configured for refunds.`,
+      503,
+      'RAZORPAY_NOT_CONFIGURED'
+    );
+  }
+
+  const authHeader = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://api.razorpay.com/v1/payments/${encodeURIComponent(params.paymentId)}/refund`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: authHeader,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...(params.amountPaise ? { amount: Math.round(params.amountPaise) } : {}),
+          ...(params.notes ? { notes: params.notes } : {}),
+        }),
+        signal: AbortSignal.timeout(10_000),
+      }
+    );
+  } catch (err) {
+    const isTimeout = err instanceof Error && err.name === 'TimeoutError';
+    throw new AppError(
+      isTimeout ? 'Razorpay refund request timed out.' : 'Unable to reach Razorpay refund API.',
+      504,
+      'RAZORPAY_UNREACHABLE'
+    );
+  }
+
+  const rawText = await response.text();
+  let parsed: Record<string, unknown> = {};
+  try {
+    parsed = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
+  } catch {
+    // Non-JSON response
+  }
+
+  if (!response.ok || typeof parsed.id !== 'string') {
+    const errObj = parsed.error as { description?: string; code?: string } | undefined;
+    throw new AppError(
+      errObj?.description || `Razorpay refund failed (HTTP ${response.status}).`,
+      502,
+      'RAZORPAY_REFUND_FAILED',
+      { providerStatus: response.status, providerCode: errObj?.code }
+    );
+  }
+
+  return {
+    id: parsed.id,
+    status: typeof parsed.status === 'string' ? parsed.status : 'processed',
+    amount: typeof parsed.amount === 'number' ? parsed.amount : params.amountPaise || 0,
+  };
+}

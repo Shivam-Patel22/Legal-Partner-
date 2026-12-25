@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import crypto from 'node:crypto';
 import { MarketplaceDocumentModel } from '../models/marketplaceDocument.model.js';
 import { BookingModel } from '../models/booking.model.js';
+import { EngagementModel } from '../models/engagement.model.js';
 import { CompanyModel } from '../models/company.model.js';
 import { InvoiceModel, PaymentModel } from '../models/billing.model.js';
 import { authenticate } from '../middleware/auth.middleware.js';
@@ -227,8 +228,19 @@ documentsRouter.get('/:id/download', authenticate, async (req: Request, res: Res
 
     // Do not expose confidential customer documents unnecessarily in admin interfaces unless it's verification doc
     const adminAllowed = isAdmin && doc.visibility === 'ADMIN_VERIFICATION';
-
+    let isEngagementParticipant = false;
     if (!isOwner && !isBookingParticipant && !adminAllowed) {
+      const uid = new mongoose.Types.ObjectId(req.user!.id);
+      const participantOr: Record<string, unknown>[] = [{ customerId: uid }, { providerUserId: uid }];
+      if (req.user!.companyId && mongoose.Types.ObjectId.isValid(req.user!.companyId)) {
+        participantOr.push({ companyId: new mongoose.Types.ObjectId(req.user!.companyId) });
+      }
+      isEngagementParticipant = Boolean(
+        await EngagementModel.exists({ documentIds: doc._id, $or: participantOr })
+      );
+    }
+
+    if (!isOwner && !isBookingParticipant && !isEngagementParticipant && !adminAllowed) {
       return next(new AppError('Access denied to this document', 403, 'FORBIDDEN'));
     }
 

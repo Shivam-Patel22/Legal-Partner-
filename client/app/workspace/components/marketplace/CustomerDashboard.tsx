@@ -22,8 +22,12 @@ import {
   Menu,
   X,
   Settings,
+  Calendar,
+  Scale,
 } from 'lucide-react';
 import { AccountProfileSettings } from '@/components/account/AccountProfileSettings';
+import { RequirementsAndEngagementsPanel } from '@/components/marketplace/RequirementsAndEngagementsPanel';
+import { ComplianceCalendarPanel } from '@/components/marketplace/ComplianceCalendarPanel';
 import { apiClient, API_BASE_URL } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
@@ -42,6 +46,8 @@ type CustomerTab =
   | 'overview'
   | 'bookings'
   | 'consultations'
+  | 'engagements'
+  | 'compliance'
   | 'quotations'
   | 'messages'
   | 'documents'
@@ -403,6 +409,8 @@ export function CustomerDashboard({
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'bookings', label: 'My Bookings', icon: Briefcase, badge: bookings.length },
     { id: 'consultations', label: 'Consultations', icon: ExternalLink, badge: consultantBookings.length },
+    { id: 'engagements', label: 'Engagements & Req.', icon: Scale },
+    { id: 'compliance', label: 'Compliance Calendar', icon: Calendar },
     { id: 'quotations', label: 'Quotations', icon: FileText },
     { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'documents', label: 'Documents', icon: FolderOpen },
@@ -1285,6 +1293,12 @@ export function CustomerDashboard({
           </Card>
           </div>
         )}
+
+        {/* ENGAGEMENTS & REQUIREMENTS */}
+        {tab === 'engagements' && <RequirementsAndEngagementsPanel role="CUSTOMER" />}
+
+        {/* COMPLIANCE CALENDAR */}
+        {tab === 'compliance' && <ComplianceCalendarPanel />}
 
         {/* MY APPLICATIONS */}
         {tab === 'applications' && <MyApplicationsPanel />}

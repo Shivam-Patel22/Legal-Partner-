@@ -13,7 +13,9 @@ export type InvoiceStatus =
   | 'REFUNDED';
 
 export interface IPayment extends Document {
-  bookingId: mongoose.Types.ObjectId;
+  bookingId?: mongoose.Types.ObjectId;
+  engagementId?: mongoose.Types.ObjectId;
+  milestoneId?: mongoose.Types.ObjectId;
   invoiceId?: mongoose.Types.ObjectId;
   quotationId?: mongoose.Types.ObjectId;
   customerId: mongoose.Types.ObjectId;
@@ -36,7 +38,9 @@ export interface IPayment extends Document {
 
 const PaymentSchema = new Schema<IPayment>(
   {
-    bookingId: { type: Schema.Types.ObjectId, ref: 'Booking', required: true },
+    bookingId: { type: Schema.Types.ObjectId, ref: 'Booking' },
+    engagementId: { type: Schema.Types.ObjectId, ref: 'Engagement' },
+    milestoneId: { type: Schema.Types.ObjectId, ref: 'Milestone' },
     invoiceId: { type: Schema.Types.ObjectId, ref: 'Invoice' },
     quotationId: { type: Schema.Types.ObjectId, ref: 'Quotation' },
     customerId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -75,7 +79,9 @@ export const PaymentModel = mongoose.model<IPayment>('Payment', PaymentSchema);
 
 export interface IInvoice extends Document {
   invoiceNumber: string;
-  bookingId: mongoose.Types.ObjectId;
+  bookingId?: mongoose.Types.ObjectId;
+  engagementId?: mongoose.Types.ObjectId;
+  milestoneId?: mongoose.Types.ObjectId;
   serviceId?: mongoose.Types.ObjectId;
   serviceName?: string;
   paymentId?: mongoose.Types.ObjectId;
@@ -122,7 +128,9 @@ export interface IInvoice extends Document {
 const InvoiceSchema = new Schema<IInvoice>(
   {
     invoiceNumber: { type: String, required: true, unique: true, trim: true },
-    bookingId: { type: Schema.Types.ObjectId, ref: 'Booking', required: true },
+    bookingId: { type: Schema.Types.ObjectId, ref: 'Booking' },
+    engagementId: { type: Schema.Types.ObjectId, ref: 'Engagement' },
+    milestoneId: { type: Schema.Types.ObjectId, ref: 'Milestone' },
     serviceId: { type: Schema.Types.ObjectId, ref: 'ServiceListing' },
     serviceName: { type: String, trim: true },
     paymentId: { type: Schema.Types.ObjectId, ref: 'Payment' },

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { apiClient } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 
@@ -76,6 +77,51 @@ export function ServiceFinder({ catalogue, services }: ServiceFinderProps) {
   const [stage, setStage] = useState<string>('NEW');
   const [city, setCity] = useState<string>('');
   const [helpMode, setHelpMode] = useState(false);
+  const [backendRecs, setBackendRecs] = useState<
+    Array<{
+      kind: string;
+      title: string;
+      subtitle?: string;
+      suggestedAction: string;
+      explanation: string;
+    }>
+  >([]);
+
+  const mapNeedToArea = (needId: string) => {
+    if (needId === 'startup') return 'COMPANY_SETUP';
+    if (needId === 'tax' || needId === 'compliance') return 'COMPLIANCE_TAX';
+    if (needId === 'contracts') return 'CONTRACTS';
+    if (needId === 'trademark') return 'IP_TRADEMARK';
+    if (needId === 'employment') return 'EMPLOYMENT';
+    if (needId === 'property') return 'PROPERTY';
+    if (needId === 'disputes') return 'DISPUTE_LITIGATION';
+    return 'OTHER';
+  };
+
+  const evaluateRecommendations = async () => {
+    setStep(3);
+    const res = await apiClient<{
+      recommendations: Array<{
+        kind: string;
+        title: string;
+        subtitle?: string;
+        suggestedAction: string;
+        explanation: string;
+      }>;
+    }>('/recommendations/evaluate', {
+      method: 'POST',
+      body: JSON.stringify({
+        userType: stage === 'INDIVIDUAL' ? 'INDIVIDUAL' : stage === 'NEW' ? 'STARTUP' : 'SME',
+        needArea: mapNeedToArea(selectedNeed),
+        urgency: 'THIS_WEEK',
+        budgetBand: 'FLEXIBLE',
+        city: city.trim() || undefined,
+      }),
+    });
+    if (res.success && res.data?.recommendations) {
+      setBackendRecs(res.data.recommendations);
+    }
+  };
 
   const activeNeed = NEED_OPTIONS.find((n) => n.id === selectedNeed);
 
@@ -235,7 +281,7 @@ export function ServiceFinder({ catalogue, services }: ServiceFinderProps) {
                 </Button>
                 <Button
                   variant="primary"
-                  onClick={() => setStep(3)}
+                  onClick={evaluateRecommendations}
                   trailingIcon={<ArrowRight className="w-4 h-4" />}
                 >
                   Show Matching Services
@@ -319,13 +365,27 @@ export function ServiceFinder({ catalogue, services }: ServiceFinderProps) {
                 </div>
               )}
 
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <Button variant="outline" onClick={() => setStep(2)} icon={<ArrowLeft className="w-4 h-4" />}>
                   Edit Answers
                 </Button>
-                <Button variant="ghost" onClick={() => setOpen(false)}>
-                  Done
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {backendRecs.some((r) => r.suggestedAction === 'OPEN_COMPLIANCE_CALENDAR') && (
+                    <Link href="/workspace?tab=compliance">
+                      <Button variant="outline">
+                        Open Compliance Calendar
+                      </Button>
+                    </Link>
+                  )}
+                  <Link href="/workspace?tab=engagements">
+                    <Button variant="primary">
+                      Post Custom Requirement
+                    </Button>
+                  </Link>
+                  <Button variant="ghost" onClick={() => setOpen(false)}>
+                    Done
+                  </Button>
+                </div>
               </div>
             </div>
           )}

@@ -80,6 +80,11 @@ const AdminProvidersSection = dynamic(() =>
 const AdminConsultantsSection = dynamic(() =>
   import('./components/AdminConsultantsSection').then((m) => m.AdminConsultantsSection)
 );
+const AdminComplianceAndGovernancePanel = dynamic(() =>
+  import('@/components/admin/AdminComplianceAndGovernancePanel').then(
+    (m) => m.AdminComplianceAndGovernancePanel
+  )
+);
 
 type AdminTab =
   | 'dashboard'
@@ -96,6 +101,7 @@ type AdminTab =
   | 'reports'
   | 'logs'
   | 'cms'
+  | 'governance'
   | 'settings';
 
 interface OverviewStats {
@@ -555,6 +561,7 @@ export default function LegalPartnerAdminPanel() {
     { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
     { id: 'logs', label: 'Activity Logs', icon: ShieldCheck },
     { id: 'cms', label: 'Content & CMS', icon: FileText },
+    { id: 'governance', label: 'Compliance & Rule 36', icon: ShieldCheck },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
@@ -1419,6 +1426,8 @@ export default function LegalPartnerAdminPanel() {
 
         {/* 11. SETTINGS */}
         {tab === 'cms' && <AdminCmsSection showToast={showToast} />}
+
+        {tab === 'governance' && <AdminComplianceAndGovernancePanel />}
 
         {tab === 'settings' && (
           <div className="space-y-6">

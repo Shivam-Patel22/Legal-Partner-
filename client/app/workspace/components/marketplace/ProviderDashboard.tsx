@@ -21,8 +21,10 @@ import {
   X,
   Upload,
   Settings,
+  Scale,
 } from 'lucide-react';
 import { AccountProfileSettings } from '@/components/account/AccountProfileSettings';
+import { RequirementsAndEngagementsPanel } from '@/components/marketplace/RequirementsAndEngagementsPanel';
 const PaymentHistoryPanel = dynamic(() =>
   import('@/components/payment/PaymentHistoryPanel').then((m) => m.PaymentHistoryPanel)
 );
@@ -71,6 +73,7 @@ type ProviderTab =
   | 'services'
   | 'add-service'
   | 'bookings'
+  | 'engagements'
   | 'messages'
   | 'reviews'
   | 'invoices'
@@ -648,6 +651,7 @@ export function ProviderDashboard({
     { id: 'services', label: 'My Services', icon: Briefcase, badge: services.length },
     { id: 'add-service', label: 'Add New Service', icon: PlusCircle },
     { id: 'bookings', label: 'Bookings & Quotes', icon: ClipboardList, badge: pendingBookings },
+    { id: 'engagements', label: 'Engagements & Leads', icon: Scale },
     { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices', icon: Receipt },
@@ -1649,6 +1653,8 @@ export function ProviderDashboard({
             ))}
           </Card>
         )}
+
+        {tab === 'engagements' && <RequirementsAndEngagementsPanel role="PROVIDER" />}
 
         {tab === 'account' && (
           <AccountProfileSettings

@@ -42,6 +42,10 @@ import { cmsAdminRouter } from './cmsAdmin.routes.js';
 import { realtimeRouter } from './realtime.routes.js';
 import { platformAnalyticsRouter } from './platformAnalytics.routes.js';
 import { consultantsRouter } from './consultants.routes.js';
+import { requirementsRouter } from './requirements.routes.js';
+import { engagementsRouter } from './engagements.routes.js';
+import { businessComplianceRouter } from './businessCompliance.routes.js';
+import { recommendationsRouter } from './recommendations.routes.js';
 
 export const v1Router = Router();
 
@@ -134,5 +138,9 @@ v1Router.use('/cms-admin', cmsAdminRouter);
 v1Router.use('/realtime', realtimeRouter);
 v1Router.use('/platform-analytics', platformAnalyticsRouter);
 v1Router.use('/consultants', consultantsRouter);
+v1Router.use('/requirements', requirementsRouter);
+v1Router.use('/engagements', engagementsRouter);
+v1Router.use('/business-compliance', businessComplianceRouter);
+v1Router.use('/recommendations', recommendationsRouter);
 
 

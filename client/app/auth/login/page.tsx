@@ -29,9 +29,6 @@ function LoginContent() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [loginPortal, setLoginPortal] = useState<'standard' | 'consultant'>(() =>
-    searchParams.get('portal') === 'consultant' ? 'consultant' : 'standard'
-  );
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(() =>
     sessionExpiredReason ? AUTH_CONTENT.login.friendlyErrors.sessionExpired : null
@@ -302,42 +299,8 @@ function LoginContent() {
               {AUTH_CONTENT.login.title}
             </h1>
             <p className="text-[15px] leading-[1.65] text-[var(--lp-text)]">
-              {loginPortal === 'consultant'
-                ? 'Sign in to your Legal Consultant account to check your approval status or manage your consultations.'
-                : AUTH_CONTENT.login.subtitle}
+              {AUTH_CONTENT.login.subtitle}
             </p>
-            <div
-              role="tablist"
-              aria-label="Sign-in portal"
-              className="grid grid-cols-2 gap-[6px] p-[4px] rounded-[6px] bg-[var(--lp-background)] border border-[var(--lp-border)] mt-[4px]"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={loginPortal === 'standard'}
-                onClick={() => setLoginPortal('standard')}
-                className={`py-[8px] px-[12px] rounded-[4px] text-[13px] font-bold transition-colors ${
-                  loginPortal === 'standard'
-                    ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)]'
-                    : 'text-[var(--lp-text)] hover:text-[var(--lp-inverse)]'
-                }`}
-              >
-                Customer &amp; Provider
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={loginPortal === 'consultant'}
-                onClick={() => setLoginPortal('consultant')}
-                className={`py-[8px] px-[12px] rounded-[4px] text-[13px] font-bold transition-colors ${
-                  loginPortal === 'consultant'
-                    ? 'bg-[var(--lp-inverse)] text-[var(--lp-background)]'
-                    : 'text-[var(--lp-text)] hover:text-[var(--lp-inverse)]'
-                }`}
-              >
-                Consultant
-              </button>
-            </div>
           </div>
 
           {error && (
@@ -495,20 +458,12 @@ function LoginContent() {
           </p>
 
           <div className="text-center flex flex-col gap-[8px]">
-            {loginPortal === 'consultant' ? (
-              <Link href="/auth/consultant-register" className="lp-link lp-focus text-[14px] font-bold rounded-[3px]">
-                New Consultant? Apply &amp; Register &rarr;
-              </Link>
-            ) : (
-              <>
-                <Link href="/auth/signup" className="lp-link lp-focus text-[14px] font-bold rounded-[3px]">
-                  {AUTH_CONTENT.login.newUserPrompt} {AUTH_CONTENT.login.requestAccessLabel}
-                </Link>
-                <Link href="/auth/consultant-register" className="text-[13px] font-semibold text-[var(--lp-accent)] hover:underline">
-                  Are you an independent Legal Consultant? Register here
-                </Link>
-              </>
-            )}
+            <Link href="/auth/signup" className="lp-link lp-focus text-[14px] font-bold rounded-[3px]">
+              {AUTH_CONTENT.login.newUserPrompt} {AUTH_CONTENT.login.requestAccessLabel}
+            </Link>
+            <Link href="/auth/consultant-register" className="text-[13px] font-semibold text-[var(--lp-accent)] hover:underline">
+              Apply as a Legal Consultant
+            </Link>
           </div>
 
           {demoAccounts.length > 0 && (

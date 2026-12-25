@@ -14,7 +14,11 @@ import { AuditLogModel } from '../models/auditLog.model.js';
 import { CmsPricingPlanModel } from '../models/cms.model.js';
 import { UserSubscriptionModel } from '../models/subscriptionPayment.model.js';
 import { ensureDefaultPricingPlansSeeded } from '../services/cmsDemoSeed.service.js';
-import { DEFAULT_PLAN_FEATURES, normalizePlanKey } from '../config/subscriptionFeatures.js';
+import {
+  DEFAULT_PLAN_FEATURES,
+  normalizePlanKey,
+  resolveEffectivePlanFeatures,
+} from '../config/subscriptionFeatures.js';
 import { hashPassword } from '../utils/crypto.js';
 import { authenticate, invalidateAuthCache, requireAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -874,10 +878,7 @@ marketplaceAdminRouter.post('/provider-accounts', async (req: Request, res: Resp
     }
 
     const canonical = normalizePlanKey(planDoc.planKey) || 'starter';
-    const entitlements =
-      Array.isArray(planDoc.enabledFeatures) && planDoc.enabledFeatures.length > 0
-        ? planDoc.enabledFeatures
-        : DEFAULT_PLAN_FEATURES[canonical];
+    const entitlements = resolveEffectivePlanFeatures(canonical, planDoc.enabledFeatures);
 
     const passwordHash = await hashPassword(password);
     const now = new Date();
@@ -1027,10 +1028,7 @@ marketplaceAdminRouter.patch(
         const canonical = normalizePlanKey(planDoc.planKey) || 'starter';
         planKey = planDoc.planKey;
         planName = planDoc.name;
-        entitlements =
-          Array.isArray(planDoc.enabledFeatures) && planDoc.enabledFeatures.length > 0
-            ? planDoc.enabledFeatures
-            : DEFAULT_PLAN_FEATURES[canonical];
+        entitlements = resolveEffectivePlanFeatures(canonical, planDoc.enabledFeatures);
       }
 
       const startDate = updates.startDate

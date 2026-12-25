@@ -15,6 +15,7 @@ import {
   JobPostingModel,
   JobReportModel,
   RecruitmentActivityLogModel,
+  normalizeScreeningQuestions,
   type IJobApplication,
   type IJobPosting,
   type JobStatus,
@@ -66,20 +67,26 @@ async function ensureJobCategoriesSeeded(): Promise<void> {
 
 function getDefaultMaxActiveJobs(planKey: string | null): number | null {
   if (planKey === 'enterprise') return null;
-  if (planKey === 'firm') return 10;
+  if (planKey === 'firm' || planKey === 'business') return 10;
   if (planKey === 'professional') return 3;
   return 1;
 }
 
+export function computeEffectiveMaxActiveJobs(
+  planKey: string | null | undefined,
+  configuredLimit: number | null | undefined
+): number | null {
+  const normalizedPlan = (planKey || '').trim().toLowerCase();
+  if (typeof configuredLimit === 'number' && Number.isFinite(configuredLimit) && configuredLimit >= 0) {
+    return configuredLimit;
+  }
+  if (normalizedPlan === 'enterprise') return null;
+  return getDefaultMaxActiveJobs(normalizedPlan || null);
+}
+
 async function resolveActiveJobQuota(userId: string, userRole?: string) {
   const sub = await getUserSubscription(userId, userRole);
-  const configuredLimit = sub.limits?.maxActiveJobs;
-  const maxActiveJobs =
-    configuredLimit === null
-      ? null
-      : typeof configuredLimit === 'number' && configuredLimit >= 0
-        ? configuredLimit
-        : getDefaultMaxActiveJobs(sub.planKey);
+  const maxActiveJobs = computeEffectiveMaxActiveJobs(sub.planKey, sub.limits?.maxActiveJobs);
 
   const activeCount = await JobPostingModel.countDocuments({
     employerId: userId,
@@ -92,6 +99,7 @@ async function resolveActiveJobQuota(userId: string, userRole?: string) {
     activeCount,
     maxActiveJobs,
     canPublishMore: maxActiveJobs === null || activeCount < maxActiveJobs,
+    canUseScreeningQuestions: ['professional', 'firm', 'enterprise'].includes(sub.planKey || ''),
   };
 }
 
@@ -135,57 +143,89 @@ jobsRouter.get('/categories', async (_req: Request, res: Response, next: NextFun
   }
 });
 
-jobsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    await ensureJobCategoriesSeeded();
-    const now = new Date();
-    const filter: FilterQuery<IJobPosting> = {
-      status: 'PUBLISHED',
-      $or: [
-        { applicationDeadline: { $exists: false } },
-        { applicationDeadline: null },
-        { applicationDeadline: { $gte: now } },
-      ],
-    };
+function parseDeadlineEndOfDay(raw?: string): Date | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  // Date-only values (YYYY-MM-DD) should stay valid through the end of that day in UTC
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const end = new Date(`${trimmed}T23:59:59.999Z`);
+    return Number.isNaN(end.getTime()) ? undefined : end;
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
 
-    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-    const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
-    const location = typeof req.query.location === 'string' ? req.query.location.trim() : '';
-    const employmentType = typeof req.query.employmentType === 'string' ? req.query.employmentType.toUpperCase() : '';
-    const workMode = typeof req.query.workMode === 'string' ? req.query.workMode.toUpperCase() : '';
-    const maxExp = Number(req.query.maxExperience);
-    const minSalary = Number(req.query.minSalary);
+export function getStartOfTodayUtc(now: Date = new Date()): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+}
 
-    if (q) {
-      const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-      filter.$and = [
-        {
-          $or: [
-            { jobTitle: re },
-            { companyName: re },
-            { location: re },
-            { jobCategory: re },
-            { requiredSkills: re },
-          ],
-        },
-      ];
-    }
-    if (category) filter.jobCategory = category;
-    if (location) {
-      filter.location = new RegExp(location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    }
-    if (['FULL_TIME', 'PART_TIME', 'INTERNSHIP', 'CONTRACT', 'FREELANCE'].includes(employmentType)) {
-      filter.employmentType = employmentType;
-    }
-    if (['ON_SITE', 'REMOTE', 'HYBRID'].includes(workMode)) {
-      filter.workMode = workMode;
-    }
+export function buildPublicJobsFilter(
+  query: Record<string, unknown>,
+  now: Date = new Date()
+): FilterQuery<IJobPosting> {
+  const startOfToday = getStartOfTodayUtc(now);
+  const filter: FilterQuery<IJobPosting> = {
+    status: 'PUBLISHED',
+    $or: [
+      { applicationDeadline: { $exists: false } },
+      { applicationDeadline: null },
+      { applicationDeadline: { $gte: startOfToday } },
+    ],
+  };
+
+  const q = typeof query.q === 'string' ? query.q.trim() : '';
+  const category = typeof query.category === 'string' ? query.category.trim() : '';
+  const location = typeof query.location === 'string' ? query.location.trim() : '';
+  const employmentType = typeof query.employmentType === 'string' ? query.employmentType.trim().toUpperCase() : '';
+  const workMode = typeof query.workMode === 'string' ? query.workMode.trim().toUpperCase() : '';
+  const rawMaxExp = typeof query.maxExperience === 'string' ? query.maxExperience.trim() : '';
+  const rawMinSalary = typeof query.minSalary === 'string' ? query.minSalary.trim() : '';
+
+  if (q) {
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$and = [
+      {
+        $or: [
+          { jobTitle: re },
+          { companyName: re },
+          { location: re },
+          { jobCategory: re },
+          { requiredSkills: re },
+        ],
+      },
+    ];
+  }
+  if (category) filter.jobCategory = category;
+  if (location) {
+    filter.location = new RegExp(location.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  }
+  if (['FULL_TIME', 'PART_TIME', 'INTERNSHIP', 'CONTRACT', 'FREELANCE'].includes(employmentType)) {
+    filter.employmentType = employmentType;
+  }
+  if (['ON_SITE', 'REMOTE', 'HYBRID'].includes(workMode)) {
+    filter.workMode = workMode;
+  }
+  if (rawMaxExp !== '') {
+    const maxExp = Number(rawMaxExp);
     if (Number.isFinite(maxExp) && maxExp >= 0) {
       filter.experienceMin = { $lte: maxExp };
     }
+  }
+  if (rawMinSalary !== '') {
+    const minSalary = Number(rawMinSalary);
     if (Number.isFinite(minSalary) && minSalary > 0) {
       filter.maxSalary = { $gte: minSalary };
     }
+  }
+
+  return filter;
+}
+
+jobsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await ensureJobCategoriesSeeded();
+    const filter = buildPublicJobsFilter(req.query as Record<string, unknown>);
 
     const page = Math.max(1, Number.parseInt(String(req.query.page || '1'), 10) || 1);
     const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit || '12'), 10) || 12));
@@ -213,6 +253,7 @@ jobsRouter.get('/', async (req: Request, res: Response, next: NextFunction) => {
       maxSalary: item.showSalary ? item.maxSalary : undefined,
     }));
 
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: publicItems,
@@ -249,7 +290,18 @@ const jobBodySchema = z.object({
   requirements: z.string().trim().max(3000).optional(),
   additionalInstructions: z.string().trim().max(1500).optional(),
   applicationDeadline: z.string().optional(),
-  screeningQuestions: z.array(z.string().trim().min(1).max(240)).max(10).default([]),
+  screeningQuestions: z
+    .array(
+      z.union([
+        z.string().trim().min(1).max(240),
+        z.object({
+          text: z.string().trim().min(1).max(240),
+          required: z.boolean().default(false),
+        }),
+      ])
+    )
+    .max(10)
+    .default([]),
 });
 
 jobsRouter.get('/employer/listings', authenticate, async (req: Request, res: Response, next: NextFunction) => {
@@ -282,6 +334,21 @@ jobsRouter.post('/employer/listings', authenticate, async (req: Request, res: Re
       ? await CompanyModel.findById(req.user.companyId).select('name logoUrl').lean()
       : null;
 
+    const normalizedQuestions = normalizeScreeningQuestions(d.screeningQuestions);
+    if (normalizedQuestions.length > 0) {
+      const sub = await getUserSubscription(req.user!.id, req.user!.role);
+      if (!['professional', 'firm', 'enterprise'].includes(sub.planKey || '')) {
+        return next(
+          new AppError(
+            'Screening questions require the PROFESSIONAL plan or higher.',
+            403,
+            'SUBSCRIPTION_FEATURE_LOCKED',
+            { requiredPlan: 'professional', featureKey: 'screeningQuestions' }
+          )
+        );
+      }
+    }
+
     const created = await JobPostingModel.create({
       employerId: new mongoose.Types.ObjectId(req.user!.id),
       organizationId: company?._id,
@@ -306,11 +373,8 @@ jobsRouter.post('/employer/listings', authenticate, async (req: Request, res: Re
       responsibilities: d.responsibilities,
       requirements: d.requirements,
       additionalInstructions: d.additionalInstructions,
-      applicationDeadline:
-        d.applicationDeadline && !Number.isNaN(Date.parse(d.applicationDeadline))
-          ? new Date(d.applicationDeadline)
-          : undefined,
-      screeningQuestions: d.screeningQuestions,
+      applicationDeadline: parseDeadlineEndOfDay(d.applicationDeadline),
+      screeningQuestions: normalizedQuestions,
       status: 'DRAFT',
     });
 
@@ -343,14 +407,32 @@ jobsRouter.patch('/employer/listings/:jobId', authenticate, async (req: Request,
       return next(new AppError('Job listing not found or access denied.', 404, 'NOT_FOUND'));
     }
 
+    let normalizedQuestionsUpdate: ReturnType<typeof normalizeScreeningQuestions> | undefined;
+    if (parsed.data.screeningQuestions !== undefined) {
+      normalizedQuestionsUpdate = normalizeScreeningQuestions(parsed.data.screeningQuestions);
+      if (normalizedQuestionsUpdate.length > 0) {
+        const sub = await getUserSubscription(req.user!.id, req.user!.role);
+        if (!['professional', 'firm', 'enterprise'].includes(sub.planKey || '')) {
+          return next(
+            new AppError(
+              'Screening questions require the PROFESSIONAL plan or higher.',
+              403,
+              'SUBSCRIPTION_FEATURE_LOCKED',
+              { requiredPlan: 'professional', featureKey: 'screeningQuestions' }
+            )
+          );
+        }
+      }
+    }
+
     Object.assign(job, {
       ...parsed.data,
+      ...(normalizedQuestionsUpdate !== undefined
+        ? { screeningQuestions: normalizedQuestionsUpdate }
+        : {}),
       ...(parsed.data.applicationDeadline !== undefined
         ? {
-            applicationDeadline:
-              parsed.data.applicationDeadline && !Number.isNaN(Date.parse(parsed.data.applicationDeadline))
-                ? new Date(parsed.data.applicationDeadline)
-                : undefined,
+            applicationDeadline: parseDeadlineEndOfDay(parsed.data.applicationDeadline),
           }
         : {}),
     });
@@ -484,7 +566,10 @@ jobsRouter.patch('/employer/listings/:jobId/status', authenticate, async (req: R
 jobsRouter.get('/applications/my', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const apps = await JobApplicationModel.find({ candidateId: req.user!.id })
-      .populate('jobId', 'jobTitle companyName location employmentType workMode status applicationDeadline')
+      .populate(
+        'jobId',
+        'jobTitle jobCategory companyName companyLogoUrl location employmentType workMode description status applicationDeadline minSalary maxSalary salaryPeriod showSalary'
+      )
       .select('-internalNotes')
       .sort({ createdAt: -1 })
       .limit(100)
@@ -492,6 +577,7 @@ jobsRouter.get('/applications/my', authenticate, async (req: Request, res: Respo
 
     const interviews = await JobInterviewModel.find({ candidateId: req.user!.id })
       .select('-internalNote')
+      .sort({ interviewDate: 1 })
       .lean();
     const interviewMap = new Map<string, typeof interviews>();
     for (const iv of interviews) {
@@ -503,11 +589,64 @@ jobsRouter.get('/applications/my', authenticate, async (req: Request, res: Respo
 
     res.json({
       success: true,
-      data: apps.map((app) => ({
-        ...app,
-        interviews: interviewMap.get(String(app._id)) || [],
-      })),
+      data: apps.map((app) => {
+        const job = app.jobId as unknown as {
+          showSalary?: boolean;
+          minSalary?: number;
+          maxSalary?: number;
+        } | null;
+        if (job && !job.showSalary) {
+          job.minSalary = undefined;
+          job.maxSalary = undefined;
+        }
+        return {
+          ...app,
+          interviews: interviewMap.get(String(app._id)) || [],
+        };
+      }),
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+jobsRouter.get('/applications/:applicationId', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.applicationId)) {
+      return next(new AppError('Invalid application ID.', 400, 'INVALID_ID'));
+    }
+    const app = await JobApplicationModel.findOne({
+      _id: req.params.applicationId,
+      candidateId: req.user!.id,
+    })
+      .populate(
+        'jobId',
+        'jobTitle jobCategory companyName companyLogoUrl location employmentType workMode description status applicationDeadline minSalary maxSalary salaryPeriod showSalary'
+      )
+      .select('-internalNotes')
+      .lean();
+
+    if (!app) return next(new AppError('Application not found or access denied.', 404, 'NOT_FOUND'));
+
+    const job = app.jobId as unknown as {
+      showSalary?: boolean;
+      minSalary?: number;
+      maxSalary?: number;
+    } | null;
+    if (job && !job.showSalary) {
+      job.minSalary = undefined;
+      job.maxSalary = undefined;
+    }
+
+    const interviews = await JobInterviewModel.find({
+      applicationId: app._id,
+      candidateId: req.user!.id,
+    })
+      .select('-internalNote')
+      .sort({ interviewDate: 1 })
+      .lean();
+
+    res.json({ success: true, data: { ...app, interviews } });
   } catch (err) {
     next(err);
   }
@@ -872,7 +1011,7 @@ jobsRouter.get('/:jobId', async (req: Request, res: Response, next: NextFunction
 
     const isPublic =
       job.status === 'PUBLISHED' &&
-      (!job.applicationDeadline || new Date(job.applicationDeadline).getTime() >= Date.now());
+      (!job.applicationDeadline || new Date(job.applicationDeadline).getTime() >= getStartOfTodayUtc().getTime());
     const isOwnerOrAdmin =
       req.user && (String(job.employerId) === req.user.id || ADMIN_ROLES.has(req.user.role));
 
@@ -930,7 +1069,7 @@ jobsRouter.post('/:jobId/apply', authenticate, async (req: Request, res: Respons
     if (!job || job.status !== 'PUBLISHED') {
       return next(new AppError('This job vacancy is no longer open for applications.', 400, 'JOB_CLOSED'));
     }
-    if (job.applicationDeadline && new Date(job.applicationDeadline).getTime() < Date.now()) {
+    if (job.applicationDeadline && new Date(job.applicationDeadline).getTime() < getStartOfTodayUtc().getTime()) {
       return next(new AppError('The application deadline for this job has passed.', 400, 'JOB_EXPIRED'));
     }
 
@@ -938,6 +1077,33 @@ jobsRouter.post('/:jobId/apply', authenticate, async (req: Request, res: Respons
     if (existing) {
       return next(new AppError('You have already applied for this job.', 409, 'DUPLICATE_APPLICATION'));
     }
+
+    const jobQuestions = normalizeScreeningQuestions(job.screeningQuestions);
+    const allowedQuestionTexts = new Set(jobQuestions.map((q) => q.text));
+    const answerMap = new Map<string, string>();
+    for (const entry of parsed.data.screeningAnswers) {
+      const qText = entry.question.trim();
+      if (allowedQuestionTexts.has(qText)) {
+        answerMap.set(qText, entry.answer.trim());
+      }
+    }
+
+    for (let i = 0; i < jobQuestions.length; i++) {
+      const q = jobQuestions[i];
+      if (q.required && !answerMap.get(q.text)) {
+        return next(
+          new AppError(
+            `Please answer required screening question ${i + 1}: ${q.text}`,
+            400,
+            'SCREENING_ANSWER_REQUIRED'
+          )
+        );
+      }
+    }
+
+    const sanitizedAnswers = jobQuestions
+      .map((q) => ({ question: q.text, answer: answerMap.get(q.text) || '' }))
+      .filter((a) => a.answer.length > 0);
 
     const referenceCode = `APP-${new Date().getUTCFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const app = await JobApplicationModel.create({
@@ -956,7 +1122,7 @@ jobsRouter.post('/:jobId/apply', authenticate, async (req: Request, res: Respons
       coverLetter: parsed.data.coverLetter,
       resumeUrl: parsed.data.resumeUrl || undefined,
       portfolioUrl: parsed.data.portfolioUrl || undefined,
-      screeningAnswers: parsed.data.screeningAnswers,
+      screeningAnswers: sanitizedAnswers,
       consent: true,
       applicationStatus: 'APPLIED',
     });

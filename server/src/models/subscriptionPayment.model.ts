@@ -40,6 +40,7 @@ export interface ISubscriptionTransaction extends Document {
   totalAmount: number;
   currency: string;
   gateway: string;
+  gatewayMode?: 'test' | 'live';
   gatewayOrderId?: string;
   gatewayPaymentId?: string;
   invoiceId?: mongoose.Types.ObjectId;
@@ -79,6 +80,7 @@ const SubscriptionTransactionSchema = new Schema<ISubscriptionTransaction>(
     totalAmount: { type: Number, required: true, min: 0 },
     currency: { type: String, required: true, default: 'INR', uppercase: true, trim: true },
     gateway: { type: String, required: true, default: 'UNCONFIGURED', trim: true },
+    gatewayMode: { type: String, enum: ['test', 'live'] },
     gatewayOrderId: { type: String, trim: true, sparse: true, unique: true },
     gatewayPaymentId: { type: String, trim: true },
     invoiceId: { type: Schema.Types.ObjectId, ref: 'SubscriptionInvoice' },

@@ -496,7 +496,7 @@ export function SubscriptionWorkspacePanel() {
           {has('teamManagement') ? (
             <StatusBadge tone="accent">UNLOCKED</StatusBadge>
           ) : (
-            <LockedFeatureBadge planName="Firm" />
+            <LockedFeatureBadge planName="Business" />
           )}
         </div>
         <div className="rounded-xl border border-[var(--lp-border)] p-4 flex items-center justify-between gap-2">

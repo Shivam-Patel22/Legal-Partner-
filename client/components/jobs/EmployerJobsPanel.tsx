@@ -2,9 +2,27 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Download, Loader2, Plus, RefreshCw } from 'lucide-react';
+import { Download, Loader2, Lock, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { apiClient, getApiBaseUrl } from '@/lib/api';
 import { Card, StatusBadge } from '@/components/ui/Card';
+
+interface ScreeningQuestionItem {
+  text: string;
+  required: boolean;
+}
+
+type RawScreeningQuestion = string | ScreeningQuestionItem;
+
+function normalizeQuestions(raw?: RawScreeningQuestion[] | null): ScreeningQuestionItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) =>
+      typeof item === 'string'
+        ? { text: item.trim(), required: false }
+        : { text: String(item?.text || '').trim(), required: Boolean(item?.required) }
+    )
+    .filter((item) => item.text.length > 0);
+}
 
 interface EmployerJob {
   _id: string;
@@ -16,6 +34,7 @@ interface EmployerJob {
   status: string;
   applicationCount: number;
   applicationDeadline?: string;
+  screeningQuestions?: RawScreeningQuestion[];
   createdAt: string;
 }
 
@@ -25,6 +44,7 @@ interface QuotaInfo {
   activeCount: number;
   maxActiveJobs: number | null;
   canPublishMore: boolean;
+  canUseScreeningQuestions?: boolean;
 }
 
 interface EmployerApplication {
@@ -35,6 +55,7 @@ interface EmployerApplication {
   qualification: string;
   experience: string;
   applicationStatus: string;
+  screeningAnswers?: Array<{ question: string; answer: string }>;
   jobId?: { _id?: string; jobTitle?: string } | null;
   createdAt: string;
 }
@@ -53,9 +74,11 @@ export function EmployerJobsPanel() {
   const [apps, setApps] = useState<EmployerApplication[]>([]);
   const [analytics, setAnalytics] = useState<EmployerAnalytics | null>(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
+  const [screeningQuestions, setScreeningQuestions] = useState<ScreeningQuestionItem[]>([]);
 
   const [form, setForm] = useState({
     jobTitle: '',
@@ -99,10 +122,13 @@ export function EmployerJobsPanel() {
 
   const handleCreate = async (e: React.FormEvent, publishNow: boolean) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     setNotice(null);
     setLimitReached(false);
 
-    const payload = {
+    try {
+      const payload = {
       jobTitle: form.jobTitle.trim(),
       jobCategory: form.jobCategory,
       location: form.location.trim(),
@@ -117,6 +143,9 @@ export function EmployerJobsPanel() {
       description: form.description.trim(),
       responsibilities: form.responsibilities.trim() || undefined,
       applicationDeadline: form.applicationDeadline || undefined,
+      screeningQuestions: screeningQuestions
+        .map((q) => ({ text: q.text.trim(), required: Boolean(q.required) }))
+        .filter((q) => q.text.length > 0),
     };
 
     const res = editingJobId
@@ -136,6 +165,7 @@ export function EmployerJobsPanel() {
 
     if (editingJobId) {
       setEditingJobId(null);
+      setScreeningQuestions([]);
       setNotice('Job updated successfully.');
       setSubTab('listings');
       await loadAll();
@@ -148,6 +178,8 @@ export function EmployerJobsPanel() {
       });
       if (!pubRes.success) {
         if (pubRes.error?.code === 'JOB_LIMIT_REACHED') setLimitReached(true);
+        // Track created draft ID so retrying does not create duplicate drafts
+        setEditingJobId(res.data._id);
         setNotice(pubRes.error?.message || 'Saved as draft, but could not publish.');
         await loadAll();
         return;
@@ -173,8 +205,12 @@ export function EmployerJobsPanel() {
       responsibilities: '',
       applicationDeadline: '',
     });
+    setScreeningQuestions([]);
     setSubTab('listings');
     await loadAll();
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleJobStatus = async (id: string, status: string) => {
@@ -321,6 +357,20 @@ export function EmployerJobsPanel() {
                   <p className="text-sm font-bold text-[var(--lp-inverse)]">{job.jobTitle}</p>
                   <p className="text-[var(--lp-muted)]">
                     {job.jobCategory} · {job.location} · {job.applicationCount} Applicant{job.applicationCount === 1 ? '' : 's'}
+                    {job.applicationDeadline && (
+                      <>
+                        {' · Deadline: '}
+                        {new Date(job.applicationDeadline).toLocaleDateString('en-IN')}
+                        {new Date(job.applicationDeadline).getTime() <
+                        Date.UTC(
+                          new Date().getUTCFullYear(),
+                          new Date().getUTCMonth(),
+                          new Date().getUTCDate()
+                        )
+                          ? ' (Expired — hidden from public Jobs)'
+                          : ''}
+                      </>
+                    )}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -348,6 +398,7 @@ export function EmployerJobsPanel() {
                           ? new Date(job.applicationDeadline).toISOString().slice(0, 10)
                           : '',
                       }));
+                      setScreeningQuestions(normalizeQuestions(job.screeningQuestions));
                       setSubTab('post');
                     }}
                     className="rounded-full border border-[var(--lp-border)] px-3 py-1 font-semibold"
@@ -510,6 +561,93 @@ export function EmployerJobsPanel() {
             onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             className="lp-input sm:col-span-2"
           />
+
+          {/* Screening Questions (Optional) */}
+          <div className="sm:col-span-2 rounded-xl border border-[var(--lp-border)] p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-xs font-bold text-[var(--lp-inverse)]">
+                  Screening Questions (Optional)
+                </h4>
+                <p className="text-[11px] text-[var(--lp-muted)]">
+                  Add questions that candidates should answer when applying for this job.
+                </p>
+              </div>
+              {quota && quota.canUseScreeningQuestions === false ? (
+                <Link
+                  href="/providers/pricing"
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--lp-border)] bg-[var(--lp-surface)] px-3 py-1 text-[11px] font-semibold text-[var(--lp-inverse)]"
+                >
+                  <Lock className="w-3 h-3" /> Upgrade to Professional
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled={screeningQuestions.length >= 10}
+                  onClick={() =>
+                    setScreeningQuestions((prev) => [...prev, { text: '', required: false }])
+                  }
+                  className="inline-flex items-center gap-1 rounded-full border border-[var(--lp-border)] px-3 py-1 text-[11px] font-semibold text-[var(--lp-inverse)] disabled:opacity-50"
+                >
+                  <Plus className="w-3 h-3" /> Add Question
+                </button>
+              )}
+            </div>
+
+            {screeningQuestions.length > 0 && (
+              <div className="space-y-2">
+                {screeningQuestions.map((q, idx) => (
+                  <div
+                    key={idx}
+                    className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-[var(--lp-border)] p-2.5"
+                  >
+                    <span className="text-[11px] font-semibold text-[var(--lp-muted)] shrink-0">
+                      Q{idx + 1}.
+                    </span>
+                    <input
+                      type="text"
+                      maxLength={240}
+                      value={q.text}
+                      onChange={(e) =>
+                        setScreeningQuestions((prev) =>
+                          prev.map((item, i) =>
+                            i === idx ? { ...item, text: e.target.value } : item
+                          )
+                        )
+                      }
+                      placeholder="Enter screening question..."
+                      className="lp-input !h-8 !py-0 flex-1 text-xs"
+                    />
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--lp-inverse)] shrink-0 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={q.required}
+                        onChange={(e) =>
+                          setScreeningQuestions((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, required: e.target.checked } : item
+                            )
+                          )
+                        }
+                      />
+                      Required
+                    </label>
+                    <button
+                      type="button"
+                      aria-label={`Remove question ${idx + 1}`}
+                      onClick={() =>
+                        setScreeningQuestions((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="inline-flex items-center justify-center rounded-full border border-red-200 text-red-600 p-1.5 shrink-0 hover:bg-red-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="sm:col-span-2 flex flex-wrap gap-2">
             {editingJobId ? (
               <>
@@ -574,6 +712,21 @@ export function EmployerJobsPanel() {
                   </div>
                   <StatusBadge tone="highlight">{app.applicationStatus.replace(/_/g, ' ')}</StatusBadge>
                 </div>
+                {app.screeningAnswers && app.screeningAnswers.length > 0 && (
+                  <div className="rounded-lg bg-[var(--lp-surface)] border border-[var(--lp-border)] p-3 space-y-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                      Screening Questions &amp; Answers
+                    </p>
+                    {app.screeningAnswers.map((qa, idx) => (
+                      <div key={idx} className="space-y-0.5 text-xs">
+                        <p className="font-semibold text-[var(--lp-inverse)]">
+                          Question {idx + 1}: {qa.question}
+                        </p>
+                        <p className="text-[var(--lp-muted)]">Answer: {qa.answer}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"

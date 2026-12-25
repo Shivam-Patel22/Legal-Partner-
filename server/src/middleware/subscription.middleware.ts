@@ -8,6 +8,7 @@ import {
   getRequiredPlanForFeature,
   hasFeature,
   normalizePlanKey,
+  resolveEffectivePlanFeatures,
   type CanonicalPlanKey,
 } from '../config/subscriptionFeatures.js';
 
@@ -91,10 +92,7 @@ export async function getUserSubscription(
     .select('enabledFeatures limits name')
     .lean();
 
-  const planFeatures =
-    Array.isArray(planDoc?.enabledFeatures) && planDoc.enabledFeatures.length > 0
-      ? planDoc.enabledFeatures
-      : DEFAULT_PLAN_FEATURES[canonical];
+  const planFeatures = resolveEffectivePlanFeatures(canonical, planDoc?.enabledFeatures);
 
   const limits =
     planDoc?.limits && typeof planDoc.limits === 'object'

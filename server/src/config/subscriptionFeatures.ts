@@ -240,6 +240,25 @@ export function hasFeature(enabledFeatures: readonly string[], featureKey: strin
   return enabledFeatures.includes(featureKey);
 }
 
+/**
+ * Resolves effective feature entitlements using cumulative tier inheritance.
+ * Higher plans (Professional, Business/Firm, Enterprise) always retain every
+ * feature included in lower tiers, even if a CMS plan document stores only a
+ * partial list of tier-specific feature keys.
+ */
+export function resolveEffectivePlanFeatures(
+  planKey: string | null | undefined,
+  configuredFeatures?: readonly string[] | null
+): string[] {
+  const canonical = normalizePlanKey(planKey);
+  if (!canonical) return [];
+  const inherited = DEFAULT_PLAN_FEATURES[canonical];
+  if (!Array.isArray(configuredFeatures) || configuredFeatures.length === 0) {
+    return [...inherited];
+  }
+  return Array.from(new Set([...inherited, ...configuredFeatures]));
+}
+
 export function isPlanAtLeast(
   current: CanonicalPlanKey | null,
   required: CanonicalPlanKey

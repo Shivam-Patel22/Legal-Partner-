@@ -50,6 +50,24 @@ export function useRealtime(
       return;
     }
 
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let pendingEvent: RealtimeEvent | null = null;
+    let lastVisibilitySyncAt = 0;
+
+    const flushEvent = () => {
+      debounceTimer = null;
+      if (!pendingEvent) return;
+      const evt = pendingEvent;
+      pendingEvent = null;
+      handlerRef.current(evt);
+    };
+
+    const scheduleSync = (evt: RealtimeEvent) => {
+      pendingEvent = evt;
+      if (debounceTimer) return;
+      debounceTimer = setTimeout(flushEvent, 750);
+    };
+
     const listener = (raw: MessageEvent) => {
       try {
         const parsed = JSON.parse(raw.data) as RealtimeEvent;
@@ -61,7 +79,7 @@ export function useRealtime(
             if (first) seenIds.delete(first);
           }
         }
-        handlerRef.current(parsed);
+        scheduleSync(parsed);
       } catch {
         // Ignore malformed payloads
       }
@@ -73,7 +91,10 @@ export function useRealtime(
 
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
-        handlerRef.current({
+        const now = Date.now();
+        if (now - lastVisibilitySyncAt < 15_000) return;
+        lastVisibilitySyncAt = now;
+        scheduleSync({
           id: '',
           event: 'reconnect:sync',
           payload: {},
@@ -85,6 +106,7 @@ export function useRealtime(
 
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
+      if (debounceTimer) clearTimeout(debounceTimer);
       if (source) {
         for (const evt of KNOWN_EVENTS) {
           source.removeEventListener(evt, listener);

@@ -57,6 +57,30 @@ const JobCategorySchema = new Schema<IJobCategory>(
 
 export const JobCategoryModel = mongoose.model<IJobCategory>('JobCategory', JobCategorySchema);
 
+export interface IScreeningQuestion {
+  text: string;
+  required: boolean;
+}
+
+export type ScreeningQuestionEntry = string | IScreeningQuestion;
+
+export function normalizeScreeningQuestions(
+  raw?: readonly ScreeningQuestionEntry[] | null
+): IScreeningQuestion[] {
+  if (!Array.isArray(raw)) return [];
+  const result: IScreeningQuestion[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      const text = item.trim();
+      if (text) result.push({ text, required: false });
+    } else if (item && typeof item === 'object' && typeof item.text === 'string') {
+      const text = item.text.trim();
+      if (text) result.push({ text, required: Boolean(item.required) });
+    }
+  }
+  return result;
+}
+
 /* 2. JOB POSTINGS */
 export interface IJobPosting extends Document {
   employerId: mongoose.Types.ObjectId;
@@ -83,7 +107,7 @@ export interface IJobPosting extends Document {
   requirements?: string;
   additionalInstructions?: string;
   applicationDeadline?: Date;
-  screeningQuestions: string[];
+  screeningQuestions: ScreeningQuestionEntry[];
   status: JobStatus;
   rejectionReason?: string;
   publishedAt?: Date;
@@ -134,7 +158,7 @@ const JobPostingSchema = new Schema<IJobPosting>(
     requirements: { type: String, trim: true, maxlength: 3000 },
     additionalInstructions: { type: String, trim: true, maxlength: 1500 },
     applicationDeadline: { type: Date },
-    screeningQuestions: { type: [String], default: [] },
+    screeningQuestions: { type: [Schema.Types.Mixed], default: [] },
     status: {
       type: String,
       required: true,

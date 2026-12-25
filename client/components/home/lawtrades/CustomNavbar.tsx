@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
@@ -16,7 +16,15 @@ const NAV_LINKS = [
   { label: 'Find Services', href: '/services' },
   { label: 'For Businesses', href: '/companies' },
   { label: 'About', href: '/about' },
-  { label: 'Resources', href: '/blog' },
+];
+
+const RESOURCES_LINKS = [
+  { label: 'About Us', href: '/about' },
+  { label: 'Legal Insights', href: '/blog' },
+  { label: 'Clients & Partners', href: '/partners' },
+  { label: 'Testimonials', href: '/testimonials' },
+  { label: 'Careers', href: '/careers' },
+  { label: 'FAQs', href: '/faqs' },
 ];
 
 const PROVIDER_LINKS = [
@@ -28,9 +36,37 @@ export function CustomNavbar() {
   const pathname = usePathname();
   const prefersReduced = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileResourcesOpen, setMobileResourcesOpen] = useState(false);
   const [providersOpen, setProvidersOpen] = useState(false);
+  const [resourcesOpen, setResourcesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [user, setUser] = useState<StoredUser | null>(null);
+  const resourcesRef = useRef<HTMLDivElement | null>(null);
+  const providersRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (resourcesRef.current && !resourcesRef.current.contains(target)) {
+        setResourcesOpen(false);
+      }
+      if (providersRef.current && !providersRef.current.contains(target)) {
+        setProvidersOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setResourcesOpen(false);
+        setProvidersOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -98,6 +134,7 @@ export function CustomNavbar() {
           </Link>
 
           <div
+            ref={providersRef}
             className="relative"
             onMouseEnter={() => setProvidersOpen(true)}
             onMouseLeave={() => setProvidersOpen(false)}
@@ -152,6 +189,64 @@ export function CustomNavbar() {
               </Link>
             );
           })}
+
+          <div
+            ref={resourcesRef}
+            className="relative"
+            onMouseEnter={() => setResourcesOpen(true)}
+            onMouseLeave={() => setResourcesOpen(false)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setResourcesOpen(false);
+              }
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setResourcesOpen((prev) => !prev)}
+              onFocus={() => setResourcesOpen(true)}
+              aria-expanded={resourcesOpen}
+              aria-haspopup="menu"
+              data-active={
+                RESOURCES_LINKS.some((l) => (pathname || '/') === l.href) ? 'true' : undefined
+              }
+              className={`lp-nav-link inline-flex items-center gap-1 text-[14px] font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#438E91] rounded px-1 py-1 ${
+                RESOURCES_LINKS.some((l) => (pathname || '/') === l.href)
+                  ? 'text-[#080808]'
+                  : 'text-[#414141] hover:text-[#080808]'
+              }`}
+            >
+              Resources
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-150 ${resourcesOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+            {resourcesOpen && (
+              <div className="absolute left-0 top-full pt-2 z-50 w-56 max-w-[calc(100vw-2rem)]">
+                <div
+                  role="menu"
+                  aria-label="Company and Resources"
+                  className="rounded-xl border border-[#DCD8D1] bg-[#FFFFFF] shadow-[0_14px_30px_-12px_rgba(8,8,8,0.18)] py-2"
+                >
+                  <p className="px-4 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#438E91]">
+                    Company &amp; Resources
+                  </p>
+                  {RESOURCES_LINKS.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      onClick={() => setResourcesOpen(false)}
+                      className="block px-4 py-2 text-[14px] font-medium text-[#080808] hover:bg-[#F7F4EF] hover:text-[#438E91] transition-colors"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right: Outlined & Solid Black Pill Buttons */}
@@ -202,7 +297,7 @@ export function CustomNavbar() {
             animate={{ opacity: 1, y: 0 }}
             exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:hidden border-t border-[#DCD8D1] bg-[#F7F4EF] px-5 py-5 space-y-4"
+            className="lg:hidden border-t border-[#DCD8D1] bg-[#F7F4EF] px-5 py-5 space-y-4 max-h-[calc(100vh-72px)] overflow-y-auto overflow-x-hidden"
           >
             <div className="flex flex-col gap-2">
               <Link
@@ -237,6 +332,40 @@ export function CustomNavbar() {
                   {item.label}
                 </Link>
               ))}
+              <div className="py-1 border-t border-[#DCD8D1]/60">
+                <button
+                  type="button"
+                  onClick={() => setMobileResourcesOpen((prev) => !prev)}
+                  aria-expanded={mobileResourcesOpen}
+                  className="w-full py-2 flex items-center justify-between text-[15px] font-medium text-[#080808] hover:text-[#438E91] transition-colors"
+                >
+                  <span>Resources</span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-150 ${mobileResourcesOpen ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {mobileResourcesOpen && (
+                  <div className="pl-2 pb-1 space-y-1">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#438E91] pt-1">
+                      Company &amp; Resources
+                    </p>
+                    {RESOURCES_LINKS.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => {
+                          setMobileResourcesOpen(false);
+                          setMobileOpen(false);
+                        }}
+                        className="block py-1.5 text-[15px] font-medium text-[#080808] hover:text-[#438E91] transition-colors"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
             <div className="pt-3 border-t border-[#DCD8D1] flex flex-col gap-2.5">
               {user ? (

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown, Menu, X } from 'lucide-react';
+import { getApiBaseUrl } from '@/lib/api';
 
 interface StoredUser {
   id: string;
@@ -69,13 +70,35 @@ export function CustomNavbar() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     try {
       const raw = localStorage.getItem('lp_user');
-      if (raw) setUser(JSON.parse(raw));
+      if (!raw) {
+        setUser(null);
+        return;
+      }
+      const parsed = JSON.parse(raw) as StoredUser;
+      setUser(parsed);
+      const token = localStorage.getItem('lp_token');
+      fetch(`${getApiBaseUrl()}/auth/me`, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+        .then((res) => {
+          if (active && res.status === 401) {
+            localStorage.removeItem('lp_user');
+            localStorage.removeItem('lp_token');
+            setUser(null);
+          }
+        })
+        .catch(() => {});
     } catch {
       setUser(null);
     }
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -112,7 +135,7 @@ export function CustomNavbar() {
         </Link>
 
         {/* Center: Editorial Text Links */}
-        <div className="hidden lg:flex items-center gap-7 xl:gap-9">
+        <div className="hidden lg:flex items-center gap-5 xl:gap-8">
           <Link
             href="/services"
             data-active={(pathname || '/') === '/services' ? 'true' : undefined}
@@ -262,13 +285,13 @@ export function CustomNavbar() {
             <>
               <Link
                 href="/auth/login"
-                className="inline-flex items-center justify-center rounded-full border border-[#080808] bg-transparent text-[#080808] px-5 py-2 text-[14px] font-medium hover:bg-[#080808]/5 active:translate-y-[1px] transition-all"
+                className="inline-flex items-center justify-center rounded-full border border-[#080808] bg-transparent text-[#080808] px-5 py-2 text-[14px] font-medium whitespace-nowrap hover:bg-[#080808]/5 active:translate-y-[1px] transition-all"
               >
                 Login
               </Link>
               <Link
                 href="/auth/signup"
-                className="inline-flex items-center justify-center rounded-full bg-[#080808] border border-[#080808] text-[#FFFFFF] px-5 py-2 text-[14px] font-medium hover:bg-[#242424] active:translate-y-[1px] transition-all"
+                className="inline-flex items-center justify-center rounded-full bg-[#080808] border border-[#080808] text-[#FFFFFF] px-5 py-2 text-[14px] font-medium whitespace-nowrap hover:bg-[#242424] active:translate-y-[1px] transition-all"
               >
                 Get Started
               </Link>

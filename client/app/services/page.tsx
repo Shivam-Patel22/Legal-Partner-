@@ -32,6 +32,7 @@ import { MarketplaceNavbar } from '@/components/marketplace/MarketplaceNavbar';
 import { MarketplaceFooter } from '@/components/marketplace/MarketplaceFooter';
 import { ServiceFinder } from '@/components/marketplace/ServiceFinder';
 import { CompareBar } from '@/components/marketplace/CompareBar';
+import { ConsultantBookingModal, type PublicConsultant } from '@/components/consultant/ConsultantBookingModal';
 import { Button } from '@/components/ui/Button';
 import { Card, StatusBadge } from '@/components/ui/Card';
 import { SpotlightCard } from '@/components/reactbits/SpotlightCard';
@@ -101,6 +102,8 @@ function ServicesDirectoryContent() {
   const [catalogue, setCatalogue] = useState<CatalogueItem[]>([]);
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
+  const [consultants, setConsultants] = useState<PublicConsultant[]>([]);
+  const [bookingConsultant, setBookingConsultant] = useState<PublicConsultant | null>(null);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -144,18 +147,34 @@ function ServicesDirectoryContent() {
     params.set('page', String(page));
     params.set('limit', '12');
 
-    const res = await apiClient<{
-      items: ServiceItem[];
-      total: number;
-      totalPages: number;
-    }>(`/services?${params.toString()}`);
+    const [svcRes, consRes] = await Promise.all([
+      apiClient<{
+        items: ServiceItem[];
+        total: number;
+        totalPages: number;
+      }>(`/services?${params.toString()}`),
+      apiClient<PublicConsultant[]>(
+        `/consultants/public${search.trim() ? `?search=${encodeURIComponent(search.trim())}` : ''}`
+      ),
+    ]);
 
-    if (res.success && res.data) {
-      setServices(res.data.items);
-      setTotal(res.data.total);
-      setTotalPages(res.data.totalPages);
+    if (svcRes.success && svcRes.data) {
+      setServices(svcRes.data.items);
+      setTotal(svcRes.data.total);
+      setTotalPages(svcRes.data.totalPages);
     } else {
-      setError(res.error?.message || 'Unable to load legal services.');
+      setError(svcRes.error?.message || 'Unable to load legal services.');
+    }
+
+    if (consRes.success && Array.isArray(consRes.data)) {
+      const minP = minPrice ? Number(minPrice) : null;
+      const maxP = maxPrice ? Number(maxPrice) : null;
+      const filtered = consRes.data.filter((c) => {
+        if (minP !== null && Number.isFinite(minP) && c.hourlyRate < minP) return false;
+        if (maxP !== null && Number.isFinite(maxP) && c.hourlyRate > maxP) return false;
+        return true;
+      });
+      setConsultants(filtered);
     }
     setLoading(false);
   }, [search, category, subcategory, location, pricingModel, minPrice, maxPrice, sort, page]);
@@ -570,6 +589,64 @@ function ServicesDirectoryContent() {
           </Button>
         </div>
       )}
+      {/* Approved Legal Consultants */}
+      {consultants.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">
+                Approved Legal Consultants
+              </h2>
+              <p className="text-xs text-[var(--lp-muted)]">
+                Book 1-on-1 consultations with verified independent legal specialists (30-min increments).
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-[var(--lp-accent)]">
+              {consultants.length} available
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {consultants.map((cons) => (
+              <SpotlightCard
+                key={cons._id}
+                className="p-5 flex flex-col justify-between gap-4 bg-[var(--lp-background)] border border-[var(--lp-border)]"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-bold text-[var(--lp-inverse)]">{cons.name}</h3>
+                      <p className="text-xs text-[var(--lp-muted)]">
+                        {cons.yearsOfExperience} yrs experience
+                      </p>
+                    </div>
+                    <StatusBadge tone="accent">Consultant</StatusBadge>
+                  </div>
+                  <p className="text-xs text-[var(--lp-text)] line-clamp-2">{cons.bio}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {cons.expertise.slice(0, 3).map((area) => (
+                      <span
+                        key={area}
+                        className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--lp-surface)] border border-[var(--lp-border)] text-[var(--lp-inverse)]"
+                      >
+                        {area}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="pt-3 border-t border-[var(--lp-border)]/40 flex items-center justify-between gap-3">
+                  <span className="text-sm font-bold text-[var(--lp-inverse)]">
+                    {cons.currency} {cons.hourlyRate.toLocaleString()}/hr
+                  </span>
+                  <Button variant="primary" onClick={() => setBookingConsultant(cons)}>
+                    Book Consultation
+                  </Button>
+                </div>
+              </SpotlightCard>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Recently Viewed Services */}
       {recent.length > 0 && (
         <section className="pt-6 border-t border-[var(--lp-border)] space-y-3">
@@ -595,6 +672,12 @@ function ServicesDirectoryContent() {
       )}
 
       <CompareBar />
+      {bookingConsultant && (
+        <ConsultantBookingModal
+          consultant={bookingConsultant}
+          onClose={() => setBookingConsultant(null)}
+        />
+      )}
     </div>
   );
 }

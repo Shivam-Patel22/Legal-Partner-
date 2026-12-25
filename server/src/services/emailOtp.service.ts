@@ -83,6 +83,25 @@ async function dispatchOtpEmail(email: string, fullName: string, otp: string): P
 }
 
 export async function createAndSendOtpChallenge(user: OtpUserSnapshot, ipAddress?: string) {
+  const now = new Date();
+  // Prevent duplicate OTP generation from simultaneous login requests within 5 seconds
+  const recentActive = await EmailOtpChallengeModel.findOne({
+    userId: user.id,
+    consumedAt: { $exists: false },
+    expiresAt: { $gt: now },
+    lastSentAt: { $gte: new Date(now.getTime() - 5000) },
+  })
+    .select('_id email')
+    .lean();
+  if (recentActive) {
+    return {
+      challengeId: String(recentActive._id),
+      maskedEmail: maskEmail(recentActive.email),
+      expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
+      resendCooldownSeconds: Math.floor(RESEND_COOLDOWN_MS / 1000),
+    };
+  }
+
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
   const recentChallenges = await EmailOtpChallengeModel.countDocuments({
     userId: user.id,
@@ -98,7 +117,6 @@ export async function createAndSendOtpChallenge(user: OtpUserSnapshot, ipAddress
     { $set: { consumedAt: new Date() } }
   );
 
-  const now = new Date();
   const challengeId = new mongoose.Types.ObjectId();
   const testOtp = getTestOtpForEmail(user.email);
   const otp = testOtp ?? generateSixDigitOtp();

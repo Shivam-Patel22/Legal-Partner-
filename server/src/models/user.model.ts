@@ -36,6 +36,7 @@ export interface IUser extends Document {
   approvedAt?: Date;
   mfaEnabled: boolean;
   tokenVersion?: number;
+  lastOtpVerifiedAt?: Date;
   isActive: boolean;
   isSuspended?: boolean;
   suspendedReason?: string;
@@ -94,6 +95,7 @@ const UserSchema = new Schema<IUser>(
     approvedAt: { type: Date },
     mfaEnabled: { type: Boolean, default: false },
     tokenVersion: { type: Number, default: 0 },
+    lastOtpVerifiedAt: { type: Date },
     isActive: { type: Boolean, default: true },
     isSuspended: { type: Boolean, default: false },
     suspendedReason: { type: String, trim: true },

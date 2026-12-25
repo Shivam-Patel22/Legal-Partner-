@@ -429,9 +429,6 @@ export function HomePageClient() {
             <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
                 <div className="space-y-3 max-w-2xl">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
-                    Featured Legal Professionals
-                  </p>
                   <h2 className="text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#080808]">
                     Work with verified firms and legal specialists.
                   </h2>
@@ -551,9 +548,6 @@ export function HomePageClient() {
         {/* HOW IT WORKS */}
         <section id="how-it-works" className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 py-20 lg:py-24 space-y-12">
           <div className="space-y-3 max-w-2xl">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
-              How It Works
-            </p>
             <h2 className="text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#080808]">
               From discovery to delivery in four clear steps.
             </h2>

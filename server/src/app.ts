@@ -11,7 +11,7 @@ import { logger } from './utils/logger.js';
 import { v1Router } from './routes/index.js';
 import { healthRouter } from './routes/health.routes.js';
 import { errorHandler, AppError } from './middleware/errorHandler.js';
-import { MonitoringIncidentModel } from './models/monitoring.model.js';
+import { recordMonitoringIncident } from './services/monitoring.service.js';
 
 export const app = express();
 
@@ -259,22 +259,25 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     }
     if (mongoose.connection.readyState !== 1) return;
     if (res.statusCode >= 500) {
-      void MonitoringIncidentModel.create({
+      void recordMonitoringIncident({
         source: 'BACKEND',
+        category: 'BACKEND_HTTP_5XX',
         severity: 'CRITICAL',
         message: `HTTP ${res.statusCode} on ${req.method} ${req.path}`,
         path: req.path,
         method: req.method,
         statusCode: res.statusCode,
         responseTimeMs: elapsed,
+        requestId: req.headers['x-request-id'] as string | undefined,
         environment: env.NODE_ENV,
       }).catch(() => {});
     } else if (
       (req.path === '/api/v1/health' || req.path === '/health') &&
       res.statusCode >= 400
     ) {
-      void MonitoringIncidentModel.create({
+      void recordMonitoringIncident({
         source: 'UPTIME',
+        category: 'UPTIME_CHECK',
         severity: 'CRITICAL',
         message: `Health check HTTP ${res.statusCode}`,
         path: req.path,

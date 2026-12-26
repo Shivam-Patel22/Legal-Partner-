@@ -96,9 +96,11 @@ interface OverviewResponse {
     frontendErrorsCount: number;
     backendErrorsCount: number;
     criticalErrorsCount: number;
+    resolvedErrorsCount?: number;
     recentIncidents: Array<{
       _id: string;
       source: string;
+      category?: string;
       severity: string;
       message: string;
       stack?: string;
@@ -106,6 +108,12 @@ interface OverviewResponse {
       method?: string;
       statusCode?: number;
       responseTimeMs?: number;
+      requestId?: string;
+      occurrenceCount?: number;
+      lastOccurredAt?: string;
+      resolutionStatus?: 'UNRESOLVED' | 'RESOLVED';
+      resolvedAt?: string;
+      resolutionNotes?: string;
       createdAt: string;
     }>;
   };
@@ -188,6 +196,7 @@ export function AdminAnalyticsSection() {
   const [fbStatus, setFbStatus] = useState('');
   const [fbCategory, setFbCategory] = useState('');
   const [expandedStackId, setExpandedStackId] = useState<string | null>(null);
+  const [incidentFilter, setIncidentFilter] = useState<'ALL' | 'FRONTEND' | 'BACKEND' | 'CRITICAL' | 'UNRESOLVED' | 'RESOLVED'>('ALL');
   const [generatingReport, setGeneratingReport] = useState(false);
 
   const loadOverview = useCallback(async () => {
@@ -673,49 +682,108 @@ export function AdminAnalyticsSection() {
           </div>
 
           <Card className="p-5 space-y-3">
-            <h3 className="text-sm font-bold text-[var(--lp-inverse)]">Recent Incidents &amp; Stack Traces</h3>
-            {data.monitoring.recentIncidents.length === 0 ? (
-              <p className="text-xs text-[var(--lp-muted)]">No incidents recorded in this time range.</p>
-            ) : (
-              <div className="space-y-2">
-                {data.monitoring.recentIncidents.map((inc) => (
-                  <div key={inc._id} className="p-3 rounded-xl border border-[var(--lp-border)] text-xs space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <AlertTriangle className="w-3.5 h-3.5 text-[var(--lp-accent)]" />
-                        <span className="font-bold">{inc.source}</span>
-                        <StatusBadge tone={inc.severity === 'CRITICAL' ? 'highlight' : 'neutral'}>
-                          {inc.severity}
-                        </StatusBadge>
-                        {inc.path && <span className="font-mono text-[var(--lp-muted)]">{inc.path}</span>}
-                      </div>
-                      <span className="text-[var(--lp-muted)]">
-                        {new Date(inc.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                    <p className="text-[var(--lp-inverse)] font-medium">{inc.message}</p>
-                    {inc.stack && (
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedStackId((prev) => (prev === inc._id ? null : inc._id))
-                          }
-                          className="text-[11px] font-semibold text-[var(--lp-accent)] hover:underline"
-                        >
-                          {expandedStackId === inc._id ? 'Hide Stack Trace' : 'View Stack Trace'}
-                        </button>
-                        {expandedStackId === inc._id && (
-                          <pre className="mt-2 p-2.5 rounded bg-[var(--lp-surface)] overflow-x-auto text-[11px] font-mono">
-                            {inc.stack}
-                          </pre>
-                        )}
-                      </div>
-                    )}
-                  </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[var(--lp-inverse)]">Recent Incidents &amp; Stack Traces</h3>
+              <div className="flex flex-wrap gap-1.5">
+                {(['ALL', 'FRONTEND', 'BACKEND', 'CRITICAL', 'UNRESOLVED', 'RESOLVED'] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setIncidentFilter(f)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                      incidentFilter === f
+                        ? 'bg-[#151515] text-white border-[#151515]'
+                        : 'bg-[var(--lp-surface)] text-[var(--lp-inverse)] border-[var(--lp-border)]'
+                    }`}
+                  >
+                    {f === 'ALL' ? 'All Errors' : f.charAt(0) + f.slice(1).toLowerCase()}
+                  </button>
                 ))}
               </div>
-            )}
+            </div>
+            {(() => {
+              const filteredIncidents = data.monitoring.recentIncidents.filter((inc) => {
+                if (incidentFilter === 'FRONTEND') return inc.source === 'FRONTEND';
+                if (incidentFilter === 'BACKEND') return inc.source === 'BACKEND';
+                if (incidentFilter === 'CRITICAL') return inc.severity === 'CRITICAL';
+                if (incidentFilter === 'UNRESOLVED') return (inc.resolutionStatus ?? 'UNRESOLVED') !== 'RESOLVED';
+                if (incidentFilter === 'RESOLVED') return inc.resolutionStatus === 'RESOLVED';
+                return true;
+              });
+              if (filteredIncidents.length === 0) {
+                return <p className="text-xs text-[var(--lp-muted)]">No incidents match this filter.</p>;
+              }
+              return (
+                <div className="space-y-2">
+                  {filteredIncidents.map((inc) => {
+                    const isResolved = inc.resolutionStatus === 'RESOLVED';
+                    return (
+                      <div key={inc._id} className="p-3 rounded-xl border border-[var(--lp-border)] text-xs space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <AlertTriangle className="w-3.5 h-3.5 text-[var(--lp-accent)]" />
+                            <span className="font-bold">{inc.source}</span>
+                            <StatusBadge tone={inc.severity === 'CRITICAL' ? 'highlight' : 'neutral'}>
+                              {inc.severity}
+                            </StatusBadge>
+                            <StatusBadge tone={isResolved ? 'accent' : 'neutral'}>
+                              {isResolved ? 'RESOLVED' : 'UNRESOLVED'}
+                            </StatusBadge>
+                            {(inc.occurrenceCount ?? 1) > 1 && (
+                              <span className="px-2 py-0.5 rounded-full bg-[var(--lp-surface)] text-[10px] font-mono">
+                                x{inc.occurrenceCount}
+                              </span>
+                            )}
+                            {inc.path && <span className="font-mono text-[var(--lp-muted)]">{inc.path}</span>}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[var(--lp-muted)]">
+                              {new Date(inc.lastOccurredAt || inc.createdAt).toLocaleString()}
+                            </span>
+                            <Button
+                              variant="compact"
+                              onClick={async () => {
+                                await apiClient(`/platform-analytics/admin/incidents/${inc._id}`, {
+                                  method: 'PATCH',
+                                  body: JSON.stringify({
+                                    resolutionStatus: isResolved ? 'UNRESOLVED' : 'RESOLVED',
+                                  }),
+                                });
+                                await loadOverview();
+                              }}
+                            >
+                              {isResolved ? 'Reopen' : 'Mark Resolved'}
+                            </Button>
+                          </div>
+                        </div>
+                        <p className="text-[var(--lp-inverse)] font-medium">{inc.message}</p>
+                        {inc.requestId && (
+                          <p className="text-[10px] font-mono text-[var(--lp-muted)]">Request ID: {inc.requestId}</p>
+                        )}
+                        {inc.stack && (
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedStackId((prev) => (prev === inc._id ? null : inc._id))
+                              }
+                              className="text-[11px] font-semibold text-[var(--lp-accent)] hover:underline"
+                            >
+                              {expandedStackId === inc._id ? 'Hide Stack Trace' : 'View Stack Trace'}
+                            </button>
+                            {expandedStackId === inc._id && (
+                              <pre className="mt-2 p-2.5 rounded bg-[var(--lp-surface)] overflow-x-auto text-[11px] font-mono">
+                                {inc.stack}
+                              </pre>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </Card>
         </div>
       )}

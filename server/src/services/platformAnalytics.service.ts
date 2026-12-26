@@ -228,10 +228,12 @@ export async function getAdminAnalyticsOverview(
     revenueByDayMap.set(dKey, (revenueByDayMap.get(dKey) || 0) + (p.amount || 0));
   }
 
-  // Monitoring & uptime aggregation
-  const frontendErrors = incidents.filter((i) => i.source === 'FRONTEND');
-  const backendErrors = incidents.filter((i) => i.source === 'BACKEND');
-  const criticalErrors = incidents.filter((i) => i.severity === 'CRITICAL');
+  // Monitoring & uptime aggregation (active counts reflect unresolved errors)
+  const unresolvedIncidents = incidents.filter((i) => i.resolutionStatus !== 'RESOLVED');
+  const frontendErrors = unresolvedIncidents.filter((i) => i.source === 'FRONTEND');
+  const backendErrors = unresolvedIncidents.filter((i) => i.source === 'BACKEND');
+  const criticalErrors = unresolvedIncidents.filter((i) => i.severity === 'CRITICAL');
+  const resolvedErrors = incidents.filter((i) => i.resolutionStatus === 'RESOLVED');
   const uptimeChecks = incidents.filter((i) => i.source === 'UPTIME');
   const uptimeDown = uptimeChecks.filter((i) => i.isUp === false).length;
   const uptimePercent =
@@ -360,9 +362,11 @@ export async function getAdminAnalyticsOverview(
       frontendErrorsCount: frontendErrors.length,
       backendErrorsCount: backendErrors.length,
       criticalErrorsCount: criticalErrors.length,
-      recentIncidents: incidents.slice(0, 25).map((i) => ({
+      resolvedErrorsCount: resolvedErrors.length,
+      recentIncidents: incidents.slice(0, 50).map((i) => ({
         _id: String(i._id),
         source: i.source,
+        category: i.category,
         severity: i.severity,
         message: i.message,
         stack: i.stack,
@@ -370,6 +374,12 @@ export async function getAdminAnalyticsOverview(
         method: i.method,
         statusCode: i.statusCode,
         responseTimeMs: i.responseTimeMs,
+        requestId: i.requestId,
+        occurrenceCount: i.occurrenceCount ?? 1,
+        lastOccurredAt: i.lastOccurredAt ?? i.createdAt,
+        resolutionStatus: i.resolutionStatus ?? 'UNRESOLVED',
+        resolvedAt: i.resolvedAt,
+        resolutionNotes: i.resolutionNotes,
         createdAt: i.createdAt,
       })),
     },

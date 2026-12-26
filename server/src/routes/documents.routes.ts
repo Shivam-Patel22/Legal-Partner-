@@ -5,6 +5,9 @@ import crypto from 'node:crypto';
 import { MarketplaceDocumentModel } from '../models/marketplaceDocument.model.js';
 import { BookingModel } from '../models/booking.model.js';
 import { EngagementModel } from '../models/engagement.model.js';
+import { ConsultationSessionModel } from '../models/consultationSession.model.js';
+import { WorkshopModel, WorkshopRegistrationModel } from '../models/workshop.model.js';
+import { CollaborationWorkspaceModel, WorkspaceDocumentModel } from '../models/collaborationWorkspace.model.js';
 import { CompanyModel } from '../models/company.model.js';
 import { InvoiceModel, PaymentModel } from '../models/billing.model.js';
 import { authenticate } from '../middleware/auth.middleware.js';
@@ -238,6 +241,47 @@ documentsRouter.get('/:id/download', authenticate, async (req: Request, res: Res
       isEngagementParticipant = Boolean(
         await EngagementModel.exists({ documentIds: doc._id, $or: participantOr })
       );
+      if (!isEngagementParticipant) {
+        isEngagementParticipant = Boolean(
+          await ConsultationSessionModel.exists({
+            documentIds: doc._id,
+            $or: [{ customerId: uid }, { providerUserId: uid }],
+          })
+        );
+      }
+      if (!isEngagementParticipant) {
+        const ws = await WorkshopModel.findOne({ 'resourceDocs.documentId': doc._id })
+          .select('_id organizerUserId')
+          .lean();
+        if (ws) {
+          isEngagementParticipant =
+            String(ws.organizerUserId) === req.user!.id ||
+            Boolean(
+              await WorkshopRegistrationModel.exists({
+                workshopId: ws._id,
+                userId: uid,
+                status: { $in: ['REGISTERED', 'ATTENDED'] },
+              })
+            );
+        }
+      }
+      if (!isEngagementParticipant) {
+        const wsDoc = await WorkspaceDocumentModel.findOne({ documentId: doc._id })
+          .select('workspaceId uploadedBy allowedMemberUserIds')
+          .lean();
+        if (wsDoc) {
+          const isPermitted =
+            String(wsDoc.uploadedBy) === req.user!.id ||
+            wsDoc.allowedMemberUserIds.some((id) => String(id) === req.user!.id);
+          if (isPermitted) {
+            isEngagementParticipant = true;
+          } else {
+            isEngagementParticipant = Boolean(
+              await CollaborationWorkspaceModel.exists({ _id: wsDoc.workspaceId, ownerId: uid })
+            );
+          }
+        }
+      }
     }
 
     if (!isOwner && !isBookingParticipant && !isEngagementParticipant && !adminAllowed) {

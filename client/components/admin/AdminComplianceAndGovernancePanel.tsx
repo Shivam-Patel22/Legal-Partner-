@@ -33,6 +33,9 @@ export function AdminComplianceAndGovernancePanel() {
   const [gates, setGates] = useState<RegulatoryGate[]>([]);
   const [rules, setRules] = useState<AdminRule[]>([]);
   const [authorityByKey, setAuthorityByKey] = useState<Record<string, string>>({});
+  const [workshops, setWorkshops] = useState<Array<{ _id: string; workshopCode: string; title: string; organizerName: string; status: string }>>([]);
+  const [consultationsCount, setConsultationsCount] = useState(0);
+  const [workspacesCount, setWorkspacesCount] = useState(0);
   const [feedback, setFeedback] = useState('');
 
   // New Compliance Rule Form
@@ -45,12 +48,18 @@ export function AdminComplianceAndGovernancePanel() {
   const [ruleSourceUrl, setRuleSourceUrl] = useState('');
 
   const loadData = useCallback(async () => {
-    const [gRes, rRes] = await Promise.all([
+    const [gRes, rRes, wRes, cRes, wsRes] = await Promise.all([
       apiClient<RegulatoryGate[]>('/engagements/regulatory-approvals'),
       apiClient<AdminRule[]>('/business-compliance/admin/rules'),
+      apiClient<Array<{ _id: string; workshopCode: string; title: string; organizerName: string; status: string }>>('/workshops/admin/list'),
+      apiClient<Array<unknown>>('/consultations/admin/monitoring'),
+      apiClient<Array<unknown>>('/collaboration/admin/overview'),
     ]);
     if (gRes.success && Array.isArray(gRes.data)) setGates(gRes.data);
     if (rRes.success && Array.isArray(rRes.data)) setRules(rRes.data);
+    if (wRes.success && Array.isArray(wRes.data)) setWorkshops(wRes.data);
+    if (cRes.success && Array.isArray(cRes.data)) setConsultationsCount(cRes.data.length);
+    if (wsRes.success && Array.isArray(wsRes.data)) setWorkspacesCount(wsRes.data.length);
   }, []);
 
   useEffect(() => {
@@ -271,6 +280,61 @@ export function AdminComplianceAndGovernancePanel() {
             </div>
           ))}
         </div>
+      </Card>
+      <Card className="p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold">Legal Clinics & Workshop Proposals ({workshops.length})</h3>
+          <span className="text-xs text-[var(--lp-muted)]">
+            Consultations Monitored: <strong>{consultationsCount}</strong> · Legal Team Workspaces: <strong>{workspacesCount}</strong>
+          </span>
+        </div>
+        {workshops.length === 0 ? (
+          <p className="text-xs text-[var(--lp-muted)]">No workshop proposals yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {workshops.map((w) => (
+              <div key={w._id} className="p-3 rounded-lg border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <span className="font-mono font-bold mr-2">{w.workshopCode}</span>
+                  <span className="font-semibold">{w.title}</span>
+                  <span className="text-[var(--lp-muted)] ml-2">by {w.organizerName}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusBadge tone={w.status === 'PUBLISHED' ? 'accent' : 'neutral'}>{w.status}</StatusBadge>
+                  {w.status === 'PENDING_APPROVAL' && (
+                    <>
+                      <Button
+                        onClick={async () => {
+                          await apiClient(`/workshops/${w._id}/admin-review`, {
+                            method: 'POST',
+                            body: JSON.stringify({ decision: 'APPROVE_AND_PUBLISH' }),
+                          });
+                          setFeedback(`Workshop "${w.title}" published.`);
+                          await loadData();
+                        }}
+                      >
+                        Approve & Publish
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={async () => {
+                          await apiClient(`/workshops/${w._id}/admin-review`, {
+                            method: 'POST',
+                            body: JSON.stringify({ decision: 'REJECT', notes: 'Does not meet clinic guidelines.' }),
+                          });
+                          setFeedback(`Workshop "${w.title}" rejected.`);
+                          await loadData();
+                        }}
+                      >
+                        Reject
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
     </div>
   );

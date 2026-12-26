@@ -24,10 +24,14 @@ import {
   Settings,
   Calendar,
   Scale,
+  Video,
+  Users,
 } from 'lucide-react';
 import { AccountProfileSettings } from '@/components/account/AccountProfileSettings';
 import { RequirementsAndEngagementsPanel } from '@/components/marketplace/RequirementsAndEngagementsPanel';
 import { ComplianceCalendarPanel } from '@/components/marketplace/ComplianceCalendarPanel';
+import { ConsultationAndWorkshopHubPanel } from '@/components/marketplace/ConsultationAndWorkshopHubPanel';
+import { CollaborationHubPanel } from '@/components/marketplace/CollaborationHubPanel';
 import { apiClient, API_BASE_URL } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
@@ -46,6 +50,8 @@ type CustomerTab =
   | 'overview'
   | 'bookings'
   | 'consultations'
+  | 'clinics'
+  | 'team'
   | 'engagements'
   | 'compliance'
   | 'quotations'
@@ -409,6 +415,8 @@ export function CustomerDashboard({
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'bookings', label: 'My Bookings', icon: Briefcase, badge: bookings.length },
     { id: 'consultations', label: 'Consultations', icon: ExternalLink, badge: consultantBookings.length },
+    { id: 'clinics', label: 'Studio & Clinics', icon: Video },
+    { id: 'team', label: 'Build Legal Team', icon: Users },
     { id: 'engagements', label: 'Engagements & Req.', icon: Scale },
     { id: 'compliance', label: 'Compliance Calendar', icon: Calendar },
     { id: 'quotations', label: 'Quotations', icon: FileText },
@@ -1293,6 +1301,12 @@ export function CustomerDashboard({
           </Card>
           </div>
         )}
+
+        {/* STUDIO & CLINICS */}
+        {tab === 'clinics' && <ConsultationAndWorkshopHubPanel role="CUSTOMER" />}
+
+        {/* BUILD YOUR LEGAL TEAM */}
+        {tab === 'team' && <CollaborationHubPanel role="CUSTOMER" />}
 
         {/* ENGAGEMENTS & REQUIREMENTS */}
         {tab === 'engagements' && <RequirementsAndEngagementsPanel role="CUSTOMER" />}

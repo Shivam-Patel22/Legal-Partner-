@@ -46,6 +46,9 @@ import { requirementsRouter } from './requirements.routes.js';
 import { engagementsRouter } from './engagements.routes.js';
 import { businessComplianceRouter } from './businessCompliance.routes.js';
 import { recommendationsRouter } from './recommendations.routes.js';
+import { consultationsRouter } from './consultations.routes.js';
+import { workshopsRouter } from './workshops.routes.js';
+import { collaborationRouter } from './collaboration.routes.js';
 
 export const v1Router = Router();
 
@@ -142,5 +145,8 @@ v1Router.use('/requirements', requirementsRouter);
 v1Router.use('/engagements', engagementsRouter);
 v1Router.use('/business-compliance', businessComplianceRouter);
 v1Router.use('/recommendations', recommendationsRouter);
+v1Router.use('/consultations', consultationsRouter);
+v1Router.use('/workshops', workshopsRouter);
+v1Router.use('/collaboration', collaborationRouter);
 
 

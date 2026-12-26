@@ -7,6 +7,7 @@ import { ServiceCategoryModel, ServiceSubcategoryModel } from '../models/service
 import { ReviewModel } from '../models/review.model.js';
 import { BookingModel } from '../models/booking.model.js';
 import { authenticate, requireRole } from '../middleware/auth.middleware.js';
+import { notifyAdmins } from '../services/adminNotification.service.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export const servicesRouter = Router();
@@ -370,6 +371,23 @@ servicesRouter.post(
         suggestedCategoryStatus: hasSuggestedCategory ? 'PENDING' : 'NONE',
         status: initialStatus,
       });
+
+      if (initialStatus === 'PENDING_APPROVAL') {
+        try {
+          await notifyAdmins({
+            category: 'SERVICE',
+            priority: 'NORMAL',
+            title: 'New Service Pending Approval',
+            description: `Service listing "${created.title}" has been submitted for review.`,
+            entityType: 'ServiceListing',
+            entityId: String(created._id),
+            destinationTab: 'approvals',
+            destinationFilter: 'services',
+          });
+        } catch {
+          // Non-fatal
+        }
+      }
 
       res.status(201).json({ success: true, data: created });
     } catch (err) {

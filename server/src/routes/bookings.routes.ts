@@ -11,6 +11,7 @@ import { InvoiceModel, PaymentModel } from '../models/billing.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { UserModel } from '../models/user.model.js';
 import { authenticate, requireRole } from '../middleware/auth.middleware.js';
+import { notifyAdmins } from '../services/adminNotification.service.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export const bookingsRouter = Router();
@@ -147,6 +148,21 @@ bookingsRouter.post(
           }
         }
         throw createErr;
+      }
+
+      try {
+        await notifyAdmins({
+          category: 'REQUEST',
+          priority: 'INFO',
+          title: 'New Service Request Created',
+          description: `Booking ${booking.bookingCode} was submitted by ${req.user!.fullName}.`,
+          entityType: 'Booking',
+          entityId: String(booking._id),
+          destinationTab: 'requests',
+          destinationFilter: 'PENDING_GROUP',
+        });
+      } catch {
+        // Non-fatal
       }
 
       // Create linked conversation for booking communication

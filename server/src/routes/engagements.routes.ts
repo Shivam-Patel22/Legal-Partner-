@@ -20,6 +20,7 @@ import { InvoiceModel, PaymentModel } from '../models/billing.model.js';
 import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getRegulatoryGates } from '../services/regulatory.service.js';
+import { notifyAdmins } from '../services/adminNotification.service.js';
 import {
   createRazorpayOrder,
   createRazorpayRefund,
@@ -1077,6 +1078,20 @@ engagementsRouter.post(
 
       engagement.status = 'DISPUTED';
       await engagement.save();
+
+      try {
+        await notifyAdmins({
+          category: 'REQUEST',
+          priority: 'CRITICAL',
+          title: 'Engagement Dispute Raised',
+          description: `Dispute ${dispute.disputeCode} raised on engagement ${engagement.engagementCode}.`,
+          entityType: 'EngagementDispute',
+          entityId: String(dispute._id),
+          destinationTab: 'governance',
+        });
+      } catch {
+        // Non-fatal
+      }
 
       res.status(201).json({ success: true, data: dispute });
     } catch (err) {

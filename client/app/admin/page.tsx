@@ -29,7 +29,15 @@ import {
   MessageSquare,
   Tag,
   UserCheck,
+  Bell,
+  ArrowUpRight,
 } from 'lucide-react';
+import {
+  AdminNotificationBell,
+  AdminNotificationsCenter,
+} from '@/components/admin/AdminNotificationsPanel';
+import { AdminExportToolbar } from '@/components/admin/AdminExportToolbar';
+import { AdminGlobalSearchBar } from '@/components/admin/AdminGlobalSearchBar';
 import { apiClient } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
@@ -102,6 +110,7 @@ type AdminTab =
   | 'logs'
   | 'cms'
   | 'governance'
+  | 'notifications'
   | 'settings';
 
 interface OverviewStats {
@@ -217,7 +226,7 @@ export default function LegalPartnerAdminPanel() {
   );
 
   const [tab, setTab] = useState<AdminTab>('dashboard');
-  const [approvalSubTab, setApprovalSubTab] = useState<'providers' | 'categories' | 'services'>('providers');
+  const [approvalSubTab, setApprovalSubTab] = useState<'providers' | 'categories' | 'services' | 'rejected'>('providers');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -243,7 +252,20 @@ export default function LegalPartnerAdminPanel() {
   const [catSearch, setCatSearch] = useState('');
   const [catStatusFilter, setCatStatusFilter] = useState('ALL');
   const [svcSearch, setSvcSearch] = useState('');
+  const [svcStatusFilter, setSvcStatusFilter] = useState('ALL');
+  const [providerStatusFilter, setProviderStatusFilter] = useState('ALL');
   const [reqStatusFilter, setReqStatusFilter] = useState('ALL');
+
+  // Bulk Approval Center state
+  const [selectedApprovalIds, setSelectedApprovalIds] = useState<string[]>([]);
+  const [bulkConfirm, setBulkConfirm] = useState<{
+    kind: 'provider' | 'category' | 'service';
+    action: 'APPROVE' | 'REJECT' | 'REQUEST_CHANGES';
+    ids: string[];
+    names: string[];
+  } | null>(null);
+  const [bulkReason, setBulkReason] = useState('');
+  const [bulkSubmitting, setBulkSubmitting] = useState(false);
 
   // Modals
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
@@ -562,6 +584,7 @@ export default function LegalPartnerAdminPanel() {
     { id: 'logs', label: 'Activity Logs', icon: ShieldCheck },
     { id: 'cms', label: 'Content & CMS', icon: FileText },
     { id: 'governance', label: 'Compliance & Rule 36', icon: ShieldCheck },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
@@ -670,6 +693,40 @@ export default function LegalPartnerAdminPanel() {
           </div>
         )}
 
+        {/* Top Admin Utility Bar (Global Search + Notification Bell) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-[var(--lp-border)]/60">
+          <AdminGlobalSearchBar
+            onSelectResult={(destTab, destFilter, searchText) => {
+              setTab(destTab as AdminTab);
+              if (destTab === 'users') {
+                setUserRoleFilter(destFilter || 'ALL');
+                if (searchText) setUserSearch(searchText);
+              } else if (destTab === 'providers') {
+                setProviderStatusFilter(destFilter || 'ALL');
+              } else if (destTab === 'services') {
+                setSvcStatusFilter(destFilter || 'ALL');
+                if (searchText) setSvcSearch(searchText);
+              } else if (destTab === 'requests') {
+                setReqStatusFilter(destFilter || 'ALL');
+              }
+            }}
+          />
+          <div className="flex items-center gap-2.5 ml-auto">
+            <AdminNotificationBell
+              onNavigate={(destTab, destFilter) => {
+                if (!destTab) return;
+                setTab(destTab as AdminTab);
+                if (destTab === 'approvals' && (destFilter === 'providers' || destFilter === 'categories' || destFilter === 'services')) {
+                  setApprovalSubTab(destFilter);
+                } else if (destTab === 'requests' && destFilter) {
+                  setReqStatusFilter(destFilter);
+                }
+              }}
+              onOpenAll={() => setTab('notifications')}
+            />
+          </div>
+        </div>
+
         {/* 1. DASHBOARD */}
         {tab === 'dashboard' && (
           <div className="space-y-6">
@@ -685,28 +742,131 @@ export default function LegalPartnerAdminPanel() {
               </Button>
             </div>
 
-            {/* KPI Grid */}
+            {/* KPI Grid (Clickable Navigation Cards) */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
               {[
-                { label: 'Total Users', value: overview?.totalUsers ?? users.length },
-                { label: 'Clients', value: overview?.totalCustomers ?? 0 },
-                { label: 'Service Providers', value: overview?.totalCompanies ?? providers.length },
-                { label: 'Pending Provider Approvals', value: overview?.pendingVerifications ?? pendingProviders.length },
-                { label: 'Pending Category Approvals', value: overview?.pendingCategoryApprovals ?? pendingCategories.length },
-                { label: 'Approved Categories', value: overview?.approvedCategories ?? 0 },
-                { label: 'Rejected Applications', value: overview?.rejectedApplications ?? 0 },
-                { label: 'Published Services', value: overview?.publishedServices ?? services.length },
-                { label: 'Total Service Requests', value: overview?.totalBookings ?? bookings.length },
-                { label: 'Pending Requests', value: overview?.pendingBookings ?? 0 },
-                { label: 'In-Progress Requests', value: overview?.inProgressBookings ?? 0 },
-                { label: 'Completed Services', value: overview?.completedBookings ?? 0 },
+                {
+                  label: 'Total Users',
+                  value: overview?.totalUsers ?? users.length,
+                  onClick: () => {
+                    setUserSubView('directory');
+                    setUserRoleFilter('ALL');
+                    setTab('users');
+                  },
+                },
+                {
+                  label: 'Clients',
+                  value: overview?.totalCustomers ?? 0,
+                  onClick: () => {
+                    setUserSubView('directory');
+                    setUserRoleFilter('CLIENT_GROUP');
+                    setTab('users');
+                  },
+                },
+                {
+                  label: 'Service Providers',
+                  value: overview?.totalCompanies ?? providers.length,
+                  onClick: () => {
+                    setProviderStatusFilter('ALL');
+                    setTab('providers');
+                  },
+                },
+                {
+                  label: 'Pending Provider Approvals',
+                  value: overview?.pendingVerifications ?? pendingProviders.length,
+                  onClick: () => {
+                    setProviderStatusFilter('PENDING');
+                    setTab('providers');
+                  },
+                },
+                {
+                  label: 'Pending Category Approvals',
+                  value: overview?.pendingCategoryApprovals ?? pendingCategories.length,
+                  onClick: () => {
+                    setApprovalSubTab('categories');
+                    setCatStatusFilter('PENDING');
+                    setTab('approvals');
+                  },
+                },
+                {
+                  label: 'Approved Categories',
+                  value: overview?.approvedCategories ?? 0,
+                  onClick: () => {
+                    setApprovalSubTab('categories');
+                    setCatStatusFilter('APPROVED');
+                    setTab('approvals');
+                  },
+                },
+                {
+                  label: 'Rejected Applications',
+                  value: overview?.rejectedApplications ?? 0,
+                  onClick: () => {
+                    setApprovalSubTab('rejected');
+                    setTab('approvals');
+                  },
+                },
+                {
+                  label: 'Published Services',
+                  value: overview?.publishedServices ?? services.length,
+                  onClick: () => {
+                    setSvcStatusFilter('ACTIVE');
+                    setTab('services');
+                  },
+                },
+                {
+                  label: 'Total Service Requests',
+                  value: overview?.totalBookings ?? bookings.length,
+                  onClick: () => {
+                    setReqStatusFilter('ALL');
+                    setTab('requests');
+                  },
+                },
+                {
+                  label: 'Pending Requests',
+                  value: overview?.pendingBookings ?? 0,
+                  onClick: () => {
+                    setReqStatusFilter('PENDING_GROUP');
+                    setTab('requests');
+                  },
+                },
+                {
+                  label: 'In-Progress Requests',
+                  value: overview?.inProgressBookings ?? 0,
+                  onClick: () => {
+                    setReqStatusFilter('IN_PROGRESS_GROUP');
+                    setTab('requests');
+                  },
+                },
+                {
+                  label: 'Completed Services',
+                  value: overview?.completedBookings ?? 0,
+                  onClick: () => {
+                    setReqStatusFilter('COMPLETED');
+                    setTab('requests');
+                  },
+                },
               ].map((stat) => (
-                <Card key={stat.label} className="p-4 bg-[var(--lp-background)]">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">{stat.label}</p>
-                  <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">
-                    <CountUp to={stat.value} />
-                  </p>
-                </Card>
+                <button
+                  key={stat.label}
+                  type="button"
+                  onClick={stat.onClick}
+                  className="group text-left rounded-xl focus-visible:outline-2 focus-visible:outline-[#4F9692]"
+                >
+                  <Card className="p-4 bg-[var(--lp-background)] transition-all duration-150 group-hover:border-[#4F9692] group-hover:-translate-y-0.5 cursor-pointer">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--lp-muted)]">
+                        {stat.label}
+                      </p>
+                      <ArrowUpRight
+                        className="w-3.5 h-3.5 text-[var(--lp-muted)] group-hover:text-[#4F9692] transition-colors shrink-0"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <p className="lp-font-serif text-3xl text-[var(--lp-inverse)] mt-1">
+                      <CountUp to={stat.value} />
+                    </p>
+                  </Card>
+                </button>
               ))}
             </div>
 
@@ -829,40 +989,144 @@ export default function LegalPartnerAdminPanel() {
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant={approvalSubTab === 'providers' ? 'primary' : 'outline'}
-                  onClick={() => setApprovalSubTab('providers')}
+                  onClick={() => {
+                    setApprovalSubTab('providers');
+                    setSelectedApprovalIds([]);
+                  }}
                 >
                   Provider Approvals ({pendingProviders.length})
                 </Button>
                 <Button
                   variant={approvalSubTab === 'categories' ? 'primary' : 'outline'}
-                  onClick={() => setApprovalSubTab('categories')}
+                  onClick={() => {
+                    setApprovalSubTab('categories');
+                    setSelectedApprovalIds([]);
+                  }}
                 >
                   Category Approvals ({pendingCategories.length})
                 </Button>
                 <Button
                   variant={approvalSubTab === 'services' ? 'primary' : 'outline'}
-                  onClick={() => setApprovalSubTab('services')}
+                  onClick={() => {
+                    setApprovalSubTab('services');
+                    setSelectedApprovalIds([]);
+                  }}
                 >
                   Service Approvals ({pendingServices.length})
                 </Button>
+                <Button
+                  variant={approvalSubTab === 'rejected' ? 'primary' : 'outline'}
+                  onClick={() => {
+                    setApprovalSubTab('rejected');
+                    setSelectedApprovalIds([]);
+                  }}
+                >
+                  Rejected ({overview?.rejectedApplications ?? 0})
+                </Button>
               </div>
             </div>
+
+            {selectedApprovalIds.length > 0 && approvalSubTab !== 'rejected' && (
+              <div className="p-3 rounded-xl border border-[#4F9692] bg-[#4F9692]/5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-[var(--lp-inverse)]">
+                  {selectedApprovalIds.length} eligible record(s) selected
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      const kind = approvalSubTab === 'providers' ? 'provider' : approvalSubTab === 'categories' ? 'category' : 'service';
+                      const names =
+                        kind === 'provider'
+                          ? pendingProviders.filter((x) => selectedApprovalIds.includes(x._id)).map((x) => x.name)
+                          : kind === 'category'
+                          ? pendingCategories.filter((x) => selectedApprovalIds.includes(x._id)).map((x) => x.name)
+                          : pendingServices.filter((x) => selectedApprovalIds.includes(x._id)).map((x) => x.title);
+                      setBulkReason('');
+                      setBulkConfirm({ kind, action: 'APPROVE', ids: selectedApprovalIds, names });
+                    }}
+                  >
+                    Approve Selected
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => {
+                      const kind = approvalSubTab === 'providers' ? 'provider' : approvalSubTab === 'categories' ? 'category' : 'service';
+                      const names =
+                        kind === 'provider'
+                          ? pendingProviders.filter((x) => selectedApprovalIds.includes(x._id)).map((x) => x.name)
+                          : kind === 'category'
+                          ? pendingCategories.filter((x) => selectedApprovalIds.includes(x._id)).map((x) => x.name)
+                          : pendingServices.filter((x) => selectedApprovalIds.includes(x._id)).map((x) => x.title);
+                      setBulkReason('');
+                      setBulkConfirm({ kind, action: 'REJECT', ids: selectedApprovalIds, names });
+                    }}
+                  >
+                    Reject Selected
+                  </Button>
+                  {approvalSubTab !== 'categories' && (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        const kind = approvalSubTab === 'providers' ? 'provider' : 'service';
+                        const names =
+                          kind === 'provider'
+                            ? pendingProviders.filter((x) => selectedApprovalIds.includes(x._id)).map((x) => x.name)
+                            : pendingServices.filter((x) => selectedApprovalIds.includes(x._id)).map((x) => x.title);
+                        setBulkReason('');
+                        setBulkConfirm({ kind, action: 'REQUEST_CHANGES', ids: selectedApprovalIds, names });
+                      }}
+                    >
+                      Request Changes
+                    </Button>
+                  )}
+                  <AdminExportToolbar
+                    dataset={approvalSubTab === 'providers' ? 'providers' : approvalSubTab === 'categories' ? 'categories' : 'services'}
+                    selectedIds={selectedApprovalIds}
+                    onToast={showToast}
+                  />
+                </div>
+              </div>
+            )}
 
             {approvalSubTab === 'providers' && (
               pendingProviders.length === 0 ? (
                 <p className="text-xs text-[var(--lp-muted)]">No pending provider applications.</p>
               ) : (
                 <div className="space-y-2.5">
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={pendingProviders.length > 0 && pendingProviders.every((p) => selectedApprovalIds.includes(p._id))}
+                      onChange={(e) =>
+                        setSelectedApprovalIds(e.target.checked ? pendingProviders.map((p) => p._id) : [])
+                      }
+                    />
+                    Select all eligible pending providers ({pendingProviders.length})
+                  </label>
                   {pendingProviders.map((p) => (
                     <div
                       key={p._id}
                       className="p-4 rounded-xl border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-3 text-xs"
                     >
-                      <div>
-                        <p className="font-bold text-sm text-[var(--lp-inverse)]">{p.name}</p>
-                        <p className="text-[var(--lp-muted)]">
-                          {p.legalEntityType} · {p.headquarters} · {p.ownerId?.email || '—'}
-                        </p>
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedApprovalIds.includes(p._id)}
+                          onChange={(e) =>
+                            setSelectedApprovalIds((prev) =>
+                              e.target.checked ? [...prev, p._id] : prev.filter((id) => id !== p._id)
+                            )
+                          }
+                          aria-label={`Select ${p.name}`}
+                          className="mt-1"
+                        />
+                        <div>
+                          <p className="font-bold text-sm text-[var(--lp-inverse)]">{p.name}</p>
+                          <p className="text-[var(--lp-muted)]">
+                            {p.legalEntityType} · {p.headquarters} · {p.ownerId?.email || '—'}
+                          </p>
+                        </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <StatusBadge tone="highlight">{p.verificationStatus}</StatusBadge>
@@ -955,6 +1219,35 @@ export default function LegalPartnerAdminPanel() {
               </div>
             )}
 
+            {approvalSubTab === 'rejected' && (
+              <div className="space-y-3 text-xs">
+                <p className="font-bold text-[var(--lp-inverse)]">Rejected Providers, Categories & Services</p>
+                {[
+                  ...providers
+                    .filter((p) => p.verificationStatus === 'REJECTED')
+                    .map((p) => ({ id: p._id, kind: 'Provider', name: p.name, meta: p.headquarters })),
+                  ...categories
+                    .filter((c) => c.approvalStatus === 'REJECTED')
+                    .map((c) => ({ id: c._id, kind: 'Category', name: c.name, meta: c.slug })),
+                  ...services
+                    .filter((s) => s.status === 'REJECTED')
+                    .map((s) => ({ id: s._id, kind: 'Service', name: s.title, meta: s.companyId?.name || '' })),
+                ].map((item) => (
+                  <div
+                    key={`${item.kind}-${item.id}`}
+                    className="p-3 rounded-xl border border-[var(--lp-border)] flex items-center justify-between gap-2"
+                  >
+                    <div>
+                      <span className="font-bold text-rose-700 mr-2">[{item.kind}]</span>
+                      <span className="font-semibold text-[var(--lp-inverse)]">{item.name}</span>
+                      {item.meta && <span className="text-[var(--lp-muted)] ml-2">· {item.meta}</span>}
+                    </div>
+                    <StatusBadge tone="inverse">REJECTED</StatusBadge>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {approvalSubTab === 'services' && (
               pendingServices.length === 0 ? (
                 <p className="text-xs text-[var(--lp-muted)]">No services pending approval.</p>
@@ -1026,28 +1319,36 @@ export default function LegalPartnerAdminPanel() {
               />
             ) : (
               <>
-                <div className="flex flex-wrap gap-2">
-                  <div className="relative flex-1 min-w-[220px]">
-                    <Search className="w-3.5 h-3.5 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input
-                      value={userSearch}
-                      onChange={(e) => setUserSearch(e.target.value)}
-                      placeholder="Search by name or email..."
-                      className="lp-input !pl-9"
-                    />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-2 flex-1">
+                    <div className="relative flex-1 min-w-[220px]">
+                      <Search className="w-3.5 h-3.5 text-[var(--lp-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        value={userSearch}
+                        onChange={(e) => setUserSearch(e.target.value)}
+                        placeholder="Search by name or email..."
+                        className="lp-input !pl-9"
+                      />
+                    </div>
+                    <select
+                      value={userRoleFilter}
+                      onChange={(e) => setUserRoleFilter(e.target.value)}
+                      className="lp-input max-w-[200px]"
+                    >
+                      <option value="ALL">All Roles</option>
+                      <option value="CLIENT_GROUP">Clients (Customer & Candidate)</option>
+                      <option value="CUSTOMER">Customer</option>
+                      <option value="PROVIDER">Provider</option>
+                      <option value="PROVIDER_ADMIN">Provider Admin</option>
+                      <option value="PLATFORM_ADMIN">Platform Admin</option>
+                      <option value="SUPER_ADMIN">Super Admin</option>
+                    </select>
                   </div>
-                  <select
-                    value={userRoleFilter}
-                    onChange={(e) => setUserRoleFilter(e.target.value)}
-                    className="lp-input max-w-[200px]"
-                  >
-                    <option value="ALL">All Roles</option>
-                    <option value="CUSTOMER">Customer / Client</option>
-                    <option value="PROVIDER">Provider</option>
-                    <option value="PROVIDER_ADMIN">Provider Admin</option>
-                    <option value="PLATFORM_ADMIN">Platform Admin</option>
-                    <option value="SUPER_ADMIN">Super Admin</option>
-                  </select>
+                  <AdminExportToolbar
+                    dataset="users"
+                    filters={{ role: userRoleFilter === 'CLIENT_GROUP' ? 'CUSTOMER' : userRoleFilter }}
+                    onToast={showToast}
+                  />
                 </div>
 
                 <div className="overflow-x-auto">
@@ -1064,7 +1365,11 @@ export default function LegalPartnerAdminPanel() {
                     <tbody>
                       {users
                         .filter((u) => {
-                          if (userRoleFilter !== 'ALL' && u.role !== userRoleFilter) return false;
+                          if (userRoleFilter === 'CLIENT_GROUP') {
+                            if (u.role !== 'CUSTOMER' && u.role !== 'CANDIDATE') return false;
+                          } else if (userRoleFilter !== 'ALL' && u.role !== userRoleFilter) {
+                            return false;
+                          }
                           if (userSearch.trim()) {
                             const q = userSearch.trim().toLowerCase();
                             return u.fullName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
@@ -1111,12 +1416,40 @@ export default function LegalPartnerAdminPanel() {
           <div className="space-y-6">
             <AdminProvidersSection onNotify={showToast} />
             <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
-              <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Registered Provider Companies</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">Registered Provider Companies</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={providerStatusFilter}
+                    onChange={(e) => setProviderStatusFilter(e.target.value)}
+                    className="lp-input max-w-[190px]"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="PENDING">Pending Approval</option>
+                    <option value="VERIFIED">Verified</option>
+                    <option value="REJECTED">Rejected</option>
+                    <option value="SUSPENDED">Suspended</option>
+                  </select>
+                  <AdminExportToolbar
+                    dataset="providers"
+                    filters={{ status: providerStatusFilter }}
+                    onToast={showToast}
+                  />
+                </div>
+              </div>
             {providers.length === 0 ? (
               <p className="text-xs text-[var(--lp-muted)]">No registered providers.</p>
             ) : (
               <div className="space-y-2.5">
-                {providers.map((p) => (
+                {providers
+                  .filter((p) => {
+                    if (providerStatusFilter === 'ALL') return true;
+                    if (providerStatusFilter === 'PENDING') {
+                      return p.verificationStatus === 'SUBMITTED' || p.verificationStatus === 'UNDER_REVIEW';
+                    }
+                    return p.verificationStatus === providerStatusFilter;
+                  })
+                  .map((p) => (
                   <div
                     key={p._id}
                     className="p-4 rounded-xl border border-[var(--lp-border)] flex flex-wrap items-center justify-between gap-3 text-xs"
@@ -1163,12 +1496,30 @@ export default function LegalPartnerAdminPanel() {
           <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Service Management</h1>
-              <input
-                value={svcSearch}
-                onChange={(e) => setSvcSearch(e.target.value)}
-                placeholder="Search services..."
-                className="lp-input max-w-xs"
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={svcSearch}
+                  onChange={(e) => setSvcSearch(e.target.value)}
+                  placeholder="Search services..."
+                  className="lp-input max-w-xs"
+                />
+                <select
+                  value={svcStatusFilter}
+                  onChange={(e) => setSvcStatusFilter(e.target.value)}
+                  className="lp-input max-w-[180px]"
+                >
+                  <option value="ALL">All Statuses</option>
+                  <option value="ACTIVE">Published (Active)</option>
+                  <option value="PENDING_APPROVAL">Pending Approval</option>
+                  <option value="PAUSED">Paused</option>
+                  <option value="REJECTED">Rejected</option>
+                </select>
+                <AdminExportToolbar
+                  dataset="services"
+                  filters={{ status: svcStatusFilter }}
+                  onToast={showToast}
+                />
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -1184,7 +1535,11 @@ export default function LegalPartnerAdminPanel() {
                 </thead>
                 <tbody>
                   {services
-                    .filter((s) => !svcSearch.trim() || s.title.toLowerCase().includes(svcSearch.trim().toLowerCase()))
+                    .filter((s) => {
+                      if (svcStatusFilter !== 'ALL' && s.status !== svcStatusFilter) return false;
+                      if (svcSearch.trim() && !s.title.toLowerCase().includes(svcSearch.trim().toLowerCase())) return false;
+                      return true;
+                    })
                     .map((s) => (
                       <tr key={s._id} className="border-b border-[var(--lp-border)]/60">
                         <td className="py-3 px-3 font-bold text-[var(--lp-inverse)]">{s.title}</td>
@@ -1232,17 +1587,26 @@ export default function LegalPartnerAdminPanel() {
           <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">Service Requests</h1>
-              <select
-                value={reqStatusFilter}
-                onChange={(e) => setReqStatusFilter(e.target.value)}
-                className="lp-input max-w-[200px]"
-              >
-                <option value="ALL">All Statuses</option>
-                <option value="PENDING">Pending</option>
-                <option value="IN_PROGRESS">In Progress</option>
-                <option value="COMPLETED">Completed</option>
-                <option value="CANCELLED">Cancelled</option>
-              </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={reqStatusFilter}
+                  onChange={(e) => setReqStatusFilter(e.target.value)}
+                  className="lp-input max-w-[210px]"
+                >
+                  <option value="ALL">All Statuses</option>
+                  <option value="PENDING_GROUP">Pending (All)</option>
+                  <option value="IN_PROGRESS_GROUP">In Progress (All)</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="IN_PROGRESS">In Progress</option>
+                  <option value="COMPLETED">Completed</option>
+                  <option value="CANCELLED">Cancelled</option>
+                </select>
+                <AdminExportToolbar
+                  dataset="requests"
+                  filters={{ status: reqStatusFilter.endsWith('_GROUP') ? 'ALL' : reqStatusFilter }}
+                  onToast={showToast}
+                />
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -1258,7 +1622,16 @@ export default function LegalPartnerAdminPanel() {
                 </thead>
                 <tbody>
                   {bookings
-                    .filter((b) => reqStatusFilter === 'ALL' || b.status === reqStatusFilter)
+                    .filter((b) => {
+                      if (reqStatusFilter === 'ALL') return true;
+                      if (reqStatusFilter === 'PENDING_GROUP') {
+                        return ['PENDING', 'UNDER_REVIEW', 'QUOTATION_SENT', 'AWAITING_CUSTOMER_APPROVAL'].includes(b.status);
+                      }
+                      if (reqStatusFilter === 'IN_PROGRESS_GROUP') {
+                        return ['ACCEPTED', 'IN_PROGRESS', 'ADDITIONAL_INFO_REQUIRED'].includes(b.status);
+                      }
+                      return b.status === reqStatusFilter;
+                    })
                     .map((b) => (
                       <tr key={b._id} className="border-b border-[var(--lp-border)]/60">
                         <td className="py-3 px-3 font-mono font-bold text-[var(--lp-inverse)]">{b.bookingCode}</td>
@@ -1429,6 +1802,20 @@ export default function LegalPartnerAdminPanel() {
 
         {tab === 'governance' && <AdminComplianceAndGovernancePanel />}
 
+        {tab === 'notifications' && (
+          <AdminNotificationsCenter
+            onNavigate={(destTab, destFilter) => {
+              if (!destTab) return;
+              setTab(destTab as AdminTab);
+              if (destTab === 'approvals' && (destFilter === 'providers' || destFilter === 'categories' || destFilter === 'services')) {
+                setApprovalSubTab(destFilter);
+              } else if (destTab === 'requests' && destFilter) {
+                setReqStatusFilter(destFilter);
+              }
+            }}
+          />
+        )}
+
         {tab === 'settings' && (
           <div className="space-y-6">
             <AccountProfileSettings
@@ -1462,6 +1849,86 @@ export default function LegalPartnerAdminPanel() {
           </div>
         )}
       </main>
+
+      {/* Bulk Approval Confirmation Modal */}
+      {bulkConfirm && (
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md p-6 space-y-4 bg-[var(--lp-background)]">
+            <h2 className="lp-font-serif text-xl text-[var(--lp-inverse)]">
+              Confirm Bulk {bulkConfirm.action.replace('_', ' ')}
+            </h2>
+            <p className="text-xs text-[var(--lp-muted)]">
+              You are about to {bulkConfirm.action.toLowerCase().replace('_', ' ')} {bulkConfirm.ids.length}{' '}
+              {bulkConfirm.kind} record(s):
+            </p>
+            <ul className="max-h-32 overflow-y-auto text-xs list-disc pl-5 space-y-1">
+              {bulkConfirm.names.map((name, idx) => (
+                <li key={idx}>{name}</li>
+              ))}
+            </ul>
+            {bulkConfirm.action !== 'APPROVE' && (
+              <div>
+                <label className="lp-label">Reason / Explanation (min 5 chars) *</label>
+                <textarea
+                  required
+                  minLength={5}
+                  rows={3}
+                  value={bulkReason}
+                  onChange={(e) => setBulkReason(e.target.value)}
+                  className="lp-input"
+                />
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setBulkConfirm(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant={bulkConfirm.action === 'REJECT' ? 'destructive' : 'primary'}
+                loading={bulkSubmitting}
+                onClick={async () => {
+                  if (bulkConfirm.action !== 'APPROVE' && bulkReason.trim().length < 5) {
+                    showToast('error', 'Please enter a reason of at least 5 characters.');
+                    return;
+                  }
+                  setBulkSubmitting(true);
+                  const res = await apiClient<{
+                    succeeded: Array<{ id: string; name: string }>;
+                    failed: Array<{ id: string; reason: string }>;
+                  }>('/marketplace-admin/approvals/bulk', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                      kind: bulkConfirm.kind,
+                      action: bulkConfirm.action,
+                      ids: bulkConfirm.ids,
+                      ...(bulkConfirm.action !== 'APPROVE' ? { reason: bulkReason.trim() } : {}),
+                    }),
+                  });
+                  setBulkSubmitting(false);
+                  setBulkConfirm(null);
+                  setSelectedApprovalIds([]);
+                  if (res.success && res.data) {
+                    const okCount = res.data.succeeded.length;
+                    const failCount = res.data.failed.length;
+                    showToast(
+                      failCount > 0 ? 'error' : 'success',
+                      `Bulk action completed: ${okCount} succeeded, ${failCount} failed.${
+                        failCount > 0 ? ` (${res.data.failed.map((f) => f.reason).join('; ')})` : ''
+                      }`
+                    );
+                    await loadAll();
+                  } else {
+                    showToast('error', res.error?.message || 'Bulk operation failed.');
+                  }
+                }}
+              >
+                Confirm
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
 
       {/* Reject Reason Modal */}
       {rejectTarget && (

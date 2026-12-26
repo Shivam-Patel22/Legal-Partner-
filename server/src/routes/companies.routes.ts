@@ -7,6 +7,7 @@ import { ReviewModel } from '../models/review.model.js';
 import { UserModel } from '../models/user.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { authenticate, requireRole } from '../middleware/auth.middleware.js';
+import { notifyAdmins } from '../services/adminNotification.service.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export const companiesRouter = Router();
@@ -500,6 +501,21 @@ companiesRouter.post(
           resourceId: String(company._id),
           details: { companyName: company.name },
           status: 'SUCCESS',
+        });
+      } catch {
+        // Non-fatal
+      }
+
+      try {
+        await notifyAdmins({
+          category: 'PROVIDER',
+          priority: 'HIGH',
+          title: 'Provider Approval Required',
+          description: `${company.name} submitted verification documents for administrative review.`,
+          entityType: 'Company',
+          entityId: String(company._id),
+          destinationTab: 'approvals',
+          destinationFilter: 'providers',
         });
       } catch {
         // Non-fatal

@@ -102,6 +102,7 @@ export const ENDPOINTS = {
   JOB_EMPLOYER_APP_NOTES: (id: string) => `/jobs/employer/applications/${id}/notes`,
   JOB_EMPLOYER_APP_EXPORT: '/jobs/employer/applications/export',
   JOB_EMPLOYER_INTERVIEWS: '/jobs/employer/interviews',
+  JOB_EMPLOYER_INTERVIEW_BY_ID: (id: string) => `/jobs/employer/interviews/${id}`,
   JOB_EMPLOYER_ANALYTICS: '/jobs/employer/analytics',
   JOB_ADMIN_LISTINGS: '/jobs/admin/listings',
   JOB_ADMIN_STATUS: (id: string) => `/jobs/admin/listings/${id}/status`,

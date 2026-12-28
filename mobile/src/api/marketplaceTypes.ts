@@ -396,6 +396,12 @@ export interface CandidateInterview {
   status: string;
 }
 
+export interface EmployerInterview extends CandidateInterview {
+  applicationId?: { _id?: string; candidateName?: string; referenceCode?: string } | string;
+  jobId?: { _id?: string; jobTitle?: string } | string;
+  internalNote?: string;
+}
+
 export interface CandidateApplication {
   _id: string;
   referenceCode: string;

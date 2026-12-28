@@ -66,3 +66,30 @@ export function canWithdrawApplication(status: string): boolean {
 export function formatQuotaLabel(activeCount: number, maxActiveJobs: number | null): string {
   return `${activeCount} / ${maxActiveJobs === null ? 'Unlimited' : maxActiveJobs}`;
 }
+
+export function validateInterviewInput(params: {
+  interviewDate: string;
+  interviewTime: string;
+  locationOrInstructions: string;
+}): { ok: true } | { ok: false; error: string } {
+  const date = params.interviewDate.trim();
+  const time = params.interviewTime.trim();
+  const loc = params.locationOrInstructions.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) {
+    return { ok: false, error: 'Enter a valid interview date (YYYY-MM-DD).' };
+  }
+  if (time.length < 2) {
+    return { ok: false, error: 'Enter a valid interview time (e.g. 11:00 AM).' };
+  }
+  if (loc.length < 2) {
+    return { ok: false, error: 'Enter meeting link or location instructions.' };
+  }
+  return { ok: true };
+}
+
+export function validateInternalNote(body: string): { ok: true; text: string } | { ok: false; error: string } {
+  const text = body.trim();
+  if (!text) return { ok: false, error: 'Note text cannot be empty.' };
+  if (text.length > 1000) return { ok: false, error: 'Note must be 1,000 characters or fewer.' };
+  return { ok: true, text };
+}

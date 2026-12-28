@@ -27,10 +27,16 @@ import { ENDPOINTS } from '../../src/api/endpoints';
 import {
   EmployerAnalytics,
   EmployerApplication,
+  EmployerInterview,
   EmployerJob,
   EmployerJobQuota,
   ScreeningQuestionItem,
 } from '../../src/api/marketplaceTypes';
+import {
+  ApplicantNotesBox,
+  InterviewScheduleForm,
+  exportApplicantsCsv,
+} from '../../src/components/jobs/ProviderRecruitmentActions';
 import {
   formatJobEnumLabel,
   formatQuotaLabel,
@@ -47,6 +53,7 @@ interface ProviderJobsPayload {
   listings: EmployerJob[];
   quota: EmployerJobQuota | null;
   applications: EmployerApplication[];
+  interviews: EmployerInterview[];
   analytics: EmployerAnalytics | null;
 }
 
@@ -59,6 +66,9 @@ export default function ProviderJobsScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [schedulingAppId, setSchedulingAppId] = useState<string | null>(null);
+  const [notesAppId, setNotesAppId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   const [jobTitle, setJobTitle] = useState('');
   const [jobCategory, setJobCategory] = useState('Accounting & Finance');
@@ -77,11 +87,12 @@ export default function ProviderJobsScreen() {
     queryKey: ['provider-jobs', user?.id],
     enabled: Boolean(user?.id),
     queryFn: async () => {
-      const [listRes, appRes, anRes] = await Promise.allSettled([
+      const [listRes, appRes, intRes, anRes] = await Promise.allSettled([
         apiClient<{ listings: EmployerJob[]; quota: EmployerJobQuota }>(
           ENDPOINTS.JOB_EMPLOYER_LISTINGS
         ),
         apiClient<EmployerApplication[]>(ENDPOINTS.JOB_EMPLOYER_APPLICATIONS),
+        apiClient<EmployerInterview[]>(ENDPOINTS.JOB_EMPLOYER_INTERVIEWS),
         apiClient<EmployerAnalytics>(ENDPOINTS.JOB_EMPLOYER_ANALYTICS),
       ]);
 
@@ -98,6 +109,10 @@ export default function ProviderJobsScreen() {
           appRes.status === 'fulfilled' && appRes.value.success && Array.isArray(appRes.value.data)
             ? appRes.value.data
             : [],
+        interviews:
+          intRes.status === 'fulfilled' && intRes.value.success && Array.isArray(intRes.value.data)
+            ? intRes.value.data
+            : [],
         analytics:
           anRes.status === 'fulfilled' && anRes.value.success ? anRes.value.data || null : null,
       };
@@ -107,6 +122,7 @@ export default function ProviderJobsScreen() {
   const listings = data?.listings ?? [];
   const quota = data?.quota ?? null;
   const applications = data?.applications ?? [];
+  const interviews = data?.interviews ?? [];
   const analytics = data?.analytics ?? null;
 
   const resetForm = () => {
@@ -232,6 +248,43 @@ export default function ProviderJobsScreen() {
     });
     if (res.success) await refreshJobs();
     else setNotice(res.error?.message || 'Unable to update application status.');
+  };
+
+  const handleCancelInterview = (iv: EmployerInterview) => {
+    Alert.alert(
+      'Cancel Interview',
+      `Cancel the interview on ${iv.interviewDate} at ${iv.interviewTime}?`,
+      [
+        { text: 'Keep', style: 'cancel' },
+        {
+          text: 'Cancel Interview',
+          style: 'destructive',
+          onPress: async () => {
+            const res = await apiClient(ENDPOINTS.JOB_EMPLOYER_INTERVIEW_BY_ID(iv._id), {
+              method: 'DELETE',
+            });
+            if (res.success) {
+              setNotice('Interview cancelled and candidate notified.');
+              await refreshJobs();
+            } else {
+              setNotice(res.error?.message || 'Unable to cancel interview.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleExportCsv = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setNotice(null);
+    try {
+      const result = await exportApplicantsCsv();
+      if (!result.ok) setNotice(result.error);
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -507,44 +560,114 @@ export default function ProviderJobsScreen() {
             )}
           </Card>
         ) : subTab === 'applications' ? (
-          applications.length === 0 ? (
-            <EmptyState
-              title="No applications yet"
-              description="Applications submitted to your published jobs will appear here."
+          <View style={styles.gap}>
+            <Button
+              label={exporting ? 'Exporting...' : 'Export Applicants CSV'}
+              variant="outline"
+              loading={exporting}
+              disabled={exporting}
+              onPress={() => void handleExportCsv()}
             />
-          ) : (
-            applications.map((app) => (
-              <Card key={app._id} style={styles.card}>
-                <View style={styles.rowBetween}>
-                  <View style={styles.flex}>
-                    <Text style={styles.title}>{app.candidateName}</Text>
-                    <Text style={styles.meta}>
-                      {app.jobId?.jobTitle || 'Job'} · {app.qualification} · {app.experience}
-                    </Text>
-                  </View>
-                  <Badge
-                    label={formatJobEnumLabel(app.applicationStatus)}
-                    tone={getApplicationStatusTone(app.applicationStatus)}
-                    size="sm"
-                  />
-                </View>
-                {app.screeningAnswers && app.screeningAnswers.length > 0 && (
-                  <View style={styles.answerBox}>
-                    {app.screeningAnswers.map((qa, idx) => (
-                      <Text key={idx} style={styles.meta}>
-                        Q{idx + 1}: {qa.question} — {qa.answer}
+            {interviews.length > 0 && (
+              <Card style={styles.card}>
+                <Text style={styles.sectionTitle}>Scheduled Interviews</Text>
+                {interviews.slice(0, 6).map((iv) => (
+                  <View key={iv._id} style={styles.answerBox}>
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.title}>
+                        {typeof iv.applicationId === 'object' && iv.applicationId?.candidateName
+                          ? iv.applicationId.candidateName
+                          : 'Candidate'}
                       </Text>
-                    ))}
+                      <Badge label={iv.status} tone={iv.status === 'CANCELLED' ? 'alert' : 'success'} size="sm" />
+                    </View>
+                    <Text style={styles.meta}>
+                      {iv.interviewDate} at {iv.interviewTime} ({iv.interviewType})
+                    </Text>
+                    <Text style={styles.meta}>{iv.locationOrInstructions}</Text>
+                    {iv.status !== 'CANCELLED' && (
+                      <Button
+                        label="Cancel Interview"
+                        variant="danger"
+                        onPress={() => handleCancelInterview(iv)}
+                      />
+                    )}
                   </View>
-                )}
-                <View style={styles.actionRow}>
-                  <Button label="Shortlist" variant="outline" onPress={() => void handleAppStatus(app._id, 'SHORTLISTED')} />
-                  <Button label="Select" variant="primary" onPress={() => void handleAppStatus(app._id, 'SELECTED')} />
-                  <Button label="Reject" variant="danger" onPress={() => void handleAppStatus(app._id, 'REJECTED')} />
-                </View>
+                ))}
               </Card>
-            ))
-          )
+            )}
+            {applications.length === 0 ? (
+              <EmptyState
+                title="No applications yet"
+                description="Applications submitted to your published jobs will appear here."
+              />
+            ) : (
+              applications.map((app) => (
+                <Card key={app._id} style={styles.card}>
+                  <View style={styles.rowBetween}>
+                    <View style={styles.flex}>
+                      <Text style={styles.title}>{app.candidateName}</Text>
+                      <Text style={styles.meta}>
+                        {app.jobId?.jobTitle || 'Job'} · {app.qualification} · {app.experience}
+                      </Text>
+                    </View>
+                    <Badge
+                      label={formatJobEnumLabel(app.applicationStatus)}
+                      tone={getApplicationStatusTone(app.applicationStatus)}
+                      size="sm"
+                    />
+                  </View>
+                  {app.screeningAnswers && app.screeningAnswers.length > 0 && (
+                    <View style={styles.answerBox}>
+                      {app.screeningAnswers.map((qa, idx) => (
+                        <Text key={idx} style={styles.meta}>
+                          Q{idx + 1}: {qa.question} — {qa.answer}
+                        </Text>
+                      ))}
+                    </View>
+                  )}
+                  <View style={styles.actionRow}>
+                    <Button label="Shortlist" variant="outline" onPress={() => void handleAppStatus(app._id, 'SHORTLISTED')} />
+                    <Button label="Select" variant="primary" onPress={() => void handleAppStatus(app._id, 'SELECTED')} />
+                    <Button label="Reject" variant="danger" onPress={() => void handleAppStatus(app._id, 'REJECTED')} />
+                    <Button
+                      label={schedulingAppId === app._id ? 'Hide Interview' : 'Interview'}
+                      variant="outline"
+                      onPress={() =>
+                        setSchedulingAppId(schedulingAppId === app._id ? null : app._id)
+                      }
+                    />
+                    <Button
+                      label={notesAppId === app._id ? 'Hide Notes' : 'Notes'}
+                      variant="outline"
+                      onPress={() => setNotesAppId(notesAppId === app._id ? null : app._id)}
+                    />
+                  </View>
+                  {schedulingAppId === app._id && (
+                    <InterviewScheduleForm
+                      applicationId={app._id}
+                      onCancel={() => setSchedulingAppId(null)}
+                      onScheduled={async () => {
+                        setSchedulingAppId(null);
+                        setNotice('Interview scheduled and candidate notified.');
+                        await refreshJobs();
+                      }}
+                    />
+                  )}
+                  {notesAppId === app._id && (
+                    <ApplicantNotesBox
+                      applicationId={app._id}
+                      notes={app.internalNotes}
+                      onNoteAdded={async () => {
+                        setNotice('Internal note saved.');
+                        await refreshJobs();
+                      }}
+                    />
+                  )}
+                </Card>
+              ))
+            )}
+          </View>
         ) : (
           <View style={styles.gap}>
             <View style={styles.kpiRow}>

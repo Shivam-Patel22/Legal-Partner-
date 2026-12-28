@@ -7,6 +7,8 @@ import {
   getApplicationStatusTone,
   isJobDeadlineExpired,
   normalizeScreeningQuestions,
+  validateInternalNote,
+  validateInterviewInput,
 } from '../utils/jobsHelpers';
 
 describe('Phase 4.1 Jobs & Recruitment Helpers', () => {
@@ -48,5 +50,35 @@ describe('Phase 4.1 Jobs & Recruitment Helpers', () => {
     expect(canWithdrawApplication('WITHDRAWN')).toBe(false);
     expect(formatQuotaLabel(2, 3)).toBe('2 / 3');
     expect(formatQuotaLabel(5, null)).toBe('5 / Unlimited');
+  });
+
+  it('validates interview scheduling and internal applicant notes', () => {
+    expect(
+      validateInterviewInput({
+        interviewDate: '2027-01-15',
+        interviewTime: '11:00 AM',
+        locationOrInstructions: 'https://meet.example.com/room',
+      })
+    ).toEqual({ ok: true });
+    expect(
+      validateInterviewInput({
+        interviewDate: '15-01-2027',
+        interviewTime: '11:00 AM',
+        locationOrInstructions: 'Office',
+      }).ok
+    ).toBe(false);
+    expect(
+      validateInterviewInput({
+        interviewDate: '2027-01-15',
+        interviewTime: '',
+        locationOrInstructions: 'Office',
+      }).ok
+    ).toBe(false);
+    expect(validateInternalNote('  Strong litigation background.  ')).toEqual({
+      ok: true,
+      text: 'Strong litigation background.',
+    });
+    expect(validateInternalNote('   ').ok).toBe(false);
+    expect(validateInternalNote('a'.repeat(1001)).ok).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import { LoadingIndicator } from '@/components/common/Feedback';
 import { colors } from '@/theme';
 
 export default function EntryGate() {
-  const { isLoading, onboardingCompleted, isAuthenticated } = useAuth();
+  const { isLoading, onboardingCompleted, isAuthenticated, user } = useAuth();
 
   if (isLoading) {
     return (
@@ -21,7 +21,8 @@ export default function EntryGate() {
   }
 
   if (isAuthenticated) {
-    return <Redirect href="/(tabs)" />;
+    const isAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'PLATFORM_ADMIN';
+    return <Redirect href={isAdmin ? ('/admin' as never) : '/(tabs)'} />;
   }
 
   return <Redirect href="/(auth)/login" />;

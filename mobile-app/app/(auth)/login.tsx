@@ -102,7 +102,9 @@ export default function LoginScreen() {
 
       if (res.data.token && res.data.user) {
         await setSession(res.data.token, res.data.user);
-        router.replace('/(tabs)');
+        const isAdmin =
+          res.data.user.role === 'SUPER_ADMIN' || res.data.user.role === 'PLATFORM_ADMIN';
+        router.replace(isAdmin ? ('/admin' as never) : '/(tabs)');
       } else {
         setError('Unexpected response from authentication server.');
       }
@@ -128,7 +130,9 @@ export default function LoginScreen() {
         return;
       }
       await setSession(res.data.token, res.data.user);
-      router.replace('/(tabs)');
+      const isAdmin =
+        res.data.user.role === 'SUPER_ADMIN' || res.data.user.role === 'PLATFORM_ADMIN';
+      router.replace(isAdmin ? ('/admin' as never) : '/(tabs)');
     } finally {
       setLoading(false);
     }

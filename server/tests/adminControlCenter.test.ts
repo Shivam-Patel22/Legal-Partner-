@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Server } from 'node:http';
-import mongoose from 'mongoose';
 import { app } from '../src/app.js';
 import { connectDB } from '../src/config/db.js';
 import { UserModel } from '../src/models/user.model.js';

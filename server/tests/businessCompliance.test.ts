@@ -9,7 +9,6 @@ import {
   ComplianceEventModel,
 } from '../src/models/businessCompliance.model.js';
 import { NotificationModel } from '../src/models/notification.model.js';
-import { AuditLogModel } from '../src/models/auditLog.model.js';
 import { createSessionToken } from '../src/utils/token.js';
 import { hashPassword } from '../src/utils/crypto.js';
 

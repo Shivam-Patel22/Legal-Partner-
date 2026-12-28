@@ -68,21 +68,15 @@ describe('Simplified Booking & Document Upload Flow', () => {
       admin = createdAdmin.toObject();
     }
 
-    let providerUser = await UserModel.findOne({
-      role: { $in: ['PROVIDER_ADMIN', 'COMPANY_ADMIN', 'SERVICE_PROVIDER'] },
+    const createdProvider = await UserModel.create({
+      email: `sbf-prov-${suffix}@test.local`,
+      passwordHash: 'salt:hash',
+      fullName: 'Simplified Booking Test Provider',
+      role: 'PROVIDER_ADMIN',
       isActive: true,
-    }).lean();
-    if (!providerUser) {
-      const createdProvider = await UserModel.create({
-        email: `sbf-prov-${suffix}@test.local`,
-        passwordHash: 'salt:hash',
-        fullName: 'Simplified Booking Test Provider',
-        role: 'PROVIDER_ADMIN',
-        isActive: true,
-      });
-      createdUserIds.push(String(createdProvider._id));
-      providerUser = createdProvider.toObject();
-    }
+    });
+    createdUserIds.push(String(createdProvider._id));
+    const providerUser = createdProvider.toObject();
 
     const company = await CompanyModel.create({
       ownerId: providerUser._id,

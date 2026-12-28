@@ -14,7 +14,6 @@ import {
   EngagementDisputeModel,
 } from '../src/models/engagement.model.js';
 import { InvoiceModel, PaymentModel } from '../src/models/billing.model.js';
-import { AuditLogModel } from '../src/models/auditLog.model.js';
 import { NotificationModel } from '../src/models/notification.model.js';
 import { SystemSettingModel } from '../src/models/systemSetting.model.js';
 import { invalidateRazorpayCache, saveRazorpayConfig } from '../src/services/razorpay.service.js';
@@ -37,7 +36,6 @@ describe('Phases 3 & 4 — Milestone Payments (Razorpay), Refunds, Deliverables,
   let providerToken = '';
   let engagementId = '';
   let milestone1Id = '';
-  let milestone2Id = '';
   let crId = '';
   let disputeId = '';
 
@@ -171,12 +169,11 @@ describe('Phases 3 & 4 — Milestone Payments (Razorpay), Refunds, Deliverables,
       status: 'ACCEPTED',
     });
 
-    const [m1, m2] = await MilestoneModel.create([
+    const [m1] = await MilestoneModel.create([
       { engagementId: eng._id, sequence: 1, title: 'Retainer & Valuation Review', amount: 10000, currency: 'INR', status: 'DUE' },
       { engagementId: eng._id, sequence: 2, title: 'Final RBI Submission', amount: 10000, currency: 'INR', status: 'PENDING' },
     ]);
     milestone1Id = String(m1._id);
-    milestone2Id = String(m2._id);
   });
 
   afterAll(async () => {

@@ -13,7 +13,6 @@ import {
   MilestoneModel,
   RegulatoryApprovalModel,
 } from '../src/models/engagement.model.js';
-import { AuditLogModel } from '../src/models/auditLog.model.js';
 import { NotificationModel } from '../src/models/notification.model.js';
 import { ConversationModel } from '../src/models/conversation.model.js';
 import { createSessionToken } from '../src/utils/token.js';

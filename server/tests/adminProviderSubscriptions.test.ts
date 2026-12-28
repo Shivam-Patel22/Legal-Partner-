@@ -37,7 +37,7 @@ describe('Admin-controlled Service Provider account & subscription assignment', 
     });
     const body = (await res.json()) as {
       success: boolean;
-      data?: Record<string, any>;
+      data?: Record<string, unknown>;
       error?: { code: string; message: string };
     };
     return { status: res.status, body };

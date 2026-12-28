@@ -5,6 +5,7 @@ import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
 import { Button } from '../../src/components/common/Button';
 import { NativeAccountSettings } from '../../src/components/account/NativeAccountSettings';
+import { NativeAppSettingsPanel } from '../../src/components/account/NativeAppSettingsPanel';
 import { useAuth } from '../../src/auth/authContext';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
@@ -22,6 +23,7 @@ export default function CustomerProfileScreen() {
         <Text style={styles.role}>Role: {user?.role}</Text>
       </Card>
       <NativeAccountSettings />
+      <NativeAppSettingsPanel />
       <Button label="Browse Services" variant="outline" onPress={() => router.push('/(public)/services' as never)} />
       <Button label="My Documents" variant="outline" onPress={() => router.push('/(customer)/documents' as never)} />
       <Button label="Messages" variant="outline" onPress={() => router.push('/(customer)/messages' as never)} />

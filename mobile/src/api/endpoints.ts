@@ -6,6 +6,7 @@ export const ENDPOINTS = {
   VERIFY_OTP: '/auth/verify-otp',
   RESEND_OTP: '/auth/resend-otp',
   LOGOUT: '/auth/logout',
+  LOGOUT_ALL: '/auth/logout-all',
   ME: '/auth/me',
   UPDATE_PROFILE: '/auth/profile',
   PERMISSIONS: '/auth/permissions',

@@ -64,16 +64,24 @@ export default function ServiceDetailScreen() {
         </View>
       ) : service ? (
         <View style={styles.body}>
-          <Text style={styles.provider}>{service.company?.name || 'Verified Legal Provider'}</Text>
+          <Text style={styles.provider}>
+            {(typeof service.companyId === 'object' && service.companyId?.name) ||
+              service.company?.name ||
+              'Verified Legal Provider'}
+          </Text>
           <Text style={styles.title}>{service.title}</Text>
           <Text style={styles.desc}>{service.description || service.shortDescription}</Text>
 
-          {service.priceMin !== undefined ? (
+          {service.price !== undefined || service.priceMin !== undefined ? (
             <View style={styles.metaCard}>
-              <Text style={styles.metaLabel}>Indicative Fee Range</Text>
+              <Text style={styles.metaLabel}>
+                {service.pricingModel === 'FIXED' ? 'Fixed Fee' : 'Indicative Fee'}
+              </Text>
               <Text style={styles.metaValue}>
-                ${service.priceMin}
-                {service.priceMax ? ` – $${service.priceMax}` : '+'}
+                {service.currency || 'INR'}{' '}
+                {service.price !== undefined
+                  ? service.price
+                  : `${service.priceMin}${service.priceMax ? ` – ${service.priceMax}` : '+'}`}
               </Text>
             </View>
           ) : null}

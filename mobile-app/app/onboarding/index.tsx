@@ -1,5 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
+  Animated,
   FlatList,
   Image,
   Pressable,
@@ -9,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Briefcase, Scale, ShieldCheck } from 'lucide-react-native';
+import { Building2, FileText, MessageSquare, Scale } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { PrimaryButton, SecondaryButton } from '@/components/common/Buttons';
 import { useAuth } from '@/context/AuthContext';
@@ -21,34 +23,42 @@ interface OnboardingSlide {
   title: string;
   description: string;
   showLogo?: boolean;
-  icon: 'scale' | 'briefcase' | 'shield';
+  icon: 'scale' | 'building' | 'quote' | 'manage';
 }
 
 const SLIDES: OnboardingSlide[] = [
   {
-    id: 'welcome',
+    id: 'discover',
     badge: 'MY LEGAL TEAM',
-    title: 'Your Trusted Legal Marketplace & Partner Network',
+    title: 'Discover Legal Services',
     description:
-      'Discover verified law firms, compare transparent legal service listings, and manage confidential partner engagements from one mobile workspace.',
+      'Browse incorporation, trademark, contract drafting, and corporate compliance services across verified legal practices.',
     showLogo: true,
     icon: 'scale',
   },
   {
-    id: 'discover',
-    badge: 'TRANSPARENT DISCOVERY',
-    title: 'Request Quotations & Book Legal Services',
+    id: 'providers',
+    badge: 'VERIFIED DIRECTORY',
+    title: 'Compare Verified Providers',
     description:
-      'Explore incorporation, trademark, contract drafting, and compliance services. Track bookings, quotations, and invoices in real time.',
-    icon: 'briefcase',
+      'Evaluate verified law firms, practice areas, turnaround times, and transparent pricing before engaging.',
+    icon: 'building',
   },
   {
-    id: 'governance',
-    badge: 'CONFIDENTIAL GOVERNANCE',
-    title: 'Staged NDA & Consent-Protected Workflows',
+    id: 'book',
+    badge: 'TRANSPARENT ENGAGEMENT',
+    title: 'Book Services or Request Quotations',
     description:
-      'Built for strict legal confidentiality with encrypted sessions, consent-gated disclosures, and role-based access for clients, firms, and partners.',
-    icon: 'shield',
+      'Book fixed-price legal services directly or request custom quotations tailored to your matter requirements.',
+    icon: 'quote',
+  },
+  {
+    id: 'manage',
+    badge: 'UNIFIED WORKSPACE',
+    title: 'Manage Bookings, Documents & Communication',
+    description:
+      'Track milestones, exchange supporting documents, review invoices, and communicate securely in real time.',
+    icon: 'manage',
   },
 ];
 
@@ -58,6 +68,27 @@ export default function OnboardingScreen() {
   const { completeOnboarding } = useAuth();
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [fadeAnim] = useState(() => new Animated.Value(0));
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => setReduceMotion(Boolean(enabled)))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      fadeAnim.setValue(1);
+      return;
+    }
+    fadeAnim.setValue(0.85);
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 240,
+      useNativeDriver: true,
+    }).start();
+  }, [activeIndex, fadeAnim, reduceMotion]);
 
   const handleFinish = async (target: '/(auth)/login' | '/(auth)/signup' = '/(auth)/login') => {
     await completeOnboarding();
@@ -65,7 +96,7 @@ export default function OnboardingScreen() {
   };
 
   const goToIndex = (index: number) => {
-    listRef.current?.scrollToIndex({ index, animated: true });
+    listRef.current?.scrollToIndex({ index, animated: !reduceMotion });
     setActiveIndex(index);
   };
 
@@ -73,8 +104,9 @@ export default function OnboardingScreen() {
 
   const renderIcon = (icon: OnboardingSlide['icon']) => {
     if (icon === 'scale') return <Scale size={44} color={colors.accent} />;
-    if (icon === 'briefcase') return <Briefcase size={44} color={colors.accent} />;
-    return <ShieldCheck size={44} color={colors.accent} />;
+    if (icon === 'building') return <Building2 size={44} color={colors.accent} />;
+    if (icon === 'quote') return <FileText size={44} color={colors.accent} />;
+    return <MessageSquare size={44} color={colors.accent} />;
   };
 
   return (
@@ -113,7 +145,7 @@ export default function OnboardingScreen() {
           setActiveIndex(next);
         }}
         renderItem={({ item }) => (
-          <View style={[styles.slide, { width }]}>
+          <Animated.View style={[styles.slide, { width, opacity: fadeAnim }]}>
             <View style={styles.illustrationCard}>
               {item.showLogo ? (
                 <Image
@@ -129,17 +161,14 @@ export default function OnboardingScreen() {
             <Text style={styles.badge}>{item.badge}</Text>
             <Text style={styles.title}>{item.title}</Text>
             <Text style={styles.description}>{item.description}</Text>
-          </View>
+          </Animated.View>
         )}
       />
 
       <View style={styles.footer}>
         <View style={styles.dots} accessibilityLabel={`Slide ${activeIndex + 1} of ${SLIDES.length}`}>
           {SLIDES.map((s, idx) => (
-            <View
-              key={s.id}
-              style={[styles.dot, idx === activeIndex && styles.dotActive]}
-            />
+            <View key={s.id} style={[styles.dot, idx === activeIndex && styles.dotActive]} />
           ))}
         </View>
 

@@ -63,11 +63,16 @@ export interface LegalServiceItem {
   shortDescription?: string;
   description?: string;
   category?: { _id?: string; name?: string; slug?: string } | string;
+  companyId?: { _id?: string; name?: string; slug?: string; verificationStatus?: string } | string;
   company?: { _id?: string; name?: string; slug?: string; isVerified?: boolean };
+  price?: number;
   priceMin?: number;
   priceMax?: number;
+  currency?: string;
   pricingModel?: string;
+  estimatedDeliveryDays?: number;
   turnaroundDays?: number;
+  ratingAverage?: number;
   rating?: number;
 }
 
@@ -76,11 +81,17 @@ export interface CompanyItem {
   slug: string;
   name: string;
   tagline?: string;
+  introduction?: string;
   description?: string;
+  headquarters?: string;
   location?: string;
+  locations?: string[];
+  verificationStatus?: string;
   isVerified?: boolean;
   practiceAreas?: string[];
+  ratingAverage?: number;
   rating?: number;
+  activeServicesCount?: number;
 }
 
 export interface BookingItem {

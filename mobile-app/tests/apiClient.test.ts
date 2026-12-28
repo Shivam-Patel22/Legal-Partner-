@@ -29,7 +29,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   },
 }));
 
-import { apiClient, registerSessionExpiredHandler } from '../services/api/apiClient';
+import { apiClient, extractList, registerSessionExpiredHandler } from '../services/api/apiClient';
 import { authService } from '../services/auth/authService';
 import { authStorage } from '../services/storage/secureStorage';
 
@@ -153,5 +153,11 @@ describe('apiClient', () => {
     const errRes = await apiClient('/auth/login', { skipAuth: true });
     expect(errRes.success).toBe(false);
     expect(errRes.error?.message).toContain('server encountered an error');
+  });
+
+  it('extracts paginated items and direct arrays via extractList', () => {
+    expect(extractList({ items: [{ _id: 's1' }], total: 1, page: 1 })).toEqual([{ _id: 's1' }]);
+    expect(extractList([{ _id: 'j1' }])).toEqual([{ _id: 'j1' }]);
+    expect(extractList(null)).toEqual([]);
   });
 });

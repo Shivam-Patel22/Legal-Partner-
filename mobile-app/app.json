@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "My Legal Team",
-    "slug": "legal-partner-mobile-app",
+    "slug": "my-legal-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/brand-icon.png",
@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mylegalteam.mobile",
+      "bundleIdentifier": "com.mylegalteam.app",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Authenticate to protect confidential legal partner and client data.",
         "NSCameraUsageDescription": "Capture documents or profile photos for verification and bookings.",
@@ -17,7 +17,7 @@
       }
     },
     "android": {
-      "package": "com.mylegalteam.mobile",
+      "package": "com.mylegalteam.app",
       "adaptiveIcon": {
         "backgroundColor": "#14213D",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -35,10 +35,18 @@ export default function CompanyDetailScreen() {
         </View>
       ) : company ? (
         <View style={styles.body}>
-          <Text style={styles.badge}>{company.isVerified ? 'VERIFIED FIRM' : 'LAW FIRM'}</Text>
+          <Text style={styles.badge}>
+            {company.verificationStatus === 'VERIFIED' || company.isVerified
+              ? 'VERIFIED FIRM'
+              : 'LAW FIRM'}
+          </Text>
           <Text style={styles.title}>{company.name}</Text>
-          {company.location ? <Text style={styles.location}>{company.location}</Text> : null}
-          <Text style={styles.desc}>{company.description || company.tagline}</Text>
+          {company.headquarters || company.location ? (
+            <Text style={styles.location}>{company.headquarters || company.location}</Text>
+          ) : null}
+          <Text style={styles.desc}>
+            {company.introduction || company.description || company.tagline}
+          </Text>
 
           {company.practiceAreas && company.practiceAreas.length > 0 ? (
             <View style={styles.card}>

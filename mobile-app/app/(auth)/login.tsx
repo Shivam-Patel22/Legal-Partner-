@@ -5,7 +5,7 @@ import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { CustomTextInput, PasswordInput } from '@/components/forms/Inputs';
 import { PrimaryButton, SecondaryButton } from '@/components/common/Buttons';
 import { ErrorMessage } from '@/components/common/Feedback';
-import { authService, type DemoAccount } from '@/services/auth/authService';
+import { authService } from '@/services/auth/authService';
 import { useAuth } from '@/context/AuthContext';
 import { ENV } from '@/config/env';
 import { colors, radii, spacing, typography } from '@/theme';
@@ -54,7 +54,6 @@ export default function LoginScreen() {
     sessionExpired ? 'Your session has expired. Please sign in again.' : null
   );
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
 
   useEffect(() => {
     if (sessionExpired) {
@@ -67,21 +66,6 @@ export default function LoginScreen() {
     const t = setTimeout(() => setResendCooldown((c) => Math.max(0, c - 1)), 1000);
     return () => clearTimeout(t);
   }, [resendCooldown]);
-
-  useEffect(() => {
-    let mounted = true;
-    authService
-      .getDemoAccounts()
-      .then((res) => {
-        if (mounted && res.success && Array.isArray(res.data)) {
-          setDemoAccounts(res.data.slice(0, 4));
-        }
-      })
-      .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const handleLogin = async () => {
     if (loading) return;
@@ -224,26 +208,6 @@ export default function LoginScreen() {
               <Text style={styles.footerLink}> Sign Up</Text>
             </Pressable>
           </View>
-
-          {demoAccounts.length > 0 ? (
-            <View style={styles.demoBox}>
-              <Text style={styles.demoHeading}>Quick Demo Accounts (Dev)</Text>
-              <View style={styles.demoGrid}>
-                {demoAccounts.map((acc) => (
-                  <Pressable
-                    key={acc.email}
-                    onPress={() => {
-                      setEmail(acc.email);
-                      setPassword(acc.password);
-                    }}
-                    style={styles.demoChip}
-                  >
-                    <Text style={styles.demoChipText}>{acc.label || acc.role}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          ) : null}
 
           {typeof __DEV__ !== 'undefined' && __DEV__ ? (
             <Text style={styles.envHint}>

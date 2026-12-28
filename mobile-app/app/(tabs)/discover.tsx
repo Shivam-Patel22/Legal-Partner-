@@ -11,7 +11,7 @@ import {
   FeatureCard,
   LoadingIndicator,
 } from '@/components/common/Feedback';
-import { apiClient } from '@/services/api/apiClient';
+import { apiClient, extractList } from '@/services/api/apiClient';
 import { ENDPOINTS } from '@/services/api/endpoints';
 import { colors, radii, spacing, typography } from '@/theme';
 import type { CompanyItem, JobItem, LegalServiceItem } from '@/types';
@@ -45,7 +45,7 @@ export default function DiscoverScreen() {
 
   const items = useMemo(() => {
     if (segment === 'services') {
-      const list = Array.isArray(servicesQuery.data?.data) ? servicesQuery.data.data : [];
+      const list = extractList<LegalServiceItem>(servicesQuery.data?.data);
       return q
         ? list.filter(
             (s) =>
@@ -55,15 +55,16 @@ export default function DiscoverScreen() {
         : list;
     }
     if (segment === 'companies') {
-      const list = Array.isArray(companiesQuery.data?.data) ? companiesQuery.data.data : [];
+      const list = extractList<CompanyItem>(companiesQuery.data?.data);
       return q
         ? list.filter(
             (c) =>
-              c.name.toLowerCase().includes(q) || (c.location || '').toLowerCase().includes(q)
+              c.name.toLowerCase().includes(q) ||
+              (c.headquarters || c.location || '').toLowerCase().includes(q)
           )
         : list;
     }
-    const list = Array.isArray(jobsQuery.data?.data) ? jobsQuery.data.data : [];
+    const list = extractList<JobItem>(jobsQuery.data?.data);
     return q
       ? list.filter(
           (j) =>
@@ -133,11 +134,19 @@ export default function DiscoverScreen() {
           renderItem={({ item }) => {
             if (segment === 'services') {
               const s = item as LegalServiceItem;
+              const providerName =
+                typeof s.companyId === 'object' && s.companyId?.name
+                  ? s.companyId.name
+                  : s.company?.name || 'Verified Provider';
+              const priceLabel =
+                s.price !== undefined
+                  ? `${s.currency || 'INR'} ${s.price}`
+                  : s.pricingModel || 'Custom Quotation';
               return (
                 <FeatureCard
                   title={s.title}
                   subtitle={s.shortDescription || s.description}
-                  meta={s.company?.name || 'Verified Provider'}
+                  meta={`${providerName} • ${priceLabel}`}
                   icon={<Scale size={20} color={colors.accent} />}
                   onPress={() => router.push(`/services/${s.slug}`)}
                 />
@@ -148,8 +157,14 @@ export default function DiscoverScreen() {
               return (
                 <FeatureCard
                   title={c.name}
-                  subtitle={c.tagline || c.description}
-                  meta={c.location || (c.isVerified ? 'Verified Firm' : 'Law Firm')}
+                  subtitle={c.introduction || c.tagline || c.description}
+                  meta={
+                    c.headquarters ||
+                    c.location ||
+                    (c.verificationStatus === 'VERIFIED' || c.isVerified
+                      ? 'Verified Law Firm'
+                      : 'Legal Provider')
+                  }
                   icon={<Building2 size={20} color={colors.accent} />}
                   onPress={() => router.push(`/companies/${c.slug}`)}
                 />

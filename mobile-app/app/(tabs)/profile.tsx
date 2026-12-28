@@ -98,7 +98,7 @@ export default function ProfileScreen() {
 
       <View style={styles.body}>
         <View style={styles.identityCard}>
-          <ProfileAvatar name={user?.fullName || 'Legal Partner'} size={56} />
+          <ProfileAvatar name={user?.fullName || 'My Legal Team'} size={56} />
           <View style={styles.identityText}>
             <Text style={styles.name}>{user?.fullName}</Text>
             <Text style={styles.role}>{(user?.activeRole || user?.role || '').replace(/_/g, ' ')}</Text>

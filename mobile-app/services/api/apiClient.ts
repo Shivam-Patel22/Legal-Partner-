@@ -9,6 +9,18 @@ export function registerSessionExpiredHandler(listener: SessionExpiredListener) 
   onSessionExpired = listener;
 }
 
+export function extractList<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === 'object') {
+    const obj = data as Record<string, unknown>;
+    if (Array.isArray(obj.items)) return obj.items as T[];
+    if (Array.isArray(obj.services)) return obj.services as T[];
+    if (Array.isArray(obj.companies)) return obj.companies as T[];
+    if (Array.isArray(obj.bookings)) return obj.bookings as T[];
+  }
+  return [];
+}
+
 export interface ApiRequestOptions extends RequestInit {
   timeoutMs?: number;
   skipAuth?: boolean;

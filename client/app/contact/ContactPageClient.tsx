@@ -50,11 +50,17 @@ export function ContactPageClient() {
   const [cmsLookup, setCmsLookup] = useState<CmsPageLookup | null>(null);
 
   useEffect(() => {
-    apiClient<CmsPageLookup>('/cms/pages/contact').then((res) => {
-      if (res.success && res.data) {
-        setCmsLookup(res.data);
-      }
-    });
+    let active = true;
+    apiClient<CmsPageLookup>('/cms/pages/contact')
+      .then((res) => {
+        if (active && res.success && res.data) {
+          setCmsLookup(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   const page: CmsPageConfig | null =

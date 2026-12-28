@@ -393,6 +393,10 @@ paymentsRouter.post(
         );
       }
 
+      if (!mongoose.Types.ObjectId.isValid(req.user!.id)) {
+        return next(new AppError('Authenticated user account is required for checkout.', 401, 'AUTH_REQUIRED'));
+      }
+
       const idempotencyKey = (req.get('Idempotency-Key') || '').trim().slice(0, 120) || undefined;
       if (idempotencyKey) {
         const existingTx = await SubscriptionTransactionModel.findOne({
@@ -481,21 +485,31 @@ paymentsRouter.post(
         ...(idempotencyKey ? { idempotencyKey } : {}),
       });
 
-      const order = await adapter.createOrder({
-        transactionId,
-        amount: totalAmount,
-        currency,
-        planKey: plan.planKey,
-        planName: plan.name,
-        customerEmail: req.user!.email,
-        customerName: req.user!.fullName || req.user!.email,
-        returnUrls: {
-          success: `${origin}/payment/success?transactionId=${encodeURIComponent(transactionId)}`,
-          failed: `${origin}/payment/failed?transactionId=${encodeURIComponent(transactionId)}`,
-          pending: `${origin}/payment/pending?transactionId=${encodeURIComponent(transactionId)}`,
-          cancelled: `${origin}/payment/cancelled?transactionId=${encodeURIComponent(transactionId)}`,
-        },
-      });
+      let order;
+      try {
+        order = await adapter.createOrder({
+          transactionId,
+          amount: totalAmount,
+          currency,
+          planKey: plan.planKey,
+          planName: plan.name,
+          customerEmail: req.user!.email,
+          customerName: req.user!.fullName || req.user!.email,
+          returnUrls: {
+            success: `${origin}/payment/success?transactionId=${encodeURIComponent(transactionId)}`,
+            failed: `${origin}/payment/failed?transactionId=${encodeURIComponent(transactionId)}`,
+            pending: `${origin}/payment/pending?transactionId=${encodeURIComponent(transactionId)}`,
+            cancelled: `${origin}/payment/cancelled?transactionId=${encodeURIComponent(transactionId)}`,
+          },
+        });
+      } catch (orderErr) {
+        tx.status = 'FAILED';
+        tx.failureReason = sanitizeFailureReason(
+          orderErr instanceof Error ? orderErr.message : String(orderErr)
+        );
+        await tx.save().catch(() => {});
+        throw orderErr;
+      }
 
       tx.gatewayOrderId = order.gatewayOrderId;
       tx.gatewayMode = order.mode;

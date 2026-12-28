@@ -394,12 +394,20 @@ jobsRouter.post('/employer/listings', authenticate, async (req: Request, res: Re
 
 jobsRouter.patch('/employer/listings/:jobId', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.jobId)) {
+    if (!mongoose.Types.ObjectId.isValid(req.params.jobId) || !mongoose.Types.ObjectId.isValid(req.user!.id)) {
       return next(new AppError('Invalid job ID.', 400, 'INVALID_ID'));
     }
     const parsed = jobBodySchema.partial().safeParse(req.body);
     if (!parsed.success) {
       return next(new AppError('Invalid job update payload.', 400, 'VALIDATION_ERROR', parsed.error.flatten()));
+    }
+
+    if (
+      parsed.data.minSalary !== undefined &&
+      parsed.data.maxSalary !== undefined &&
+      parsed.data.minSalary > parsed.data.maxSalary
+    ) {
+      return next(new AppError('Minimum salary cannot exceed maximum salary.', 400, 'VALIDATION_ERROR'));
     }
 
     const job = await JobPostingModel.findOne({ _id: req.params.jobId, employerId: req.user!.id });
@@ -529,12 +537,16 @@ jobsRouter.post('/employer/listings/:jobId/publish', authenticate, async (req: R
 jobsRouter.patch('/employer/listings/:jobId/status', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = z.object({ status: z.enum(['PAUSED', 'PUBLISHED', 'CLOSED', 'FILLED']) }).safeParse(req.body);
-    if (!parsed.success || !mongoose.Types.ObjectId.isValid(req.params.jobId)) {
+    if (!parsed.success || !mongoose.Types.ObjectId.isValid(req.params.jobId) || !mongoose.Types.ObjectId.isValid(req.user!.id)) {
       return next(new AppError('Valid jobId and status required.', 400, 'VALIDATION_ERROR'));
     }
 
     const job = await JobPostingModel.findOne({ _id: req.params.jobId, employerId: req.user!.id });
     if (!job) return next(new AppError('Job listing not found or access denied.', 404, 'NOT_FOUND'));
+
+    if (job.status === parsed.data.status) {
+      return res.json({ success: true, data: job });
+    }
 
     if (parsed.data.status === 'PUBLISHED' && job.status !== 'PUBLISHED') {
       const quota = await resolveActiveJobQuota(req.user!.id, req.user!.role);

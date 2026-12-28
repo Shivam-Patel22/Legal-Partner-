@@ -629,8 +629,11 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
           );
         }
 
-        let { valid, needsRehash } = await verifyPassword(password, dbUser.passwordHash);
-        if (!valid && password.trim() !== password) {
+        let { valid, needsRehash } =
+          typeof dbUser.passwordHash === 'string' && dbUser.passwordHash.length > 0
+            ? await verifyPassword(password, dbUser.passwordHash)
+            : { valid: false, needsRehash: false };
+        if (!valid && password.trim() !== password && typeof dbUser.passwordHash === 'string' && dbUser.passwordHash.length > 0) {
           const retry = await verifyPassword(password.trim(), dbUser.passwordHash);
           if (retry.valid) {
             valid = true;
@@ -782,12 +785,10 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
       return next(new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS'));
     }
 
-    if (isEmailOtpEnabled()) {
+    if (isEmailOtpEnabled() && mongoose.Types.ObjectId.isValid(user.id)) {
       const OTP_WINDOW_MS = 24 * 60 * 60 * 1000;
-      const verifiedWithin24h = Boolean(
-        user.lastOtpVerifiedAt &&
-          Date.now() - new Date(user.lastOtpVerifiedAt).getTime() < OTP_WINDOW_MS
-      );
+      const verifiedMs = user.lastOtpVerifiedAt ? new Date(user.lastOtpVerifiedAt).getTime() : NaN;
+      const verifiedWithin24h = Number.isFinite(verifiedMs) && Date.now() - verifiedMs < OTP_WINDOW_MS;
       if (!verifiedWithin24h) {
         const challenge = await createAndSendOtpChallenge(user, req.ip);
         return res.status(200).json({

@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "My Legal Team",
+    "slug": "legal-partner-mobile-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/brand-icon.png",
+    "scheme": "mylegalteam",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mylegalteam.mobile",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Authenticate to protect confidential legal partner and client data.",
+        "NSCameraUsageDescription": "Capture documents or profile photos for verification and bookings.",
+        "NSPhotoLibraryUsageDescription": "Select documents or images to upload to your legal workspace."
+      }
+    },
+    "android": {
+      "package": "com.mylegalteam.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#14213D",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow My Legal Team to authenticate with Face ID."
+        }
+      ],
+      [
+        "expo-document-picker",
+        {
+          "iCloudContainerEnvironment": "Production"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow My Legal Team to select images for your firm profile or bookings.",
+          "cameraPermission": "Allow My Legal Team to take photos for verification documents."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

@@ -209,6 +209,53 @@ describe('Super Admin Endpoints', () => {
     expect(invalidResult.chainState).toBe('INTEGRITY_VIOLATION_DETECTED');
     expect(invalidResult.discrepancies.length).toBeGreaterThan(0);
     expect(invalidResult.brokenAt).toBe('mock_audit_02');
+
+    // Empty chain contract
+    const emptyResult = verifyAuditEntriesIntegrity([]);
+    expect(emptyResult.valid).toBe(true);
+    expect(emptyResult.totalChecked).toBe(0);
+    expect(emptyResult.chainState).toBe('CRYPTO_UNBROKEN');
+
+    // Broken previousHash link
+    const brokenPrev = { ...entry2, previousHash: 'f'.repeat(64) };
+    expect(verifyAuditEntriesIntegrity([entry1, brokenPrev]).valid).toBe(false);
+
+    // Corrupted hash
+    const corruptedHash = { ...entry1, hash: 'deadbeef'.repeat(8) };
+    expect(verifyAuditEntriesIntegrity([corruptedHash]).valid).toBe(false);
+
+    // Invalid chain order (entry2 before entry1)
+    expect(verifyAuditEntriesIntegrity([entry2, entry1]).valid).toBe(false);
+  });
+
+  it('should reject unauthorized users from POST /api/v1/admin/audit-logs/verify', async () => {
+    const server = app.listen(0);
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+
+    try {
+      const unauthRes = await fetch(`http://localhost:${port}/api/v1/admin/audit-logs/verify`, {
+        method: 'POST',
+      });
+      expect(unauthRes.status).toBe(401);
+
+      const loginRes = await fetch(`http://localhost:${port}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'analyst@synthetic.legalpartner.local',
+          password: 'LegalPartnerDev2026!',
+        }),
+      });
+      const loginData = (await loginRes.json()) as { data: { token: string } };
+      const forbiddenRes = await fetch(`http://localhost:${port}/api/v1/admin/audit-logs/verify`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${loginData.data.token}` },
+      });
+      expect(forbiddenRes.status).toBe(403);
+    } finally {
+      server.close();
+    }
   });
 
   it('should export reports in JSON and CSV formats', async () => {

@@ -13,6 +13,7 @@ import { Screen } from '../../src/components/common/Screen';
 import { Button } from '../../src/components/common/Button';
 import { Card } from '../../src/components/common/Card';
 import { Badge } from '../../src/components/common/Badge';
+import { BrandLogo } from '../../src/components/common/BrandLogo';
 import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -39,12 +40,9 @@ export default function WelcomeLandingScreen() {
 
       {/* 2. BRAND IDENTIFIER */}
       <View style={styles.brandContainer}>
-        <View style={styles.logoBadge}>
-          <Text style={styles.logoText}>LP</Text>
-        </View>
-        <Text style={styles.platformTitle}>Legal Partner</Text>
+        <BrandLogo height={38} />
         <Text style={styles.platformSubtitle}>
-          LATERAL PLACEMENT CLEARINGHOUSE
+          MY LEGAL TEAM PLATFORM
         </Text>
       </View>
 

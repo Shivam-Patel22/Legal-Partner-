@@ -19,7 +19,7 @@ export function BrandLogo({ height = 34, symbolOnly = false }: BrandLogoProps) {
         height={height}
         viewBox="63.5 500.75 500 500"
         accessibilityRole="image"
-        accessibilityLabel="My Legal Service"
+        accessibilityLabel="My Legal Team"
       >
         <Path
           d="M187.5 519.0 L304.5 519.0 C359.18 519.0 403.5 563.32 403.5 618.0 L403.5 690.0 C403.5 744.68 359.18 789.0 304.5 789.0 L187.5 789.0 C132.82 789.0 88.5 744.68 88.5 690.0 L88.5 618.0 C88.5 563.32 132.82 519.0 187.5 519.0 Z"

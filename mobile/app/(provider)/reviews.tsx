@@ -8,6 +8,8 @@ import { Button } from '../../src/components/common/Button';
 import { TextField } from '../../src/components/common/TextField';
 import { StarRating } from '../../src/components/common/StarRating';
 import { EmptyState } from '../../src/components/common/EmptyState';
+import { ErrorPanel } from '../../src/components/common/ErrorPanel';
+import { validateReviewReply } from '../../src/utils/communicationHelpers';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { ReviewRecord } from '../../src/api/marketplaceTypes';
@@ -17,29 +19,46 @@ import { typography } from '../../src/theme/typography';
 export default function ProviderReviewsScreen() {
   const router = useRouter();
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [replyId, setReplyId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
+  const [replyError, setReplyError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
+    setError(null);
     const res = await apiClient<ReviewRecord[]>(ENDPOINTS.REVIEWS_MY);
-    if (res.success && Array.isArray(res.data)) setReviews(res.data);
+    if (res.success && Array.isArray(res.data)) {
+      setReviews(res.data);
+    } else {
+      setError(res.error?.message || 'Unable to load reviews.');
+    }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const sendReply = async () => {
-    if (!replyId || replyText.trim().length < 5 || saving) return;
+    if (!replyId || saving) return;
+    const err = validateReviewReply(replyText);
+    if (err) {
+      setReplyError(err);
+      return;
+    }
     setSaving(true);
+    setReplyError(null);
     try {
       const res = await apiClient.post(ENDPOINTS.REVIEW_RESPOND(replyId), { text: replyText.trim() });
       if (res.success) {
         setReplyId(null);
         setReplyText('');
         await load();
+      } else {
+        setReplyError(res.error?.message || 'Unable to post response.');
       }
     } finally {
       setSaving(false);
@@ -68,7 +87,15 @@ export default function ProviderReviewsScreen() {
             }}
           />
         }
-        ListEmptyComponent={<EmptyState title="No reviews yet" description="Customer reviews for your services appear here." />}
+        ListEmptyComponent={
+          !loading ? (
+            error ? (
+              <ErrorPanel title="Unable to load reviews" message={error} onRetry={() => void load()} />
+            ) : (
+              <EmptyState title="No reviews yet" description="Customer reviews for your services appear here." />
+            )
+          ) : undefined
+        }
         renderItem={({ item }) => (
           <Card style={styles.card}>
             <Text style={styles.title}>{item.serviceId?.title || 'Legal Service'}</Text>
@@ -79,7 +106,7 @@ export default function ProviderReviewsScreen() {
               <Text style={styles.reply}>Response: {item.providerResponse.text}</Text>
             ) : replyId === item._id ? (
               <View style={styles.replyForm}>
-                <TextField label="Your Response" value={replyText} onChangeText={setReplyText} multiline numberOfLines={2} placeholder="Thank you for your feedback..." />
+                <TextField label="Your Response" value={replyText} onChangeText={setReplyText} multiline numberOfLines={2} placeholder="Thank you for your feedback..." error={replyError} />
                 <View style={styles.btnRow}>
                   <Button label="Cancel" variant="outline" size="sm" onPress={() => setReplyId(null)} />
                   <Button label="Post Response" size="sm" loading={saving} onPress={sendReply} />

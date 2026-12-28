@@ -1,26 +1,53 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Briefcase,
+  Building2,
+  ClipboardList,
+  Receipt,
+  Star,
+  Users,
+} from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
+import { Card } from '../../src/components/common/Card';
+import { Badge } from '../../src/components/common/Badge';
 import { KpiCard } from '../../src/components/common/KpiCard';
 import { BrandLogo } from '../../src/components/common/BrandLogo';
+import { ErrorPanel } from '../../src/components/common/ErrorPanel';
+import { Skeleton } from '../../src/components/common/Skeleton';
+import { useAuth } from '../../src/auth/authContext';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { AdminOverview } from '../../src/api/marketplaceTypes';
-import { colors, spacing } from '../../src/theme/tokens';
+import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export default function AdminOverviewScreen() {
-  const [overview, setOverview] = useState<AdminOverview | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
+  const router = useRouter();
+  const { user } = useAuth();
 
-  const load = useCallback(async () => {
-    const res = await apiClient<AdminOverview>(ENDPOINTS.MP_ADMIN_OVERVIEW);
-    if (res.success && res.data) setOverview(res.data);
-  }, []);
+  const {
+    data: overview,
+    isLoading,
+    isError,
+    isRefetching,
+    refetch,
+  } = useQuery<AdminOverview | null>({
+    queryKey: ['admin-dashboard', user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const res = await apiClient<AdminOverview>(ENDPOINTS.MP_ADMIN_OVERVIEW);
+      if (!res.success) {
+        throw new Error(res.error?.message || 'Unable to load admin overview.');
+      }
+      return res.data ?? null;
+    },
+  });
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  const formatMoney = (val?: number) =>
+    typeof val === 'number' ? `₹${val.toLocaleString('en-IN')}` : '—';
 
   return (
     <Screen edges={['top', 'left', 'right']}>
@@ -29,43 +56,146 @@ export default function AdminOverviewScreen() {
           <BrandLogo height={26} />
           <Text style={styles.portalLabel}>ADMIN PANEL</Text>
         </View>
+        {user?.role && (
+          <Badge label={user.role.replace(/_/g, ' ')} tone="neutral" size="sm" />
+        )}
       </View>
+
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await load();
-              setRefreshing(false);
-            }}
-          />
+          <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
         }
       >
-        <Text style={styles.title}>Platform Overview</Text>
-        <View style={styles.kpiRow}>
-          <View style={styles.flex}><KpiCard label="Total Users" value={String(overview?.totalUsers ?? '—')} /></View>
-          <View style={styles.flex}><KpiCard label="Providers" value={String(overview?.totalProviders ?? '—')} /></View>
+        <View>
+          <Text style={styles.title}>Platform Overview</Text>
+          <Text style={styles.subtitle}>Welcome, {user?.fullName || 'Administrator'}</Text>
         </View>
-        <View style={styles.kpiRow}>
-          <View style={styles.flex}><KpiCard label="Services" value={String(overview?.totalServices ?? '—')} /></View>
-          <View style={styles.flex}><KpiCard label="Bookings" value={String(overview?.totalBookings ?? '—')} /></View>
-        </View>
-        <View style={styles.kpiRow}>
-          <View style={styles.flex}><KpiCard label="Pending Verify" value={String(overview?.pendingProviders ?? '—')} /></View>
-          <View style={styles.flex}><KpiCard label="Completed" value={String(overview?.completedBookings ?? '—')} /></View>
-        </View>
+
+        {isLoading ? (
+          <View style={styles.skeletonWrap}>
+            <View style={styles.kpiRow}>
+              <View style={styles.flex}><Skeleton height={84} /></View>
+              <View style={styles.flex}><Skeleton height={84} /></View>
+            </View>
+            <View style={styles.kpiRow}>
+              <View style={styles.flex}><Skeleton height={84} /></View>
+              <View style={styles.flex}><Skeleton height={84} /></View>
+            </View>
+          </View>
+        ) : isError ? (
+          <ErrorPanel
+            title="Unable to load platform overview"
+            message="Please check your connection and pull down to retry."
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <>
+            <View style={styles.kpiRow}>
+              <View style={styles.flex}>
+                <KpiCard label="Total Users" value={String(overview?.totalUsers ?? '—')} />
+              </View>
+              <View style={styles.flex}>
+                <KpiCard label="Customers" value={String(overview?.totalCustomers ?? '—')} />
+              </View>
+            </View>
+            <View style={styles.kpiRow}>
+              <View style={styles.flex}>
+                <KpiCard label="Providers" value={String(overview?.totalProviders ?? '—')} />
+              </View>
+              <View style={styles.flex}>
+                <KpiCard label="Verified Providers" value={String(overview?.verifiedProviders ?? '—')} />
+              </View>
+            </View>
+            <View style={styles.kpiRow}>
+              <View style={styles.flex}>
+                <KpiCard label="Pending Verify" value={String(overview?.pendingProviders ?? '—')} />
+              </View>
+              <View style={styles.flex}>
+                <KpiCard label="Services" value={String(overview?.totalServices ?? '—')} />
+              </View>
+            </View>
+            <View style={styles.kpiRow}>
+              <View style={styles.flex}>
+                <KpiCard label="Total Bookings" value={String(overview?.totalBookings ?? '—')} />
+              </View>
+              <View style={styles.flex}>
+                <KpiCard label="Completed" value={String(overview?.completedBookings ?? '—')} />
+              </View>
+            </View>
+            <View style={styles.kpiRow}>
+              <View style={styles.flex}>
+                <KpiCard label="Total Invoiced" value={formatMoney(overview?.totalInvoiced)} />
+              </View>
+              <View style={styles.flex}>
+                <KpiCard label="Collected" value={formatMoney(overview?.totalCollected)} />
+              </View>
+            </View>
+
+            <View style={styles.quickGrid}>
+              {[
+                { label: 'Providers', icon: Building2, href: '/(admin)/providers' },
+                { label: 'Services', icon: Briefcase, href: '/(admin)/services' },
+                { label: 'Bookings', icon: ClipboardList, href: '/(admin)/bookings' },
+                { label: 'Invoices', icon: Receipt, href: '/(admin)/invoices' },
+                { label: 'Reviews', icon: Star, href: '/(admin)/reviews' },
+                { label: 'Users', icon: Users, href: '/(admin)/users' },
+                { label: 'Subscriptions', icon: Receipt, href: '/(admin)/subscriptions' },
+                { label: 'Payments', icon: ClipboardList, href: '/(admin)/payments' },
+                { label: 'Jobs', icon: Briefcase, href: '/(admin)/jobs' },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Card
+                    key={item.href}
+                    onPress={() => router.push(item.href as never)}
+                    style={styles.quickCard}
+                  >
+                    <Icon size={20} color={colors.brand.cyanDark} />
+                    <Text style={styles.quickLabel}>{item.label}</Text>
+                  </Card>
+                );
+              })}
+            </View>
+          </>
+        )}
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: spacing.base, paddingVertical: spacing.sm + 2, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.brand.cardBorder },
-  portalLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1, color: colors.brand.cyanDark, marginTop: 2 },
-  scroll: { padding: spacing.base, gap: spacing.md },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.sm + 2,
+    backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.brand.cardBorder,
+  },
+  portalLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+    color: colors.brand.cyanDark,
+    marginTop: 2,
+  },
+  scroll: { padding: spacing.base, gap: spacing.md, paddingBottom: spacing['3xl'] },
   title: { ...typography.h2, color: colors.navy.primary },
+  subtitle: { ...typography.bodySmall, color: colors.slate.muted },
+  skeletonWrap: { gap: spacing.sm },
   kpiRow: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  quickCard: {
+    width: '48.2%',
+    gap: spacing.xs,
+    alignItems: 'flex-start',
+    borderColor: colors.brand.cardBorder,
+    backgroundColor: colors.brand.cardBg,
+    borderRadius: radii.xl,
+  },
+  quickLabel: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
 });

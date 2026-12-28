@@ -6,6 +6,7 @@ import { Screen } from '../../../src/components/common/Screen';
 import { Card } from '../../../src/components/common/Card';
 import { Badge } from '../../../src/components/common/Badge';
 import { EmptyState } from '../../../src/components/common/EmptyState';
+import { ErrorPanel } from '../../../src/components/common/ErrorPanel';
 import { apiClient } from '../../../src/api/client';
 import { ENDPOINTS } from '../../../src/api/endpoints';
 import { CatalogueService } from '../../../src/api/marketplaceTypes';
@@ -18,10 +19,12 @@ export default function ServicesListScreen() {
   const [search, setSearch] = useState(params.search || '');
   const [items, setItems] = useState<CatalogueService[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadServices = useCallback(async (query?: string) => {
     setLoading(true);
+    setError(null);
     const qs = new URLSearchParams();
     if (query?.trim()) qs.set('search', query.trim());
     if (params.category) qs.set('category', String(params.category));
@@ -29,6 +32,8 @@ export default function ServicesListScreen() {
     const res = await apiClient<CatalogueService[]>(url);
     if (res.success && Array.isArray(res.data)) {
       setItems(res.data);
+    } else {
+      setError(res.error?.message || 'Unable to load legal services right now.');
     }
     setLoading(false);
   }, [params.category]);
@@ -78,10 +83,18 @@ export default function ServicesListScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={
           !loading ? (
-            <EmptyState
-              title="No services found"
-              description="Try adjusting your search or browse all practice categories."
-            />
+            error ? (
+              <ErrorPanel
+                title="Unable to load services"
+                message={error}
+                onRetry={() => void loadServices(search)}
+              />
+            ) : (
+              <EmptyState
+                title="No services found"
+                description="Try adjusting your search or browse all practice categories."
+              />
+            )
           ) : undefined
         }
         renderItem={({ item }) => (

@@ -1,9 +1,14 @@
 export const ENDPOINTS = {
   // Auth
   LOGIN: '/auth/login',
+  REGISTER: '/auth/register',
   SIGNUP: '/auth/signup',
+  VERIFY_OTP: '/auth/verify-otp',
+  RESEND_OTP: '/auth/resend-otp',
   LOGOUT: '/auth/logout',
+  LOGOUT_ALL: '/auth/logout-all',
   ME: '/auth/me',
+  UPDATE_PROFILE: '/auth/profile',
   PERMISSIONS: '/auth/permissions',
   PREFERENCES: '/auth/preferences',
   ACTIVE_ROLE: '/auth/active-role',
@@ -25,6 +30,7 @@ export const ENDPOINTS = {
   SERVICE_BY_ID: (id: string) => `/services/${id}`,
   COMPANIES: '/companies',
   COMPANIES_ME: '/companies/me',
+  COMPANY_SUBMIT_VERIFICATION: '/companies/me/submit-verification',
   COMPANY_BY_SLUG: (slug: string) => `/companies/${slug}`,
   CMS_PAGE: (slug: string) => `/cms/pages/${slug}`,
   CMS_BLOG: '/cms/blog',
@@ -34,6 +40,7 @@ export const ENDPOINTS = {
   CMS_TESTIMONIALS: '/cms/testimonials',
   CMS_FAQS: '/cms/faqs',
   CMS_CONTACT: '/cms/contact',
+  CMS_PRICING_PLANS: '/cms/pricing-plans',
 
   // Marketplace Bookings, Quotations, Invoices, Reviews, Docs, Notifications
   BOOKINGS: '/bookings',
@@ -73,6 +80,71 @@ export const ENDPOINTS = {
   ADMIN_ROLES: '/admin/roles',
   ADMIN_SETTINGS: '/admin/settings',
   ADMIN_AUDIT_LOGS: '/admin/audit-logs',
+
+  // Practice Management & Subscription Entitlements
+  PRACTICE_ENTITLEMENTS: '/practice/entitlements',
+  PRACTICE_DASHBOARD: '/practice/dashboard',
+  PRACTICE_TASKS: '/practice/tasks',
+  PRACTICE_TASK_BY_ID: (id: string) => `/practice/tasks/${id}`,
+  PRACTICE_TASK_COMMENTS: (id: string) => `/practice/tasks/${id}/comments`,
+  PRACTICE_APPOINTMENTS: '/practice/appointments',
+  PRACTICE_CALENDAR: '/practice/calendar',
+  PRACTICE_FOLLOW_UPS: '/practice/follow-ups',
+  PRACTICE_FOLLOW_UP_BY_ID: (id: string) => `/practice/follow-ups/${id}`,
+  PRACTICE_REMINDERS_CHECK: '/practice/reminders/check',
+  PRACTICE_DOCUMENTS: '/practice/documents',
+  PRACTICE_DOCUMENT_PDF: (id: string) => `/practice/documents/${id}/pdf`,
+  PRACTICE_TEMPLATES: '/practice/templates',
+  PRACTICE_TEMPLATE_DOWNLOAD: (key: string) => `/practice/templates/${key}/download`,
+  PRACTICE_ANALYTICS: '/practice/analytics',
+  PRACTICE_REPORTS_EXPORT: '/practice/reports/export',
+  PRACTICE_TEAM_WORKLOAD: '/practice/team/workload',
+  PRACTICE_AUDIT_LOGS: '/practice/audit-logs',
+  PRACTICE_DEPARTMENTS: '/practice/departments',
+  PRACTICE_CUSTOM_ROLES: '/practice/custom-roles',
+  PRACTICE_DASHBOARD_CONFIG: '/practice/dashboard-config',
+
+  // Subscription & Payment History (checkout gated by store policy compliance)
+  PAYMENTS_CONFIG: '/payments/config',
+  PAYMENTS_CREATE_ORDER: '/payments/create-order',
+  PAYMENTS_VERIFY: '/payments/verify',
+  PAYMENTS_STATUS: (transactionId: string) => `/payments/status/${transactionId}`,
+  PAYMENTS_CANCEL: (transactionId: string) => `/payments/cancel/${transactionId}`,
+  PAYMENTS_SUBSCRIPTION_ME: '/payments/subscription/me',
+  PAYMENTS_HISTORY: '/payments/history',
+  PAYMENTS_INVOICE_PDF: (transactionId: string) => `/payments/invoice/${transactionId}`,
+  PAYMENTS_ADMIN_TRANSACTIONS: '/payments/admin/transactions',
+  RAZORPAY_STATUS: '/razorpay/status',
+
+  // Admin Provider Subscription Management
+  MP_ADMIN_PROVIDER_ACCOUNTS: '/marketplace-admin/provider-accounts',
+  MP_ADMIN_PROVIDER_SUBSCRIPTION: (userId: string) =>
+    `/marketplace-admin/provider-accounts/${userId}/subscription`,
+  MP_ADMIN_PROVIDER_SUBSCRIPTION_HISTORY: (userId: string) =>
+    `/marketplace-admin/provider-accounts/${userId}/subscription-history`,
+
+  // Jobs & Recruitment
+  JOBS: '/jobs',
+  JOB_CATEGORIES: '/jobs/categories',
+  JOB_BY_ID: (id: string) => `/jobs/${id}`,
+  JOB_APPLY: (id: string) => `/jobs/${id}/apply`,
+  JOB_REPORT: (id: string) => `/jobs/${id}/report`,
+  JOB_APPLICATIONS_MY: '/jobs/applications/my',
+  JOB_APPLICATION_WITHDRAW: (id: string) => `/jobs/applications/${id}/withdraw`,
+  JOB_EMPLOYER_LISTINGS: '/jobs/employer/listings',
+  JOB_EMPLOYER_LISTING_BY_ID: (id: string) => `/jobs/employer/listings/${id}`,
+  JOB_EMPLOYER_PUBLISH: (id: string) => `/jobs/employer/listings/${id}/publish`,
+  JOB_EMPLOYER_STATUS: (id: string) => `/jobs/employer/listings/${id}/status`,
+  JOB_EMPLOYER_APPLICATIONS: '/jobs/employer/applications',
+  JOB_EMPLOYER_APP_STATUS: (id: string) => `/jobs/employer/applications/${id}/status`,
+  JOB_EMPLOYER_APP_NOTES: (id: string) => `/jobs/employer/applications/${id}/notes`,
+  JOB_EMPLOYER_APP_EXPORT: '/jobs/employer/applications/export',
+  JOB_EMPLOYER_INTERVIEWS: '/jobs/employer/interviews',
+  JOB_EMPLOYER_INTERVIEW_BY_ID: (id: string) => `/jobs/employer/interviews/${id}`,
+  JOB_EMPLOYER_ANALYTICS: '/jobs/employer/analytics',
+  JOB_ADMIN_LISTINGS: '/jobs/admin/listings',
+  JOB_ADMIN_STATUS: (id: string) => `/jobs/admin/listings/${id}/status`,
+  JOB_ADMIN_CATEGORIES: '/jobs/admin/categories',
 
   // Workspace & Dashboards
   WORKSPACE_DASHBOARD: '/workspace/dashboard',

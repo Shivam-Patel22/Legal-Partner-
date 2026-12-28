@@ -7,7 +7,6 @@ import { connectDB } from '../src/config/db.js';
 import { UserModel } from '../src/models/user.model.js';
 import { ConsultantBookingModel, ConsultantProfileModel } from '../src/models/consultant.model.js';
 import { MarketplaceDocumentModel } from '../src/models/marketplaceDocument.model.js';
-import { AuditLogModel } from '../src/models/auditLog.model.js';
 import { NotificationModel } from '../src/models/notification.model.js';
 import { SystemSettingModel } from '../src/models/systemSetting.model.js';
 import { invalidateRazorpayCache } from '../src/services/razorpay.service.js';
@@ -191,7 +190,6 @@ describe('Phases 2–4 — Consultant Dashboard, Booking, 10-Min Hold, Razorpay,
     await ConsultantProfileModel.deleteMany({ _id: consultantProfileId });
     await MarketplaceDocumentModel.deleteMany({ _id: docId });
     await NotificationModel.deleteMany({ userId: { $in: [consultantUserId, customerId, customer2Id] } });
-    await AuditLogModel.deleteMany({ userId: { $in: [adminId, consultantUserId] } });
     await UserModel.deleteMany({ _id: { $in: [adminId, customerId, customer2Id, consultantUserId] } });
     await new Promise((resolve) => server.close(resolve));
     await mongoose.connection.close();

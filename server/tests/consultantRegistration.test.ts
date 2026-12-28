@@ -6,7 +6,6 @@ import { connectDB } from '../src/config/db.js';
 import { UserModel } from '../src/models/user.model.js';
 import { ConsultantProfileModel } from '../src/models/consultant.model.js';
 import { MarketplaceDocumentModel } from '../src/models/marketplaceDocument.model.js';
-import { AuditLogModel } from '../src/models/auditLog.model.js';
 import { NotificationModel } from '../src/models/notification.model.js';
 import { createSessionToken } from '../src/utils/token.js';
 import { hashPassword } from '../src/utils/crypto.js';
@@ -90,7 +89,6 @@ describe('Phase 1 — Consultant Registration, Private Document & Admin Approval
       await ConsultantProfileModel.deleteMany({ userId: consultantUserId });
       await MarketplaceDocumentModel.deleteMany({ ownerId: consultantUserId });
       await NotificationModel.deleteMany({ userId: consultantUserId });
-      await AuditLogModel.deleteMany({ resourceId: { $in: [consultantUserId, consultantProfileId] } });
       await UserModel.deleteOne({ _id: consultantUserId });
     }
     await UserModel.deleteMany({ email: { $in: [adminEmail, customerEmail, consultantEmail] } });

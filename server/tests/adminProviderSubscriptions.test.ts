@@ -8,7 +8,6 @@ import {
   SubscriptionTransactionModel,
   UserSubscriptionModel,
 } from '../src/models/subscriptionPayment.model.js';
-import { AuditLogModel } from '../src/models/auditLog.model.js';
 import { createSessionToken } from '../src/utils/token.js';
 import { getUserSubscription } from '../src/middleware/subscription.middleware.js';
 import { hashPassword } from '../src/utils/crypto.js';
@@ -86,7 +85,6 @@ describe('Admin-controlled Service Provider account & subscription assignment', 
   afterAll(async () => {
     if (createdProviderId) {
       await UserSubscriptionModel.deleteMany({ userId: createdProviderId });
-      await AuditLogModel.deleteMany({ resourceId: createdProviderId });
       await SubscriptionTransactionModel.deleteMany({ userId: createdProviderId });
       await UserModel.deleteOne({ _id: createdProviderId });
     }

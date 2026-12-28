@@ -141,6 +141,7 @@ export default function AdminOverviewScreen() {
                 { label: 'Reviews', icon: Star, href: '/(admin)/reviews' },
                 { label: 'Users', icon: Users, href: '/(admin)/users' },
                 { label: 'Subscriptions', icon: Receipt, href: '/(admin)/subscriptions' },
+                { label: 'Payments', icon: ClipboardList, href: '/(admin)/payments' },
                 { label: 'Jobs', icon: Briefcase, href: '/(admin)/jobs' },
               ].map((item) => {
                 const Icon = item.icon;

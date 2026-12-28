@@ -270,8 +270,13 @@ export default function ProviderSubscriptionScreen() {
                 </View>
               </View>
 
+              <Button
+                label="View Plans & Pricing"
+                variant="secondary"
+                onPress={() => router.push('/(provider)/pricing' as never)}
+              />
               <Text style={styles.phaseHint}>
-                In-app plan upgrades and Razorpay checkout will be available in Phase 4.3.
+                In-app digital subscription checkout is gated pending app store billing compliance.
               </Text>
             </Card>
 

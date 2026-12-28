@@ -603,3 +603,39 @@ export interface AdminSubscriptionAuditEntry {
   timestamp?: string;
   status?: string;
 }
+
+export interface PricingPlan {
+  _id?: string;
+  planKey: string;
+  name: string;
+  description?: string;
+  tagline?: string;
+  monthlyPrice?: number;
+  yearlyPrice?: number;
+  currency?: string;
+  isEnabled?: boolean;
+  isPopular?: boolean;
+  isRecommended?: boolean;
+  isCustomPricing?: boolean;
+  displayOrder?: number;
+  features?: string[];
+  enabledFeatures?: string[];
+  limits?: Record<string, number | null>;
+}
+
+export interface PaymentConfig {
+  gatewayConfigured: boolean;
+  gateway: string;
+  currency: string;
+  taxRate: number;
+  supportEmail: string | null;
+}
+
+export interface AdminPaymentTransaction extends SubscriptionTransaction {
+  customerName?: string;
+  customerEmail?: string;
+  gatewayOrderId?: string;
+  gatewayPaymentId?: string;
+  totalAmount?: number;
+  failureReason?: string;
+}

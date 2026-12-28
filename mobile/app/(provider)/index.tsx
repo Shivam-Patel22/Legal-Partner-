@@ -367,6 +367,7 @@ export default function ProviderOverviewScreen() {
                 { label: 'Messages', icon: MessageSquare, href: '/(provider)/messages' },
                 { label: 'Reviews', icon: Star, href: '/(provider)/reviews' },
                 { label: 'My Subscription', icon: CreditCard, href: '/(provider)/subscription' },
+                { label: 'Plans & Pricing', icon: Receipt, href: '/(provider)/pricing' },
                 { label: 'Practice Suite', icon: Sparkles, href: '/(provider)/practice' },
                 { label: 'Jobs & Hiring', icon: Briefcase, href: '/(provider)/jobs' },
               ].map((item) => {

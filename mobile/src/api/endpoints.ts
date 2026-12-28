@@ -39,6 +39,7 @@ export const ENDPOINTS = {
   CMS_TESTIMONIALS: '/cms/testimonials',
   CMS_FAQS: '/cms/faqs',
   CMS_CONTACT: '/cms/contact',
+  CMS_PRICING_PLANS: '/cms/pricing-plans',
 
   // Marketplace Bookings, Quotations, Invoices, Reviews, Docs, Notifications
   BOOKINGS: '/bookings',
@@ -102,11 +103,17 @@ export const ENDPOINTS = {
   PRACTICE_CUSTOM_ROLES: '/practice/custom-roles',
   PRACTICE_DASHBOARD_CONFIG: '/practice/dashboard-config',
 
-  // Subscription & Payment History (read-only; checkout deferred to Phase 4.3)
+  // Subscription & Payment History (checkout gated by store policy compliance)
+  PAYMENTS_CONFIG: '/payments/config',
+  PAYMENTS_CREATE_ORDER: '/payments/create-order',
+  PAYMENTS_VERIFY: '/payments/verify',
+  PAYMENTS_STATUS: (transactionId: string) => `/payments/status/${transactionId}`,
+  PAYMENTS_CANCEL: (transactionId: string) => `/payments/cancel/${transactionId}`,
   PAYMENTS_SUBSCRIPTION_ME: '/payments/subscription/me',
   PAYMENTS_HISTORY: '/payments/history',
   PAYMENTS_INVOICE_PDF: (transactionId: string) => `/payments/invoice/${transactionId}`,
   PAYMENTS_ADMIN_TRANSACTIONS: '/payments/admin/transactions',
+  RAZORPAY_STATUS: '/razorpay/status',
 
   // Admin Provider Subscription Management
   MP_ADMIN_PROVIDER_ACCOUNTS: '/marketplace-admin/provider-accounts',

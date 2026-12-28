@@ -1,5 +1,14 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, RefreshControl, Modal, ScrollView, Pressable } from 'react-native';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  RefreshControl,
+  Modal,
+  ScrollView,
+  Pressable,
+} from 'react-native';
 import { X } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
@@ -7,16 +16,28 @@ import { Badge } from '../../src/components/common/Badge';
 import { Button } from '../../src/components/common/Button';
 import { TextField } from '../../src/components/common/TextField';
 import { EmptyState } from '../../src/components/common/EmptyState';
+import { ErrorPanel } from '../../src/components/common/ErrorPanel';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { InvoiceRecord, PaymentRecord } from '../../src/api/marketplaceTypes';
+import {
+  getInvoiceDisplayStatus,
+  getMarketplacePaymentNotice,
+  isInvoicePayable,
+  validateManualPaymentRef,
+} from '../../src/utils/marketplaceHelpers';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
+
+const FILTERS = ['ALL', 'PAID', 'PENDING'] as const;
 
 export default function CustomerInvoicesScreen() {
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('ALL');
+  const [search, setSearch] = useState('');
 
   const [selected, setSelected] = useState<InvoiceRecord | null>(null);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -25,13 +46,18 @@ export default function CustomerInvoicesScreen() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadInvoices = useCallback(async () => {
+    setError(null);
     const res = await apiClient<{ items: InvoiceRecord[] }>(`${ENDPOINTS.INVOICES_MY}?limit=50`);
-    if (res.success && res.data?.items) setInvoices(res.data.items);
+    if (res.success && Array.isArray(res.data?.items)) {
+      setInvoices(res.data.items);
+    } else {
+      setError(res.error?.message || 'Unable to load invoices.');
+    }
     setLoading(false);
   }, []);
 
   useEffect(() => {
-    loadInvoices();
+    void loadInvoices();
   }, [loadInvoices]);
 
   const openInvoice = async (inv: InvoiceRecord) => {
@@ -50,19 +76,26 @@ export default function CustomerInvoicesScreen() {
   const submitPaymentRef = async () => {
     if (!selected || submitting) return;
     const outstanding = selected.outstandingAmount ?? selected.totalAmount;
-    if (outstanding <= 0) return;
+    const validationErr = validateManualPaymentRef({
+      externalReference: payRef,
+      outstandingAmount: outstanding,
+    });
+    if (validationErr) {
+      setFeedback(validationErr);
+      return;
+    }
     setSubmitting(true);
     setFeedback(null);
     try {
       const res = await apiClient.post(ENDPOINTS.INVOICE_PAYMENTS(selected._id), {
         amount: outstanding,
         paymentMethod: 'BANK_TRANSFER',
-        externalReference: payRef.trim() || undefined,
+        externalReference: payRef.trim(),
         confirmImmediately: false,
       });
       if (res.success) {
         setPayRef('');
-        setFeedback('Payment reference submitted for provider verification.');
+        setFeedback('Payment reference submitted as pending for provider verification.');
         await openInvoice(selected);
         await loadInvoices();
       } else {
@@ -73,13 +106,47 @@ export default function CustomerInvoicesScreen() {
     }
   };
 
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return invoices.filter((inv) => {
+      const bucket = getInvoiceDisplayStatus(inv).filterBucket;
+      if (filter !== 'ALL' && bucket !== filter) return false;
+      if (!q) return true;
+      return (
+        inv.invoiceNumber.toLowerCase().includes(q) ||
+        (inv.serviceName || '').toLowerCase().includes(q)
+      );
+    });
+  }, [invoices, filter, search]);
+
   return (
     <Screen edges={['top', 'left', 'right']}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Invoices</Text>
       </View>
+
+      <View style={styles.controls}>
+        <TextField
+          label="Search Invoices"
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Invoice # or service..."
+        />
+        <View style={styles.chipRow}>
+          {FILTERS.map((f) => (
+            <Pressable
+              key={f}
+              onPress={() => setFilter(f)}
+              style={[styles.chip, filter === f && styles.chipActive]}
+            >
+              <Text style={[styles.chipText, filter === f && styles.chipTextActive]}>{f}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
       <FlatList
-        data={invoices}
+        data={filtered}
         keyExtractor={(i) => i._id}
         contentContainerStyle={styles.list}
         refreshControl={
@@ -92,19 +159,30 @@ export default function CustomerInvoicesScreen() {
             }}
           />
         }
-        ListEmptyComponent={!loading ? <EmptyState title="No invoices yet" description="Issued invoices will appear here." /> : undefined}
-        renderItem={({ item }) => (
-          <Card onPress={() => openInvoice(item)} style={styles.card}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.num}>{item.invoiceNumber}</Text>
-              <Badge label={item.paymentStatus || item.status} tone={item.status === 'PAID' ? 'success' : 'warning'} size="sm" />
-            </View>
-            <Text style={styles.title}>{item.serviceName || 'Legal Service'}</Text>
-            <Text style={styles.amount}>
-              {item.currency} {item.totalAmount.toLocaleString()}
-            </Text>
-          </Card>
-        )}
+        ListEmptyComponent={
+          !loading ? (
+            error ? (
+              <ErrorPanel title="Unable to load invoices" message={error} onRetry={() => void loadInvoices()} />
+            ) : (
+              <EmptyState title="No invoices found" description="Issued invoices matching your filters will appear here." />
+            )
+          ) : undefined
+        }
+        renderItem={({ item }) => {
+          const st = getInvoiceDisplayStatus(item);
+          return (
+            <Card onPress={() => void openInvoice(item)} style={styles.card}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.num}>{item.invoiceNumber}</Text>
+                <Badge label={st.label} tone={st.tone} size="sm" />
+              </View>
+              <Text style={styles.title}>{item.serviceName || 'Legal Service'}</Text>
+              <Text style={styles.amount}>
+                {item.currency} {item.totalAmount.toLocaleString()}
+              </Text>
+            </Card>
+          );
+        }}
       />
 
       <Modal visible={Boolean(selected)} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
@@ -116,35 +194,39 @@ export default function CustomerInvoicesScreen() {
             </View>
             <ScrollView contentContainerStyle={styles.sheetBody}>
               <Text style={styles.meta}>Service: {selected?.serviceName || 'Legal Service'}</Text>
-              <Text style={styles.meta}>Status: {selected?.paymentStatus || selected?.status}</Text>
+              {selected ? (
+                <Text style={styles.meta}>Status: {getInvoiceDisplayStatus(selected).label}</Text>
+              ) : null}
               <Text style={styles.amount}>
                 Total: {selected?.currency} {selected?.totalAmount?.toLocaleString()}
               </Text>
               <Text style={styles.meta}>
                 Paid: {selected?.currency} {(selected?.amountPaid || 0).toLocaleString()}
               </Text>
-              {payments.length > 0 && (
+              {payments.length > 0 ? (
                 <View style={styles.payList}>
                   <Text style={styles.subHead}>Payments</Text>
                   {payments.map((p) => (
                     <Text key={p._id} style={styles.meta}>
                       • {p.currency} {p.amount.toLocaleString()} ({p.status})
+                      {p.externalReference ? ` · Ref: ${p.externalReference}` : ''}
                     </Text>
                   ))}
                 </View>
-              )}
-              {selected && (selected.outstandingAmount ?? selected.totalAmount) > 0 && selected.status !== 'VOID' && (
+              ) : null}
+              {isInvoicePayable(selected) ? (
                 <View style={styles.payForm}>
+                  <Text style={styles.note}>{getMarketplacePaymentNotice()}</Text>
                   <TextField
                     label="Submit Manual Payment Reference"
                     value={payRef}
                     onChangeText={setPayRef}
                     placeholder="UTR / Transaction Ref"
                   />
-                  {feedback && <Text style={styles.feedback}>{feedback}</Text>}
+                  {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
                   <Button label="Submit Payment Reference" onPress={submitPaymentRef} loading={submitting} />
                 </View>
-              )}
+              ) : null}
             </ScrollView>
           </View>
         </View>
@@ -156,6 +238,12 @@ export default function CustomerInvoicesScreen() {
 const styles = StyleSheet.create({
   header: { padding: spacing.base, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.brand.cardBorder },
   headerTitle: { ...typography.h2, color: colors.navy.primary },
+  controls: { paddingHorizontal: spacing.base, paddingTop: spacing.sm, gap: spacing.xs },
+  chipRow: { flexDirection: 'row', gap: spacing.xs },
+  chip: { paddingHorizontal: spacing.sm, paddingVertical: 5, borderRadius: radii.full, borderWidth: 1, borderColor: colors.brand.cardBorder, backgroundColor: colors.white },
+  chipActive: { backgroundColor: colors.brand.cyanDark, borderColor: colors.brand.cyanDark },
+  chipText: { fontSize: 11, fontWeight: '600', color: colors.slate.muted },
+  chipTextActive: { color: colors.white },
   list: { padding: spacing.base, gap: spacing.sm },
   card: { gap: 4, borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -163,8 +251,9 @@ const styles = StyleSheet.create({
   title: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
   amount: { ...typography.bodyMedium, fontWeight: '700', color: colors.brand.cyanDark },
   meta: { ...typography.bodySmall, color: colors.slate.body },
+  note: { fontSize: 11, color: colors.slate.muted, lineHeight: 16 },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.white, borderTopLeftRadius: radii['2xl'], borderTopRightRadius: radii['2xl'], maxHeight: '80%', padding: spacing.base },
+  sheet: { backgroundColor: colors.white, borderTopLeftRadius: radii['2xl'], borderTopRightRadius: radii['2xl'], maxHeight: '82%', padding: spacing.base },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
   sheetTitle: { ...typography.h3, color: colors.navy.primary },
   sheetBody: { gap: spacing.sm, paddingBottom: spacing.xl },

@@ -307,3 +307,123 @@ export interface DashboardConfigData {
   visibleWidgets: string[];
   widgetOrder: string[];
 }
+
+export interface ScreeningQuestionItem {
+  text: string;
+  required: boolean;
+}
+
+export type RawScreeningQuestion = string | ScreeningQuestionItem;
+
+export interface JobCategory {
+  _id: string;
+  name: string;
+  slug?: string;
+}
+
+export interface PublicJob {
+  _id: string;
+  jobTitle: string;
+  jobCategory: string;
+  companyName: string;
+  companyLogoUrl?: string;
+  location: string;
+  employmentType: string;
+  workMode: string;
+  minSalary?: number;
+  maxSalary?: number;
+  salaryPeriod?: string;
+  experienceMin: number;
+  experienceMax?: number;
+  qualification?: string;
+  requiredSkills?: string[];
+  numberOfOpenings?: number;
+  aboutCompany?: string;
+  description: string;
+  responsibilities?: string;
+  requirements?: string;
+  additionalInstructions?: string;
+  publishedAt?: string;
+  applicationDeadline?: string;
+  screeningQuestions?: RawScreeningQuestion[];
+  status?: string;
+}
+
+export interface EmployerJob extends PublicJob {
+  status: string;
+  applicationCount: number;
+  createdAt: string;
+}
+
+export interface EmployerJobQuota {
+  planKey: string;
+  planName: string;
+  activeCount: number;
+  maxActiveJobs: number | null;
+  canPublishMore: boolean;
+  canUseScreeningQuestions?: boolean;
+}
+
+export interface EmployerApplication {
+  _id: string;
+  referenceCode: string;
+  candidateName: string;
+  email: string;
+  phone?: string;
+  qualification: string;
+  experience: string;
+  coverLetter?: string;
+  applicationStatus: string;
+  screeningAnswers?: Array<{ question: string; answer: string }>;
+  internalNotes?: Array<{ authorName: string; body: string; createdAt: string }>;
+  jobId?: { _id?: string; jobTitle?: string; companyName?: string } | null;
+  createdAt: string;
+}
+
+export interface EmployerAnalytics {
+  totalJobs: number;
+  activeJobs: number;
+  totalApplications: number;
+  interviewsScheduled: number;
+}
+
+export interface CandidateInterview {
+  _id: string;
+  interviewDate: string;
+  interviewTime: string;
+  interviewType: string;
+  locationOrInstructions: string;
+  status: string;
+}
+
+export interface CandidateApplication {
+  _id: string;
+  referenceCode: string;
+  applicationStatus: string;
+  coverLetter?: string;
+  resumeUrl?: string;
+  portfolioUrl?: string;
+  screeningAnswers?: Array<{ question: string; answer: string }>;
+  createdAt: string;
+  updatedAt?: string;
+  jobId?: {
+    jobTitle?: string;
+    jobCategory?: string;
+    companyName?: string;
+    location?: string;
+    employmentType?: string;
+    workMode?: string;
+    status?: string;
+  } | null;
+  interviews?: CandidateInterview[];
+}
+
+export interface AdminJobRow {
+  _id: string;
+  jobTitle: string;
+  companyName: string;
+  jobCategory: string;
+  status: string;
+  reportsCount: number;
+  applicationCount: number;
+}

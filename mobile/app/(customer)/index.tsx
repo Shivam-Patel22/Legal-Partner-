@@ -185,6 +185,8 @@ export default function CustomerOverviewScreen() {
                 { label: 'My Reviews', icon: Star, href: '/(customer)/reviews' },
                 { label: 'Messages', icon: MessageSquare, href: '/(customer)/messages' },
                 { label: 'Profile', icon: User, href: '/(customer)/profile' },
+                { label: 'Browse Jobs', icon: Search, href: '/(public)/jobs' },
+                { label: 'My Applications', icon: Briefcase, href: '/(customer)/applications' },
               ].map((item) => {
                 const Icon = item.icon;
                 return (

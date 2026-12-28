@@ -20,6 +20,8 @@ export default function PublicLayout() {
       <Stack.Screen name="faqs" options={{ title: 'FAQs' }} />
       <Stack.Screen name="blog/index" options={{ title: 'Insights' }} />
       <Stack.Screen name="careers" options={{ title: 'Careers' }} />
+      <Stack.Screen name="jobs/index" options={{ title: 'Jobs & Recruitment' }} />
+      <Stack.Screen name="jobs/[jobId]" options={{ title: 'Job Details' }} />
       <Stack.Screen name="partners" options={{ title: 'Clients & Partners' }} />
       <Stack.Screen name="testimonials" options={{ title: 'Testimonials' }} />
       <Stack.Screen name="legal/[type]" options={{ title: 'Legal Policy' }} />

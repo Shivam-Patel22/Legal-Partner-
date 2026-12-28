@@ -85,6 +85,28 @@ export const ENDPOINTS = {
   PRACTICE_TEAM_WORKLOAD: '/practice/team/workload',
   PRACTICE_DASHBOARD_CONFIG: '/practice/dashboard-config',
 
+  // Jobs & Recruitment
+  JOBS: '/jobs',
+  JOB_CATEGORIES: '/jobs/categories',
+  JOB_BY_ID: (id: string) => `/jobs/${id}`,
+  JOB_APPLY: (id: string) => `/jobs/${id}/apply`,
+  JOB_REPORT: (id: string) => `/jobs/${id}/report`,
+  JOB_APPLICATIONS_MY: '/jobs/applications/my',
+  JOB_APPLICATION_WITHDRAW: (id: string) => `/jobs/applications/${id}/withdraw`,
+  JOB_EMPLOYER_LISTINGS: '/jobs/employer/listings',
+  JOB_EMPLOYER_LISTING_BY_ID: (id: string) => `/jobs/employer/listings/${id}`,
+  JOB_EMPLOYER_PUBLISH: (id: string) => `/jobs/employer/listings/${id}/publish`,
+  JOB_EMPLOYER_STATUS: (id: string) => `/jobs/employer/listings/${id}/status`,
+  JOB_EMPLOYER_APPLICATIONS: '/jobs/employer/applications',
+  JOB_EMPLOYER_APP_STATUS: (id: string) => `/jobs/employer/applications/${id}/status`,
+  JOB_EMPLOYER_APP_NOTES: (id: string) => `/jobs/employer/applications/${id}/notes`,
+  JOB_EMPLOYER_APP_EXPORT: '/jobs/employer/applications/export',
+  JOB_EMPLOYER_INTERVIEWS: '/jobs/employer/interviews',
+  JOB_EMPLOYER_ANALYTICS: '/jobs/employer/analytics',
+  JOB_ADMIN_LISTINGS: '/jobs/admin/listings',
+  JOB_ADMIN_STATUS: (id: string) => `/jobs/admin/listings/${id}/status`,
+  JOB_ADMIN_CATEGORIES: '/jobs/admin/categories',
+
   // Workspace & Dashboards
   WORKSPACE_DASHBOARD: '/workspace/dashboard',
   WORKSPACE_TASKS: (id: string) => `/workspace/tasks/${id}`,

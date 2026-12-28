@@ -363,6 +363,7 @@ export default function ProviderOverviewScreen() {
                 { label: 'Invoices', icon: Receipt, href: '/(provider)/invoices' },
                 { label: 'Messages', icon: MessageSquare, href: '/(provider)/messages' },
                 { label: 'Reviews', icon: Star, href: '/(provider)/reviews' },
+                { label: 'Jobs & Hiring', icon: Briefcase, href: '/(provider)/jobs' },
               ].map((item) => {
                 const Icon = item.icon;
                 return (

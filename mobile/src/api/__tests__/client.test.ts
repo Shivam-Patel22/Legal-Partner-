@@ -32,12 +32,12 @@ describe('ApiClient', () => {
     await secureAuthStorage.saveToken('mock_bearer_token');
     await secureAuthStorage.saveActiveScope('COMPLIANCE_OFFICER');
 
-    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
       ok: true,
       status: 200,
       headers: new Headers({ 'content-type': 'application/json' }),
       json: async () => ({ success: true, data: { status: 'healthy' } }),
-    } as any);
+    } as Response);
 
     const res = await apiClient<{ status: string }>('/health');
 
@@ -53,12 +53,12 @@ describe('ApiClient', () => {
     const onUnauthorized = vi.fn();
     registerUnauthorizedHandler(onUnauthorized);
 
-    vi.spyOn(global, 'fetch').mockResolvedValueOnce({
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
       ok: false,
       status: 401,
       headers: new Headers({ 'content-type': 'application/json' }),
       json: async () => ({ success: false, error: { code: 'UNAUTHORIZED' } }),
-    } as any);
+    } as Response);
 
     const res = await apiClient('/auth/me');
 
@@ -68,7 +68,7 @@ describe('ApiClient', () => {
   });
 
   it('returns clean normalized error object on network failure without throwing', async () => {
-    vi.spyOn(global, 'fetch').mockRejectedValueOnce(new Error('Network connection failed'));
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network connection failed'));
 
     const res = await apiClient('/mandates');
 
@@ -82,7 +82,7 @@ describe('ApiClient', () => {
     vi.useFakeTimers();
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
-    const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation((_url, init) => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((_url: RequestInfo | URL, init?: RequestInit) => {
       return new Promise((_resolve, reject) => {
         init?.signal?.addEventListener('abort', () => {
           reject(new Error('fetch failed: Fetch request has been canceled'));
@@ -105,7 +105,7 @@ describe('ApiClient', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const external = new AbortController();
 
-    vi.spyOn(global, 'fetch').mockImplementation((_url, init) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url: RequestInfo | URL, init?: RequestInit) => {
       return new Promise((_resolve, reject) => {
         init?.signal?.addEventListener('abort', () => {
           reject(new Error('fetch failed: Fetch request has been canceled'));

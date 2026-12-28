@@ -135,6 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (newUser: UserSession, newToken?: string) => {
     const finalToken = newToken || 'session_token';
+    clearQueryCache();
     await Promise.all([
       secureAuthStorage.saveUser(newUser),
       secureAuthStorage.saveToken(finalToken),

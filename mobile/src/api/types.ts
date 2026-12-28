@@ -23,10 +23,21 @@ export interface UserSession {
   candidateRef?: string;
 }
 
-export interface AuthLoginResponse {
+export interface OtpChallengeResponse {
+  otpRequired: true;
+  challengeId: string;
+  maskedEmail: string;
+  expiresInSeconds?: number;
+  resendAfterSeconds?: number;
+}
+
+export interface AuthSessionResponse {
   user: UserSession;
   token?: string;
+  otpRequired?: false;
 }
+
+export type AuthLoginResponse = AuthSessionResponse | OtpChallengeResponse;
 
 export interface AuthMeResponse {
   user: UserSession;

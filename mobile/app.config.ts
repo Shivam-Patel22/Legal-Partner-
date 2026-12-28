@@ -2,7 +2,7 @@ import { ExpoConfig, ConfigContext } from 'expo/config';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'My Legal Service',
+  name: 'My Legal Team',
   slug: 'legal-partner-mobile',
   version: '1.0.0',
   orientation: 'portrait',
@@ -47,7 +47,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-local-authentication',
       {
-        faceIDPermission: 'Allow Legal Partner to securely authenticate with Face ID.',
+        faceIDPermission: 'Allow My Legal Team to securely authenticate with Face ID.',
       },
     ],
     [

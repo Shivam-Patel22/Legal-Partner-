@@ -1,15 +1,21 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Clock, XCircle, AlertTriangle, ShieldAlert, ArrowLeft } from 'lucide-react-native';
+import { Clock, XCircle, AlertTriangle, ShieldAlert, ArrowLeft, MailCheck } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { TextField } from '../../src/components/common/TextField';
 import { Button } from '../../src/components/common/Button';
 import { Card } from '../../src/components/common/Card';
+import { BrandLogo } from '../../src/components/common/BrandLogo';
 import { useAuth } from '../../src/auth/authContext';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
-import { AuthLoginResponse, ApiError } from '../../src/api/types';
+import {
+  AuthLoginResponse,
+  AuthSessionResponse,
+  OtpChallengeResponse,
+  ApiError,
+} from '../../src/api/types';
 import { colors, spacing, radii } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -23,16 +29,32 @@ export default function LoginScreen() {
   const [serverError, setServerError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Email OTP verification step state
+  const [otpChallenge, setOtpChallenge] = useState<OtpChallengeResponse | null>(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
+
   const passwordInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => {
+      setResendCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
 
   const validate = (): boolean => {
     const errs: { email?: string; password?: string } = {};
     const trimmed = email.trim();
 
     if (!trimmed) {
-      errs.email = 'Corporate email address is required';
+      errs.email = 'Email address is required';
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      errs.email = 'Please enter a valid corporate email format';
+      errs.email = 'Please enter a valid email address';
     }
 
     if (!password) {
@@ -44,6 +66,7 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
+    if (loading) return;
     setServerError(null);
     if (!validate()) return;
 
@@ -68,7 +91,23 @@ export default function LoginScreen() {
         return;
       }
 
-      await login(res.data.user, res.data.token);
+      if ('otpRequired' in res.data && res.data.otpRequired) {
+        setOtpChallenge(res.data);
+        setOtpCode('');
+        setOtpError(null);
+        setOtpNotice(`Verification code sent to ${res.data.maskedEmail}`);
+        setResendCooldown(res.data.resendAfterSeconds ?? 30);
+        return;
+      }
+
+      if ('user' in res.data && res.data.user) {
+        await login(res.data.user, res.data.token);
+      } else {
+        setServerError({
+          code: 'AUTH_FAILED',
+          message: 'Unexpected response from server. Please try again.',
+        });
+      }
     } catch (err: unknown) {
       setServerError({
         code: 'NETWORK_ERROR',
@@ -76,6 +115,70 @@ export default function LoginScreen() {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (loading || !otpChallenge) return;
+    setOtpError(null);
+    setOtpNotice(null);
+    const cleaned = otpCode.replace(/\D/g, '').slice(0, 6);
+    if (cleaned.length !== 6) {
+      setOtpError('Enter the 6-digit verification code sent to your email.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await apiClient.post<AuthSessionResponse>(
+        ENDPOINTS.VERIFY_OTP,
+        {
+          challengeId: otpChallenge.challengeId,
+          otp: cleaned,
+        },
+        { skipAuth: true }
+      );
+
+      if (!res.success || !res.data?.user) {
+        setOtpError(
+          res.error?.message || 'Invalid or expired verification code. Please try again.'
+        );
+        return;
+      }
+
+      await login(res.data.user, res.data.token);
+    } catch (err: unknown) {
+      setOtpError(err instanceof Error ? err.message : 'Unable to verify code right now.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resending || resendCooldown > 0 || !otpChallenge) return;
+    setOtpError(null);
+    setOtpNotice(null);
+    setResending(true);
+    try {
+      const res = await apiClient.post<OtpChallengeResponse>(
+        ENDPOINTS.RESEND_OTP,
+        { challengeId: otpChallenge.challengeId },
+        { skipAuth: true }
+      );
+
+      if (!res.success || !res.data) {
+        setOtpError(res.error?.message || 'Unable to resend verification code.');
+        return;
+      }
+
+      setOtpChallenge(res.data);
+      setOtpCode('');
+      setOtpNotice(`A new verification code was sent to ${res.data.maskedEmail}`);
+      setResendCooldown(res.data.resendAfterSeconds ?? 30);
+    } catch (err: unknown) {
+      setOtpError(err instanceof Error ? err.message : 'Unable to resend code right now.');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -132,89 +235,187 @@ export default function LoginScreen() {
     <Screen scrollable edges={['top', 'bottom', 'left', 'right']} contentContainerStyle={styles.container}>
       <View style={styles.topNavRow}>
         <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(auth)'))}
+          onPress={() => {
+            if (otpChallenge) {
+              setOtpChallenge(null);
+              setOtpCode('');
+              setOtpError(null);
+              setOtpNotice(null);
+              return;
+            }
+            if (router.canGoBack()) router.back();
+            else router.replace('/(auth)');
+          }}
           style={styles.backButton}
           accessibilityRole="button"
-          accessibilityLabel="Back to Welcome Screen"
+          accessibilityLabel={otpChallenge ? 'Back to Sign In' : 'Back to Welcome Screen'}
           hitSlop={8}
         >
           <ArrowLeft size={16} color={colors.slate.body} />
-          <Text style={styles.backButtonText}>Welcome</Text>
+          <Text style={styles.backButtonText}>{otpChallenge ? 'Back' : 'Welcome'}</Text>
         </Pressable>
       </View>
 
       <View style={styles.brandHeader}>
-        <View style={styles.logoBadge}>
-          <Text style={styles.logoText}>LP</Text>
-        </View>
-        <Text style={styles.platformTitle}>Legal Partner</Text>
+        <BrandLogo height={38} />
         <Text style={styles.platformSubtitle}>
-          Confidential Lateral Partner Placement Platform
+          Legal Services &amp; Professional Workspace
         </Text>
       </View>
 
-      <Card style={styles.authCard}>
-        <Text style={styles.cardHeading}>Sign In to Workspace</Text>
-        <Text style={styles.cardSubheading}>
-          Restricted access for authorized search consultants and partner committees.
-        </Text>
+      {otpChallenge ? (
+        <Card style={styles.authCard}>
+          <View style={styles.otpIconRow}>
+            <MailCheck size={28} color={colors.navy.primary} />
+          </View>
+          <Text style={styles.cardHeading}>Verify Your Email</Text>
+          <Text style={styles.cardSubheading}>
+            Enter the 6-digit verification code sent to {otpChallenge.maskedEmail}.
+          </Text>
 
-        {renderServerErrorBanner()}
+          {Boolean(otpNotice) && (
+            <View style={styles.noticeBanner}>
+              <Text style={styles.noticeText}>{otpNotice}</Text>
+            </View>
+          )}
 
-        <TextField
-          label="Corporate Email Address"
-          placeholder="colleague@firm.com"
-          value={email}
-          onChangeText={(val) => {
-            setEmail(val);
-            if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
-            if (serverError) setServerError(null);
-          }}
-          error={fieldErrors.email}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          textContentType="emailAddress"
-          returnKeyType="next"
-          onSubmitEditing={() => passwordInputRef.current?.focus()}
-        />
+          {Boolean(otpError) && (
+            <View style={styles.genericErrorBanner} accessibilityRole="alert">
+              <AlertTriangle size={18} color={colors.semantic.error} style={styles.bannerIcon} />
+              <Text style={styles.genericErrorText}>{otpError}</Text>
+            </View>
+          )}
 
-        <TextField
-          ref={passwordInputRef}
-          label="Password"
-          placeholder="••••••••••••"
-          value={password}
-          onChangeText={(val) => {
-            setPassword(val);
-            if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
-            if (serverError) setServerError(null);
-          }}
-          error={fieldErrors.password}
-          isPassword
-          autoCapitalize="none"
-          autoComplete="password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={handleLogin}
-        />
+          <TextField
+            label="6-Digit Verification Code"
+            placeholder="000000"
+            value={otpCode}
+            onChangeText={(val) => {
+              setOtpCode(val.replace(/\D/g, '').slice(0, 6));
+              if (otpError) setOtpError(null);
+            }}
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="one-time-code"
+            maxLength={6}
+            returnKeyType="go"
+            onSubmitEditing={handleVerifyOtp}
+          />
 
-        <Button
-          label="Sign In"
-          onPress={handleLogin}
-          loading={loading}
-          style={styles.signInButton}
-        />
+          <Button
+            label="Verify & Sign In"
+            onPress={handleVerifyOtp}
+            loading={loading}
+            disabled={loading}
+            style={styles.signInButton}
+          />
 
-        <View style={styles.footerLinkContainer}>
-          <Text style={styles.footerPrompt}>Need platform access? </Text>
-          <Pressable
-            onPress={() => router.push('/(auth)/signup')}
-            accessibilityRole="button"
-          >
-            <Text style={styles.footerAction}>Request Access</Text>
-          </Pressable>
-        </View>
-      </Card>
+          <View style={styles.otpFooterRow}>
+            <Pressable
+              disabled={resending || resendCooldown > 0}
+              onPress={handleResendOtp}
+              accessibilityRole="button"
+            >
+              <Text
+                style={[
+                  styles.footerAction,
+                  (resending || resendCooldown > 0) && styles.disabledAction,
+                ]}
+              >
+                {resending
+                  ? 'Resending...'
+                  : resendCooldown > 0
+                    ? `Resend code in ${resendCooldown}s`
+                    : 'Resend code'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setOtpChallenge(null);
+                setOtpCode('');
+                setOtpError(null);
+                setOtpNotice(null);
+              }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.forgotLink}>Use different account</Text>
+            </Pressable>
+          </View>
+        </Card>
+      ) : (
+        <Card style={styles.authCard}>
+          <Text style={styles.cardHeading}>Sign in to My Legal Team</Text>
+          <Text style={styles.cardSubheading}>
+            Enter your email and password to access your workspace.
+          </Text>
+
+          {renderServerErrorBanner()}
+
+          <TextField
+            label="Email Address"
+            placeholder="name@company.com"
+            value={email}
+            onChangeText={(val) => {
+              setEmail(val);
+              if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+              if (serverError) setServerError(null);
+            }}
+            error={fieldErrors.email}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+            textContentType="emailAddress"
+            returnKeyType="next"
+            onSubmitEditing={() => passwordInputRef.current?.focus()}
+          />
+
+          <TextField
+            ref={passwordInputRef}
+            label="Password"
+            placeholder="••••••••••••"
+            value={password}
+            onChangeText={(val) => {
+              setPassword(val);
+              if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
+              if (serverError) setServerError(null);
+            }}
+            error={fieldErrors.password}
+            isPassword
+            autoCapitalize="none"
+            autoComplete="password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={handleLogin}
+          />
+
+          <View style={styles.forgotRow}>
+            <Pressable
+              onPress={() => router.push('/(auth)/forgot-password')}
+              accessibilityRole="button"
+            >
+              <Text style={styles.forgotLink}>Forgot password?</Text>
+            </Pressable>
+          </View>
+
+          <Button
+            label="Sign In"
+            onPress={handleLogin}
+            loading={loading}
+            disabled={loading}
+            style={styles.signInButton}
+          />
+
+          <View style={styles.footerLinkContainer}>
+            <Text style={styles.footerPrompt}>Don&apos;t have an account? </Text>
+            <Pressable
+              onPress={() => router.push('/(auth)/signup')}
+              accessibilityRole="button"
+            >
+              <Text style={styles.footerAction}>Create Account</Text>
+            </Pressable>
+          </View>
+        </Card>
+      )}
     </Screen>
   );
 }
@@ -251,34 +452,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing['2xl'],
     marginTop: spacing.xl,
   },
-  logoBadge: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.md,
-    backgroundColor: colors.navy.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
-  },
-  logoText: {
-    fontFamily: typography.h1.fontFamily,
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  platformTitle: {
-    ...typography.h1,
-    color: colors.navy.primary,
-    textAlign: 'center',
-  },
   platformSubtitle: {
     ...typography.caption,
     color: colors.slate.muted,
     textAlign: 'center',
-    marginTop: spacing.xxs,
+    marginTop: spacing.xs,
   },
   authCard: {
     padding: spacing.xl,
+  },
+  otpIconRow: {
+    marginBottom: spacing.sm,
   },
   cardHeading: {
     ...typography.h2,
@@ -291,6 +475,19 @@ const styles = StyleSheet.create({
     ...typography.bodySmall,
     color: colors.slate.muted,
     marginBottom: spacing.lg,
+  },
+  noticeBanner: {
+    backgroundColor: colors.semantic.successBg,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.25)',
+    borderRadius: radii.sm,
+    padding: spacing.sm + 2,
+    marginBottom: spacing.base,
+  },
+  noticeText: {
+    ...typography.caption,
+    color: colors.semantic.successText,
+    fontWeight: '600',
   },
   pendingBanner: {
     flexDirection: 'row',
@@ -378,6 +575,16 @@ const styles = StyleSheet.create({
   bannerContent: {
     flex: 1,
   },
+  forgotRow: {
+    alignItems: 'flex-end',
+    marginBottom: spacing.xs,
+    marginTop: -spacing.xs,
+  },
+  forgotLink: {
+    ...typography.caption,
+    color: colors.navy.primary,
+    fontWeight: '600',
+  },
   signInButton: {
     marginTop: spacing.sm,
   },
@@ -395,5 +602,14 @@ const styles = StyleSheet.create({
     ...typography.bodySmall,
     color: colors.navy.primary,
     fontWeight: '700',
+  },
+  disabledAction: {
+    color: colors.slate.muted,
+  },
+  otpFooterRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.lg,
   },
 });

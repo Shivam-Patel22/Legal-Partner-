@@ -1,7 +1,7 @@
 export const ENDPOINTS = {
   HEALTH: '/health',
 
-  // Auth
+  // Auth & Account
   LOGIN: '/auth/login',
   SIGNUP: '/auth/signup',
   VERIFY_OTP: '/auth/verify-otp',
@@ -10,32 +10,50 @@ export const ENDPOINTS = {
   RESET_PASSWORD: '/auth/reset-password',
   ME: '/auth/me',
   LOGOUT: '/auth/logout',
+  LOGOUT_ALL: '/auth/logout-all',
   UPDATE_PROFILE: '/auth/profile',
   CHANGE_PASSWORD: '/auth/change-password',
+  REQUEST_EMAIL_CHANGE: '/auth/request-email-change',
+  CONFIRM_EMAIL_CHANGE: '/auth/confirm-email-change',
+  PREFERENCES: '/auth/preferences',
   ACTIVE_ROLE: '/auth/active-role',
+  PERMISSIONS: '/auth/permissions',
   DEMO_ACCOUNTS: '/auth/demo-accounts',
 
-  // Public Discovery & Marketplace
+  // Public Discovery, CMS & Marketplace
   CATEGORIES: '/categories',
   CATALOGUE: '/catalogue',
   SERVICES: '/services',
   SERVICES_MY: '/services/my',
+  SERVICE_BY_ID: (id: string) => `/services/${id}`,
   SERVICE_BY_SLUG: (slug: string) => `/services/${slug}`,
   COMPANIES: '/companies',
   COMPANIES_ME: '/companies/me',
   COMPANY_BY_SLUG: (slug: string) => `/companies/${slug}`,
+  COMPANY_SUBMIT_VERIFICATION: '/companies/me/submit-verification',
   WORKSHOPS: '/workshops',
+  CONSULTATIONS: '/consultations',
+  CONSULTATION_BY_ID: (id: string) => `/consultations/${id}`,
+  CMS_PAGE: (slug: string) => `/cms/pages/${slug}`,
+  CMS_BLOG: '/cms/blog',
+  CMS_FAQS: '/cms/faqs',
+  CMS_CONTACT: '/cms/contact',
+
+  // Jobs
   JOBS: '/jobs',
   JOB_BY_ID: (id: string) => `/jobs/${id}`,
   JOB_APPLY: (id: string) => `/jobs/${id}/apply`,
   JOB_APPLICATIONS_MY: '/jobs/applications/my',
+  JOB_EMPLOYER_LISTINGS: '/jobs/employer/listings',
 
-  // Bookings, Invoices, Documents, Notifications
+  // Bookings, Quotations, Invoices, Documents, Notifications
   BOOKINGS: '/bookings',
   BOOKINGS_MY: '/bookings/my',
   BOOKINGS_COMPANY: '/bookings/company',
   BOOKING_BY_ID: (id: string) => `/bookings/${id}`,
   BOOKING_STATUS: (id: string) => `/bookings/${id}/status`,
+  BOOKING_QUOTATIONS: (id: string) => `/bookings/${id}/quotations`,
+  QUOTATION_RESPOND: (id: string) => `/bookings/quotations/${id}/respond`,
   INVOICES_MY: '/invoices/my',
   INVOICES_COMPANY: '/invoices/company',
   DOCUMENTS: '/documents',
@@ -47,16 +65,30 @@ export const ENDPOINTS = {
   // Lateral Placement Workspace
   WORKSPACE_DASHBOARD: '/workspace/dashboard',
   MANDATES: '/mandates',
+  MANDATE_BY_ID: (id: string) => `/mandates/${id}`,
   INTERVIEWS: '/interviews',
   CONSENTS: '/consents',
+  CONSENT_WITHDRAW: (id: string) => `/consents/${id}/withdraw`,
   NDAS: '/ndas',
   CONVERSATIONS: '/messages/conversations',
   CONVERSATION_MESSAGES: (id: string) => `/messages/conversations/${id}/messages`,
+  PORTABILITY_BY_REF: (ref: string) => `/portability/${ref}`,
   AUDIT_CERTIFICATE_VERIFY: '/compliance/audit-certificate/verify',
 
-  // Practice & Admin
+  // Practice Management
   PRACTICE_DASHBOARD: '/practice/dashboard',
   PRACTICE_TASKS: '/practice/tasks',
+  PRACTICE_TASK_BY_ID: (id: string) => `/practice/tasks/${id}`,
+  PRACTICE_APPOINTMENTS: '/practice/appointments',
+
+  // Admin
   MP_ADMIN_OVERVIEW: '/marketplace-admin/overview',
+  MP_ADMIN_PROVIDERS: '/marketplace-admin/providers',
+  MP_ADMIN_PROVIDER_VERIFY: (id: string) => `/marketplace-admin/providers/${id}/verify`,
+  ADMIN_USERS: '/admin/users',
+  ADMIN_USER_STATUS: (id: string) => `/admin/users/${id}/status`,
   ADMIN_ACCESS_REQUESTS: '/admin/access-requests',
+  ADMIN_ACCESS_REQUEST_APPROVE: (id: string) => `/admin/access-requests/${id}/approve`,
+  ADMIN_ACCESS_REQUEST_REJECT: (id: string) => `/admin/access-requests/${id}/reject`,
+  ADMIN_CONFLICTS: '/admin/conflicts',
 } as const;

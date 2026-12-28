@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, Shield } from 'lucide-react-native';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
@@ -17,6 +18,7 @@ import { colors, radii, spacing, typography } from '@/theme';
 import type { BookingItem, InvoiceItem, MandateItem } from '@/types';
 
 export default function ActivityScreen() {
+  const router = useRouter();
   const { user } = useAuth();
   const role = user?.activeRole || user?.role || 'CUSTOMER';
   const isProvider = role === 'PROVIDER';
@@ -117,6 +119,7 @@ export default function ActivityScreen() {
                   subtitle={b.company?.name || b.notes || b.referenceCode}
                   meta={`Status: ${b.status}`}
                   icon={<FileText size={20} color={colors.accent} />}
+                  onPress={() => router.push({ pathname: '/bookings/[id]' as never, params: { id: b._id } } as never)}
                 />
               );
             }
@@ -139,6 +142,7 @@ export default function ActivityScreen() {
                   subtitle={[m.practiceArea, m.geography].filter(Boolean).join(' • ')}
                   meta={`Status: ${m.status}`}
                   icon={<Shield size={20} color={colors.accent} />}
+                  onPress={() => router.push('/placement/mandates')}
                 />
               );
             }

@@ -130,7 +130,43 @@ export default function ProfileScreen() {
         <PrimaryButton label="Save Profile" onPress={handleSaveProfile} loading={saving} />
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Device & Document Tools</Text>
+          <Text style={styles.sectionTitle}>Workspace & Account Tools</Text>
+          <SecondaryButton
+            label="Security, Password & Preferences"
+            onPress={() => router.push('/settings/security')}
+            style={styles.toolBtn}
+          />
+          {(user?.role === 'PROVIDER' || user?.role === 'PROVIDER_ADMIN') ? (
+            <>
+              <SecondaryButton
+                label="Manage Firm Services"
+                onPress={() => router.push('/provider/services')}
+                style={styles.toolBtn}
+              />
+              <SecondaryButton
+                label="Practice Tasks & Follow-Ups"
+                onPress={() => router.push('/practice' as never)}
+                style={styles.toolBtn}
+              />
+            </>
+          ) : null}
+          {(user?.role === 'SUPER_ADMIN' || user?.role === 'PLATFORM_ADMIN') ? (
+            <SecondaryButton
+              label="Admin Control Center"
+              onPress={() => router.push('/admin' as never)}
+              style={styles.toolBtn}
+            />
+          ) : null}
+          <SecondaryButton
+            label="Workshops & Audit Verification"
+            onPress={() => router.push('/workshops' as never)}
+            style={styles.toolBtn}
+          />
+          <SecondaryButton
+            label="Verify Audit Certificate"
+            onPress={() => router.push('/verify' as never)}
+            style={styles.toolBtn}
+          />
           <SecondaryButton
             label={selectedDocName ? `Document: ${selectedDocName}` : 'Attach Verification Document'}
             onPress={handlePickDocument}

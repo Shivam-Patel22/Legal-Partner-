@@ -117,6 +117,14 @@ export default function DashboardScreen() {
           icon={<ShieldCheck size={20} color={colors.accent} />}
           onPress={() => router.push('/(tabs)/profile')}
         />
+        {!isMarketplaceRole ? (
+          <FeatureCard
+            title="Encrypted Messages & Mandates"
+            subtitle="Access confidential threads and lateral search mandates"
+            icon={<Briefcase size={20} color={colors.accent} />}
+            onPress={() => router.push('/placement/messages')}
+          />
+        ) : null}
 
         {notifications.length > 0 ? (
           <>

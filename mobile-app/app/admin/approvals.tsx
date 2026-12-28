@@ -128,7 +128,7 @@ export default function AdminApprovalsScreen() {
                         return act(id, () =>
                           apiClient(ENDPOINTS.MP_ADMIN_PROVIDER_VERIFY(id), {
                             method: 'PATCH',
-                            body: JSON.stringify({ verificationStatus: 'VERIFIED', notes: remarks || undefined }),
+                            body: JSON.stringify({ status: 'VERIFIED', notes: remarks || undefined }),
                           })
                         );
                       }
@@ -136,14 +136,14 @@ export default function AdminApprovalsScreen() {
                         return act(id, () =>
                           apiClient(ENDPOINTS.MP_ADMIN_CATEGORY_REVIEW(id), {
                             method: 'PATCH',
-                            body: JSON.stringify({ approvalStatus: 'APPROVED', notes: remarks || undefined }),
+                            body: JSON.stringify({ action: 'APPROVE' }),
                           })
                         );
                       }
                       return act(id, () =>
                         apiClient(ENDPOINTS.MP_ADMIN_SERVICE_MODERATE(id), {
                           method: 'PATCH',
-                          body: JSON.stringify({ status: 'ACTIVE', notes: remarks || undefined }),
+                          body: JSON.stringify({ status: 'ACTIVE' }),
                         })
                       );
                     }}
@@ -165,7 +165,7 @@ export default function AdminApprovalsScreen() {
                         return act(id, () =>
                           apiClient(ENDPOINTS.MP_ADMIN_PROVIDER_VERIFY(id), {
                             method: 'PATCH',
-                            body: JSON.stringify({ verificationStatus: 'REJECTED', reason: remarks || 'Rejected by admin' }),
+                            body: JSON.stringify({ status: 'REJECTED', notes: remarks || 'Rejected by admin' }),
                           })
                         );
                       }
@@ -173,14 +173,14 @@ export default function AdminApprovalsScreen() {
                         return act(id, () =>
                           apiClient(ENDPOINTS.MP_ADMIN_CATEGORY_REVIEW(id), {
                             method: 'PATCH',
-                            body: JSON.stringify({ approvalStatus: 'REJECTED', reason: remarks || 'Rejected' }),
+                            body: JSON.stringify({ action: 'REJECT', rejectionReason: remarks || 'Rejected by admin' }),
                           })
                         );
                       }
                       return act(id, () =>
                         apiClient(ENDPOINTS.MP_ADMIN_SERVICE_MODERATE(id), {
                           method: 'PATCH',
-                          body: JSON.stringify({ status: 'REJECTED', reason: remarks || 'Rejected' }),
+                          body: JSON.stringify({ status: 'REJECTED', rejectionReason: remarks || 'Rejected by admin' }),
                         })
                       );
                     }}

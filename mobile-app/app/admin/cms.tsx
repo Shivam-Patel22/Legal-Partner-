@@ -79,15 +79,15 @@ export default function AdminCmsScreen() {
                 <Text style={styles.meta}>Status: {status}</Text>
                 <View style={styles.row}>
                   <PrimaryButton
-                    label={tab === 'reviews' ? 'Approve' : 'Publish'}
+                    label={tab === 'reviews' ? 'Publish' : 'Publish'}
                     loading={busyId === id}
-                    onPress={() => togglePublish(id, tab === 'reviews' ? 'APPROVED' : 'PUBLISHED')}
+                    onPress={() => togglePublish(id, 'PUBLISHED')}
                     style={styles.flexBtn}
                   />
                   <SecondaryButton
                     label={tab === 'reviews' ? 'Hide' : 'Unpublish'}
                     disabled={busyId === id}
-                    onPress={() => togglePublish(id, tab === 'reviews' ? 'REJECTED' : 'DRAFT')}
+                    onPress={() => togglePublish(id, tab === 'reviews' ? 'HIDDEN' : 'DRAFT')}
                     style={styles.flexBtn}
                   />
                 </View>

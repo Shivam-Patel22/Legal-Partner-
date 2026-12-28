@@ -7,35 +7,48 @@ import { AdminModuleMenuButton } from '@/components/admin/AdminModuleMenu';
 import { CustomTextInput } from '@/components/forms/Inputs';
 import { PrimaryButton } from '@/components/common/Buttons';
 import { ErrorMessage, LoadingIndicator } from '@/components/common/Feedback';
-import { apiClient } from '@/services/api/apiClient';
+import { apiClient, extractList } from '@/services/api/apiClient';
 import { ENDPOINTS } from '@/services/api/endpoints';
 import { colors, radii, spacing, typography } from '@/theme';
 
+interface SettingItem {
+  key: string;
+  label?: string;
+  value: unknown;
+  category?: string;
+}
+
 export default function AdminSettingsScreen() {
   const queryClient = useQueryClient();
-  const [supportEmail, setSupportEmail] = useState('');
+  const [settingKey, setSettingKey] = useState('');
+  const [settingValue, setSettingValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const query = useQuery({
     queryKey: ['admin-settings'],
-    queryFn: () => apiClient<Record<string, unknown>>(ENDPOINTS.ADMIN_SETTINGS),
+    queryFn: () => apiClient<unknown>(ENDPOINTS.ADMIN_SETTINGS),
   });
 
+  const settings = extractList<SettingItem>(query.data?.data);
+
   const handleSave = async () => {
-    if (saving || !supportEmail.trim()) return;
+    if (saving || !settingKey.trim()) {
+      setError('Select or enter a setting key.');
+      return;
+    }
     setError(null);
     setNotice(null);
     setSaving(true);
     try {
       const res = await apiClient(ENDPOINTS.ADMIN_SETTINGS, {
         method: 'PUT',
-        body: JSON.stringify({ supportEmail: supportEmail.trim() }),
+        body: JSON.stringify({ key: settingKey.trim(), value: settingValue.trim() }),
       });
-      if (!res.success) setError(res.error?.message || 'Failed to save settings.');
+      if (!res.success) setError(res.error?.message || 'Failed to save setting.');
       else {
-        setNotice('Platform settings updated.');
+        setNotice(`Updated "${settingKey.trim()}".`);
         await queryClient.invalidateQueries({ queryKey: ['admin-settings'] });
       }
     } finally {
@@ -50,24 +63,43 @@ export default function AdminSettingsScreen() {
         {error ? <ErrorMessage message={error} /> : null}
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Update System Setting</Text>
+          <CustomTextInput
+            label="Setting Key"
+            value={settingKey}
+            onChangeText={setSettingKey}
+            placeholder="e.g. supportEmail"
+            autoCapitalize="none"
+          />
+          <CustomTextInput
+            label="Value"
+            value={settingValue}
+            onChangeText={setSettingValue}
+            placeholder="Enter value..."
+            autoCapitalize="none"
+          />
+          <PrimaryButton label="Save Setting" onPress={handleSave} loading={saving} />
+        </View>
+
+        <Text style={styles.sectionTitle}>Current Settings ({settings.length})</Text>
         {query.isLoading ? (
           <LoadingIndicator label="Loading settings..." />
-        ) : query.data?.success && query.data.data ? (
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Current Platform Configuration</Text>
-            <Text style={styles.jsonText}>{JSON.stringify(query.data.data, null, 2).slice(0, 800)}</Text>
-          </View>
-        ) : null}
-
-        <CustomTextInput
-          label="Update Support Email"
-          value={supportEmail}
-          onChangeText={setSupportEmail}
-          placeholder="support@mylegalteam.cv"
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-        <PrimaryButton label="Save Platform Settings" onPress={handleSave} loading={saving} />
+        ) : query.data && !query.data.success ? (
+          <ErrorMessage
+            message={query.data.error?.message || 'Failed to load settings.'}
+            onRetry={() => query.refetch()}
+          />
+        ) : (
+          settings.map((s) => (
+            <View key={s.key} style={styles.card}>
+              <Text style={styles.keyTitle}>{s.label || s.key}</Text>
+              <Text style={styles.meta}>
+                {s.key} = {String(s.value)}
+              </Text>
+            </View>
+          ))
+        )}
       </ScrollView>
     </ScreenContainer>
   );
@@ -76,7 +108,15 @@ export default function AdminSettingsScreen() {
 const styles = StyleSheet.create({
   scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
   notice: { ...typography.bodySm, color: colors.success, marginBottom: spacing.md },
-  card: { backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.lg },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+  },
   sectionTitle: { ...typography.h3, color: colors.text, marginBottom: spacing.sm },
-  jsonText: { ...typography.caption, color: colors.textSecondary },
+  keyTitle: { ...typography.label, color: colors.text },
+  meta: { ...typography.caption, color: colors.textSecondary, marginTop: 4 },
 });

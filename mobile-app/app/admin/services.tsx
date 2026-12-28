@@ -45,7 +45,10 @@ export default function AdminServicesScreen() {
       } else if (tab === 'categories') {
         await apiClient(ENDPOINTS.MP_ADMIN_CATEGORY_REVIEW(id), {
           method: 'PATCH',
-          body: JSON.stringify({ approvalStatus: approve ? 'APPROVED' : 'REJECTED' }),
+          body: JSON.stringify({
+            action: approve ? 'APPROVE' : 'REJECT',
+            rejectionReason: approve ? undefined : 'Rejected by admin',
+          }),
         });
       } else {
         await apiClient(ENDPOINTS.JOBS_ADMIN_STATUS(id), {

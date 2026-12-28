@@ -29,12 +29,12 @@ export default function AdminProvidersScreen() {
 
   const providers = extractList<ProviderRow>(query.data?.data);
 
-  const verifyProvider = async (id: string, verificationStatus: 'VERIFIED' | 'REJECTED') => {
+  const verifyProvider = async (id: string, status: 'VERIFIED' | 'REJECTED') => {
     setBusyId(id);
     try {
       await apiClient(ENDPOINTS.MP_ADMIN_PROVIDER_VERIFY(id), {
         method: 'PATCH',
-        body: JSON.stringify({ verificationStatus }),
+        body: JSON.stringify({ status }),
       });
       await queryClient.invalidateQueries({ queryKey: ['admin-providers-list'] });
       await queryClient.invalidateQueries({ queryKey: ['admin-overview'] });

@@ -13,10 +13,23 @@ export function extractList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
   if (data && typeof data === 'object') {
     const obj = data as Record<string, unknown>;
-    if (Array.isArray(obj.items)) return obj.items as T[];
-    if (Array.isArray(obj.services)) return obj.services as T[];
-    if (Array.isArray(obj.companies)) return obj.companies as T[];
-    if (Array.isArray(obj.bookings)) return obj.bookings as T[];
+    const keys = [
+      'items',
+      'users',
+      'requests',
+      'logs',
+      'settings',
+      'applications',
+      'categories',
+      'enquiries',
+      'services',
+      'companies',
+      'bookings',
+      'transactions',
+    ];
+    for (const k of keys) {
+      if (Array.isArray(obj[k])) return obj[k] as T[];
+    }
   }
   return [];
 }

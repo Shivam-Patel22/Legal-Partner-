@@ -32,6 +32,17 @@ export default function AdminInvoicesScreen() {
 
   const activeQuery = tab === 'invoices' ? invoicesQuery : txQuery;
   const list = extractList<Record<string, unknown>>(activeQuery.data?.data);
+  const summary =
+    tab === 'invoices' &&
+    invoicesQuery.data?.data &&
+    typeof invoicesQuery.data.data === 'object' &&
+    'summary' in (invoicesQuery.data.data as Record<string, unknown>)
+      ? ((invoicesQuery.data.data as Record<string, unknown>).summary as {
+          totalInvoiced?: number;
+          totalCollected?: number;
+          outstanding?: number;
+        })
+      : null;
 
   return (
     <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
@@ -50,6 +61,16 @@ export default function AdminInvoicesScreen() {
             <Text style={styles.gatewayText}>
               Razorpay Gateway: {razorpayQuery.data.data.configured ? 'Configured' : 'Not Configured'} (
               {razorpayQuery.data.data.mode || 'test'})
+            </Text>
+          </View>
+        ) : null}
+
+        {summary ? (
+          <View style={styles.gatewayCard}>
+            <Text style={styles.gatewayText}>
+              Invoiced: ₹{(summary.totalInvoiced ?? 0).toLocaleString('en-IN')} • Collected: ₹
+              {(summary.totalCollected ?? 0).toLocaleString('en-IN')} • Outstanding: ₹
+              {(summary.outstanding ?? 0).toLocaleString('en-IN')}
             </Text>
           </View>
         ) : null}

@@ -246,7 +246,9 @@ export default function LoginScreen() {
           ) : null}
 
           {typeof __DEV__ !== 'undefined' && __DEV__ ? (
-            <Text style={styles.envHint}>API: {ENV.apiBaseUrl}</Text>
+            <Text style={styles.envHint}>
+              Env: {ENV.environmentLabel} • {ENV.apiBaseUrl}
+            </Text>
           ) : null}
         </View>
       ) : (

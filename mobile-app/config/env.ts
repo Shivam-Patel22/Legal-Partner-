@@ -38,9 +38,22 @@ export function getApiBaseUrl(): string {
   return Platform.OS === 'android' ? 'http://10.0.2.2:5000/api/v1' : 'http://localhost:5000/api/v1';
 }
 
+export function getSanitizedApiHost(): string {
+  const url = getApiBaseUrl();
+  try {
+    const match = url.match(/^(https?:\/\/[^/]+)/i);
+    return match ? match[1] : url;
+  } catch {
+    return 'unknown';
+  }
+}
+
 export const ENV = {
   get apiBaseUrl() {
     return getApiBaseUrl();
+  },
+  get environmentLabel(): 'production' | 'development' {
+    return getApiBaseUrl().includes('api.mylegalteam.cv') ? 'production' : 'development';
   },
   requestTimeoutMs: 15000,
 } as const;

@@ -1,4 +1,4 @@
-import { ENV } from '@/config/env';
+import { ENV, getSanitizedApiHost } from '@/config/env';
 import { authStorage } from '@/services/storage/secureStorage';
 import type { ApiResponse } from '@/types';
 
@@ -66,7 +66,17 @@ export async function apiClient<T>(
           },
         };
 
+    const isAuthEndpoint = cleanEndpoint.startsWith('/auth/');
+    const logAuthDiag = (status: number | string, code: string) => {
+      if (typeof __DEV__ !== 'undefined' && __DEV__ && isAuthEndpoint) {
+        console.info(
+          `[AUTH_DIAG] env=${ENV.environmentLabel} host=${getSanitizedApiHost()} path=${cleanEndpoint} status=${status} code=${code}`
+        );
+      }
+    };
+
     if (response.status === 401 && !skipAuth) {
+      logAuthDiag(401, payload?.error?.code || 'SESSION_EXPIRED');
       await authStorage.clearSession();
       onSessionExpired?.();
       return {
@@ -80,6 +90,8 @@ export async function apiClient<T>(
     }
 
     if (!response.ok || payload?.success === false) {
+      const errCode = payload?.error?.code || `HTTP_${response.status}`;
+      logAuthDiag(response.status, errCode);
       const defaultMsg =
         response.status === 429
           ? 'Too many attempts. Please wait a few minutes before trying again.'
@@ -97,6 +109,7 @@ export async function apiClient<T>(
       };
     }
 
+    logAuthDiag(response.status, 'OK');
     return {
       success: true,
       data: (payload?.data !== undefined ? payload.data : payload) as T,

@@ -71,7 +71,7 @@ const AuditLogSchema = new Schema<IAuditLog, IAuditLogModel>(
     status: { type: String, enum: ['SUCCESS', 'FAILURE', 'WARNING'], default: 'SUCCESS', required: true },
     ipAddress: { type: String },
     userAgent: { type: String },
-    previousHash: { type: String, required: true },
+    previousHash: { type: String, required: true, unique: true },
     hash: { type: String, required: true, index: true },
   },
   { timestamps: true, minimize: false }
@@ -107,33 +107,48 @@ AuditLogSchema.statics.createAuditEntry = async function (data: {
   return new Promise((resolve, reject) => {
     chainLock = chainLock
       .then(async () => {
-        const latest = await this.findOne().sort({ createdAt: -1, _id: -1 });
-        const previousHash = latest ? latest.hash : '0000000000000000000000000000000000000000000000000000000000000000';
-        const timestamp = new Date();
+        const zeroHash = '0000000000000000000000000000000000000000000000000000000000000000';
+        const maxAttempts = 12;
 
-        const hash = calculateHash(
-          previousHash,
-          {
-            userId: data.userId,
-            userEmail: data.userEmail,
-            action: data.action,
-            resource: data.resource,
-            resourceId: data.resourceId,
-            status: data.status || 'SUCCESS',
-            details: data.details,
-          },
-          timestamp
-        );
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const latest = await this.findOne().sort({ createdAt: -1, _id: -1 });
+          const previousHash = latest ? latest.hash : zeroHash;
+          const timestamp = new Date();
 
-        const entry = await this.create({
-          ...data,
-          timestamp,
-          status: data.status || 'SUCCESS',
-          previousHash,
-          hash,
-        });
+          const hash = calculateHash(
+            previousHash,
+            {
+              userId: data.userId,
+              userEmail: data.userEmail,
+              action: data.action,
+              resource: data.resource,
+              resourceId: data.resourceId,
+              status: data.status || 'SUCCESS',
+              details: data.details,
+            },
+            timestamp
+          );
 
-        resolve(entry);
+          try {
+            const entry = await this.create({
+              ...data,
+              timestamp,
+              status: data.status || 'SUCCESS',
+              previousHash,
+              hash,
+            });
+            resolve(entry);
+            return;
+          } catch (err: unknown) {
+            const mongoErr = err as { code?: number };
+            if (mongoErr?.code === 11000 && attempt < maxAttempts - 1) {
+              // Another process/worker appended a link concurrently; back off briefly and re-chain onto the new tail
+              await new Promise((r) => setTimeout(r, 15 + Math.floor(Math.random() * 25)));
+              continue;
+            }
+            throw err;
+          }
+        }
       })
       .catch(reject);
   });

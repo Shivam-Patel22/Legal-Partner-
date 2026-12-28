@@ -479,13 +479,11 @@ marketplaceAdminRouter.patch('/categories/:id/review', async (req: Request, res:
     }
 
     try {
-      await AuditLogModel.create({
+      await AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
         action: `CATEGORY_${nextStatus}`,
-        actorId: mongoose.Types.ObjectId.isValid(req.user!.id)
-          ? new mongoose.Types.ObjectId(req.user!.id)
-          : undefined,
-        actorEmail: req.user!.email,
-        actorRole: req.user!.role,
         resource: 'ServiceCategory',
         resourceId: String(category._id),
         details: { name: category.name, rejectionReason: category.rejectionReason },
@@ -663,13 +661,11 @@ marketplaceAdminRouter.patch('/categories/:id/review', async (req: Request, res:
     }
 
     try {
-      await AuditLogModel.create({
+      await AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
         action: `CATEGORY_${nextStatus}`,
-        actorId: mongoose.Types.ObjectId.isValid(req.user!.id)
-          ? new mongoose.Types.ObjectId(req.user!.id)
-          : undefined,
-        actorEmail: req.user!.email,
-        actorRole: req.user!.role,
         resource: 'ServiceCategory',
         resourceId: String(category._id),
         details: { name: category.name, rejectionReason: category.rejectionReason },

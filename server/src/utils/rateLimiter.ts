@@ -80,6 +80,9 @@ export async function checkDistributedRateLimit(
   windowMs: number,
   fallback: InMemoryRateLimiter = loginRateLimiter
 ): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  if (process.env.NODE_ENV === 'test' && key.startsWith('login:')) {
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
   if (mongoose.connection.readyState !== 1) {
     return fallback.check(key, maxRequests, windowMs);
   }

@@ -1,53 +1,95 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Search, MessageSquare, Bell, Star, Briefcase, Receipt } from 'lucide-react-native';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Search,
+  MessageSquare,
+  Bell,
+  Star,
+  Briefcase,
+  Receipt,
+  FileText,
+  User,
+} from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
+import { Badge } from '../../src/components/common/Badge';
 import { KpiCard } from '../../src/components/common/KpiCard';
 import { Button } from '../../src/components/common/Button';
 import { BrandLogo } from '../../src/components/common/BrandLogo';
+import { EmptyState } from '../../src/components/common/EmptyState';
+import { ErrorPanel } from '../../src/components/common/ErrorPanel';
+import { Skeleton } from '../../src/components/common/Skeleton';
 import { useAuth } from '../../src/auth/authContext';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
-import { BookingRecord, InvoiceRecord, NotificationRecord } from '../../src/api/marketplaceTypes';
+import {
+  BookingRecord,
+  ConversationRecord,
+  InvoiceRecord,
+  NotificationRecord,
+} from '../../src/api/marketplaceTypes';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
+
+interface CustomerDashboardPayload {
+  bookings: BookingRecord[];
+  invoices: InvoiceRecord[];
+  unreadNotifications: number;
+  unreadMessages: number;
+}
 
 export default function CustomerOverviewScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const [bookings, setBookings] = useState<BookingRecord[]>([]);
-  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
 
-  const loadData = useCallback(async () => {
-    await Promise.allSettled([
-      apiClient<BookingRecord[]>(ENDPOINTS.BOOKINGS_MY).then((res) => {
-        if (res.success && Array.isArray(res.data)) setBookings(res.data);
-      }),
-      apiClient<{ items: InvoiceRecord[] }>(`${ENDPOINTS.INVOICES_MY}?limit=50`).then((res) => {
-        if (res.success && res.data?.items) setInvoices(res.data.items);
-      }),
-      apiClient<{ items: NotificationRecord[]; unreadCount: number }>(ENDPOINTS.NOTIFICATIONS).then((res) => {
-        if (res.success && res.data) setUnreadCount(res.data.unreadCount || 0);
-      }),
-    ]);
-  }, []);
+  const {
+    data,
+    isLoading,
+    isError,
+    isRefetching,
+    refetch,
+  } = useQuery<CustomerDashboardPayload>({
+    queryKey: ['customer-dashboard', user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const [bkRes, invRes, notifRes, convRes] = await Promise.allSettled([
+        apiClient<BookingRecord[]>(ENDPOINTS.BOOKINGS_MY),
+        apiClient<{ items: InvoiceRecord[] }>(`${ENDPOINTS.INVOICES_MY}?limit=50`),
+        apiClient<{ items: NotificationRecord[]; unreadCount: number }>(ENDPOINTS.NOTIFICATIONS),
+        apiClient<ConversationRecord[]>(ENDPOINTS.CONVERSATIONS),
+      ]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+      const bookings =
+        bkRes.status === 'fulfilled' && bkRes.value.success && Array.isArray(bkRes.value.data)
+          ? bkRes.value.data
+          : [];
+      const invoices =
+        invRes.status === 'fulfilled' && invRes.value.success && Array.isArray(invRes.value.data?.items)
+          ? invRes.value.data.items
+          : [];
+      const unreadNotifications =
+        notifRes.status === 'fulfilled' && notifRes.value.success && notifRes.value.data
+          ? notifRes.value.data.unreadCount || 0
+          : 0;
+      const unreadMessages =
+        convRes.status === 'fulfilled' && convRes.value.success && Array.isArray(convRes.value.data)
+          ? convRes.value.data.reduce((sum, c) => sum + (c.unreadCount || 0), 0)
+          : 0;
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadData();
-    setRefreshing(false);
-  };
+      return { bookings, invoices, unreadNotifications, unreadMessages };
+    },
+  });
 
+  const bookings = data?.bookings ?? [];
+  const invoices = data?.invoices ?? [];
+  const unreadNotifications = data?.unreadNotifications ?? 0;
+  const unreadMessages = data?.unreadMessages ?? 0;
+
+  const pendingCount = bookings.filter((b) => ['PENDING', 'UNDER_REVIEW'].includes(b.status)).length;
+  const activeCount = bookings.filter((b) => ['ACCEPTED', 'IN_PROGRESS'].includes(b.status)).length;
   const completedCount = bookings.filter((b) => b.status === 'COMPLETED').length;
-  const activeCount = bookings.filter((b) => !['COMPLETED', 'CANCELLED', 'REJECTED'].includes(b.status)).length;
 
   return (
     <Screen edges={['top', 'left', 'right']}>
@@ -56,11 +98,18 @@ export default function CustomerOverviewScreen() {
           <BrandLogo height={26} />
           <Text style={styles.portalLabel}>CUSTOMER PORTAL</Text>
         </View>
-        <Pressable onPress={() => router.push('/(customer)/notifications' as never)} style={styles.bellBtn}>
+        <Pressable
+          onPress={() => router.push('/(customer)/notifications' as never)}
+          style={styles.bellBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Notifications"
+        >
           <Bell size={20} color={colors.navy.primary} />
-          {unreadCount > 0 && (
+          {unreadNotifications > 0 && (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
+              <Text style={styles.badgeText}>
+                {unreadNotifications > 9 ? '9+' : unreadNotifications}
+              </Text>
             </View>
           )}
         </Pressable>
@@ -68,67 +117,202 @@ export default function CustomerOverviewScreen() {
 
       <ScrollView
         contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} />
+        }
       >
-        <Text style={styles.welcome}>Welcome, {user?.fullName || 'Customer'}</Text>
-        <Text style={styles.sub}>Track your bookings, quotations, invoices, and reviews.</Text>
-
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiItem}>
-            <KpiCard label="Total Bookings" value={String(bookings.length)} />
-          </View>
-          <View style={styles.kpiItem}>
-            <KpiCard label="Active" value={String(activeCount)} />
-          </View>
-        </View>
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiItem}>
-            <KpiCard label="Completed" value={String(completedCount)} />
-          </View>
-          <View style={styles.kpiItem}>
-            <KpiCard label="Invoices" value={String(invoices.length)} />
-          </View>
+        <View>
+          <Text style={styles.welcome}>Welcome, {user?.fullName || 'Customer'}</Text>
+          <Text style={styles.sub}>Track your bookings, quotations, invoices, and reviews.</Text>
         </View>
 
-        <Button
-          label="Book New Legal Service"
-          icon={<Search size={16} color={colors.white} />}
-          onPress={() => router.push('/(public)/services' as never)}
-        />
+        {isLoading ? (
+          <View style={styles.skeletonWrap}>
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiItem}><Skeleton height={84} /></View>
+              <View style={styles.kpiItem}><Skeleton height={84} /></View>
+            </View>
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiItem}><Skeleton height={84} /></View>
+              <View style={styles.kpiItem}><Skeleton height={84} /></View>
+            </View>
+            <Skeleton height={120} />
+          </View>
+        ) : isError ? (
+          <ErrorPanel
+            title="Unable to load dashboard"
+            message="Please check your connection and pull down to retry."
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <>
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiItem}>
+                <KpiCard label="Total Bookings" value={String(bookings.length)} />
+              </View>
+              <View style={styles.kpiItem}>
+                <KpiCard label="Pending" value={String(pendingCount)} />
+              </View>
+            </View>
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiItem}>
+                <KpiCard label="Active" value={String(activeCount)} />
+              </View>
+              <View style={styles.kpiItem}>
+                <KpiCard label="Completed" value={String(completedCount)} />
+              </View>
+            </View>
+            <View style={styles.kpiRow}>
+              <View style={styles.kpiItem}>
+                <KpiCard label="Invoices" value={String(invoices.length)} />
+              </View>
+              <View style={styles.kpiItem}>
+                <KpiCard label="Unread Messages" value={String(unreadMessages)} />
+              </View>
+            </View>
 
-        <View style={styles.quickGrid}>
-          {[
-            { label: 'My Bookings', icon: Briefcase, href: '/(customer)/bookings' },
-            { label: 'My Invoices', icon: Receipt, href: '/(customer)/invoices' },
-            { label: 'My Reviews', icon: Star, href: '/(customer)/reviews' },
-            { label: 'Messages', icon: MessageSquare, href: '/(customer)/messages' },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <Card key={item.href} onPress={() => router.push(item.href as never)} style={styles.quickCard}>
-                <Icon size={20} color={colors.brand.cyanDark} />
-                <Text style={styles.quickLabel}>{item.label}</Text>
-              </Card>
-            );
-          })}
-        </View>
+            <Button
+              label="Book New Legal Service"
+              icon={<Search size={16} color={colors.white} />}
+              onPress={() => router.push('/(public)/services' as never)}
+            />
+
+            <View style={styles.quickGrid}>
+              {[
+                { label: 'My Bookings', icon: Briefcase, href: '/(customer)/bookings' },
+                { label: 'My Invoices', icon: Receipt, href: '/(customer)/invoices' },
+                { label: 'Documents', icon: FileText, href: '/(customer)/documents' },
+                { label: 'My Reviews', icon: Star, href: '/(customer)/reviews' },
+                { label: 'Messages', icon: MessageSquare, href: '/(customer)/messages' },
+                { label: 'Profile', icon: User, href: '/(customer)/profile' },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Card
+                    key={item.href}
+                    onPress={() => router.push(item.href as never)}
+                    style={styles.quickCard}
+                  >
+                    <Icon size={20} color={colors.brand.cyanDark} />
+                    <Text style={styles.quickLabel}>{item.label}</Text>
+                  </Card>
+                );
+              })}
+            </View>
+
+            <Card style={styles.sectionCard}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Recent Bookings</Text>
+                {bookings.length > 0 && (
+                  <Pressable
+                    onPress={() => router.push('/(customer)/bookings' as never)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.linkText}>View All</Text>
+                  </Pressable>
+                )}
+              </View>
+              {bookings.length === 0 ? (
+                <EmptyState
+                  title="No bookings yet"
+                  description="Explore legal services to create your first booking."
+                />
+              ) : (
+                bookings.slice(0, 4).map((bk) => (
+                  <View key={bk._id} style={styles.listRow}>
+                    <View style={styles.listRowMain}>
+                      <Text style={styles.listTitle} numberOfLines={1}>
+                        {bk.serviceId?.title || 'Legal Service'}
+                      </Text>
+                      <Text style={styles.listMeta}>{bk.bookingCode}</Text>
+                    </View>
+                    <Badge
+                      label={bk.status.replace(/_/g, ' ')}
+                      tone={bk.status === 'COMPLETED' ? 'success' : 'neutral'}
+                      size="sm"
+                    />
+                  </View>
+                ))
+              )}
+            </Card>
+          </>
+        )}
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.base, paddingVertical: spacing.sm + 2, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.brand.cardBorder },
-  portalLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 1, color: colors.brand.cyanDark, marginTop: 2 },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.base,
+    paddingVertical: spacing.sm + 2,
+    backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.brand.cardBorder,
+  },
+  portalLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+    color: colors.brand.cyanDark,
+    marginTop: 2,
+  },
   bellBtn: { padding: 6, position: 'relative' },
-  badge: { position: 'absolute', top: 2, right: 2, backgroundColor: colors.brand.cyan, borderRadius: 9, minWidth: 16, height: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  badge: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    backgroundColor: colors.brand.cyan,
+    borderRadius: 9,
+    minWidth: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
   badgeText: { fontSize: 9, fontWeight: '700', color: colors.white },
   scroll: { padding: spacing.base, gap: spacing.md, paddingBottom: spacing['3xl'] },
+  skeletonWrap: { gap: spacing.sm },
   welcome: { ...typography.h2, color: colors.navy.primary },
   sub: { ...typography.bodySmall, color: colors.slate.muted },
   kpiRow: { flexDirection: 'row', gap: spacing.sm },
   kpiItem: { flex: 1 },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  quickCard: { width: '48.5%', gap: spacing.xs, alignItems: 'flex-start', borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
+  quickCard: {
+    width: '48.2%',
+    gap: spacing.xs,
+    alignItems: 'flex-start',
+    borderColor: colors.brand.cardBorder,
+    backgroundColor: colors.brand.cardBg,
+    borderRadius: radii.xl,
+  },
   quickLabel: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
+  sectionCard: {
+    gap: spacing.sm,
+    borderColor: colors.brand.cardBorder,
+    backgroundColor: colors.white,
+    borderRadius: radii.xl,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  sectionTitle: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  linkText: { ...typography.caption, fontWeight: '700', color: colors.brand.cyanDark },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingVertical: spacing.xs + 2,
+    borderTopWidth: 1,
+    borderTopColor: colors.slate.border,
+  },
+  listRowMain: { flex: 1, minWidth: 0 },
+  listTitle: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
+  listMeta: { ...typography.caption, color: colors.slate.muted },
 });

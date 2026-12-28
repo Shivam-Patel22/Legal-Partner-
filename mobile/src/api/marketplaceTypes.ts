@@ -267,3 +267,35 @@ export interface PlatformUser {
   isSuspended?: boolean;
   createdAt?: string;
 }
+
+export interface ProviderSubscriptionEntitlements {
+  isActive: boolean;
+  isExpired?: boolean;
+  status: string;
+  source?: 'PAYMENT' | 'ADMIN_GRANT' | 'DEFAULT';
+  planKey: string | null;
+  rawPlanKey?: string | null;
+  planName: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  enabledFeatures: string[];
+  limits?: Record<string, number | null>;
+}
+
+export interface PracticeAnalyticsData {
+  tasksByStatus: Array<{ _id: string; count: number }>;
+  tasksByPriority: Array<{ _id: string; count: number }>;
+  followUpsCount: number;
+}
+
+export interface TeamWorkloadRow {
+  _id: string | null;
+  total: number;
+  completed: number;
+  pending: number;
+}
+
+export interface DashboardConfigData {
+  visibleWidgets: string[];
+  widgetOrder: string[];
+}

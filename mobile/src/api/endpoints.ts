@@ -77,6 +77,12 @@ export const ENDPOINTS = {
   ADMIN_SETTINGS: '/admin/settings',
   ADMIN_AUDIT_LOGS: '/admin/audit-logs',
 
+  // Practice Management & Subscription Entitlements
+  PRACTICE_ENTITLEMENTS: '/practice/entitlements',
+  PRACTICE_ANALYTICS: '/practice/analytics',
+  PRACTICE_TEAM_WORKLOAD: '/practice/team/workload',
+  PRACTICE_DASHBOARD_CONFIG: '/practice/dashboard-config',
+
   // Workspace & Dashboards
   WORKSPACE_DASHBOARD: '/workspace/dashboard',
   WORKSPACE_TASKS: (id: string) => `/workspace/tasks/${id}`,

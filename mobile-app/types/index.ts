@@ -10,7 +10,10 @@ export type UserRole =
   | 'CANDIDATE'
   | 'COMPLIANCE_OFFICER'
   | 'CUSTOMER'
-  | 'PROVIDER';
+  | 'PROVIDER'
+  | 'PROVIDER_ADMIN'
+  | 'PROVIDER_MEMBER'
+  | 'LEGAL_CONSULTANT';
 
 export interface AuthUser {
   id: string;

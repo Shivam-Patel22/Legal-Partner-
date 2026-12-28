@@ -255,60 +255,6 @@ export default function AdminDashboardScreen() {
 
   return (
     <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
-      {/* SECTION A — TOP HEADER */}
-      <View style={styles.topHeader}>
-        <View style={styles.brandRow}>
-          <Image
-            source={require('@/assets/images/logo.png')}
-            style={styles.logo}
-            resizeMode="contain"
-            accessibilityLabel="My Legal Team"
-          />
-          <View style={styles.headerActions}>
-            <Pressable
-              onPress={() => router.push('/admin/notifications' as never)}
-              accessibilityRole="button"
-              accessibilityLabel="Admin notifications"
-              hitSlop={8}
-              style={styles.iconBtn}
-            >
-              <Bell size={20} color={colors.text} />
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                void query.refetch();
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Refresh dashboard data"
-              hitSlop={8}
-              style={styles.iconBtn}
-            >
-              <RefreshCw size={20} color={colors.text} />
-            </Pressable>
-            <Pressable
-              onPress={() => router.push('/(tabs)/profile' as never)}
-              accessibilityRole="button"
-              accessibilityLabel="Admin profile"
-            >
-              <ProfileAvatar name={user?.fullName || 'Platform Admin'} size={36} />
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.titleBlock}>
-          <View style={styles.rolePill}>
-            <Text style={styles.rolePillText}>
-              {(user?.role || 'PLATFORM_ADMIN').replace(/_/g, ' ')}
-            </Text>
-          </View>
-          <Text style={styles.heading}>Marketplace Admin Overview</Text>
-          <Text style={styles.subheading}>
-            Manage users, clients, service providers, services, approvals, billing and platform
-            operations.
-          </Text>
-        </View>
-      </View>
-
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -320,6 +266,58 @@ export default function AdminDashboardScreen() {
           />
         }
       >
+        {/* SECTION A — COMPACT, NON-STICKY HEADER (SCROLLS WITH CONTENT) */}
+        <View style={styles.topHeader}>
+          <View style={styles.brandRow}>
+            <Image
+              source={require('@/assets/images/logo.png')}
+              style={styles.logo}
+              resizeMode="contain"
+              accessibilityLabel="My Legal Team"
+            />
+            <View style={styles.headerActions}>
+              <Pressable
+                onPress={() => router.push('/admin/notifications' as never)}
+                accessibilityRole="button"
+                accessibilityLabel="Admin notifications"
+                hitSlop={8}
+                style={styles.iconBtn}
+              >
+                <Bell size={20} color={colors.text} />
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  void query.refetch();
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Refresh dashboard data"
+                hitSlop={8}
+                style={styles.iconBtn}
+              >
+                <RefreshCw size={20} color={colors.text} />
+              </Pressable>
+              <Pressable
+                onPress={() => router.push('/(tabs)/profile' as never)}
+                accessibilityRole="button"
+                accessibilityLabel="Admin profile"
+              >
+                <ProfileAvatar name={user?.fullName || 'Platform Admin'} size={34} />
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.titleBlock}>
+            <View style={styles.rolePill}>
+              <Text style={styles.rolePillText}>
+                {(user?.role || 'PLATFORM_ADMIN').replace(/_/g, ' ')}
+              </Text>
+            </View>
+            <Text style={styles.heading}>Marketplace Admin Overview</Text>
+            <Text style={styles.subheading}>
+              Manage users, providers, services, approvals and billing.
+            </Text>
+          </View>
+        </View>
         {query.isLoading ? (
           <LoadingIndicator label="Loading live Marketplace Admin Overview..." />
         ) : query.data && !query.data.success ? (
@@ -600,19 +598,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    marginHorizontal: -spacing.lg,
+    marginTop: -spacing.lg,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
+    marginBottom: spacing.xs,
   },
   brandRow: {
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.md,
+    marginBottom: spacing.xs,
   },
   logo: {
-    width: 132,
-    height: 32,
+    width: 156,
+    height: 36,
   },
   headerActions: {
     flexDirection: 'row',
@@ -630,23 +632,27 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     backgroundColor: colors.surfaceTint,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
+    paddingVertical: 2,
     borderRadius: radii.pill,
-    marginBottom: spacing.xs,
+    marginBottom: 4,
   },
   rolePillText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
     color: colors.accentDark,
   },
   heading: {
-    ...typography.h1,
+    fontSize: 21,
+    lineHeight: 26,
+    fontWeight: '700',
+    letterSpacing: -0.2,
     color: colors.text,
   },
   subheading: {
-    ...typography.bodySm,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.textMuted,
-    marginTop: 4,
+    marginTop: 2,
   },
   scroll: {
     padding: spacing.lg,

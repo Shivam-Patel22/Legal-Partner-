@@ -99,6 +99,14 @@ export default function DashboardScreen() {
         ) : null}
 
         <Text style={styles.sectionTitle}>Quick Actions</Text>
+        {(role === 'SUPER_ADMIN' || role === 'PLATFORM_ADMIN') ? (
+          <FeatureCard
+            title="Platform Admin Panel (17 Modules)"
+            subtitle="Overview, Approvals, Users, Providers, Consultants, Services, Pricing, Compliance & CMS"
+            icon={<ShieldCheck size={20} color={colors.primary} />}
+            onPress={() => router.push('/admin' as never)}
+          />
+        ) : null}
         <FeatureCard
           title="Browse Verified Legal Services"
           subtitle="Compare transparent pricing and request custom quotations"

@@ -1,202 +1,284 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Shield, Users } from 'lucide-react-native';
+import React from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { AppHeader } from '@/components/navigation/AppHeader';
-import { PrimaryButton, SecondaryButton } from '@/components/common/Buttons';
-import {
-  EmptyState,
-  ErrorMessage,
-  FeatureCard,
-  LoadingIndicator,
-} from '@/components/common/Feedback';
+import { AdminModuleMenuButton, ADMIN_MODULES } from '@/components/admin/AdminModuleMenu';
+import { ErrorMessage, FeatureCard, LoadingIndicator } from '@/components/common/Feedback';
+import { SecondaryButton } from '@/components/common/Buttons';
 import { apiClient } from '@/services/api/apiClient';
 import { ENDPOINTS } from '@/services/api/endpoints';
-import { colors, radii, spacing, typography } from '@/theme';
+import { colors, radii, shadows, spacing, typography } from '@/theme';
 
-interface AccessRequestItem {
-  _id: string;
-  fullName?: string;
-  email: string;
-  requestedRole?: string;
-  status: string;
+interface OverviewStats {
+  totalUsers?: number;
+  totalCustomers?: number;
+  totalCompanies?: number;
+  verifiedProviders?: number;
+  pendingVerifications?: number;
+  pendingCategoryApprovals?: number;
+  approvedCategories?: number;
+  rejectedApplications?: number;
+  publishedServices?: number;
+  pendingServiceApprovals?: number;
+  totalBookings?: number;
+  pendingBookings?: number;
+  inProgressBookings?: number;
+  completedBookings?: number;
+  totalInvoiced?: number;
+  totalCollected?: number;
+  outstandingAmount?: number;
+  recentRegistrations?: Array<{ _id: string; fullName: string; email: string; role: string }>;
+  recentBookings?: Array<{ _id: string; bookingCode?: string; status: string }>;
 }
 
-interface AdminUserItem {
-  _id: string;
-  fullName: string;
-  email: string;
-  role: string;
-  isActive: boolean;
+function StatCard({
+  label,
+  value,
+  onPress,
+}: {
+  label: string;
+  value: string | number;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.statCard, pressed && styles.statPressed]}
+    >
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </Pressable>
+  );
 }
 
-export default function AdminControlCenterScreen() {
-  const queryClient = useQueryClient();
-  const [tab, setTab] = useState<'requests' | 'users'>('requests');
-  const [busyId, setBusyId] = useState<string | null>(null);
-
-  const requestsQuery = useQuery({
-    queryKey: ['admin-access-requests'],
-    enabled: tab === 'requests',
-    queryFn: () => apiClient<AccessRequestItem[]>(ENDPOINTS.ADMIN_ACCESS_REQUESTS),
+export default function AdminDashboardScreen() {
+  const router = useRouter();
+  const query = useQuery({
+    queryKey: ['admin-overview'],
+    queryFn: () => apiClient<OverviewStats>(ENDPOINTS.MP_ADMIN_OVERVIEW),
   });
 
-  const usersQuery = useQuery({
-    queryKey: ['admin-users'],
-    enabled: tab === 'users',
-    queryFn: () => apiClient<AdminUserItem[]>(ENDPOINTS.ADMIN_USERS),
-  });
-
-  const handleRequestAction = async (id: string, action: 'approve' | 'reject') => {
-    if (busyId) return;
-    setBusyId(id);
-    try {
-      const endpoint =
-        action === 'approve'
-          ? ENDPOINTS.ADMIN_ACCESS_REQUEST_APPROVE(id)
-          : ENDPOINTS.ADMIN_ACCESS_REQUEST_REJECT(id);
-      await apiClient(endpoint, { method: 'POST', body: JSON.stringify({}) });
-      await queryClient.invalidateQueries({ queryKey: ['admin-access-requests'] });
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const toggleUserStatus = async (u: AdminUserItem) => {
-    if (busyId) return;
-    setBusyId(u._id);
-    try {
-      await apiClient(ENDPOINTS.ADMIN_USER_STATUS(u._id), {
-        method: 'PATCH',
-        body: JSON.stringify({ isActive: !u.isActive }),
-      });
-      await queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const requests = Array.isArray(requestsQuery.data?.data) ? requestsQuery.data.data : [];
-  const users = Array.isArray(usersQuery.data?.data) ? usersQuery.data.data : [];
+  const stats = query.data?.data;
 
   return (
-    <ScreenContainer scrollable edges={['top', 'bottom', 'left', 'right']}>
-      <AppHeader title="Admin Control Center" subtitle="Governance & user administration" showBack />
+    <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
+      <AppHeader
+        title="Platform Admin Overview"
+        subtitle="Live My Legal Team operations"
+        showBack
+        rightAction={<AdminModuleMenuButton />}
+      />
 
-      <View style={styles.tabs}>
-        {(['requests', 'users'] as const).map((t) => {
-          const active = tab === t;
-          return (
-            <Pressable
-              key={t}
-              onPress={() => setTab(t)}
-              style={[styles.tabBtn, active && styles.tabBtnActive]}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                {t === 'requests' ? 'Access Requests' : 'Users'}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        refreshControl={
+          <RefreshControl refreshing={query.isRefetching} onRefresh={() => { void query.refetch(); }} />
+        }
+      >
+        <SecondaryButton
+          label={query.isRefetching ? 'Refreshing...' : 'Refresh Data'}
+          onPress={() => query.refetch()}
+          style={styles.refreshBtn}
+        />
 
-      <View style={styles.body}>
-        {tab === 'requests' ? (
-          requestsQuery.isLoading ? (
-            <LoadingIndicator label="Loading access requests..." />
-          ) : requestsQuery.data && !requestsQuery.data.success ? (
-            <ErrorMessage
-              message={requestsQuery.data.error?.message || 'Admin access required.'}
-              onRetry={() => requestsQuery.refetch()}
-            />
-          ) : requests.length === 0 ? (
-            <EmptyState
-              title="No pending access requests"
-              description="Submitted platform access requests will appear here."
-            />
-          ) : (
-            requests.map((r) => (
-              <View key={r._id} style={styles.card}>
-                <Text style={styles.title}>{r.fullName || r.email}</Text>
-                <Text style={styles.meta}>
-                  {r.email} • {r.requestedRole || 'USER'} • {r.status}
-                </Text>
-                {r.status === 'PENDING' ? (
-                  <View style={styles.row}>
-                    <PrimaryButton
-                      label="Approve"
-                      onPress={() => handleRequestAction(r._id, 'approve')}
-                      loading={busyId === r._id}
-                      style={styles.flexBtn}
-                    />
-                    <SecondaryButton
-                      label="Reject"
-                      onPress={() => handleRequestAction(r._id, 'reject')}
-                      disabled={busyId === r._id}
-                      style={styles.flexBtn}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            ))
-          )
-        ) : usersQuery.isLoading ? (
-          <LoadingIndicator label="Loading users..." />
-        ) : usersQuery.data && !usersQuery.data.success ? (
+        {query.isLoading ? (
+          <LoadingIndicator label="Loading live admin metrics..." />
+        ) : query.data && !query.data.success ? (
           <ErrorMessage
-            message={usersQuery.data.error?.message || 'Admin access required.'}
-            onRetry={() => usersQuery.refetch()}
+            message={query.data.error?.message || 'Unable to load admin overview.'}
+            onRetry={() => query.refetch()}
           />
-        ) : users.length === 0 ? (
-          <EmptyState title="No users found" description="Platform users will appear here." />
-        ) : (
-          users.map((u) => (
+        ) : stats ? (
+          <>
+            <Text style={styles.sectionTitle}>Users & Providers</Text>
+            <View style={styles.grid}>
+              <StatCard
+                label="Total Users"
+                value={stats.totalUsers ?? 0}
+                onPress={() => router.push('/admin/users' as never)}
+              />
+              <StatCard
+                label="Clients"
+                value={stats.totalCustomers ?? 0}
+                onPress={() => router.push('/admin/users' as never)}
+              />
+              <StatCard
+                label="Service Providers"
+                value={stats.totalCompanies ?? 0}
+                onPress={() => router.push('/admin/providers' as never)}
+              />
+              <StatCard
+                label="Verified Providers"
+                value={stats.verifiedProviders ?? 0}
+                onPress={() => router.push('/admin/providers' as never)}
+              />
+            </View>
+
+            <Text style={styles.sectionTitle}>Approvals Queue</Text>
+            <View style={styles.grid}>
+              <StatCard
+                label="Pending Providers"
+                value={stats.pendingVerifications ?? 0}
+                onPress={() => router.push('/admin/approvals' as never)}
+              />
+              <StatCard
+                label="Pending Categories"
+                value={stats.pendingCategoryApprovals ?? 0}
+                onPress={() => router.push('/admin/approvals' as never)}
+              />
+              <StatCard
+                label="Approved Categories"
+                value={stats.approvedCategories ?? 0}
+                onPress={() => router.push('/admin/services' as never)}
+              />
+              <StatCard
+                label="Rejected Apps"
+                value={stats.rejectedApplications ?? 0}
+                onPress={() => router.push('/admin/approvals' as never)}
+              />
+            </View>
+
+            <Text style={styles.sectionTitle}>Services & Requests</Text>
+            <View style={styles.grid}>
+              <StatCard
+                label="Published Services"
+                value={stats.publishedServices ?? 0}
+                onPress={() => router.push('/admin/services' as never)}
+              />
+              <StatCard
+                label="Total Requests"
+                value={stats.totalBookings ?? 0}
+                onPress={() => router.push('/admin/requests' as never)}
+              />
+              <StatCard
+                label="Pending Requests"
+                value={stats.pendingBookings ?? 0}
+                onPress={() => router.push('/admin/requests' as never)}
+              />
+              <StatCard
+                label="In-Progress"
+                value={stats.inProgressBookings ?? 0}
+                onPress={() => router.push('/admin/requests' as never)}
+              />
+              <StatCard
+                label="Completed"
+                value={stats.completedBookings ?? 0}
+                onPress={() => router.push('/admin/requests' as never)}
+              />
+            </View>
+
+            <Text style={styles.sectionTitle}>Financial Summary (INR)</Text>
+            <View style={styles.grid}>
+              <StatCard
+                label="Total Invoiced"
+                value={`₹${(stats.totalInvoiced ?? 0).toLocaleString('en-IN')}`}
+                onPress={() => router.push('/admin/invoices' as never)}
+              />
+              <StatCard
+                label="Collected"
+                value={`₹${(stats.totalCollected ?? 0).toLocaleString('en-IN')}`}
+                onPress={() => router.push('/admin/invoices' as never)}
+              />
+              <StatCard
+                label="Outstanding"
+                value={`₹${(stats.outstandingAmount ?? 0).toLocaleString('en-IN')}`}
+                onPress={() => router.push('/admin/invoices' as never)}
+              />
+            </View>
+
+            <Text style={styles.sectionTitle}>Quick Pending Actions</Text>
             <FeatureCard
-              key={u._id}
-              title={u.fullName}
-              subtitle={`${u.email} • ${u.role}`}
-              meta={u.isActive ? 'Active (Tap to suspend)' : 'Inactive (Tap to activate)'}
-              icon={
-                u.role.includes('ADMIN') ? (
-                  <Shield size={20} color={colors.accent} />
-                ) : (
-                  <Users size={20} color={colors.accent} />
-                )
-              }
-              onPress={() => toggleUserStatus(u)}
+              title="Review Providers"
+              subtitle={`${stats.pendingVerifications ?? 0} pending provider verifications`}
+              onPress={() => router.push('/admin/approvals' as never)}
             />
-          ))
-        )}
-      </View>
+            <FeatureCard
+              title="Review Categories"
+              subtitle={`${stats.pendingCategoryApprovals ?? 0} pending category approvals`}
+              onPress={() => router.push('/admin/approvals' as never)}
+            />
+            <FeatureCard
+              title="Review Services"
+              subtitle={`${stats.pendingServiceApprovals ?? 0} pending service listings`}
+              onPress={() => router.push('/admin/services' as never)}
+            />
+
+            {stats.recentRegistrations && stats.recentRegistrations.length > 0 ? (
+              <>
+                <Text style={styles.sectionTitle}>Recent Registrations</Text>
+                {stats.recentRegistrations.slice(0, 5).map((r) => (
+                  <FeatureCard
+                    key={r._id}
+                    title={r.fullName}
+                    subtitle={r.email}
+                    meta={r.role}
+                    onPress={() => router.push('/admin/users' as never)}
+                  />
+                ))}
+              </>
+            ) : null}
+
+            {stats.recentBookings && stats.recentBookings.length > 0 ? (
+              <>
+                <Text style={styles.sectionTitle}>Recent Service Requests</Text>
+                {stats.recentBookings.slice(0, 5).map((b) => (
+                  <FeatureCard
+                    key={b._id}
+                    title={b.bookingCode || `Request #${b._id.slice(-6)}`}
+                    meta={`Status: ${b.status}`}
+                    onPress={() => router.push('/admin/requests' as never)}
+                  />
+                ))}
+              </>
+            ) : null}
+          </>
+        ) : null}
+
+        <Text style={styles.sectionTitle}>All 17 Admin Modules</Text>
+        <View style={styles.moduleWrap}>
+          {ADMIN_MODULES.slice(1).map((m) => (
+            <Pressable
+              key={m.key}
+              onPress={() => router.push(m.route as never)}
+              style={styles.modulePill}
+            >
+              <Text style={styles.modulePillText}>{m.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.md },
-  tabBtn: {
-    flex: 1,
-    minHeight: 42,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabBtnActive: { backgroundColor: colors.primary },
-  tabText: { ...typography.label, color: colors.textSecondary },
-  tabTextActive: { color: colors.onPrimary },
-  body: { paddingTop: spacing.lg },
-  card: {
+  scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  refreshBtn: { marginBottom: spacing.md },
+  sectionTitle: { ...typography.h3, color: colors.text, marginTop: spacing.lg, marginBottom: spacing.md },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  statCard: {
+    width: '48%',
     backgroundColor: colors.card,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
+    padding: spacing.md,
+    ...shadows.sm,
   },
-  title: { ...typography.h3, color: colors.text },
-  meta: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
-  row: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  flexBtn: { flex: 1 },
+  statPressed: { backgroundColor: colors.surface },
+  statValue: { ...typography.h2, color: colors.primary },
+  statLabel: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
+  moduleWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  modulePill: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  modulePillText: { ...typography.caption, color: colors.text },
 });

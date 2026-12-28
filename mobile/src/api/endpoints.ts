@@ -81,9 +81,39 @@ export const ENDPOINTS = {
 
   // Practice Management & Subscription Entitlements
   PRACTICE_ENTITLEMENTS: '/practice/entitlements',
+  PRACTICE_DASHBOARD: '/practice/dashboard',
+  PRACTICE_TASKS: '/practice/tasks',
+  PRACTICE_TASK_BY_ID: (id: string) => `/practice/tasks/${id}`,
+  PRACTICE_TASK_COMMENTS: (id: string) => `/practice/tasks/${id}/comments`,
+  PRACTICE_APPOINTMENTS: '/practice/appointments',
+  PRACTICE_CALENDAR: '/practice/calendar',
+  PRACTICE_FOLLOW_UPS: '/practice/follow-ups',
+  PRACTICE_FOLLOW_UP_BY_ID: (id: string) => `/practice/follow-ups/${id}`,
+  PRACTICE_REMINDERS_CHECK: '/practice/reminders/check',
+  PRACTICE_DOCUMENTS: '/practice/documents',
+  PRACTICE_DOCUMENT_PDF: (id: string) => `/practice/documents/${id}/pdf`,
+  PRACTICE_TEMPLATES: '/practice/templates',
+  PRACTICE_TEMPLATE_DOWNLOAD: (key: string) => `/practice/templates/${key}/download`,
   PRACTICE_ANALYTICS: '/practice/analytics',
+  PRACTICE_REPORTS_EXPORT: '/practice/reports/export',
   PRACTICE_TEAM_WORKLOAD: '/practice/team/workload',
+  PRACTICE_AUDIT_LOGS: '/practice/audit-logs',
+  PRACTICE_DEPARTMENTS: '/practice/departments',
+  PRACTICE_CUSTOM_ROLES: '/practice/custom-roles',
   PRACTICE_DASHBOARD_CONFIG: '/practice/dashboard-config',
+
+  // Subscription & Payment History (read-only; checkout deferred to Phase 4.3)
+  PAYMENTS_SUBSCRIPTION_ME: '/payments/subscription/me',
+  PAYMENTS_HISTORY: '/payments/history',
+  PAYMENTS_INVOICE_PDF: (transactionId: string) => `/payments/invoice/${transactionId}`,
+  PAYMENTS_ADMIN_TRANSACTIONS: '/payments/admin/transactions',
+
+  // Admin Provider Subscription Management
+  MP_ADMIN_PROVIDER_ACCOUNTS: '/marketplace-admin/provider-accounts',
+  MP_ADMIN_PROVIDER_SUBSCRIPTION: (userId: string) =>
+    `/marketplace-admin/provider-accounts/${userId}/subscription`,
+  MP_ADMIN_PROVIDER_SUBSCRIPTION_HISTORY: (userId: string) =>
+    `/marketplace-admin/provider-accounts/${userId}/subscription-history`,
 
   // Jobs & Recruitment
   JOBS: '/jobs',

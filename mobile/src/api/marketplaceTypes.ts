@@ -433,3 +433,173 @@ export interface AdminJobRow {
   reportsCount: number;
   applicationCount: number;
 }
+
+export interface SubscriptionTransaction {
+  transactionId: string;
+  planKey?: string;
+  planName?: string;
+  billingCycle?: 'monthly' | 'yearly' | string;
+  amount: number;
+  currency: string;
+  status: 'CREATED' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | string;
+  gateway?: string;
+  paidAt?: string;
+  createdAt: string;
+  periodStart?: string;
+  periodEnd?: string;
+  invoiceNumber?: string;
+}
+
+export interface UserSubscriptionMe {
+  planKey?: string;
+  planName?: string;
+  billingCycle?: string;
+  status?: string;
+  effectiveStatus?: string;
+  source?: 'PAYMENT' | 'ADMIN_GRANT' | 'DEFAULT' | string;
+  startDate?: string;
+  endDate?: string;
+  grantedAt?: string;
+  grantNotes?: string;
+  lastTransactionId?: string;
+}
+
+export interface PracticeTaskComment {
+  authorId?: string;
+  authorName?: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface PracticeTask {
+  _id: string;
+  title: string;
+  description?: string;
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+  status: 'TODO' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+  dueDate?: string;
+  assignedTo?: string;
+  departmentId?: string;
+  comments?: PracticeTaskComment[];
+  createdAt?: string;
+}
+
+export interface PracticeAppointment {
+  _id: string;
+  title: string;
+  clientName?: string;
+  startsAt: string;
+  endsAt?: string;
+  location?: string;
+  status: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED';
+  notes?: string;
+}
+
+export interface PracticeCalendarData {
+  tasks: PracticeTask[];
+  appointments: PracticeAppointment[];
+}
+
+export interface PracticeFollowUp {
+  _id: string;
+  clientName?: string;
+  enquiryRef?: string;
+  description: string;
+  followUpDate: string;
+  priority: 'LOW' | 'MEDIUM' | 'HIGH';
+  status: 'PENDING' | 'COMPLETED' | 'RESCHEDULED';
+}
+
+export interface PracticeBillingLineItem {
+  description: string;
+  quantity: number;
+  rate: number;
+  amount?: number;
+}
+
+export interface PracticeBillingDoc {
+  _id: string;
+  docType: 'INVOICE' | 'QUOTATION';
+  docNumber: string;
+  customerName: string;
+  customerEmail?: string;
+  customerAddress?: string;
+  lineItems: PracticeBillingLineItem[];
+  subtotal: number;
+  taxRate: number;
+  taxAmount: number;
+  totalAmount: number;
+  currency: string;
+  dueDate?: string;
+  notes?: string;
+  createdAt?: string;
+}
+
+export interface PracticeDocumentTemplate {
+  key: string;
+  title: string;
+  description: string;
+  fields: readonly string[];
+}
+
+export interface PracticeAuditLog {
+  _id: string;
+  action: string;
+  resource?: string;
+  resourceId?: string;
+  userEmail?: string;
+  actorEmail?: string;
+  userRole?: string;
+  actorRole?: string;
+  status?: string;
+  details?: Record<string, unknown>;
+  createdAt?: string;
+  timestamp?: string;
+}
+
+export interface PracticeDepartment {
+  _id: string;
+  name: string;
+  description?: string;
+  memberIds?: string[];
+  createdAt?: string;
+}
+
+export interface PracticeCustomRole {
+  _id: string;
+  name: string;
+  description?: string;
+  permissions: string[];
+  createdAt?: string;
+}
+
+export interface AdminProviderAccount {
+  _id: string;
+  fullName: string;
+  email: string;
+  role: string;
+  isActive?: boolean;
+  isSuspended?: boolean;
+  companyName?: string;
+  subscription?: {
+    planKey?: string;
+    planName?: string;
+    billingCycle?: string;
+    status?: string;
+    effectiveStatus?: string;
+    source?: string;
+    startDate?: string;
+    endDate?: string;
+    grantNotes?: string;
+  } | null;
+}
+
+export interface AdminSubscriptionAuditEntry {
+  _id: string;
+  action: string;
+  actorEmail?: string;
+  actorRole?: string;
+  details?: Record<string, unknown>;
+  timestamp?: string;
+  status?: string;
+}

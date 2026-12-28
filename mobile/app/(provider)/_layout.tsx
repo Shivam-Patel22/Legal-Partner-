@@ -23,6 +23,8 @@ export default function ProviderLayout() {
       <Tabs.Screen name="messages" options={{ href: null }} />
       <Tabs.Screen name="notifications" options={{ href: null }} />
       <Tabs.Screen name="jobs" options={{ href: null }} />
+      <Tabs.Screen name="subscription" options={{ href: null }} />
+      <Tabs.Screen name="practice" options={{ href: null }} />
     </Tabs>
   );
 }

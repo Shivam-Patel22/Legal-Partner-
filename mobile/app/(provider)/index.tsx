@@ -15,10 +15,12 @@ import {
   Briefcase,
   Building2,
   ClipboardList,
+  CreditCard,
   Lock,
   MessageSquare,
   Receipt,
   Settings2,
+  Sparkles,
   Star,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
@@ -46,6 +48,7 @@ import {
   ServiceListing,
   TeamWorkloadRow,
 } from '../../src/api/marketplaceTypes';
+import { getPlanDisplayName } from '../../src/utils/subscriptionHelpers';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -286,7 +289,7 @@ export default function ProviderOverviewScreen() {
           <View style={styles.badgeRow}>
             {subscription && (
               <Badge
-                label={`${subscription.planName} Plan`}
+                label={`${getPlanDisplayName(subscription.planKey || subscription.rawPlanKey, subscription.planName)} Plan`}
                 tone={subscription.isActive ? 'success' : 'warning'}
                 size="sm"
               />
@@ -363,6 +366,8 @@ export default function ProviderOverviewScreen() {
                 { label: 'Invoices', icon: Receipt, href: '/(provider)/invoices' },
                 { label: 'Messages', icon: MessageSquare, href: '/(provider)/messages' },
                 { label: 'Reviews', icon: Star, href: '/(provider)/reviews' },
+                { label: 'My Subscription', icon: CreditCard, href: '/(provider)/subscription' },
+                { label: 'Practice Suite', icon: Sparkles, href: '/(provider)/practice' },
                 { label: 'Jobs & Hiring', icon: Briefcase, href: '/(provider)/jobs' },
               ].map((item) => {
                 const Icon = item.icon;

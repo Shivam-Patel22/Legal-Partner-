@@ -53,6 +53,9 @@ const CustomerDashboard = dynamic(() =>
 const ProviderDashboard = dynamic(() =>
   import('./components/marketplace/ProviderDashboard').then((m) => m.ProviderDashboard)
 );
+const ConsultantWorkspaceGate = dynamic(() =>
+  import('@/components/consultant/ConsultantWorkspaceGate').then((m) => m.ConsultantWorkspaceGate)
+);
 import { useActiveRoleScope } from './hooks/useActiveRoleScope';
 import type { PlatformRole, UserSession } from './types';
 
@@ -1333,6 +1336,10 @@ export default function WorkspacePage() {
 
   if (user?.role === 'CUSTOMER') {
     return <CustomerDashboard user={user} onLogout={handleLogout} />;
+  }
+
+  if (user?.role === 'LEGAL_CONSULTANT') {
+    return <ConsultantWorkspaceGate user={user} onLogout={handleLogout} />;
   }
 
   if (user && ['PROVIDER', 'PROVIDER_ADMIN', 'PROVIDER_MEMBER'].includes(user.role)) {

@@ -16,7 +16,6 @@ import {
 } from '../services/emailOtp.service.js';
 import {
   clearTrustedDeviceCookie,
-  isTrustedDeviceValid,
   issueTrustedDevice,
   revokeAllTrustedDevices,
 } from '../services/trustedDevice.service.js';
@@ -608,12 +607,13 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
       fullName: string;
       companyId?: string;
       firmId?: string;
+      lastOtpVerifiedAt?: Date;
     } | null = null;
 
     // Check database if connected
     if (mongoose.connection.readyState === 1) {
       const dbUser = await UserModel.findOne({ email: normalizedEmail })
-        .select('_id email passwordHash role fullName companyId firmId isActive isSuspended suspendedReason')
+        .select('_id email passwordHash role fullName companyId firmId isActive isSuspended suspendedReason lastOtpVerifiedAt')
         .lean();
       if (dbUser) {
         if (!dbUser.isActive) {
@@ -646,6 +646,7 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
             fullName: dbUser.fullName,
             companyId: dbUser.companyId?.toString(),
             firmId: dbUser.firmId?.toString(),
+            lastOtpVerifiedAt: dbUser.lastOtpVerifiedAt,
           };
 
           // Persist lastLoginAt and audit entry asynchronously so login response is not blocked by secondary writes
@@ -782,8 +783,12 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
     }
 
     if (isEmailOtpEnabled()) {
-      const trusted = await isTrustedDeviceValid(req, user.id);
-      if (!trusted) {
+      const OTP_WINDOW_MS = 24 * 60 * 60 * 1000;
+      const verifiedWithin24h = Boolean(
+        user.lastOtpVerifiedAt &&
+          Date.now() - new Date(user.lastOtpVerifiedAt).getTime() < OTP_WINDOW_MS
+      );
+      if (!verifiedWithin24h) {
         const challenge = await createAndSendOtpChallenge(user, req.ip);
         return res.status(200).json({
           success: true,
@@ -862,7 +867,10 @@ authRouter.post('/verify-otp', async (req: Request, res: Response, next: NextFun
 
     const verifiedUser = await verifyOtpChallenge(parsed.data.challengeId, parsed.data.otp);
     if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(verifiedUser.id)) {
-      await UserModel.updateOne({ _id: verifiedUser.id }, { $set: { emailVerified: true } }).catch(() => {});
+      await UserModel.updateOne(
+        { _id: verifiedUser.id },
+        { $set: { emailVerified: true, lastOtpVerifiedAt: new Date() } }
+      ).catch(() => {});
     }
     await issueTrustedDevice(res, verifiedUser.id, req.get('user-agent')).catch(() => {});
     await issueAuthenticatedSession(res, verifiedUser);
@@ -1210,6 +1218,7 @@ authRouter.post('/change-password', authenticate, async (req: Request, res: Resp
 
     user.passwordHash = await hashPassword(newPassword);
     user.tokenVersion = (user.tokenVersion ?? 0) + 1;
+    user.lastOtpVerifiedAt = undefined;
     await user.save();
     invalidateAuthCache(user._id.toString());
     await revokeAllTrustedDevices(user._id.toString()).catch(() => {});
@@ -1455,7 +1464,10 @@ authRouter.post('/logout', async (req: Request, res: Response) => {
 authRouter.post('/logout-all', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(req.user!.id)) {
-      await UserModel.updateOne({ _id: req.user!.id }, { $inc: { tokenVersion: 1 } });
+      await UserModel.updateOne(
+        { _id: req.user!.id },
+        { $inc: { tokenVersion: 1 }, $unset: { lastOtpVerifiedAt: 1 } }
+      );
       await revokeAllTrustedDevices(req.user!.id);
     }
     invalidateAuthCache(req.user!.id);

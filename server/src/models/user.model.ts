@@ -14,7 +14,8 @@ export type UserRole =
   | 'ACCOUNT_MANAGER'
   | 'FIRM_USER'
   | 'CANDIDATE'
-  | 'COMPLIANCE_OFFICER';
+  | 'COMPLIANCE_OFFICER'
+  | 'LEGAL_CONSULTANT';
 
 export interface IUser extends Document {
   email: string;
@@ -35,6 +36,7 @@ export interface IUser extends Document {
   approvedAt?: Date;
   mfaEnabled: boolean;
   tokenVersion?: number;
+  lastOtpVerifiedAt?: Date;
   isActive: boolean;
   isSuspended?: boolean;
   suspendedReason?: string;
@@ -75,6 +77,7 @@ const UserSchema = new Schema<IUser>(
         'FIRM_USER',
         'CANDIDATE',
         'COMPLIANCE_OFFICER',
+        'LEGAL_CONSULTANT',
       ],
     },
     fullName: { type: String, required: true, trim: true },
@@ -92,6 +95,7 @@ const UserSchema = new Schema<IUser>(
     approvedAt: { type: Date },
     mfaEnabled: { type: Boolean, default: false },
     tokenVersion: { type: Number, default: 0 },
+    lastOtpVerifiedAt: { type: Date },
     isActive: { type: Boolean, default: true },
     isSuspended: { type: Boolean, default: false },
     suspendedReason: { type: String, trim: true },

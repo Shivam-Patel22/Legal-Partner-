@@ -25,10 +25,18 @@ export interface ICompanyVerificationDoc {
   uploadedAt: Date;
 }
 
+export type ProfessionalClassification =
+  | 'LAWYER_OR_LAW_FIRM'
+  | 'CS_OR_CA_FIRM'
+  | 'LEGAL_CONSULTANT'
+  | 'OTHER_NON_ADVOCATE';
+
 export interface ICompany extends Document {
   name: string;
   slug: string;
   legalEntityType: string;
+  professionalClassification?: ProfessionalClassification;
+  barCouncilRegistration?: string;
   registrationNumber?: string;
   yearEstablished?: number;
   registrationCountry?: string;
@@ -82,6 +90,12 @@ const CompanySchema = new Schema<ICompany>(
     name: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     legalEntityType: { type: String, required: true, trim: true, default: 'Law Firm / LLP' },
+    professionalClassification: {
+      type: String,
+      enum: ['LAWYER_OR_LAW_FIRM', 'CS_OR_CA_FIRM', 'LEGAL_CONSULTANT', 'OTHER_NON_ADVOCATE'],
+      default: 'OTHER_NON_ADVOCATE',
+    },
+    barCouncilRegistration: { type: String, trim: true },
     registrationNumber: { type: String, trim: true },
     yearEstablished: { type: Number, min: 1800, max: 2100 },
     registrationCountry: { type: String, trim: true },

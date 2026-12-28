@@ -22,8 +22,16 @@ import {
   Menu,
   X,
   Settings,
+  Calendar,
+  Scale,
+  Video,
+  Users,
 } from 'lucide-react';
 import { AccountProfileSettings } from '@/components/account/AccountProfileSettings';
+import { RequirementsAndEngagementsPanel } from '@/components/marketplace/RequirementsAndEngagementsPanel';
+import { ComplianceCalendarPanel } from '@/components/marketplace/ComplianceCalendarPanel';
+import { ConsultationAndWorkshopHubPanel } from '@/components/marketplace/ConsultationAndWorkshopHubPanel';
+import { CollaborationHubPanel } from '@/components/marketplace/CollaborationHubPanel';
 import { apiClient, API_BASE_URL } from '@/lib/api';
 import { useRealtime } from '@/lib/useRealtime';
 import { Button } from '@/components/ui/Button';
@@ -41,6 +49,11 @@ import { MyApplicationsPanel } from '@/components/jobs/MyApplicationsPanel';
 type CustomerTab =
   | 'overview'
   | 'bookings'
+  | 'consultations'
+  | 'clinics'
+  | 'team'
+  | 'engagements'
+  | 'compliance'
   | 'quotations'
   | 'messages'
   | 'documents'
@@ -49,6 +62,21 @@ type CustomerTab =
   | 'applications'
   | 'notifications'
   | 'account';
+
+interface ConsultantBookingRow {
+  _id: string;
+  bookingCode: string;
+  date: string;
+  startTime: string;
+  durationMinutes: number;
+  workDetails: string;
+  totalAmount: number;
+  currency: string;
+  status: string;
+  meetingLink?: string;
+  cancellationReason?: string;
+  consultantId?: { name?: string; expertise?: string[] };
+}
 
 interface UserInfo {
   id: string;
@@ -164,6 +192,7 @@ export function CustomerDashboard({
   const [sidebarHovered, setSidebarHovered] = useState(false);
 
   const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [consultantBookings, setConsultantBookings] = useState<ConsultantBookingRow[]>([]);
   const [selectedBooking, setSelectedBooking] = useState<{
     booking: BookingItem & { statusHistory?: Array<{ status: string; note?: string; changedAt: string }> };
     quotations: QuotationItem[];
@@ -199,6 +228,9 @@ export function CustomerDashboard({
     await Promise.allSettled([
       apiClient<BookingItem[]>('/bookings/my').then((bkRes) => {
         if (bkRes.success && Array.isArray(bkRes.data)) setBookings(bkRes.data);
+      }),
+      apiClient<ConsultantBookingRow[]>('/consultants/bookings/my').then((cbRes) => {
+        if (cbRes.success && Array.isArray(cbRes.data)) setConsultantBookings(cbRes.data);
       }),
       apiClient<DocItem[]>('/documents/my').then((docRes) => {
         if (docRes.success && Array.isArray(docRes.data)) setDocuments(docRes.data);
@@ -382,6 +414,11 @@ export function CustomerDashboard({
   const NAV_ITEMS: Array<{ id: CustomerTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'bookings', label: 'My Bookings', icon: Briefcase, badge: bookings.length },
+    { id: 'consultations', label: 'Consultations', icon: ExternalLink, badge: consultantBookings.length },
+    { id: 'clinics', label: 'Studio & Clinics', icon: Video },
+    { id: 'team', label: 'Build Legal Team', icon: Users },
+    { id: 'engagements', label: 'Engagements & Req.', icon: Scale },
+    { id: 'compliance', label: 'Compliance Calendar', icon: Calendar },
     { id: 'quotations', label: 'Quotations', icon: FileText },
     { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'documents', label: 'Documents', icon: FolderOpen },
@@ -621,6 +658,65 @@ export function CustomerDashboard({
               )}
             </Card>
           </div>
+        )}
+
+        {/* MY CONSULTATIONS (PAID CONSULTANT BOOKINGS) */}
+        {tab === 'consultations' && (
+          <Card className="p-6 space-y-4 bg-[var(--lp-background)]">
+            <h2 className="lp-font-serif text-2xl text-[var(--lp-inverse)]">My Consultations</h2>
+            {consultantBookings.length === 0 ? (
+              <p className="text-sm text-[var(--lp-muted)]">
+                No consultant sessions booked yet. Browse verified consultants on the{' '}
+                <Link href="/#consultants" className="text-[var(--lp-accent)] underline">homepage</Link>.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {consultantBookings.map((cb) => (
+                  <div key={cb._id} className="p-4 rounded-xl border border-[var(--lp-border)] text-xs space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-sm text-[var(--lp-inverse)]">
+                          {cb.consultantId?.name || 'Legal Consultant'}
+                        </span>
+                        <span className="text-[var(--lp-muted)] ml-2">({cb.bookingCode})</span>
+                      </div>
+                      <StatusBadge
+                        tone={
+                          cb.status === 'confirmed' || cb.status === 'completed'
+                            ? 'accent'
+                            : cb.status === 'held'
+                              ? 'neutral'
+                              : 'highlight'
+                        }
+                      >
+                        {cb.status.toUpperCase()}
+                      </StatusBadge>
+                    </div>
+                    <p className="text-[var(--lp-muted)]">
+                      {cb.date} at {cb.startTime} ({cb.durationMinutes} min) &middot;{' '}
+                      <strong className="text-[var(--lp-inverse)]">
+                        {cb.currency} {cb.totalAmount.toLocaleString()}
+                      </strong>
+                    </p>
+                    <p className="text-[var(--lp-text)]">{cb.workDetails}</p>
+                    {cb.cancellationReason && (
+                      <p className="text-red-700 font-medium">{cb.cancellationReason}</p>
+                    )}
+                    {cb.meetingLink && (
+                      <a
+                        href={cb.meetingLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[var(--lp-accent)] font-semibold hover:underline"
+                      >
+                        Join Consultation Meeting <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
         )}
 
         {/* MY BOOKINGS & QUOTATIONS */}
@@ -1205,6 +1301,18 @@ export function CustomerDashboard({
           </Card>
           </div>
         )}
+
+        {/* STUDIO & CLINICS */}
+        {tab === 'clinics' && <ConsultationAndWorkshopHubPanel role="CUSTOMER" />}
+
+        {/* BUILD YOUR LEGAL TEAM */}
+        {tab === 'team' && <CollaborationHubPanel role="CUSTOMER" />}
+
+        {/* ENGAGEMENTS & REQUIREMENTS */}
+        {tab === 'engagements' && <RequirementsAndEngagementsPanel role="CUSTOMER" />}
+
+        {/* COMPLIANCE CALENDAR */}
+        {tab === 'compliance' && <ComplianceCalendarPanel />}
 
         {/* MY APPLICATIONS */}
         {tab === 'applications' && <MyApplicationsPanel />}

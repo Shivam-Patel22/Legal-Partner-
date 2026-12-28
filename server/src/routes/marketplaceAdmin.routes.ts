@@ -22,10 +22,12 @@ import {
 import { hashPassword } from '../utils/crypto.js';
 import { authenticate, invalidateAuthCache, requireAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { adminControlCenterRouter } from './adminControlCenter.routes.js';
 
 export const marketplaceAdminRouter = Router();
 
 marketplaceAdminRouter.use(authenticate, requireAdmin);
+marketplaceAdminRouter.use(adminControlCenterRouter);
 
 // GET /api/v1/marketplace-admin/overview - Real marketplace KPIs
 marketplaceAdminRouter.get('/overview', async (_req: Request, res: Response, next: NextFunction) => {

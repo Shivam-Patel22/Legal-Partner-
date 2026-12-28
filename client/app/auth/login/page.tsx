@@ -131,6 +131,9 @@ function LoginContent() {
           redirectPath === '/workspace'
         ) {
           targetRoute = '/admin';
+        } else if (res.data.user.role === 'LEGAL_CONSULTANT' && redirectPath === '/workspace') {
+          const statusRes = await apiClient<{ status: string }>('/consultants/me/status');
+          targetRoute = statusRes.success && statusRes.data?.status === 'approved' ? '/workspace' : '/consultant/status';
         }
       }
       if (res.data?.token) {
@@ -147,7 +150,7 @@ function LoginContent() {
     }
   };
 
-  const completeLoginSession = (data?: {
+  const completeLoginSession = async (data?: {
     user?: { id: string; email: string; role: string; fullName: string };
     token?: string;
   }) => {
@@ -160,6 +163,9 @@ function LoginContent() {
         redirectPath === '/workspace'
       ) {
         targetRoute = '/admin';
+      } else if (data.user.role === 'LEGAL_CONSULTANT' && redirectPath === '/workspace') {
+        const statusRes = await apiClient<{ status: string }>('/consultants/me/status');
+        targetRoute = statusRes.success && statusRes.data?.status === 'approved' ? '/workspace' : '/consultant/status';
       }
     }
     if (data?.token) {
@@ -228,7 +234,7 @@ function LoginContent() {
         setError(res.error?.message || 'Verification failed. Please check the code and try again.');
         return;
       }
-      completeLoginSession(res.data);
+      await completeLoginSession(res.data);
     } catch {
       setError('Unable to verify code. Please try again.');
     } finally {
@@ -451,9 +457,12 @@ function LoginContent() {
             {AUTH_CONTENT.login.pendingNotice}
           </p>
 
-          <div className="text-center">
+          <div className="text-center flex flex-col gap-[8px]">
             <Link href="/auth/signup" className="lp-link lp-focus text-[14px] font-bold rounded-[3px]">
               {AUTH_CONTENT.login.newUserPrompt} {AUTH_CONTENT.login.requestAccessLabel}
+            </Link>
+            <Link href="/auth/consultant-register" className="text-[13px] font-semibold text-[var(--lp-accent)] hover:underline">
+              Apply as a Legal Consultant
             </Link>
           </div>
 

@@ -6,8 +6,10 @@ import { AppError } from '../middleware/errorHandler.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { InvoiceModel, PaymentModel } from '../models/billing.model.js';
 import { CompanyModel } from '../models/company.model.js';
+import { ConsultantBookingModel } from '../models/consultant.model.js';
 import { NotificationModel } from '../models/notification.model.js';
 import { UserModel } from '../models/user.model.js';
+import { finalizeConsultantBookingPayment } from './consultants.routes.js';
 import {
   createRazorpayOrder,
   getRazorpayConfigAsync,
@@ -349,6 +351,21 @@ razorpayRouter.post('/webhook', async (req: Request, res: Response, next: NextFu
           payment.status = 'FAILED';
           payment.notes = `Razorpay webhook failed (${entity.id || 'unknown'})`;
           await payment.save();
+        }
+      } else {
+        const consultantBooking = await ConsultantBookingModel.findOne({
+          razorpayOrderId: entity.order_id,
+        });
+        if (consultantBooking) {
+          const eventId =
+            (req.get('x-razorpay-event-id') || '').trim() ||
+            `${event}:${entity.id || entity.order_id}`;
+          if (event === 'payment.captured' && entity.id) {
+            await finalizeConsultantBookingPayment(consultantBooking, entity.id, eventId);
+          } else if (event === 'payment.failed' && consultantBooking.status === 'held') {
+            consultantBooking.status = 'expired';
+            await consultantBooking.save();
+          }
         }
       }
     }

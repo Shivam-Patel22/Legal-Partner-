@@ -21,8 +21,14 @@ import {
   X,
   Upload,
   Settings,
+  Scale,
+  Video,
+  Users,
 } from 'lucide-react';
 import { AccountProfileSettings } from '@/components/account/AccountProfileSettings';
+import { RequirementsAndEngagementsPanel } from '@/components/marketplace/RequirementsAndEngagementsPanel';
+import { ConsultationAndWorkshopHubPanel } from '@/components/marketplace/ConsultationAndWorkshopHubPanel';
+import { CollaborationHubPanel } from '@/components/marketplace/CollaborationHubPanel';
 const PaymentHistoryPanel = dynamic(() =>
   import('@/components/payment/PaymentHistoryPanel').then((m) => m.PaymentHistoryPanel)
 );
@@ -71,6 +77,9 @@ type ProviderTab =
   | 'services'
   | 'add-service'
   | 'bookings'
+  | 'clinics'
+  | 'team'
+  | 'engagements'
   | 'messages'
   | 'reviews'
   | 'invoices'
@@ -648,6 +657,9 @@ export function ProviderDashboard({
     { id: 'services', label: 'My Services', icon: Briefcase, badge: services.length },
     { id: 'add-service', label: 'Add New Service', icon: PlusCircle },
     { id: 'bookings', label: 'Bookings & Quotes', icon: ClipboardList, badge: pendingBookings },
+    { id: 'clinics', label: 'Studio & Clinics', icon: Video },
+    { id: 'team', label: 'Collaboration Hub', icon: Users },
+    { id: 'engagements', label: 'Engagements & Leads', icon: Scale },
     { id: 'messages', label: 'Messages', icon: MessageSquare, badge: unreadMessagesCount },
     { id: 'reviews', label: 'Reviews', icon: Star },
     { id: 'invoices', label: 'Invoices', icon: Receipt },
@@ -1649,6 +1661,12 @@ export function ProviderDashboard({
             ))}
           </Card>
         )}
+
+        {tab === 'clinics' && <ConsultationAndWorkshopHubPanel role="PROVIDER" />}
+
+        {tab === 'team' && <CollaborationHubPanel role="PROVIDER" />}
+
+        {tab === 'engagements' && <RequirementsAndEngagementsPanel role="PROVIDER" />}
 
         {tab === 'account' && (
           <AccountProfileSettings

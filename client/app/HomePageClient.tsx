@@ -21,16 +21,18 @@ import {
   MapPin,
   Briefcase,
   CheckCircle2,
-  ClipboardCheck,
   MessageSquare,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
+import { ShadcnButton } from '@/components/ui/ShadcnButton';
 import type { CmsFaq } from '@/lib/cms';
 import { CustomNavbar } from '@/components/home/lawtrades/CustomNavbar';
+import { HowItWorksTimeline } from '@/components/home/HowItWorksTimeline';
 import { CustomFooter } from '@/components/home/lawtrades/CustomFooter';
 import { DottedConnectionPaths } from '@/components/home/lawtrades/DottedConnectionPaths';
 import { FloatingProfileCard } from '@/components/home/lawtrades/FloatingProfileCard';
 import { ScrollReveal } from '@/components/motion/ScrollReveal';
+import { ConsultantBookingModal, type PublicConsultant } from '@/components/consultant/ConsultantBookingModal';
 import { FAQ_ITEMS } from './faq-data';
 
 const libreBaskerville = localFont({
@@ -90,42 +92,13 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Scale,
 };
 
-const HOW_IT_WORKS_STEPS = [
-  {
-    number: '01',
-    title: 'Explore legal services',
-    description:
-      'Browse structured legal categories and discover transparent service listings tailored to business needs.',
-    icon: Briefcase,
-  },
-  {
-    number: '02',
-    title: 'Compare professionals',
-    description:
-      'Review verified provider profiles, practice areas, scope of work, deliverables, and pricing models.',
-    icon: Building2,
-  },
-  {
-    number: '03',
-    title: 'Connect and book',
-    description:
-      'Book fixed-price offerings directly or submit your requirements to request a custom quotation.',
-    icon: ClipboardCheck,
-  },
-  {
-    number: '04',
-    title: 'Manage your legal work',
-    description:
-      'Track booking milestones, exchange documents securely, message providers, and manage invoices in one workspace.',
-    icon: MessageSquare,
-  },
-];
-
 export function HomePageClient() {
   const prefersReduced = useReducedMotion();
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [companies, setCompanies] = useState<CompanyItem[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
+  const [consultants, setConsultants] = useState<PublicConsultant[]>([]);
+  const [bookingConsultant, setBookingConsultant] = useState<PublicConsultant | null>(null);
   const [homeFaqs, setHomeFaqs] = useState<Array<{ question: string; answer: string }>>(FAQ_ITEMS);
   const [loading, setLoading] = useState(true);
 
@@ -145,7 +118,10 @@ export function HomePageClient() {
         setHomeFaqs(res.data.items.map((f) => ({ question: f.question, answer: f.answer })));
       }
     });
-    Promise.allSettled([p1, p2, p3, p4]).finally(() => {
+    const p5 = apiClient<PublicConsultant[]>('/consultants/public').then((res) => {
+      if (active && res.success && Array.isArray(res.data)) setConsultants(res.data);
+    });
+    Promise.allSettled([p1, p2, p3, p4, p5]).finally(() => {
       if (active) setLoading(false);
     });
     return () => {
@@ -170,16 +146,6 @@ export function HomePageClient() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
             {/* LEFT SIDE: Oversized Editorial Headline, Copy & Pill CTAs */}
             <div className="lg:col-span-6 min-w-0 space-y-7">
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45 }}
-                className="inline-flex items-center gap-2 rounded-full bg-[#E4F0E8] border border-[#DCD8D1] px-3.5 py-1.5 text-[12px] font-medium text-[#080808]"
-              >
-                <span className="w-2 h-2 rounded-full bg-[#438E91]" aria-hidden="true" />
-                Legal Services Marketplace
-              </motion.div>
-
               <h1 className="font-bold text-[clamp(2.15rem,5.4vw,4.75rem)] leading-[1.03] tracking-[-0.03em] text-[#080808]">
                 {['Legal', 'expertise,'].map((word, idx) => (
                   <motion.span
@@ -386,8 +352,7 @@ export function HomePageClient() {
                 const Icon = (cat.icon && ICON_MAP[cat.icon]) || Scale;
                 return (
                   <ScrollReveal key={cat._id} variant="fade-up" delay={Math.min(idx * 0.04, 0.24)} className="h-full">
-                    <Link
-                      href={`/services?category=${cat.slug}`}
+                    <div
                       className="group h-full rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 flex flex-col justify-between gap-5 hover:border-[#080808] hover:-translate-y-0.5 transition-all"
                     >
                       <div className="space-y-3">
@@ -406,10 +371,21 @@ export function HomePageClient() {
                           {cat.description}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#438E91]">
-                        Explore <ArrowRight className="w-3.5 h-3.5 lp-cta-arrow" aria-hidden="true" />
-                      </span>
-                    </Link>
+                      <ShadcnButton
+                        asChild
+                        variant="outline"
+                        size="sm"
+                        className="w-fit group/btn"
+                      >
+                        <Link href={`/services?category=${cat.slug}`}>
+                          Explore Services
+                          <ArrowRight
+                            className="w-3.5 h-3.5 transition-transform duration-150 group-hover/btn:translate-x-0.5"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      </ShadcnButton>
+                    </div>
                   </ScrollReveal>
                 );
               })}
@@ -418,14 +394,11 @@ export function HomePageClient() {
         </section>
 
         {/* FEATURED LEGAL PROFESSIONALS */}
-        {companies.length > 0 && (
-          <section className="border-t border-[#DCD8D1] bg-[#EFEBE5]/50 py-20 lg:py-24">
+        {(companies.length > 0 || consultants.length > 0) && (
+          <section id="consultants" className="border-t border-[#DCD8D1] bg-[#EFEBE5]/50 py-20 lg:py-24">
             <div className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
                 <div className="space-y-3 max-w-2xl">
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
-                    Featured Legal Professionals
-                  </p>
                   <h2 className="text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#080808]">
                     Work with verified firms and legal specialists.
                   </h2>
@@ -438,6 +411,56 @@ export function HomePageClient() {
                 </Link>
               </div>
 
+              {consultants.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {consultants.slice(0, 6).map((cons, idx) => (
+                    <ScrollReveal key={cons._id} variant="fade-up" delay={Math.min(idx * 0.05, 0.25)} className="h-full">
+                      <div className="h-full rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 flex flex-col justify-between gap-5 hover:border-[#080808]/50 hover:-translate-y-0.5 transition-all">
+                        <div className="space-y-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h3 className="text-[18px] font-bold text-[#080808]">{cons.name}</h3>
+                              <p className="text-[13px] text-[#414141] mt-1">
+                                {cons.yearsOfExperience} yrs experience &middot;{' '}
+                                <strong className="text-[#080808]">
+                                  {cons.currency} {cons.hourlyRate.toLocaleString()}/hr
+                                </strong>
+                              </p>
+                            </div>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#E4F0E8] px-2.5 py-1 text-[11px] font-semibold text-[#438E91] shrink-0">
+                              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Consultant
+                            </span>
+                          </div>
+                          <p className="text-[14px] text-[#414141] line-clamp-2 leading-relaxed">
+                            {cons.bio}
+                          </p>
+                          {cons.expertise.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {cons.expertise.slice(0, 3).map((area) => (
+                                <span
+                                  key={area}
+                                  className="px-2.5 py-1 rounded-full text-[12px] font-medium bg-[#F7F4EF] border border-[#DCD8D1] text-[#080808]"
+                                >
+                                  {area}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setBookingConsultant(cons)}
+                          className="inline-flex items-center justify-center rounded-full border border-[#080808] bg-[#080808] text-[#FFFFFF] px-5 py-2.5 text-[14px] font-medium hover:bg-[#438E91] hover:border-[#438E91] active:translate-y-[1px] transition-all"
+                        >
+                          Book Consultation
+                        </button>
+                      </div>
+                    </ScrollReveal>
+                  ))}
+                </div>
+              )}
+
+              {companies.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {companies.slice(0, 6).map((comp, idx) => (
                   <ScrollReveal key={comp._id} variant="fade-up" delay={Math.min(idx * 0.05, 0.25)} className="h-full">
@@ -487,41 +510,13 @@ export function HomePageClient() {
                   </ScrollReveal>
                 ))}
               </div>
+              )}
             </div>
           </section>
         )}
 
         {/* HOW IT WORKS */}
-        <section id="how-it-works" className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 py-20 lg:py-24 space-y-12">
-          <div className="space-y-3 max-w-2xl">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#438E91]">
-              How It Works
-            </p>
-            <h2 className="text-[clamp(2rem,3.4vw,3rem)] font-bold leading-[1.1] tracking-[-0.02em] text-[#080808]">
-              From discovery to delivery in four clear steps.
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
-            {HOW_IT_WORKS_STEPS.map((step, idx) => {
-              const Icon = step.icon;
-              return (
-                <ScrollReveal key={step.number} variant="fade-up" delay={idx * 0.06} className="h-full">
-                  <div className="h-full rounded-2xl border border-[#DCD8D1] bg-[#FFFFFF] p-6 space-y-4 hover:border-[#080808]/40 transition-colors">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[13px] font-bold text-[#438E91]">{step.number}</span>
-                      <span className="w-9 h-9 rounded-full bg-[#E4F0E8] text-[#438E91] flex items-center justify-center">
-                        <Icon className="w-4 h-4" aria-hidden="true" />
-                      </span>
-                    </div>
-                    <h3 className="text-[18px] font-bold text-[#080808]">{step.title}</h3>
-                    <p className="text-[14px] text-[#414141] leading-relaxed">{step.description}</p>
-                  </div>
-                </ScrollReveal>
-              );
-            })}
-          </div>
-        </section>
+        <HowItWorksTimeline />
 
         {/* WHY LEGAL PARTNER + PROVIDER REGISTRATION CTA */}
         <section className="max-w-[1280px] mx-auto px-5 sm:px-8 lg:px-12 pb-20 lg:pb-24">
@@ -609,6 +604,12 @@ export function HomePageClient() {
       </main>
 
       <CustomFooter />
+      {bookingConsultant && (
+        <ConsultantBookingModal
+          consultant={bookingConsultant}
+          onClose={() => setBookingConsultant(null)}
+        />
+      )}
     </div>
   );
 }

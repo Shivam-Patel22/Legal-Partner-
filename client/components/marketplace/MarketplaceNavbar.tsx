@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, ArrowRight, LayoutDashboard } from 'lucide-react';
+import { getApiBaseUrl } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { SpecularButton } from '@/components/reactbits/SpecularButton';
@@ -43,14 +44,33 @@ export function MarketplaceNavbar() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     try {
       const raw = localStorage.getItem('lp_user');
-      if (raw) {
-        setUser(JSON.parse(raw));
+      if (!raw) {
+        setUser(null);
+        return;
       }
+      setUser(JSON.parse(raw));
+      const token = localStorage.getItem('lp_token');
+      fetch(`${getApiBaseUrl()}/auth/me`, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+        .then((res) => {
+          if (active && res.status === 401) {
+            localStorage.removeItem('lp_user');
+            localStorage.removeItem('lp_token');
+            setUser(null);
+          }
+        })
+        .catch(() => {});
     } catch {
       setUser(null);
     }
+    return () => {
+      active = false;
+    };
   }, [pathname]);
 
   const dashboardHref =

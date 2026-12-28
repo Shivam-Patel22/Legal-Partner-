@@ -46,10 +46,20 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
     trackPageView(pathname);
   }, [pathname]);
 
-  // Global JS & unhandled promise error capture
+  // Global JS & unhandled promise error capture (filtered + 60s client-side deduplication)
   useEffect(() => {
+    const reportedRecently = new Map<string, number>();
+    const shouldReport = (msg: string) => {
+      if (!msg || /^(Script error\.?|ResizeObserver loop|AbortError)/i.test(msg)) return false;
+      const now = Date.now();
+      const last = reportedRecently.get(msg);
+      if (last && now - last < 60_000) return false;
+      reportedRecently.set(msg, now);
+      return true;
+    };
+
     const onError = (event: ErrorEvent) => {
-      if (!event.message) return;
+      if (!event.message || !shouldReport(event.message)) return;
       reportFrontendError(event.message, {
         severity: 'CRITICAL',
         stack: event.error instanceof Error ? event.error.stack : undefined,
@@ -62,6 +72,7 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
           : typeof event.reason === 'string'
           ? event.reason
           : 'Unhandled Promise Rejection';
+      if (!shouldReport(reason)) return;
       reportFrontendError(reason, {
         severity: 'WARNING',
         stack: event.reason instanceof Error ? event.reason.stack : undefined,

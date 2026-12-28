@@ -3,6 +3,8 @@ import { z } from 'zod';
 import mongoose from 'mongoose';
 import { AnalyticsEventModel } from '../models/analyticsEvent.model.js';
 import { MonitoringIncidentModel } from '../models/monitoring.model.js';
+import { recordMonitoringIncident } from '../services/monitoring.service.js';
+import { AuditLogModel } from '../models/auditLog.model.js';
 import { DailyAcquisitionReportModel } from '../models/dailyReport.model.js';
 import { CustomerFeedbackModel } from '../models/feedback.model.js';
 import { authenticate, requireAdmin } from '../middleware/auth.middleware.js';
@@ -117,10 +119,16 @@ platformAnalyticsRouter.post('/errors', async (req: Request, res: Response, next
       return res.status(202).json({ success: true, stored: false });
     }
 
-    await MonitoringIncidentModel.create({
+    const msg = parsed.data.message.trim();
+    if (/^(Script error\.?|ResizeObserver loop|AbortError)/i.test(msg)) {
+      return res.status(200).json({ success: true, ignored: true });
+    }
+
+    await recordMonitoringIncident({
       source: 'FRONTEND',
+      category: 'JS_RUNTIME',
       severity: parsed.data.severity || 'WARNING',
-      message: parsed.data.message,
+      message: msg,
       stack: parsed.data.stack,
       path: parsed.data.path,
       environment: process.env.NODE_ENV || 'development',
@@ -434,3 +442,57 @@ platformAnalyticsRouter.patch('/feedback/:id', async (req: Request, res: Respons
     next(err);
   }
 });
+
+// PATCH /api/v1/platform-analytics/admin/incidents/:id (admin-only error resolution status)
+platformAnalyticsRouter.patch(
+  '/admin/incidents/:id',
+  authenticate,
+  requireAdmin,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+        return next(new AppError('Invalid incident ID', 400, 'INVALID_ID'));
+      }
+      const schema = z.object({
+        resolutionStatus: z.enum(['UNRESOLVED', 'RESOLVED']),
+        resolutionNotes: z.string().trim().max(500).optional(),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return next(new AppError('Invalid incident update', 400, 'VALIDATION_ERROR'));
+      }
+
+      const isResolved = parsed.data.resolutionStatus === 'RESOLVED';
+      const updated = await MonitoringIncidentModel.findByIdAndUpdate(
+        req.params.id,
+        {
+          $set: {
+            resolutionStatus: parsed.data.resolutionStatus,
+            resolvedAt: isResolved ? new Date() : undefined,
+            resolvedBy: isResolved && req.user?.id ? new mongoose.Types.ObjectId(req.user.id) : undefined,
+            resolutionNotes: parsed.data.resolutionNotes,
+          },
+        },
+        { new: true }
+      ).lean();
+
+      if (!updated) {
+        return next(new AppError('Incident not found', 404, 'NOT_FOUND'));
+      }
+
+      await AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
+        action: `MONITORING_INCIDENT_${parsed.data.resolutionStatus}`,
+        resource: 'MonitoringIncident',
+        resourceId: String(updated._id),
+        details: { message: updated.message, notes: parsed.data.resolutionNotes },
+      });
+
+      res.json({ success: true, data: updated });
+    } catch (err) {
+      next(err);
+    }
+  }
+);

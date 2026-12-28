@@ -439,6 +439,25 @@ export async function seedDemoBookingsQuotationsAndComms(
     if (!svc || !customerId) continue;
 
     let booking = await BookingModel.findOne({ bookingCode: b.code });
+    if (booking) {
+      if (String(booking.customerId) !== String(customerId)) {
+        booking.customerId = customerId;
+        booking.companyId = svc.companyId;
+        await booking.save();
+      }
+      if (booking.conversationId) {
+        await ConversationModel.updateOne(
+          { _id: booking.conversationId },
+          {
+            $set: {
+              'participants.0.userId': customerId,
+              'participants.1.userId': svc.ownerId,
+              createdBy: customerId,
+            },
+          }
+        );
+      }
+    }
     if (!booking) {
       booking = await BookingModel.create({
         bookingCode: b.code,

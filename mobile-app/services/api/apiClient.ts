@@ -50,9 +50,21 @@ export async function apiClient<T>(
     });
 
     const contentType = response.headers.get('content-type') || '';
-    const payload = contentType.includes('application/json')
+    const isJson = contentType.includes('application/json');
+    const payload = isJson
       ? await response.json()
-      : { success: response.ok, error: { code: 'NON_JSON', message: await response.text() } };
+      : {
+          success: response.ok,
+          error: {
+            code: `HTTP_${response.status}`,
+            message:
+              response.status === 404
+                ? 'Authentication or API endpoint was not found. Please verify your API URL.'
+                : response.status >= 500
+                  ? 'The server encountered an error. Please try again shortly.'
+                  : 'Unexpected response from server.',
+          },
+        };
 
     if (response.status === 401 && !skipAuth) {
       await authStorage.clearSession();
@@ -68,11 +80,17 @@ export async function apiClient<T>(
     }
 
     if (!response.ok || payload?.success === false) {
+      const defaultMsg =
+        response.status === 429
+          ? 'Too many attempts. Please wait a few minutes before trying again.'
+          : response.status >= 500
+            ? 'The server encountered an error. Please try again shortly.'
+            : 'Request failed. Please try again.';
       return {
         success: false,
         error: {
           code: payload?.error?.code || `HTTP_${response.status}`,
-          message: payload?.error?.message || 'Request failed. Please try again.',
+          message: payload?.error?.message || defaultMsg,
           status: response.status,
           details: payload?.error?.details,
         },

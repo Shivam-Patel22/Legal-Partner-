@@ -30,6 +30,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 }));
 
 import { apiClient, registerSessionExpiredHandler } from '../services/api/apiClient';
+import { authService } from '../services/auth/authService';
 import { authStorage } from '../services/storage/secureStorage';
 
 describe('apiClient', () => {
@@ -89,5 +90,68 @@ describe('apiClient', () => {
     const res = await apiClient('/services', { skipAuth: true });
     expect(res.success).toBe(false);
     expect(res.error?.code).toBe('NETWORK_ERROR');
+  });
+
+  it('sends exact website-compatible login payload and preserves 401 INVALID_CREDENTIALS', async () => {
+    const onExpired = vi.fn();
+    registerSessionExpiredHandler(onExpired);
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' },
+        }),
+        { status: 401, headers: { 'content-type': 'application/json' } }
+      )
+    );
+
+    const res = await authService.login('  User@Firm.com ', 'SecretPass1!');
+    expect(res.success).toBe(false);
+    expect(res.error?.code).toBe('INVALID_CREDENTIALS');
+    expect(onExpired).not.toHaveBeenCalled();
+
+    const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/auth\/login$/);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(String(init.body))).toEqual({
+      email: 'user@firm.com',
+      password: 'SecretPass1!',
+    });
+  });
+
+  it('calls /auth/register for signup parity with website', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ success: true, data: { otpRequired: true } }), {
+        status: 201,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+
+    await authService.signup({
+      fullName: 'Jane Doe',
+      email: 'jane@firm.com',
+      password: 'StrongPassword1!',
+      role: 'CUSTOMER',
+    });
+
+    const [url] = fetchSpy.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/auth\/register$/);
+  });
+
+  it('maps 429 rate-limit and 500 server errors cleanly', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('Too Many Requests', { status: 429, headers: { 'content-type': 'text/plain' } })
+    );
+    const rateRes = await apiClient('/auth/login', { skipAuth: true });
+    expect(rateRes.success).toBe(false);
+    expect(rateRes.error?.code).toBe('HTTP_429');
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response('<html>500</html>', { status: 500, headers: { 'content-type': 'text/html' } })
+    );
+    const errRes = await apiClient('/auth/login', { skipAuth: true });
+    expect(errRes.success).toBe(false);
+    expect(errRes.error?.message).toContain('server encountered an error');
   });
 });

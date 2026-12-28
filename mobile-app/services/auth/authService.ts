@@ -30,7 +30,7 @@ export const authService = {
   },
 
   signup(payload: SignupPayload): Promise<ApiResponse<LoginResult>> {
-    return apiClient<LoginResult>(ENDPOINTS.SIGNUP, {
+    return apiClient<LoginResult>(ENDPOINTS.REGISTER, {
       method: 'POST',
       skipAuth: true,
       body: JSON.stringify({

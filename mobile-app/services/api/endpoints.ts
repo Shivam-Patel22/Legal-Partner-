@@ -3,6 +3,7 @@ export const ENDPOINTS = {
 
   // Auth & Account
   LOGIN: '/auth/login',
+  REGISTER: '/auth/register',
   SIGNUP: '/auth/signup',
   VERIFY_OTP: '/auth/verify-otp',
   RESEND_OTP: '/auth/resend-otp',

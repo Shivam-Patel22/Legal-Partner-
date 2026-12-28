@@ -7,7 +7,35 @@ import { PrimaryButton, SecondaryButton } from '@/components/common/Buttons';
 import { ErrorMessage } from '@/components/common/Feedback';
 import { authService, type DemoAccount } from '@/services/auth/authService';
 import { useAuth } from '@/context/AuthContext';
+import { ENV } from '@/config/env';
 import { colors, radii, spacing, typography } from '@/theme';
+
+function mapLoginError(code?: string, status?: number, fallback?: string): string {
+  switch (code) {
+    case 'ACCESS_REQUEST_PENDING':
+      return 'Your account request is still waiting for administrator approval.';
+    case 'ACCESS_REQUEST_REJECTED':
+      return fallback || 'Your access request was not approved.';
+    case 'ACCOUNT_INACTIVE':
+      return 'Your account is currently inactive. Please contact platform administration.';
+    case 'ACCOUNT_SUSPENDED':
+      return fallback || 'Your account has been temporarily restricted.';
+    case 'RATE_LIMIT_EXCEEDED':
+      return 'Too many sign-in attempts. Please wait a few minutes before trying again.';
+    case 'SESSION_EXPIRED':
+      return 'Your session has expired. Please sign in again.';
+    case 'NETWORK_ERROR':
+      return 'Unable to reach the server. Check your Wi-Fi connection and API URL.';
+    case 'TIMEOUT':
+      return 'The request timed out. Please try again.';
+    case 'INVALID_CREDENTIALS':
+      return 'Invalid email or password. Verify your credentials and that you are connected to the same environment as your website account.';
+    default:
+      if (status === 404) return 'Login endpoint not found. Check EXPO_PUBLIC_API_URL.';
+      if (status && status >= 500) return 'Server error during sign-in. Please try again shortly.';
+      return fallback || 'Unable to sign in. Please check your details and try again.';
+  }
+}
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -74,7 +102,7 @@ export default function LoginScreen() {
     try {
       const res = await authService.login(trimmedEmail, password);
       if (!res.success || !res.data) {
-        setError(res.error?.message || 'Invalid credentials.');
+        setError(mapLoginError(res.error?.code, res.error?.status, res.error?.message));
         return;
       }
 
@@ -167,6 +195,8 @@ export default function LoginScreen() {
             placeholder="name@firm.com"
             keyboardType="email-address"
             autoCapitalize="none"
+            autoCorrect={false}
+            textContentType="emailAddress"
             autoComplete="email"
           />
           <PasswordInput
@@ -174,6 +204,7 @@ export default function LoginScreen() {
             value={password}
             onChangeText={setPassword}
             placeholder="Enter your password"
+            textContentType="password"
             autoComplete="password"
           />
 
@@ -212,6 +243,10 @@ export default function LoginScreen() {
                 ))}
               </View>
             </View>
+          ) : null}
+
+          {typeof __DEV__ !== 'undefined' && __DEV__ ? (
+            <Text style={styles.envHint}>API: {ENV.apiBaseUrl}</Text>
           ) : null}
         </View>
       ) : (
@@ -345,5 +380,11 @@ const styles = StyleSheet.create({
   demoChipText: {
     ...typography.caption,
     color: colors.text,
+  },
+  envHint: {
+    ...typography.caption,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: spacing.lg,
   },
 });

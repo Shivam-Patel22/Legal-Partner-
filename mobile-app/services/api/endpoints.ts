@@ -67,13 +67,23 @@ export const ENDPOINTS = {
   MANDATES: '/mandates',
   MANDATE_BY_ID: (id: string) => `/mandates/${id}`,
   INTERVIEWS: '/interviews',
+  INTERVIEW_FEEDBACK: (id: string) => `/interviews/${id}/feedback`,
   CONSENTS: '/consents',
   CONSENT_WITHDRAW: (id: string) => `/consents/${id}/withdraw`,
   NDAS: '/ndas',
+  DPDP_LEDGER: '/dpdp',
   CONVERSATIONS: '/messages/conversations',
   CONVERSATION_MESSAGES: (id: string) => `/messages/conversations/${id}/messages`,
   PORTABILITY_BY_REF: (ref: string) => `/portability/${ref}`,
   AUDIT_CERTIFICATE_VERIFY: '/compliance/audit-certificate/verify',
+
+  // Consultants, Pricing & Payments
+  CONSULTANTS_REGISTER: '/consultants/register',
+  CONSULTANTS_ME_ACCESS: '/consultants/me/access',
+  CMS_PRICING_PLANS: '/cms/pricing-plans',
+  PAYMENTS_CONFIG: '/payments/config',
+  PAYMENTS_SUBSCRIPTION_ME: '/payments/subscription/me',
+  PAYMENTS_HISTORY: '/payments/history',
 
   // Practice Management
   PRACTICE_DASHBOARD: '/practice/dashboard',

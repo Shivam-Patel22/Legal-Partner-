@@ -168,6 +168,26 @@ export default function ProfileScreen() {
             style={styles.toolBtn}
           />
           <SecondaryButton
+            label="Interviews & Placement Governance"
+            onPress={() => router.push('/placement/governance' as never)}
+            style={styles.toolBtn}
+          />
+          <SecondaryButton
+            label="Lateral Interviews"
+            onPress={() => router.push('/placement/interviews' as never)}
+            style={styles.toolBtn}
+          />
+          <SecondaryButton
+            label="Consultant Portal"
+            onPress={() => router.push('/consultant' as never)}
+            style={styles.toolBtn}
+          />
+          <SecondaryButton
+            label="Plans & Billing"
+            onPress={() => router.push('/payments/pricing' as never)}
+            style={styles.toolBtn}
+          />
+          <SecondaryButton
             label={selectedDocName ? `Document: ${selectedDocName}` : 'Attach Verification Document'}
             onPress={handlePickDocument}
             style={styles.toolBtn}

@@ -31,6 +31,7 @@ export interface CompanySummary {
   _id: string;
   name: string;
   slug: string;
+  logoUrl?: string;
   headquarters?: string;
   locations?: string[];
   introduction?: string;
@@ -42,6 +43,13 @@ export interface CompanySummary {
   contactPhone?: string;
   website?: string;
   verificationStatus?: string;
+  verificationNotes?: string;
+  verificationDocuments?: Array<{
+    title: string;
+    documentId?: string;
+    fileName?: string;
+    uploadedAt?: string;
+  }>;
   isActive?: boolean;
   ratingAverage?: number;
   ratingCount?: number;

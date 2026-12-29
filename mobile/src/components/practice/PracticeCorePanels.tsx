@@ -272,6 +272,7 @@ export function PracticeAppointmentsPanel() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
+  const [editingApptId, setEditingApptId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [clientName, setClientName] = useState('');
   const [startsAt, setStartsAt] = useState('');
@@ -289,6 +290,40 @@ export function PracticeAppointmentsPanel() {
     },
   });
 
+  const openEditAppt = (a: PracticeAppointment) => {
+    setEditingApptId(a._id);
+    setTitle(a.title || '');
+    setClientName(a.clientName || '');
+    setStartsAt(a.startsAt ? new Date(a.startsAt).toISOString().slice(0, 16) : '');
+    setLocation(a.location || '');
+    setNotes(a.notes || '');
+    setNotice(null);
+    setShowForm(true);
+  };
+
+  const handleCancelAppt = (a: PracticeAppointment) => {
+    Alert.alert('Cancel Appointment', `Cancel "${a.title}"?`, [
+      { text: 'Keep', style: 'cancel' },
+      {
+        text: 'Cancel Appointment',
+        style: 'destructive',
+        onPress: async () => {
+          const res = await apiClient(ENDPOINTS.PRACTICE_APPOINTMENT_BY_ID(a._id), {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'CANCELLED' }),
+          });
+          if (res.success) {
+            setNotice('Appointment cancelled.');
+            void queryClient.invalidateQueries({ queryKey: ['practice-appointments', user?.id] });
+            void queryClient.invalidateQueries({ queryKey: ['practice-calendar', user?.id] });
+          } else {
+            setNotice(res.error?.message || 'Unable to cancel appointment.');
+          }
+        },
+      },
+    ]);
+  };
+
   const handleCreate = async () => {
     if (saving) return;
     const err = validateAppointmentInput({ title, startsAt });
@@ -299,28 +334,36 @@ export function PracticeAppointmentsPanel() {
     setSaving(true);
     setNotice(null);
     try {
-      const res = await apiClient(ENDPOINTS.PRACTICE_APPOINTMENTS, {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          clientName: clientName.trim() || undefined,
-          startsAt: new Date(startsAt.trim()).toISOString(),
-          location: location.trim() || undefined,
-          notes: notes.trim() || undefined,
-        }),
-      });
+      const payload = {
+        title: title.trim(),
+        clientName: clientName.trim() || undefined,
+        startsAt: new Date(startsAt.trim()).toISOString(),
+        location: location.trim() || undefined,
+        notes: notes.trim() || undefined,
+      };
+      const res = editingApptId
+        ? await apiClient(ENDPOINTS.PRACTICE_APPOINTMENT_BY_ID(editingApptId), {
+            method: 'PATCH',
+            body: JSON.stringify(payload),
+          })
+        : await apiClient(ENDPOINTS.PRACTICE_APPOINTMENTS, {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
       if (res.success) {
+        const wasEdit = Boolean(editingApptId);
+        setEditingApptId(null);
         setTitle('');
         setClientName('');
         setStartsAt('');
         setLocation('');
         setNotes('');
         setShowForm(false);
-        setNotice('Appointment scheduled.');
+        setNotice(wasEdit ? 'Appointment updated.' : 'Appointment scheduled.');
         void queryClient.invalidateQueries({ queryKey: ['practice-appointments', user?.id] });
         void queryClient.invalidateQueries({ queryKey: ['practice-calendar', user?.id] });
       } else {
-        setNotice(res.error?.message || 'Unable to schedule appointment.');
+        setNotice(res.error?.message || 'Unable to save appointment.');
       }
     } finally {
       setSaving(false);
@@ -347,7 +390,11 @@ export function PracticeAppointmentsPanel() {
           <TextField label="Start Date/Time *" value={startsAt} onChangeText={setStartsAt} placeholder="2026-12-30T10:30" />
           <TextField label="Location / Link" value={location} onChangeText={setLocation} placeholder="Office or video link" />
           <TextField label="Notes" value={notes} onChangeText={setNotes} placeholder="Agenda notes" multiline />
-          <Button label={saving ? 'Saving...' : 'Create Appointment'} onPress={handleCreate} loading={saving} />
+          <Button
+            label={saving ? 'Saving...' : editingApptId ? 'Save Changes' : 'Create Appointment'}
+            onPress={handleCreate}
+            loading={saving}
+          />
         </Card>
       ) : null}
 
@@ -366,6 +413,12 @@ export function PracticeAppointmentsPanel() {
               {formatShortDate(a.startsAt)} {a.clientName ? `· ${a.clientName}` : ''}
             </Text>
             {a.location ? <Text style={styles.itemDesc}>{a.location}</Text> : null}
+            {a.status === 'SCHEDULED' ? (
+              <View style={{ flexDirection: 'row', gap: spacing.xs, marginTop: 4 }}>
+                <Button label="Reschedule" variant="outline" size="sm" onPress={() => openEditAppt(a)} />
+                <Button label="Cancel" variant="danger" size="sm" onPress={() => handleCancelAppt(a)} />
+              </View>
+            ) : null}
           </Card>
         ))
       )}

@@ -162,6 +162,129 @@ export function InterviewScheduleForm({
   );
 }
 
+export function InterviewRescheduleForm({
+  interview,
+  onUpdated,
+  onCancel,
+}: {
+  interview: {
+    _id: string;
+    interviewDate: string;
+    interviewTime: string;
+    interviewType: 'ONLINE' | 'OFFLINE';
+    locationOrInstructions: string;
+    internalNote?: string;
+  };
+  onUpdated: () => Promise<void>;
+  onCancel: () => void;
+}) {
+  const [interviewDate, setInterviewDate] = useState(interview.interviewDate || '');
+  const [interviewTime, setInterviewTime] = useState(interview.interviewTime || '');
+  const [interviewType, setInterviewType] = useState<'ONLINE' | 'OFFLINE'>(
+    interview.interviewType === 'OFFLINE' ? 'OFFLINE' : 'ONLINE'
+  );
+  const [locationOrInstructions, setLocationOrInstructions] = useState(
+    interview.locationOrInstructions || ''
+  );
+  const [internalNote, setInternalNote] = useState(interview.internalNote || '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSave = async () => {
+    if (saving) return;
+    const check = validateInterviewInput({
+      interviewDate,
+      interviewTime,
+      locationOrInstructions,
+    });
+    if (!check.ok) {
+      setError(check.error);
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await apiClient(ENDPOINTS.JOB_EMPLOYER_INTERVIEW_BY_ID(interview._id), {
+        method: 'PATCH',
+        body: JSON.stringify({
+          interviewDate: interviewDate.trim(),
+          interviewTime: interviewTime.trim(),
+          interviewType,
+          locationOrInstructions: locationOrInstructions.trim(),
+          ...(internalNote.trim() ? { internalNote: internalNote.trim() } : {}),
+        }),
+      });
+      if (!res.success) {
+        setError(res.error?.message || 'Unable to reschedule interview.');
+        return;
+      }
+      await onUpdated();
+    } catch {
+      setError('Unable to connect to server. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <View style={styles.box}>
+      <Text style={styles.title}>Reschedule / Edit Interview</Text>
+      {error ? <Text style={styles.errText}>{error}</Text> : null}
+      <TextField
+        label="Date (YYYY-MM-DD) *"
+        value={interviewDate}
+        onChangeText={setInterviewDate}
+        placeholder="2027-01-20"
+      />
+      <TextField
+        label="Time *"
+        value={interviewTime}
+        onChangeText={setInterviewTime}
+        placeholder="03:00 PM"
+      />
+      <View style={styles.typeRow}>
+        {(['ONLINE', 'OFFLINE'] as const).map((t) => (
+          <Pressable
+            key={t}
+            onPress={() => setInterviewType(t)}
+            style={[styles.typePill, interviewType === t && styles.typePillActive]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.typeText, interviewType === t && styles.typeTextActive]}>{t}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <TextField
+        label={interviewType === 'ONLINE' ? 'Meeting Link / Instructions *' : 'Office Address / Instructions *'}
+        value={locationOrInstructions}
+        onChangeText={setLocationOrInstructions}
+        multiline
+        numberOfLines={2}
+      />
+      <TextField
+        label="Internal Note (private, optional)"
+        value={internalNote}
+        onChangeText={setInternalNote}
+      />
+      <View style={styles.btnRow}>
+        <View style={styles.flex}>
+          <Button label="Cancel" variant="outline" onPress={onCancel} />
+        </View>
+        <View style={styles.flex}>
+          <Button
+            label="Save Changes"
+            variant="primary"
+            loading={saving}
+            disabled={saving}
+            onPress={() => void handleSave()}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function ApplicantNotesBox({
   applicationId,
   notes,

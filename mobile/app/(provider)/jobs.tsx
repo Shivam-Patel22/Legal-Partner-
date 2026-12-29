@@ -34,6 +34,7 @@ import {
 } from '../../src/api/marketplaceTypes';
 import {
   ApplicantNotesBox,
+  InterviewRescheduleForm,
   InterviewScheduleForm,
   exportApplicantsCsv,
 } from '../../src/components/jobs/ProviderRecruitmentActions';
@@ -67,6 +68,7 @@ export default function ProviderJobsScreen() {
   const [editingJobId, setEditingJobId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [schedulingAppId, setSchedulingAppId] = useState<string | null>(null);
+  const [reschedulingInterviewId, setReschedulingInterviewId] = useState<string | null>(null);
   const [notesAppId, setNotesAppId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -585,12 +587,40 @@ export default function ProviderJobsScreen() {
                       {iv.interviewDate} at {iv.interviewTime} ({iv.interviewType})
                     </Text>
                     <Text style={styles.meta}>{iv.locationOrInstructions}</Text>
-                    {iv.status !== 'CANCELLED' && (
-                      <Button
-                        label="Cancel Interview"
-                        variant="danger"
-                        onPress={() => handleCancelInterview(iv)}
-                      />
+                    {iv.status !== 'CANCELLED' && iv.status !== 'COMPLETED' && (
+                      <View style={{ gap: spacing.xs }}>
+                        <View style={styles.actionRow}>
+                          <Button
+                            label={reschedulingInterviewId === iv._id ? 'Hide Edit' : 'Reschedule'}
+                            variant="outline"
+                            onPress={() =>
+                              setReschedulingInterviewId(reschedulingInterviewId === iv._id ? null : iv._id)
+                            }
+                          />
+                          <Button
+                            label="Cancel Interview"
+                            variant="danger"
+                            onPress={() => handleCancelInterview(iv)}
+                          />
+                        </View>
+                        {reschedulingInterviewId === iv._id ? (
+                          <InterviewRescheduleForm
+                            interview={{
+                              _id: iv._id,
+                              interviewDate: iv.interviewDate,
+                              interviewTime: iv.interviewTime,
+                              interviewType: iv.interviewType === 'OFFLINE' ? 'OFFLINE' : 'ONLINE',
+                              locationOrInstructions: iv.locationOrInstructions,
+                            }}
+                            onCancel={() => setReschedulingInterviewId(null)}
+                            onUpdated={async () => {
+                              setReschedulingInterviewId(null);
+                              setNotice('Interview rescheduled and candidate notified.');
+                              await refreshJobs();
+                            }}
+                          />
+                        ) : null}
+                      </View>
                     )}
                   </View>
                 ))}

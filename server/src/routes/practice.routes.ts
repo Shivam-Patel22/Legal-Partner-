@@ -2,7 +2,8 @@ import { Router, Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
 import mongoose, { type FilterQuery } from 'mongoose';
 import { z } from 'zod';
-import { authenticate } from '../middleware/auth.middleware.js';
+import { authenticate, invalidateAuthCache } from '../middleware/auth.middleware.js';
+import { CompanyModel, CompanyMembershipModel } from '../models/company.model.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
   getUserSubscription,
@@ -383,6 +384,89 @@ practiceRouter.post(
         notes: parsed.data.notes,
       });
       res.status(201).json({ success: true, data: created });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+practiceRouter.patch(
+  '/appointments/:id',
+  requireFeature('appointmentManagement'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+        return next(new AppError('Invalid appointment ID.', 400, 'INVALID_ID'));
+      }
+      const parsed = appointmentSchema
+        .partial()
+        .refine(
+          (d) =>
+            d.title !== undefined ||
+            d.clientName !== undefined ||
+            d.startsAt !== undefined ||
+            d.endsAt !== undefined ||
+            d.location !== undefined ||
+            d.status !== undefined ||
+            d.notes !== undefined,
+          { message: 'Provide at least one appointment field to update.' }
+        )
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return next(
+          new AppError(
+            parsed.error.issues[0]?.message || 'Invalid appointment update details.',
+            400,
+            'VALIDATION_ERROR'
+          )
+        );
+      }
+
+      const { userId, organizationId } = getUserScope(req);
+      const scopeFilter = organizationId
+        ? { _id: req.params.id, $or: [{ userId }, { organizationId }] }
+        : { _id: req.params.id, userId };
+      const existing = await PracticeAppointmentModel.findOne(scopeFilter);
+      if (!existing) {
+        return next(new AppError('Appointment not found or access denied.', 404, 'NOT_FOUND'));
+      }
+
+      if (parsed.data.startsAt !== undefined) {
+        if (Number.isNaN(Date.parse(parsed.data.startsAt))) {
+          return next(new AppError('Invalid startsAt timestamp.', 400, 'INVALID_DATE'));
+        }
+        existing.startsAt = new Date(parsed.data.startsAt);
+      }
+      if (parsed.data.endsAt !== undefined) {
+        if (Number.isNaN(Date.parse(parsed.data.endsAt))) {
+          return next(new AppError('Invalid endsAt timestamp.', 400, 'INVALID_DATE'));
+        }
+        existing.endsAt = new Date(parsed.data.endsAt);
+      }
+      if (existing.endsAt && existing.endsAt.getTime() <= existing.startsAt.getTime()) {
+        return next(new AppError('Appointment end time must be after start time.', 400, 'INVALID_DATE_RANGE'));
+      }
+
+      if (parsed.data.title !== undefined) existing.title = parsed.data.title;
+      if (parsed.data.clientName !== undefined) existing.clientName = parsed.data.clientName;
+      if (parsed.data.location !== undefined) existing.location = parsed.data.location;
+      if (parsed.data.status !== undefined) existing.status = parsed.data.status;
+      if (parsed.data.notes !== undefined) existing.notes = parsed.data.notes;
+
+      await existing.save();
+
+      void AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
+        action: existing.status === 'CANCELLED' ? 'APPOINTMENT_CANCELLED' : 'APPOINTMENT_UPDATED',
+        resource: 'PRACTICE_TASK',
+        resourceId: String(existing._id),
+        details: { status: existing.status, startsAt: existing.startsAt.toISOString() },
+        status: 'SUCCESS',
+      }).catch(() => {});
+
+      res.json({ success: true, data: existing });
     } catch (err) {
       next(err);
     }
@@ -803,6 +887,195 @@ practiceRouter.get(
 /* -------------------------------------------------------------------------- */
 /* 7. FIRM TEAM WORKLOAD & AUDIT LOGS (Firm+)                                 */
 /* -------------------------------------------------------------------------- */
+
+practiceRouter.get(
+  '/team/members',
+  requireFeature('teamWorkload'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { organizationId } = getUserScope(req);
+      if (!organizationId) return res.json({ success: true, data: [] });
+      const members = await CompanyMembershipModel.find({ companyId: organizationId })
+        .populate('userId', 'fullName email isActive')
+        .sort({ role: 1, createdAt: 1 })
+        .lean();
+      res.json({ success: true, data: members });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+practiceRouter.patch(
+  '/team/members/:membershipId',
+  requireFeature('teamWorkload'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(req.params.membershipId)) {
+        return next(new AppError('Invalid membership ID.', 400, 'INVALID_ID'));
+      }
+      const parsed = z
+        .object({
+          role: z.enum(['OWNER', 'ADMIN', 'MEMBER']).optional(),
+          status: z.enum(['ACTIVE', 'SUSPENDED']).optional(),
+          title: z.string().trim().max(100).optional(),
+        })
+        .refine((d) => d.role !== undefined || d.status !== undefined || d.title !== undefined, {
+          message: 'Provide at least one membership update field.',
+        })
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return next(
+          new AppError(parsed.error.issues[0]?.message || 'Invalid membership update.', 400, 'VALIDATION_ERROR')
+        );
+      }
+
+      const { userId, organizationId } = getUserScope(req);
+      if (!organizationId) {
+        return next(new AppError('Organization context required.', 400, 'COMPANY_REQUIRED'));
+      }
+
+      const company = await CompanyModel.findById(organizationId).select('ownerId').lean();
+      const actorMembership = await CompanyMembershipModel.findOne({
+        companyId: organizationId,
+        userId,
+        status: 'ACTIVE',
+      }).lean();
+      const isCompanyOwner = company && String(company.ownerId) === String(userId);
+      const isOrgAdmin = isCompanyOwner || actorMembership?.role === 'OWNER' || actorMembership?.role === 'ADMIN';
+      if (!isOrgAdmin) {
+        return next(new AppError('Only organization owners or admins can update team members.', 403, 'FORBIDDEN'));
+      }
+
+      const target = await CompanyMembershipModel.findOne({
+        _id: req.params.membershipId,
+        companyId: organizationId,
+      });
+      if (!target) {
+        return next(new AppError('Team member not found in your organization.', 404, 'NOT_FOUND'));
+      }
+
+      const actorIsOwner = Boolean(isCompanyOwner || actorMembership?.role === 'OWNER');
+      if (!actorIsOwner && (target.role === 'OWNER' || parsed.data.role === 'OWNER')) {
+        return next(new AppError('Only an organization owner can manage owner roles.', 403, 'FORBIDDEN'));
+      }
+
+      const demotingOrSuspendingOwner =
+        target.role === 'OWNER' &&
+        target.status === 'ACTIVE' &&
+        ((parsed.data.role && parsed.data.role !== 'OWNER') || parsed.data.status === 'SUSPENDED');
+      if (demotingOrSuspendingOwner) {
+        const otherActiveOwners = await CompanyMembershipModel.countDocuments({
+          companyId: organizationId,
+          role: 'OWNER',
+          status: 'ACTIVE',
+          _id: { $ne: target._id },
+        });
+        if (otherActiveOwners === 0) {
+          return next(
+            new AppError(
+              'Cannot demote or suspend the last active organization owner.',
+              409,
+              'LAST_OWNER_PROTECTED'
+            )
+          );
+        }
+      }
+
+      if (parsed.data.role !== undefined) target.role = parsed.data.role;
+      if (parsed.data.status !== undefined) target.status = parsed.data.status;
+      if (parsed.data.title !== undefined) target.title = parsed.data.title;
+      await target.save();
+
+      if (parsed.data.status === 'SUSPENDED') {
+        invalidateAuthCache(String(target.userId));
+      }
+
+      void AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
+        action: 'TEAM_MEMBER_UPDATED',
+        resource: 'SETTINGS',
+        resourceId: String(target._id),
+        details: { role: target.role, status: target.status },
+        status: 'SUCCESS',
+      }).catch(() => {});
+
+      res.json({ success: true, data: target });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+practiceRouter.delete(
+  '/team/members/:membershipId',
+  requireFeature('teamWorkload'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(req.params.membershipId)) {
+        return next(new AppError('Invalid membership ID.', 400, 'INVALID_ID'));
+      }
+      const { userId, organizationId } = getUserScope(req);
+      if (!organizationId) {
+        return next(new AppError('Organization context required.', 400, 'COMPANY_REQUIRED'));
+      }
+
+      const company = await CompanyModel.findById(organizationId).select('ownerId').lean();
+      const actorMembership = await CompanyMembershipModel.findOne({
+        companyId: organizationId,
+        userId,
+        status: 'ACTIVE',
+      }).lean();
+      const isCompanyOwner = company && String(company.ownerId) === String(userId);
+      const isOrgAdmin = isCompanyOwner || actorMembership?.role === 'OWNER' || actorMembership?.role === 'ADMIN';
+      if (!isOrgAdmin) {
+        return next(new AppError('Only organization owners or admins can remove team members.', 403, 'FORBIDDEN'));
+      }
+
+      const target = await CompanyMembershipModel.findOne({
+        _id: req.params.membershipId,
+        companyId: organizationId,
+      });
+      if (!target) {
+        return next(new AppError('Team member not found in your organization.', 404, 'NOT_FOUND'));
+      }
+      if (target.role === 'OWNER') {
+        const otherActiveOwners = await CompanyMembershipModel.countDocuments({
+          companyId: organizationId,
+          role: 'OWNER',
+          status: 'ACTIVE',
+          _id: { $ne: target._id },
+        });
+        if (otherActiveOwners === 0) {
+          return next(
+            new AppError('Cannot remove the last active organization owner.', 409, 'LAST_OWNER_PROTECTED')
+          );
+        }
+      }
+
+      target.status = 'SUSPENDED';
+      await target.save();
+      invalidateAuthCache(String(target.userId));
+
+      void AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
+        action: 'TEAM_MEMBER_REMOVED',
+        resource: 'SETTINGS',
+        resourceId: String(target._id),
+        details: { memberUserId: String(target.userId), status: 'SUSPENDED' },
+        status: 'SUCCESS',
+      }).catch(() => {});
+
+      res.json({ success: true, data: { removed: true, id: target._id, status: 'SUSPENDED' } });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 practiceRouter.get(
   '/team/workload',

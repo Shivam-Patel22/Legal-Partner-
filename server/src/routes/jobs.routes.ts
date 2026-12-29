@@ -889,6 +889,151 @@ jobsRouter.post('/employer/interviews', authenticate, async (req: Request, res: 
   }
 });
 
+jobsRouter.patch('/employer/interviews/:interviewId', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.interviewId)) {
+      return next(new AppError('Invalid interview ID.', 400, 'INVALID_ID'));
+    }
+
+    const parsed = z
+      .object({
+        interviewDate: z
+          .string()
+          .trim()
+          .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format.')
+          .optional(),
+        interviewTime: z.string().trim().min(2).max(40).optional(),
+        interviewType: z.enum(['ONLINE', 'OFFLINE']).optional(),
+        locationOrInstructions: z.string().trim().min(2).max(500).optional(),
+        internalNote: z.string().trim().max(1000).optional(),
+        status: z.enum(['UPDATED', 'COMPLETED', 'CANCELLED']).optional(),
+      })
+      .refine(
+        (d) =>
+          d.interviewDate !== undefined ||
+          d.interviewTime !== undefined ||
+          d.interviewType !== undefined ||
+          d.locationOrInstructions !== undefined ||
+          d.internalNote !== undefined ||
+          d.status !== undefined,
+        { message: 'Provide at least one interview field to update.' }
+      )
+      .safeParse(req.body);
+
+    if (!parsed.success) {
+      return next(
+        new AppError(
+          parsed.error.issues[0]?.message || 'Valid interview update details required.',
+          400,
+          'VALIDATION_ERROR'
+        )
+      );
+    }
+
+    if (parsed.data.interviewDate) {
+      const checkDate = new Date(`${parsed.data.interviewDate}T00:00:00.000Z`);
+      if (Number.isNaN(checkDate.getTime()) || checkDate.toISOString().slice(0, 10) !== parsed.data.interviewDate) {
+        return next(new AppError('Invalid interview calendar date.', 400, 'INVALID_DATE'));
+      }
+    }
+
+    const iv = await JobInterviewModel.findOne({
+      _id: req.params.interviewId,
+      employerId: req.user!.id,
+    });
+    if (!iv) {
+      return next(new AppError('Interview not found or access denied.', 404, 'NOT_FOUND'));
+    }
+    if (iv.status === 'COMPLETED' || iv.status === 'CANCELLED') {
+      return next(
+        new AppError(
+          `Cannot modify a ${iv.status.toLowerCase()} interview.`,
+          409,
+          'INVALID_INTERVIEW_STATE'
+        )
+      );
+    }
+
+    const prevSchedule = {
+      interviewDate: iv.interviewDate,
+      interviewTime: iv.interviewTime,
+      interviewType: iv.interviewType,
+      locationOrInstructions: iv.locationOrInstructions,
+      status: iv.status,
+    };
+
+    const scheduleChanged =
+      (parsed.data.interviewDate !== undefined && parsed.data.interviewDate !== iv.interviewDate) ||
+      (parsed.data.interviewTime !== undefined && parsed.data.interviewTime !== iv.interviewTime) ||
+      (parsed.data.interviewType !== undefined && parsed.data.interviewType !== iv.interviewType) ||
+      (parsed.data.locationOrInstructions !== undefined &&
+        parsed.data.locationOrInstructions !== iv.locationOrInstructions);
+
+    if (parsed.data.interviewDate !== undefined) iv.interviewDate = parsed.data.interviewDate;
+    if (parsed.data.interviewTime !== undefined) iv.interviewTime = parsed.data.interviewTime;
+    if (parsed.data.interviewType !== undefined) iv.interviewType = parsed.data.interviewType;
+    if (parsed.data.locationOrInstructions !== undefined) {
+      iv.locationOrInstructions = parsed.data.locationOrInstructions;
+    }
+    if (parsed.data.internalNote !== undefined) iv.internalNote = parsed.data.internalNote;
+
+    if (parsed.data.status) {
+      iv.status = parsed.data.status;
+    } else if (scheduleChanged) {
+      iv.status = 'UPDATED';
+    }
+
+    await iv.save();
+
+    if (scheduleChanged || (parsed.data.status && parsed.data.status !== prevSchedule.status)) {
+      void RecruitmentActivityLogModel.create({
+        actorId: new mongoose.Types.ObjectId(req.user!.id),
+        jobId: iv.jobId,
+        applicationId: iv.applicationId,
+        action:
+          iv.status === 'CANCELLED'
+            ? 'INTERVIEW_CANCELLED'
+            : iv.status === 'COMPLETED'
+              ? 'INTERVIEW_COMPLETED'
+              : 'INTERVIEW_RESCHEDULED',
+        details: {
+          interviewId: String(iv._id),
+          previous: prevSchedule,
+          updated: {
+            interviewDate: iv.interviewDate,
+            interviewTime: iv.interviewTime,
+            interviewType: iv.interviewType,
+            locationOrInstructions: iv.locationOrInstructions,
+            status: iv.status,
+          },
+        },
+      }).catch(() => {});
+
+      if (iv.status === 'UPDATED') {
+        void NotificationModel.create({
+          userId: iv.candidateId,
+          type: 'INTERVIEW_UPDATED',
+          title: `Interview Rescheduled (${iv.interviewDate} ${iv.interviewTime})`,
+          message: `Your ${iv.interviewType.toLowerCase()} interview has been updated to ${iv.interviewDate} at ${iv.interviewTime}. ${iv.locationOrInstructions}`,
+          link: '/workspace?tab=applications',
+        }).catch(() => {});
+      } else if (iv.status === 'CANCELLED') {
+        void NotificationModel.create({
+          userId: iv.candidateId,
+          type: 'INTERVIEW_CANCELLED',
+          title: 'Interview Cancelled',
+          message: `Your scheduled interview on ${iv.interviewDate} at ${iv.interviewTime} was cancelled.`,
+          link: '/workspace?tab=applications',
+        }).catch(() => {});
+      }
+    }
+
+    res.json({ success: true, data: iv });
+  } catch (err) {
+    next(err);
+  }
+});
+
 jobsRouter.delete('/employer/interviews/:interviewId', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.interviewId)) {

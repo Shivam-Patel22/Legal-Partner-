@@ -134,15 +134,27 @@ export default function AdminOverviewScreen() {
 
             <View style={styles.quickGrid}>
               {[
+                { label: 'Approvals', icon: ClipboardList, href: '/(admin)/approvals' },
                 { label: 'Providers', icon: Building2, href: '/(admin)/providers' },
+                { label: 'Users', icon: Users, href: '/(admin)/users' },
+                { label: 'Roles', icon: Users, href: '/(admin)/roles' },
                 { label: 'Services', icon: Briefcase, href: '/(admin)/services' },
                 { label: 'Bookings', icon: ClipboardList, href: '/(admin)/bookings' },
                 { label: 'Invoices', icon: Receipt, href: '/(admin)/invoices' },
-                { label: 'Reviews', icon: Star, href: '/(admin)/reviews' },
-                { label: 'Users', icon: Users, href: '/(admin)/users' },
+                { label: 'Payments', icon: Receipt, href: '/(admin)/payments' },
                 { label: 'Subscriptions', icon: Receipt, href: '/(admin)/subscriptions' },
-                { label: 'Payments', icon: ClipboardList, href: '/(admin)/payments' },
+                { label: 'Pricing Plans', icon: Receipt, href: '/(admin)/pricing' },
+                { label: 'Reviews', icon: Star, href: '/(admin)/reviews' },
                 { label: 'Jobs', icon: Briefcase, href: '/(admin)/jobs' },
+                { label: 'Consultants', icon: Users, href: '/(admin)/consultants' },
+                { label: 'Inquiries', icon: ClipboardList, href: '/(admin)/inquiries' },
+                { label: 'Requests', icon: ClipboardList, href: '/(admin)/requests' },
+                { label: 'Reports', icon: Star, href: '/(admin)/reports' },
+                { label: 'Compliance', icon: Building2, href: '/(admin)/compliance' },
+                { label: 'CMS', icon: Briefcase, href: '/(admin)/cms' },
+                { label: 'Audit Logs', icon: ClipboardList, href: '/(admin)/logs' },
+                { label: 'Notifications', icon: Star, href: '/(admin)/notifications' },
+                { label: 'Platform Settings', icon: Building2, href: '/(admin)/settings' },
               ].map((item) => {
                 const Icon = item.icon;
                 return (

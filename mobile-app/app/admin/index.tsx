@@ -22,7 +22,6 @@ import {
   ClipboardList,
   FileText,
   History,
-  LayoutDashboard,
   MessageSquare,
   RefreshCw,
   Search,
@@ -114,13 +113,6 @@ export default function AdminDashboardScreen() {
 
   const modules = useMemo<AdminModuleCardDef[]>(
     () => [
-      {
-        key: 'dashboard',
-        title: 'DASHBOARD',
-        description: 'Marketplace overview, performance statistics and administrative summary.',
-        route: '/admin',
-        icon: LayoutDashboard,
-      },
       {
         key: 'approvals',
         title: 'APPROVALS',
@@ -452,8 +444,8 @@ export default function AdminDashboardScreen() {
           </>
         ) : null}
 
-        {/* SECTION E — ALL 17 ADMINISTRATIVE MODULES + SEARCH */}
-        <Text style={styles.sectionTitle}>All 17 Administrative Modules</Text>
+        {/* SECTION E — ALL 16 ADMINISTRATIVE MODULES + SEARCH */}
+        <Text style={styles.sectionTitle}>All 16 Administrative Modules</Text>
         <View style={styles.searchBar}>
           <Search size={18} color={colors.textMuted} />
           <TextInput

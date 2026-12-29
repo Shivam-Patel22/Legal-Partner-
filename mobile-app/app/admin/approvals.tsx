@@ -4,8 +4,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ScreenContainer } from '@/components/layout/ScreenContainer';
 import { AppHeader } from '@/components/navigation/AppHeader';
 import { AdminModuleMenuButton } from '@/components/admin/AdminModuleMenu';
+import { StatusBadge } from '@/components/admin/StatusBadge';
+import { canApproveOrReject, normalizeStatus } from '@/components/admin/statusUtils';
 import { CustomTextInput } from '@/components/forms/Inputs';
 import { PrimaryButton, SecondaryButton } from '@/components/common/Buttons';
+import { ConfirmationDialog } from '@/components/common/Modals';
 import { EmptyState, ErrorMessage, LoadingIndicator } from '@/components/common/Feedback';
 import { apiClient, extractList } from '@/services/api/apiClient';
 import { ENDPOINTS } from '@/services/api/endpoints';
@@ -13,12 +16,19 @@ import { colors, radii, spacing, typography } from '@/theme';
 
 type ApprovalTab = 'access' | 'providers' | 'categories' | 'services';
 
+interface PendingAction {
+  id: string;
+  title: string;
+  kind: 'approve' | 'reject';
+}
+
 export default function AdminApprovalsScreen() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<ApprovalTab>('access');
   const [remarks, setRemarks] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<PendingAction | null>(null);
 
   const accessQuery = useQuery({
     queryKey: ['admin-approvals-access'],
@@ -56,6 +66,76 @@ export default function AdminApprovalsScreen() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const executeConfirmedAction = async () => {
+    if (!confirmAction) return;
+    const { id, kind } = confirmAction;
+    setConfirmAction(null);
+
+    if (kind === 'approve') {
+      if (tab === 'access') {
+        return act(id, () =>
+          apiClient(ENDPOINTS.ADMIN_ACCESS_REQUEST_APPROVE(id), {
+            method: 'POST',
+            body: JSON.stringify({ notes: remarks || undefined }),
+          })
+        );
+      }
+      if (tab === 'providers') {
+        return act(id, () =>
+          apiClient(ENDPOINTS.MP_ADMIN_PROVIDER_VERIFY(id), {
+            method: 'PATCH',
+            body: JSON.stringify({ status: 'VERIFIED', notes: remarks || undefined }),
+          })
+        );
+      }
+      if (tab === 'categories') {
+        return act(id, () =>
+          apiClient(ENDPOINTS.MP_ADMIN_CATEGORY_REVIEW(id), {
+            method: 'PATCH',
+            body: JSON.stringify({ action: 'APPROVE' }),
+          })
+        );
+      }
+      return act(id, () =>
+        apiClient(ENDPOINTS.MP_ADMIN_SERVICE_MODERATE(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'ACTIVE' }),
+        })
+      );
+    }
+
+    if (tab === 'access') {
+      return act(id, () =>
+        apiClient(ENDPOINTS.ADMIN_ACCESS_REQUEST_REJECT(id), {
+          method: 'POST',
+          body: JSON.stringify({ reason: remarks || 'Rejected by admin' }),
+        })
+      );
+    }
+    if (tab === 'providers') {
+      return act(id, () =>
+        apiClient(ENDPOINTS.MP_ADMIN_PROVIDER_VERIFY(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'REJECTED', notes: remarks || 'Rejected by admin' }),
+        })
+      );
+    }
+    if (tab === 'categories') {
+      return act(id, () =>
+        apiClient(ENDPOINTS.MP_ADMIN_CATEGORY_REVIEW(id), {
+          method: 'PATCH',
+          body: JSON.stringify({ action: 'REJECT', rejectionReason: remarks || 'Rejected by admin' }),
+        })
+      );
+    }
+    return act(id, () =>
+      apiClient(ENDPOINTS.MP_ADMIN_SERVICE_MODERATE(id), {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'REJECTED', rejectionReason: remarks || 'Rejected by admin' }),
+      })
+    );
   };
 
   const activeQuery =
@@ -103,94 +183,53 @@ export default function AdminApprovalsScreen() {
           list.map((item) => {
             const id = String(item._id || '');
             const title = String(item.fullName || item.name || item.title || id);
-            const status = String(
+            const rawStatus = String(
               item.status || item.verificationStatus || item.approvalStatus || 'PENDING'
             );
+            const normalizedStatus = normalizeStatus(rawStatus);
+            const actionable = canApproveOrReject(normalizedStatus);
+
             return (
               <View key={id} style={styles.card}>
-                <Text style={styles.title}>{title}</Text>
-                <Text style={styles.meta}>Status: {status}</Text>
-                <View style={styles.row}>
-                  <PrimaryButton
-                    label="Approve"
-                    loading={busyId === id}
-                    style={styles.flexBtn}
-                    onPress={() => {
-                      if (tab === 'access') {
-                        return act(id, () =>
-                          apiClient(ENDPOINTS.ADMIN_ACCESS_REQUEST_APPROVE(id), {
-                            method: 'POST',
-                            body: JSON.stringify({ notes: remarks || undefined }),
-                          })
-                        );
-                      }
-                      if (tab === 'providers') {
-                        return act(id, () =>
-                          apiClient(ENDPOINTS.MP_ADMIN_PROVIDER_VERIFY(id), {
-                            method: 'PATCH',
-                            body: JSON.stringify({ status: 'VERIFIED', notes: remarks || undefined }),
-                          })
-                        );
-                      }
-                      if (tab === 'categories') {
-                        return act(id, () =>
-                          apiClient(ENDPOINTS.MP_ADMIN_CATEGORY_REVIEW(id), {
-                            method: 'PATCH',
-                            body: JSON.stringify({ action: 'APPROVE' }),
-                          })
-                        );
-                      }
-                      return act(id, () =>
-                        apiClient(ENDPOINTS.MP_ADMIN_SERVICE_MODERATE(id), {
-                          method: 'PATCH',
-                          body: JSON.stringify({ status: 'ACTIVE' }),
-                        })
-                      );
-                    }}
-                  />
-                  <SecondaryButton
-                    label="Reject"
-                    disabled={busyId === id}
-                    style={styles.flexBtn}
-                    onPress={() => {
-                      if (tab === 'access') {
-                        return act(id, () =>
-                          apiClient(ENDPOINTS.ADMIN_ACCESS_REQUEST_REJECT(id), {
-                            method: 'POST',
-                            body: JSON.stringify({ reason: remarks || 'Rejected by admin' }),
-                          })
-                        );
-                      }
-                      if (tab === 'providers') {
-                        return act(id, () =>
-                          apiClient(ENDPOINTS.MP_ADMIN_PROVIDER_VERIFY(id), {
-                            method: 'PATCH',
-                            body: JSON.stringify({ status: 'REJECTED', notes: remarks || 'Rejected by admin' }),
-                          })
-                        );
-                      }
-                      if (tab === 'categories') {
-                        return act(id, () =>
-                          apiClient(ENDPOINTS.MP_ADMIN_CATEGORY_REVIEW(id), {
-                            method: 'PATCH',
-                            body: JSON.stringify({ action: 'REJECT', rejectionReason: remarks || 'Rejected by admin' }),
-                          })
-                        );
-                      }
-                      return act(id, () =>
-                        apiClient(ENDPOINTS.MP_ADMIN_SERVICE_MODERATE(id), {
-                          method: 'PATCH',
-                          body: JSON.stringify({ status: 'REJECTED', rejectionReason: remarks || 'Rejected by admin' }),
-                        })
-                      );
-                    }}
-                  />
+                <View style={styles.cardHeader}>
+                  <Text style={styles.title}>{title}</Text>
+                  <StatusBadge status={normalizedStatus} />
                 </View>
+                {actionable ? (
+                  <View style={styles.row}>
+                    <PrimaryButton
+                      label="Approve"
+                      loading={busyId === id}
+                      style={styles.flexBtn}
+                      onPress={() => setConfirmAction({ id, title, kind: 'approve' })}
+                    />
+                    <SecondaryButton
+                      label="Reject"
+                      disabled={busyId === id}
+                      style={styles.flexBtn}
+                      onPress={() => setConfirmAction({ id, title, kind: 'reject' })}
+                    />
+                  </View>
+                ) : null}
               </View>
             );
           })
         )}
       </ScrollView>
+
+      <ConfirmationDialog
+        visible={!!confirmAction}
+        title={confirmAction?.kind === 'approve' ? 'Confirm Approval' : 'Confirm Rejection'}
+        message={
+          confirmAction
+            ? `${confirmAction.kind === 'approve' ? 'Approve' : 'Reject'} "${confirmAction.title}"?`
+            : ''
+        }
+        confirmLabel={confirmAction?.kind === 'approve' ? 'Approve' : 'Reject'}
+        loading={!!busyId}
+        onConfirm={executeConfirmedAction}
+        onCancel={() => setConfirmAction(null)}
+      />
     </ScreenContainer>
   );
 }
@@ -203,8 +242,8 @@ const styles = StyleSheet.create({
   tabTextActive: { color: colors.onPrimary },
   scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
   card: { backgroundColor: colors.card, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.md },
-  title: { ...typography.h3, color: colors.text },
-  meta: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
+  title: { ...typography.h3, color: colors.text, flex: 1 },
   row: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   flexBtn: { flex: 1 },
 });

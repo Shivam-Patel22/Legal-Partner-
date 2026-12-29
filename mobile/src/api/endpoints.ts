@@ -55,6 +55,7 @@ export const ENDPOINTS = {
   INVOICES_MY: '/invoices/my',
   INVOICES_COMPANY: '/invoices/company',
   INVOICE_BY_ID: (id: string) => `/invoices/${id}`,
+  INVOICE_PDF: (id: string) => `/invoices/${id}/pdf`,
   INVOICE_STATUS: (id: string) => `/invoices/${id}/status`,
   INVOICE_PAYMENTS: (id: string) => `/invoices/${id}/payments`,
   INVOICE_PAYMENT_CONFIRM: (invId: string, payId: string) => `/invoices/${invId}/payments/${payId}/confirm`,

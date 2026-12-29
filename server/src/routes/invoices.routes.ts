@@ -8,6 +8,7 @@ import { BookingModel } from '../models/booking.model.js';
 import { CompanyModel } from '../models/company.model.js';
 import { UserModel } from '../models/user.model.js';
 import { NotificationModel } from '../models/notification.model.js';
+import { buildMarketplaceInvoicePdf, sanitizePdfFilename } from '../utils/pdfInvoice.js';
 
 export const invoicesRouter = Router();
 
@@ -275,44 +276,127 @@ invoicesRouter.get('/company', authenticate, async (req: Request, res: Response,
   }
 });
 
+async function fetchAuthorizedInvoice(req: Request, invoiceId: string) {
+  if (!mongoose.Types.ObjectId.isValid(invoiceId)) {
+    throw new AppError('Invalid invoice ID', 400, 'INVALID_ID');
+  }
+
+  const isAdmin = ADMIN_ROLES.includes(req.user!.role);
+  const [invoice, providerCompanyId] = await Promise.all([
+    InvoiceModel.findById(invoiceId)
+      .populate('bookingId', 'bookingCode status pricingModel agreedPrice createdAt')
+      .populate('companyId', 'name slug logoUrl headquarters contactEmail contactPhone')
+      .populate('customerId', 'fullName email')
+      .lean(),
+    PROVIDER_ROLES.includes(req.user!.role) ? resolveProviderCompanyId(req) : Promise.resolve(null),
+  ]);
+
+  if (!invoice) {
+    throw new AppError('Invoice not found', 404, 'NOT_FOUND');
+  }
+
+  const invCustomerId = String((invoice.customerId as { _id?: unknown })?._id || invoice.customerId);
+  const invCompanyId = String((invoice.companyId as { _id?: unknown })?._id || invoice.companyId);
+  const isCustomer = invCustomerId === req.user!.id;
+  const isProvider = Boolean(providerCompanyId && providerCompanyId === invCompanyId);
+
+  if (!isAdmin && !isCustomer && !isProvider) {
+    throw new AppError('Access denied to this invoice', 403, 'FORBIDDEN');
+  }
+  if (isCustomer && invoice.status === 'DRAFT') {
+    throw new AppError('Invoice is still in draft and not yet issued', 404, 'NOT_FOUND');
+  }
+
+  const bookingRef = (invoice.bookingId as { _id?: unknown })?._id || invoice.bookingId;
+  const paymentQuery = bookingRef
+    ? { $or: [{ invoiceId: invoice._id }, { bookingId: bookingRef }] }
+    : { invoiceId: invoice._id };
+  const payments = await PaymentModel.find(paymentQuery).sort({ createdAt: -1 }).lean();
+
+  return { invoice, payments };
+}
+
+// GET /api/v1/invoices/:id/pdf - Read-only PDF export (customer, provider, or admin only)
+invoicesRouter.get('/:id/pdf', authenticate, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { invoice, payments } = await fetchAuthorizedInvoice(req, req.params.id);
+    const normalized = normalizeInvoiceForResponse(invoice);
+    const companyPop = invoice.companyId as {
+      name?: string;
+      headquarters?: string;
+      contactEmail?: string;
+      contactPhone?: string;
+    } | null;
+    const customerPop = invoice.customerId as {
+      fullName?: string;
+      email?: string;
+    } | null;
+    const bookingPop = invoice.bookingId as { bookingCode?: string } | null;
+
+    const pdfBuffer = buildMarketplaceInvoicePdf(
+      {
+        invoiceNumber: normalized.invoiceNumber,
+        serviceName: normalized.serviceName,
+        status: normalized.status,
+        effectiveStatus: normalized.effectiveStatus,
+        paymentStatus: normalized.paymentStatus,
+        currency: normalized.currency,
+        issuedAt: normalized.issuedAt,
+        dueDate: normalized.dueDate,
+        paidAt: normalized.paidAt,
+        subtotal: normalized.subtotal,
+        discountAmount: normalized.discountAmount,
+        taxRate: normalized.taxRate,
+        taxAmount: normalized.taxAmount,
+        totalAmount: normalized.totalAmount,
+        amountPaid: normalized.amountPaid,
+        outstandingAmount: normalized.outstandingAmount,
+        paymentTerms: normalized.paymentTerms,
+        notes: normalized.notes,
+        lineItems: normalized.lineItems || [],
+        bookingCode: bookingPop?.bookingCode,
+        providerSnapshot: {
+          name: normalized.providerSnapshot?.name || companyPop?.name,
+          address: normalized.providerSnapshot?.address || companyPop?.headquarters,
+          email: normalized.providerSnapshot?.email || companyPop?.contactEmail,
+          phone: normalized.providerSnapshot?.phone || companyPop?.contactPhone,
+          gstin: normalized.providerSnapshot?.gstin,
+          taxId: normalized.providerSnapshot?.taxId,
+        },
+        customerSnapshot: {
+          name: normalized.customerSnapshot?.name || customerPop?.fullName,
+          companyName: normalized.customerSnapshot?.companyName,
+          billingAddress: normalized.customerSnapshot?.billingAddress,
+          email: normalized.customerSnapshot?.email || customerPop?.email,
+          phone: normalized.customerSnapshot?.phone,
+          gstin: normalized.customerSnapshot?.gstin,
+        },
+      },
+      payments.map((p) => ({
+        amount: p.amount,
+        currency: p.currency,
+        status: p.status,
+        paymentMethod: p.paymentMethod,
+        externalReference: p.externalReference,
+        receiptNumber: p.receiptNumber,
+        paidAt: p.paidAt,
+      }))
+    );
+
+    const safeFilename = sanitizePdfFilename(normalized.invoiceNumber);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}.pdf"`);
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.status(200).send(pdfBuffer);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/v1/invoices/:id - Detailed invoice view (customer, provider, or admin only)
 invoicesRouter.get('/:id', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return next(new AppError('Invalid invoice ID', 400, 'INVALID_ID'));
-    }
-
-    const isAdmin = ADMIN_ROLES.includes(req.user!.role);
-    const [invoice, providerCompanyId] = await Promise.all([
-      InvoiceModel.findById(req.params.id)
-        .populate('bookingId', 'bookingCode status pricingModel agreedPrice createdAt')
-        .populate('companyId', 'name slug logoUrl headquarters contactEmail contactPhone')
-        .populate('customerId', 'fullName email')
-        .lean(),
-      PROVIDER_ROLES.includes(req.user!.role) ? resolveProviderCompanyId(req) : Promise.resolve(null),
-    ]);
-
-    if (!invoice) {
-      return next(new AppError('Invoice not found', 404, 'NOT_FOUND'));
-    }
-
-    const invCustomerId = String((invoice.customerId as { _id?: unknown })?._id || invoice.customerId);
-    const invCompanyId = String((invoice.companyId as { _id?: unknown })?._id || invoice.companyId);
-    const isCustomer = invCustomerId === req.user!.id;
-    const isProvider = Boolean(providerCompanyId && providerCompanyId === invCompanyId);
-
-    if (!isAdmin && !isCustomer && !isProvider) {
-      return next(new AppError('Access denied to this invoice', 403, 'FORBIDDEN'));
-    }
-    if (isCustomer && invoice.status === 'DRAFT') {
-      return next(new AppError('Invoice is still in draft and not yet issued', 404, 'NOT_FOUND'));
-    }
-
-    const payments = await PaymentModel.find({
-      $or: [{ invoiceId: invoice._id }, { bookingId: (invoice.bookingId as { _id?: unknown })?._id || invoice.bookingId }],
-    })
-      .sort({ createdAt: -1 })
-      .lean();
+    const { invoice, payments } = await fetchAuthorizedInvoice(req, req.params.id);
 
     res.json({
       success: true,

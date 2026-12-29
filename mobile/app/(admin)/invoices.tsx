@@ -1,26 +1,45 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable, RefreshControl } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  Modal,
+  ScrollView,
+} from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, X } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
 import { Badge } from '../../src/components/common/Badge';
+import { Button } from '../../src/components/common/Button';
 import { KpiCard } from '../../src/components/common/KpiCard';
 import { EmptyState } from '../../src/components/common/EmptyState';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
+import { useAuth } from '../../src/auth/authContext';
 import { InvoiceRecord } from '../../src/api/marketplaceTypes';
+import { getInvoiceDisplayStatus } from '../../src/utils/marketplaceHelpers';
+import { downloadInvoicePdf } from '../../src/utils/invoicePdf';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 export default function AdminInvoicesScreen() {
   const router = useRouter();
+  const { user } = useAuth();
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [summary, setSummary] = useState({ totalInvoiced: 0, totalCollected: 0, outstanding: 0 });
   const [refreshing, setRefreshing] = useState(false);
+  const [selected, setSelected] = useState<InvoiceRecord | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const res = await apiClient<{ items: InvoiceRecord[]; summary?: typeof summary }>(ENDPOINTS.MP_ADMIN_INVOICES);
+    const res = await apiClient<{ items: InvoiceRecord[]; summary?: typeof summary }>(
+      ENDPOINTS.MP_ADMIN_INVOICES
+    );
     if (res.success && res.data) {
       setInvoices(res.data.items || []);
       if (res.data.summary) setSummary(res.data.summary);
@@ -28,8 +47,22 @@ export default function AdminInvoicesScreen() {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
+
+  const handleDownloadPdf = async (inv: InvoiceRecord) => {
+    if (downloadingPdf) return;
+    setDownloadingPdf(true);
+    setFeedback(null);
+    try {
+      const result = await downloadInvoicePdf(inv, user?.id);
+      if (!result.ok) {
+        setFeedback(result.error);
+      }
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   return (
     <Screen edges={['top', 'left', 'right']}>
@@ -60,17 +93,60 @@ export default function AdminInvoicesScreen() {
           />
         }
         ListEmptyComponent={<EmptyState title="No invoices yet" description="Platform invoices appear here." />}
-        renderItem={({ item }) => (
-          <Card style={styles.card}>
-            <View style={styles.row}>
-              <Text style={styles.num}>{item.invoiceNumber}</Text>
-              <Badge label={item.paymentStatus || item.status} tone={item.status === 'PAID' ? 'success' : 'warning'} size="sm" />
-            </View>
-            <Text style={styles.title}>{item.serviceName || 'Legal Service'}</Text>
-            <Text style={styles.amount}>{item.currency} {item.totalAmount.toLocaleString()}</Text>
-          </Card>
-        )}
+        renderItem={({ item }) => {
+          const st = getInvoiceDisplayStatus(item);
+          return (
+            <Card
+              style={styles.card}
+              onPress={() => {
+                setSelected(item);
+                setFeedback(null);
+              }}
+            >
+              <View style={styles.row}>
+                <Text style={styles.num}>{item.invoiceNumber}</Text>
+                <Badge label={st.label} tone={st.tone} size="sm" />
+              </View>
+              <Text style={styles.title}>{item.serviceName || 'Legal Service'}</Text>
+              <Text style={styles.amount}>{item.currency} {item.totalAmount.toLocaleString()}</Text>
+            </Card>
+          );
+        }}
       />
+
+      <Modal visible={Boolean(selected)} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
+        <View style={styles.overlay}>
+          <View style={styles.sheet}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>{selected?.invoiceNumber || 'Invoice Details'}</Text>
+              <Pressable onPress={() => setSelected(null)}>
+                <X size={20} color={colors.slate.muted} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={styles.sheetBody}>
+              <Text style={styles.meta}>Service: {selected?.serviceName || 'Legal Service'}</Text>
+              {selected ? (
+                <Text style={styles.meta}>Status: {getInvoiceDisplayStatus(selected).label}</Text>
+              ) : null}
+              <Text style={styles.amount}>
+                Total: {selected?.currency} {selected?.totalAmount?.toLocaleString()}
+              </Text>
+              <Text style={styles.meta}>
+                Paid: {selected?.currency} {(selected?.amountPaid || 0).toLocaleString()}
+              </Text>
+              {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
+              {selected ? (
+                <Button
+                  label={downloadingPdf ? 'Generating PDF...' : 'Download / Share PDF'}
+                  size="sm"
+                  loading={downloadingPdf}
+                  onPress={() => void handleDownloadPdf(selected)}
+                />
+              ) : null}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -87,4 +163,11 @@ const styles = StyleSheet.create({
   num: { ...typography.caption, fontWeight: '700', color: colors.slate.muted },
   title: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
   amount: { ...typography.bodyMedium, fontWeight: '700', color: colors.brand.cyanDark },
+  overlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'flex-end' },
+  sheet: { backgroundColor: colors.white, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, maxHeight: '80%' },
+  sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.base, borderBottomWidth: 1, borderBottomColor: colors.brand.cardBorder },
+  sheetTitle: { ...typography.h3, color: colors.navy.primary },
+  sheetBody: { padding: spacing.base, gap: spacing.sm },
+  meta: { ...typography.caption, color: colors.slate.muted },
+  feedback: { ...typography.caption, color: colors.semantic.error, fontWeight: '600' },
 });

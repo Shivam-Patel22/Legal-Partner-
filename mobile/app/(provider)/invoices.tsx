@@ -23,13 +23,16 @@ import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { InvoiceRecord, PaymentRecord } from '../../src/api/marketplaceTypes';
 import { getInvoiceDisplayStatus } from '../../src/utils/marketplaceHelpers';
+import { useAuth } from '../../src/auth/authContext';
 import { formatInvoiceShareText } from '../../src/utils/invoiceShare';
+import { downloadInvoicePdf } from '../../src/utils/invoicePdf';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 const FILTERS = ['ALL', 'PAID', 'PENDING'] as const;
 
 export default function ProviderInvoicesScreen() {
+  const { user } = useAuth();
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [metrics, setMetrics] = useState({ totalInvoiced: 0, amountReceived: 0, outstandingAmount: 0 });
   const [loading, setLoading] = useState(true);
@@ -40,6 +43,7 @@ export default function ProviderInvoicesScreen() {
   const [selected, setSelected] = useState<InvoiceRecord | null>(null);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -70,6 +74,20 @@ export default function ProviderInvoicesScreen() {
     if (res.success && res.data) {
       setSelected(res.data.invoice);
       setPayments(res.data.payments || []);
+    }
+  };
+
+  const handleDownloadPdf = async (inv: InvoiceRecord) => {
+    if (downloadingPdf) return;
+    setDownloadingPdf(true);
+    setFeedback(null);
+    try {
+      const result = await downloadInvoicePdf(inv, user?.id);
+      if (!result.ok) {
+        setFeedback(result.error);
+      }
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -193,17 +211,25 @@ export default function ProviderInvoicesScreen() {
               </Text>
               {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
               {selected ? (
-                <Button
-                  label="Share Invoice Summary"
-                  variant="outline"
-                  size="sm"
-                  onPress={() => {
-                    void Share.share({
-                      title: selected.invoiceNumber,
-                      message: formatInvoiceShareText(selected, payments),
-                    });
-                  }}
-                />
+                <View style={{ gap: spacing.xs }}>
+                  <Button
+                    label={downloadingPdf ? 'Generating PDF...' : 'Download / Share PDF'}
+                    size="sm"
+                    loading={downloadingPdf}
+                    onPress={() => void handleDownloadPdf(selected)}
+                  />
+                  <Button
+                    label="Share Invoice Summary"
+                    variant="outline"
+                    size="sm"
+                    onPress={() => {
+                      void Share.share({
+                        title: selected.invoiceNumber,
+                        message: formatInvoiceShareText(selected, payments),
+                      });
+                    }}
+                  />
+                </View>
               ) : null}
               {selected && Array.isArray(selected.lineItems) && selected.lineItems.length > 0 ? (
                 <View style={styles.section}>

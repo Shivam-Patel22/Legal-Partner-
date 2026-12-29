@@ -27,13 +27,16 @@ import {
   isInvoicePayable,
   validateManualPaymentRef,
 } from '../../src/utils/marketplaceHelpers';
+import { useAuth } from '../../src/auth/authContext';
 import { formatInvoiceShareText } from '../../src/utils/invoiceShare';
+import { downloadInvoicePdf } from '../../src/utils/invoicePdf';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
 const FILTERS = ['ALL', 'PAID', 'PENDING'] as const;
 
 export default function CustomerInvoicesScreen() {
+  const { user } = useAuth();
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +48,7 @@ export default function CustomerInvoicesScreen() {
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [payRef, setPayRef] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadInvoices = useCallback(async () => {
@@ -72,6 +76,20 @@ export default function CustomerInvoicesScreen() {
     if (res.success && res.data) {
       setSelected(res.data.invoice);
       setPayments(res.data.payments || []);
+    }
+  };
+
+  const handleDownloadPdf = async (inv: InvoiceRecord) => {
+    if (downloadingPdf) return;
+    setDownloadingPdf(true);
+    setFeedback(null);
+    try {
+      const result = await downloadInvoicePdf(inv, user?.id);
+      if (!result.ok) {
+        setFeedback(result.error);
+      }
+    } finally {
+      setDownloadingPdf(false);
     }
   };
 
@@ -217,18 +235,27 @@ export default function CustomerInvoicesScreen() {
                 </View>
               ) : null}
               {selected ? (
-                <Button
-                  label="Share Invoice Summary"
-                  variant="outline"
-                  size="sm"
-                  onPress={() => {
-                    void Share.share({
-                      title: selected.invoiceNumber,
-                      message: formatInvoiceShareText(selected, payments),
-                    });
-                  }}
-                />
+                <View style={{ gap: spacing.xs }}>
+                  <Button
+                    label={downloadingPdf ? 'Generating PDF...' : 'Download / Share PDF'}
+                    size="sm"
+                    loading={downloadingPdf}
+                    onPress={() => void handleDownloadPdf(selected)}
+                  />
+                  <Button
+                    label="Share Invoice Summary"
+                    variant="outline"
+                    size="sm"
+                    onPress={() => {
+                      void Share.share({
+                        title: selected.invoiceNumber,
+                        message: formatInvoiceShareText(selected, payments),
+                      });
+                    }}
+                  />
+                </View>
               ) : null}
+              {feedback && !isInvoicePayable(selected) ? <Text style={styles.feedback}>{feedback}</Text> : null}
               {isInvoicePayable(selected) ? (
                 <View style={styles.payForm}>
                   <Text style={styles.note}>{getMarketplacePaymentNotice()}</Text>

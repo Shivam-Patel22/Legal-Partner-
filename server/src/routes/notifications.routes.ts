@@ -1,9 +1,17 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
+import { z } from 'zod';
 import { NotificationModel } from '../models/notification.model.js';
+import { DevicePushTokenModel } from '../models/devicePushToken.model.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { emitToUsers } from '../services/realtime.service.js';
+import {
+  isValidExpoPushToken,
+  revokeAllDevicePushTokens,
+  revokeDevicePushToken,
+} from '../services/pushNotification.service.js';
+import { accountUpdateRateLimiter } from '../utils/rateLimiter.js';
 
 export const notificationsRouter = Router();
 
@@ -21,6 +29,79 @@ notificationsRouter.get('/', async (req: Request, res: Response, next: NextFunct
     ]);
 
     res.json({ success: true, data: { items, unreadCount } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/v1/notifications/device-token - Register/rotate an Expo push token for the authenticated user
+notificationsRouter.post('/device-token', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const rate = accountUpdateRateLimiter.check(`push-reg:${req.user!.id}`, 20, 15 * 60 * 1000);
+    if (!rate.allowed) {
+      return next(new AppError('Too many push registration attempts. Please try again later.', 429, 'RATE_LIMITED'));
+    }
+
+    const parsed = z
+      .object({
+        token: z.string().trim().min(10).max(256),
+        platform: z.enum(['ANDROID', 'IOS']),
+        deviceRegistrationId: z.string().trim().max(160).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success || !isValidExpoPushToken(parsed.data.token)) {
+      return next(new AppError('Valid Expo push token and platform are required.', 400, 'VALIDATION_ERROR'));
+    }
+    if (!mongoose.Types.ObjectId.isValid(req.user!.id)) {
+      return next(new AppError('Push registration requires an active persisted account.', 400, 'ACCOUNT_NOT_PERSISTED'));
+    }
+
+    const now = new Date();
+    const record = await DevicePushTokenModel.findOneAndUpdate(
+      { token: parsed.data.token },
+      {
+        $set: {
+          userId: new mongoose.Types.ObjectId(req.user!.id),
+          platform: parsed.data.platform,
+          deviceRegistrationId: parsed.data.deviceRegistrationId,
+          isActive: true,
+          lastRegisteredAt: now,
+        },
+        $unset: { revokedAt: 1 },
+      },
+      { upsert: true, new: true }
+    )
+      .select('_id platform isActive lastRegisteredAt')
+      .lean();
+
+    res.status(200).json({ success: true, data: record });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/v1/notifications/device-token - Unregister current device push token (or all user tokens)
+notificationsRouter.delete('/device-token', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const parsed = z
+      .object({
+        token: z.string().trim().optional(),
+        all: z.boolean().optional(),
+      })
+      .safeParse(req.body || {});
+    if (!parsed.success) {
+      return next(new AppError('Invalid device token unregistration request.', 400, 'VALIDATION_ERROR'));
+    }
+
+    if (parsed.data.all) {
+      await revokeAllDevicePushTokens(req.user!.id);
+      return res.json({ success: true, data: { revokedAll: true } });
+    }
+    if (!parsed.data.token) {
+      return next(new AppError('Provide a device push token or set all=true.', 400, 'VALIDATION_ERROR'));
+    }
+    const count = await revokeDevicePushToken(req.user!.id, parsed.data.token);
+    res.json({ success: true, data: { revoked: count > 0 } });
   } catch (err) {
     next(err);
   }

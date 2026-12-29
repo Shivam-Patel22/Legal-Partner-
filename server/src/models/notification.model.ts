@@ -1,5 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 import { emitToUsers, emitToAdmins } from '../services/realtime.service.js';
+import { dispatchPushToUser } from '../services/pushNotification.service.js';
 
 export interface INotification extends Document {
   userId: mongoose.Types.ObjectId;
@@ -56,6 +57,8 @@ NotificationSchema.post('save', (doc) => {
   };
   emitToUsers([String(doc.userId)], event, payload);
   emitToAdmins(event, payload);
+  // Fail-closed behind FEATURE_NATIVE_PUSH_NOTIFICATIONS (defaults OFF in production)
+  void dispatchPushToUser(String(doc.userId), { id: String(doc._id), type: doc.type || '' }).catch(() => {});
 });
 
 export const NotificationModel = mongoose.model<INotification>(

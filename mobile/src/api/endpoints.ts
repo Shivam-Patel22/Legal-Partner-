@@ -65,6 +65,7 @@ export const ENDPOINTS = {
   DOCUMENTS: '/documents',
   DOCUMENTS_MY: '/documents/my',
   NOTIFICATIONS: '/notifications',
+  NOTIFICATION_DEVICE_TOKEN: '/notifications/device-token',
   NOTIFICATIONS_READ_ALL: '/notifications/read-all',
   NOTIFICATION_READ: (id: string) => `/notifications/${id}/read`,
 

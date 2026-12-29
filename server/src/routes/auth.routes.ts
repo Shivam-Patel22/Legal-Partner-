@@ -24,6 +24,7 @@ import {
   issueTrustedDevice,
   revokeAllTrustedDevices,
 } from '../services/trustedDevice.service.js';
+import { revokeAllDevicePushTokens } from '../services/pushNotification.service.js';
 import { hashPassword, hashPasswordSync, verifyPassword } from '../utils/crypto.js';
 import { authenticate, invalidateAuthCache, requireAdmin } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -1542,6 +1543,7 @@ authRouter.post('/logout-all', authenticate, async (req: Request, res: Response,
         { $inc: { tokenVersion: 1 }, $unset: { lastOtpVerifiedAt: 1 } }
       );
       await revokeAllTrustedDevices(req.user!.id);
+      await revokeAllDevicePushTokens(req.user!.id).catch(() => {});
     }
     invalidateAuthCache(req.user!.id);
     res.clearCookie('lp_session', {
@@ -1722,6 +1724,11 @@ authRouter.post(
         await revokeAllTrustedDevices(String(dbUser._id));
       } catch {
         cleanupWarnings.push('trusted_device_revocation_failed');
+      }
+      try {
+        await revokeAllDevicePushTokens(String(dbUser._id));
+      } catch {
+        cleanupWarnings.push('push_token_revocation_failed');
       }
 
       try {

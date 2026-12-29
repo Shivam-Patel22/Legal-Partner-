@@ -45,6 +45,9 @@ const features = {
   get ACCOUNT_DELETION(): boolean {
     return parseFeatureFlag('FEATURE_ACCOUNT_DELETION');
   },
+  get NATIVE_PUSH_NOTIFICATIONS(): boolean {
+    return parseFeatureFlag('FEATURE_NATIVE_PUSH_NOTIFICATIONS');
+  },
 };
 
 const rawSyntheticAuth = process.env.ENABLE_SYNTHETIC_AUTH;

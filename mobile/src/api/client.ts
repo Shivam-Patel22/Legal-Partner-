@@ -30,8 +30,23 @@ function getMetroLanHost(): string | null {
   }
 }
 
+/**
+ * Normalizes an API base URL by trimming whitespace/trailing slashes
+ * and collapsing duplicate `/api/v1` path segments.
+ */
+export function normalizeApiBaseUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim().replace(/\/+$/, '');
+  return trimmed.replace(/(\/api\/v1)+$/i, '/api/v1');
+}
+
+export function getSanitizedApiHost(url = getApiBaseUrl()): string {
+  const match = url.match(/^(https?:\/\/[^/]+)/i);
+  return match ? match[1] : 'invalid-host';
+}
+
 export function getApiBaseUrl(): string {
-  const envUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
+  const rawEnvUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  const envUrl = rawEnvUrl ? normalizeApiBaseUrl(rawEnvUrl) : '';
 
   // Explicit non-loopback URL (production HTTPS or explicit LAN IP in .env) always takes precedence
   if (envUrl && !isLoopbackUrl(envUrl)) {

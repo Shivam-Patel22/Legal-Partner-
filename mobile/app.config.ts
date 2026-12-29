@@ -21,7 +21,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     supportsTablet: true,
     bundleIdentifier: 'com.legalpartner.app',
     infoPlist: {
-      NSFaceIDUsageDescription: 'Authenticate to access confidential lateral partner search data.',
+      NSFaceIDUsageDescription: 'Authenticate to protect confidential My Legal Team workspace data.',
+      NSCameraUsageDescription: 'Capture documents or photos for verification and legal services.',
+      NSPhotoLibraryUsageDescription: 'Select images to upload to your My Legal Team workspace.',
       ITSAppUsesNonExemptEncryption: false,
     },
   },
@@ -44,6 +46,19 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-font',
     'expo-sharing',
+    [
+      'expo-document-picker',
+      {
+        iCloudContainerEnvironment: 'Production',
+      },
+    ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Allow My Legal Team to select images for your firm profile or bookings.',
+        cameraPermission: 'Allow My Legal Team to take photos for verification documents.',
+      },
+    ],
     [
       'expo-local-authentication',
       {

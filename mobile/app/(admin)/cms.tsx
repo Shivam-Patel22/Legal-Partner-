@@ -19,7 +19,7 @@ interface FaqRow { _id: string; question: string; answer?: string; category?: st
 
 export default function AdminCmsScreen() {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<'blog' | 'faqs'>('blog');
+  const [tab, setTab] = useState<'blog' | 'faqs' | 'careers' | 'partners' | 'testimonials' | 'media' | 'legal'>('blog');
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState('');
   const [answer, setAnswer] = useState('');
@@ -27,11 +27,21 @@ export default function AdminCmsScreen() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const blogQ = useQuery({ queryKey: ['admin-cms-blog'], queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_BLOG) });
-  const faqQ = useQuery({ queryKey: ['admin-cms-faqs'], queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_FAQS) });
+  const blogQ = useQuery({ queryKey: ['admin-cms-blog'], enabled: tab === 'blog', queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_BLOG) });
+  const faqQ = useQuery({ queryKey: ['admin-cms-faqs'], enabled: tab === 'faqs', queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_FAQS) });
+  const careersQ = useQuery({ queryKey: ['admin-cms-careers'], enabled: tab === 'careers', queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_CAREERS) });
+  const partnersQ = useQuery({ queryKey: ['admin-cms-partners'], enabled: tab === 'partners', queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_PARTNERS) });
+  const testQ = useQuery({ queryKey: ['admin-cms-testimonials'], enabled: tab === 'testimonials', queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_TESTIMONIALS) });
+  const mediaQ = useQuery({ queryKey: ['admin-cms-media'], enabled: tab === 'media', queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_MEDIA) });
+  const privacyQ = useQuery({ queryKey: ['admin-cms-legal-privacy'], enabled: tab === 'legal', queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_LEGAL('privacy')) });
+  const termsQ = useQuery({ queryKey: ['admin-cms-legal-terms'], enabled: tab === 'legal', queryFn: () => apiClient(ENDPOINTS.CMS_ADMIN_LEGAL('terms')) });
 
   const blogs = extractAdminList<BlogRow>(blogQ.data?.data);
   const faqs = extractAdminList<FaqRow>(faqQ.data?.data);
+  const careers = extractAdminList<{ _id: string; title: string; location?: string; status?: string }>(careersQ.data?.data);
+  const partners = extractAdminList<{ _id: string; name: string; category?: string; isEnabled?: boolean }>(partnersQ.data?.data);
+  const testimonials = extractAdminList<{ _id: string; authorName?: string; quote?: string; isEnabled?: boolean }>(testQ.data?.data);
+  const mediaItems = extractAdminList<{ _id: string; fileName?: string; mimeType?: string; sizeBytes?: number }>(mediaQ.data?.data);
 
   const handleCreate = async () => {
     if (saving) return;
@@ -103,23 +113,32 @@ export default function AdminCmsScreen() {
   return (
     <AdminModuleShell
       title="CMS Management"
-      subtitle="Create, publish & manage blog posts and FAQs"
-      isLoading={tab === 'blog' ? blogQ.isLoading : faqQ.isLoading}
-      error={tab === 'blog' ? (blogQ.data && !blogQ.data.success ? blogQ.data.error?.message : null) : (faqQ.data && !faqQ.data.success ? faqQ.data.error?.message : null)}
-      refreshing={blogQ.isRefetching || faqQ.isRefetching}
-      onRefresh={() => { void blogQ.refetch(); void faqQ.refetch(); }}
+      subtitle="Blog, FAQs, Careers, Partners, Testimonials, Media & Legal"
+      isLoading={false}
+      refreshing={blogQ.isRefetching || faqQ.isRefetching || careersQ.isRefetching || partnersQ.isRefetching || testQ.isRefetching || mediaQ.isRefetching}
+      onRefresh={() => {
+        if (tab === 'blog') void blogQ.refetch();
+        if (tab === 'faqs') void faqQ.refetch();
+        if (tab === 'careers') void careersQ.refetch();
+        if (tab === 'partners') void partnersQ.refetch();
+        if (tab === 'testimonials') void testQ.refetch();
+        if (tab === 'media') void mediaQ.refetch();
+        if (tab === 'legal') { void privacyQ.refetch(); void termsQ.refetch(); }
+      }}
     >
       <View style={styles.rowBetween}>
-        <View style={styles.row}>
-          {(['blog', 'faqs'] as const).map((t) => (
+        <View style={[styles.row, { flexWrap: 'wrap', flex: 1 }]}>
+          {(['blog', 'faqs', 'careers', 'partners', 'testimonials', 'media', 'legal'] as const).map((t) => (
             <Pressable key={t} onPress={() => { setTab(t); setShowForm(false); setNotice(null); }} style={[styles.chip, tab === t && styles.chipActive]}>
               <Text style={[styles.chipText, tab === t && styles.chipTextActive]}>
-                {t === 'blog' ? `Blog (${blogs.length})` : `FAQs (${faqs.length})`}
+                {t.toUpperCase()}
               </Text>
             </Pressable>
           ))}
         </View>
-        <Button label={showForm ? 'Close' : 'Add'} size="sm" variant="secondary" onPress={() => setShowForm((v) => !v)} />
+        {tab === 'blog' || tab === 'faqs' ? (
+          <Button label={showForm ? 'Close' : 'Add'} size="sm" variant="secondary" onPress={() => setShowForm((v) => !v)} />
+        ) : null}
       </View>
 
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
@@ -153,7 +172,7 @@ export default function AdminCmsScreen() {
             />
           </Card>
         ))
-      ) : (
+      ) : tab === 'faqs' ? (
         faqs.length === 0 ? (
           <EmptyState title="No FAQs found" description="CMS FAQ records will appear here." />
         ) : faqs.map((f) => (
@@ -171,6 +190,54 @@ export default function AdminCmsScreen() {
             />
           </Card>
         ))
+      ) : tab === 'careers' ? (
+        careers.length === 0 ? <EmptyState title="No careers" description="Platform career listings appear here." /> : careers.map((c) => (
+          <Card key={c._id} style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.title}>{c.title}</Text>
+              <AdminStatusBadge status={c.status || 'ACTIVE'} />
+            </View>
+            <Text style={styles.meta}>{c.location || 'Remote'}</Text>
+          </Card>
+        ))
+      ) : tab === 'partners' ? (
+        partners.length === 0 ? <EmptyState title="No partners" description="Client & partner records appear here." /> : partners.map((p) => (
+          <Card key={p._id} style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.title}>{p.name}</Text>
+              <AdminStatusBadge status={p.isEnabled === false ? 'INACTIVE' : 'ACTIVE'} />
+            </View>
+            <Text style={styles.meta}>{p.category || 'Partner'}</Text>
+          </Card>
+        ))
+      ) : tab === 'testimonials' ? (
+        testimonials.length === 0 ? <EmptyState title="No testimonials" description="CMS testimonials appear here." /> : testimonials.map((t) => (
+          <Card key={t._id} style={styles.card}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.title}>{t.authorName || 'Client'}</Text>
+              <AdminStatusBadge status={t.isEnabled === false ? 'INACTIVE' : 'ACTIVE'} />
+            </View>
+            {t.quote ? <Text style={styles.meta} numberOfLines={3}>{t.quote}</Text> : null}
+          </Card>
+        ))
+      ) : tab === 'media' ? (
+        mediaItems.length === 0 ? <EmptyState title="No media files" description="Uploaded CMS media records appear here." /> : mediaItems.map((m) => (
+          <Card key={m._id} style={styles.card}>
+            <Text style={styles.title}>{m.fileName || 'Media Asset'}</Text>
+            <Text style={styles.meta}>{m.mimeType || 'file'}{m.sizeBytes ? ` · ${Math.round(m.sizeBytes / 1024)} KB` : ''}</Text>
+          </Card>
+        ))
+      ) : (
+        <View style={{ gap: spacing.xs }}>
+          <Card style={styles.card}>
+            <Text style={styles.title}>Privacy Policy</Text>
+            <Text style={styles.meta}>{privacyQ.data?.success ? 'Loaded from CMS backend (read-only safe view).' : 'Unable to load.'}</Text>
+          </Card>
+          <Card style={styles.card}>
+            <Text style={styles.title}>Terms &amp; Conditions</Text>
+            <Text style={styles.meta}>{termsQ.data?.success ? 'Loaded from CMS backend (read-only safe view).' : 'Unable to load.'}</Text>
+          </Card>
+        </View>
       )}
     </AdminModuleShell>
   );

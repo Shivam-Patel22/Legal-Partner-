@@ -25,6 +25,9 @@ export default function PublicLayout() {
       <Stack.Screen name="partners" options={{ title: 'Clients & Partners' }} />
       <Stack.Screen name="testimonials" options={{ title: 'Testimonials' }} />
       <Stack.Screen name="legal/[type]" options={{ title: 'Legal Policy' }} />
+      <Stack.Screen name="cms/[slug]" options={{ title: 'Information' }} />
+      <Stack.Screen name="workshops" options={{ title: 'Workshops' }} />
+      <Stack.Screen name="consultants" options={{ title: 'Consultants' }} />
     </Stack>
   );
 }

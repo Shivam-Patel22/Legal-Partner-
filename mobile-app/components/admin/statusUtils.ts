@@ -7,10 +7,45 @@ const ACTIONABLE_APPROVAL_STATUSES = new Set([
   'UNDER_REVIEW',
 ]);
 
-const SUCCESS_STATUSES = new Set(['APPROVED', 'VERIFIED', 'ACTIVE']);
-const DANGER_STATUSES = new Set(['REJECTED', 'SUSPENDED', 'INACTIVE', 'ARCHIVED']);
-const INFO_STATUSES = new Set(['UNDER_REVIEW', 'SUBMITTED']);
-const WARNING_STATUSES = new Set(['PENDING', 'PENDING_APPROVAL', 'DRAFT', 'PAUSED']);
+const SUCCESS_STATUSES = new Set([
+  'APPROVED',
+  'VERIFIED',
+  'ACTIVE',
+  'PUBLISHED',
+  'COMPLETED',
+  'RESOLVED',
+  'PAID',
+  'ACCEPTED',
+]);
+const DANGER_STATUSES = new Set([
+  'REJECTED',
+  'SUSPENDED',
+  'INACTIVE',
+  'ARCHIVED',
+  'CANCELLED',
+  'FAILED',
+  'OVERDUE',
+  'VOID',
+  'REFUNDED',
+]);
+const INFO_STATUSES = new Set([
+  'UNDER_REVIEW',
+  'SUBMITTED',
+  'IN_PROGRESS',
+  'NEW',
+  'ISSUED',
+  'QUOTATION_SENT',
+]);
+const WARNING_STATUSES = new Set([
+  'PENDING',
+  'PENDING_APPROVAL',
+  'DRAFT',
+  'PAUSED',
+  'UNPAID',
+  'PARTIALLY_PAID',
+  'AWAITING_CUSTOMER_APPROVAL',
+  'ADDITIONAL_INFO_REQUIRED',
+]);
 
 export function normalizeStatus(raw?: string | null, fallback = 'PENDING'): string {
   const cleaned = (raw ?? '').trim().toUpperCase();

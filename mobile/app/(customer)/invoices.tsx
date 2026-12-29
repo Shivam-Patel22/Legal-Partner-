@@ -8,6 +8,7 @@ import {
   Modal,
   ScrollView,
   Pressable,
+  Share,
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
@@ -26,6 +27,7 @@ import {
   isInvoicePayable,
   validateManualPaymentRef,
 } from '../../src/utils/marketplaceHelpers';
+import { formatInvoiceShareText } from '../../src/utils/invoiceShare';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -213,6 +215,19 @@ export default function CustomerInvoicesScreen() {
                     </Text>
                   ))}
                 </View>
+              ) : null}
+              {selected ? (
+                <Button
+                  label="Share Invoice Summary"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    void Share.share({
+                      title: selected.invoiceNumber,
+                      message: formatInvoiceShareText(selected, payments),
+                    });
+                  }}
+                />
               ) : null}
               {isInvoicePayable(selected) ? (
                 <View style={styles.payForm}>

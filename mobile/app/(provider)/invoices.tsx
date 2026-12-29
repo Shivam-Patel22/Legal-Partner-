@@ -9,6 +9,7 @@ import {
   ScrollView,
   Pressable,
   Alert,
+  Share,
 } from 'react-native';
 import { X } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
@@ -22,6 +23,7 @@ import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { InvoiceRecord, PaymentRecord } from '../../src/api/marketplaceTypes';
 import { getInvoiceDisplayStatus } from '../../src/utils/marketplaceHelpers';
+import { formatInvoiceShareText } from '../../src/utils/invoiceShare';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -190,6 +192,19 @@ export default function ProviderInvoicesScreen() {
                 Paid: {selected?.currency} {(selected?.amountPaid || 0).toLocaleString()}
               </Text>
               {feedback ? <Text style={styles.feedback}>{feedback}</Text> : null}
+              {selected ? (
+                <Button
+                  label="Share Invoice Summary"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    void Share.share({
+                      title: selected.invoiceNumber,
+                      message: formatInvoiceShareText(selected, payments),
+                    });
+                  }}
+                />
+              ) : null}
               {selected && Array.isArray(selected.lineItems) && selected.lineItems.length > 0 ? (
                 <View style={styles.section}>
                   <Text style={styles.subHead}>Line Items</Text>

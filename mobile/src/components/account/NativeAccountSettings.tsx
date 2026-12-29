@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { TextField } from '../common/TextField';
+import { AcceptTeamInvitationCard } from '../practice/PracticeCrmPanels';
 import { useAuth } from '../../auth/authContext';
 import { apiClient } from '../../api/client';
 import { ENDPOINTS } from '../../api/endpoints';
@@ -331,6 +332,7 @@ export function NativeAccountSettings() {
           onPress={handleChangePassword}
         />
       </Card>
+      <AcceptTeamInvitationCard />
     </View>
   );
 }

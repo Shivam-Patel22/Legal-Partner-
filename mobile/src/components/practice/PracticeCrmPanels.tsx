@@ -486,16 +486,35 @@ export function PracticeTeamMembersPanel({ canManageTeam }: { canManageTeam: boo
                   <Text style={styles.cardTitle}>{inv.email}</Text>
                   <Badge label={inv.role} tone="warning" size="sm" />
                 </View>
-                <Button
-                  label="Cancel Invitation"
-                  variant="outline"
-                  size="sm"
-                  onPress={async () => {
-                    const res = await apiClient(ENDPOINTS.PRACTICE_TEAM_INVITATION_BY_ID(inv._id), { method: 'DELETE' });
-                    if (res.success) refresh();
-                    else setNotice(res.error?.message || 'Unable to cancel invitation.');
-                  }}
-                />
+                <View style={styles.actionRow}>
+                  <Button
+                    label="Resend"
+                    variant="outline"
+                    size="sm"
+                    onPress={async () => {
+                      const res = await apiClient<{ inviteToken?: string }>(
+                        ENDPOINTS.PRACTICE_TEAM_INVITATION_RESEND(inv._id),
+                        { method: 'POST', body: JSON.stringify({}) }
+                      );
+                      if (res.success) {
+                        setNotice('Invitation rotated and resent.');
+                        refresh();
+                      } else {
+                        setNotice(res.error?.message || 'Unable to resend invitation.');
+                      }
+                    }}
+                  />
+                  <Button
+                    label="Cancel Invitation"
+                    variant="outline"
+                    size="sm"
+                    onPress={async () => {
+                      const res = await apiClient(ENDPOINTS.PRACTICE_TEAM_INVITATION_BY_ID(inv._id), { method: 'DELETE' });
+                      if (res.success) refresh();
+                      else setNotice(res.error?.message || 'Unable to cancel invitation.');
+                    }}
+                  />
+                </View>
               </Card>
             ))
           )}
@@ -522,6 +541,62 @@ export function PracticeTeamMembersPanel({ canManageTeam }: { canManageTeam: boo
         </>
       )}
     </View>
+  );
+}
+
+export function AcceptTeamInvitationCard({ onAccepted }: { onAccepted?: () => void }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [acceptToken, setAcceptToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const handleAcceptInvite = async () => {
+    if (busy) return;
+    if (acceptToken.trim().length < 20) {
+      setNotice('Enter a valid invitation code.');
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await apiClient(ENDPOINTS.PRACTICE_TEAM_INVITATION_ACCEPT, {
+        method: 'POST',
+        body: JSON.stringify({ token: acceptToken.trim() }),
+      });
+      if (!res.success) {
+        setNotice(res.error?.message || 'Unable to accept invitation.');
+        return;
+      }
+      setAcceptToken('');
+      setNotice('Invitation accepted. Organization membership updated.');
+      void queryClient.invalidateQueries({ queryKey: ['practice-team-members', user?.id] });
+      void queryClient.invalidateQueries({ queryKey: ['practice-team-invitations', user?.id] });
+      onAccepted?.();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card style={styles.formCard}>
+      <Text style={styles.sectionTitle}>Accept Team Invitation</Text>
+      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+      <TextField
+        label="Invitation Code"
+        value={acceptToken}
+        onChangeText={setAcceptToken}
+        autoCapitalize="none"
+        placeholder="Paste secure invitation code"
+      />
+      <Button
+        label="Accept Invitation"
+        variant="outline"
+        size="sm"
+        loading={busy}
+        onPress={() => void handleAcceptInvite()}
+      />
+    </Card>
   );
 }
 

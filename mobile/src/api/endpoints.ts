@@ -135,6 +135,7 @@ export const ENDPOINTS = {
   PRACTICE_TEAM_MEMBER_BY_ID: (id: string) => `/practice/team/members/${id}`,
   PRACTICE_TEAM_INVITATIONS: '/practice/team/invitations',
   PRACTICE_TEAM_INVITATION_BY_ID: (id: string) => `/practice/team/invitations/${id}`,
+  PRACTICE_TEAM_INVITATION_RESEND: (id: string) => `/practice/team/invitations/${id}/resend`,
   PRACTICE_TEAM_INVITATION_ACCEPT: '/practice/team/invitations/accept',
   PRACTICE_CLIENTS: '/practice/clients',
   PRACTICE_CLIENT_BY_ID: (id: string) => `/practice/clients/${id}`,

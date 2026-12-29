@@ -481,6 +481,7 @@ practiceCrmRouter.get(
       const items = await TeamInvitationModel.find({
         companyId: organizationId,
         status: 'PENDING',
+        expiresAt: { $gt: new Date() },
       })
         .select('-tokenHash')
         .sort({ createdAt: -1 })
@@ -525,12 +526,24 @@ practiceCrmRouter.post(
         return next(new AppError('Only organization owners or admins can invite members.', 403, 'FORBIDDEN'));
       }
 
+      const email = parsed.data.email.toLowerCase();
+
+      // Automatically expire stale PENDING invitations for this recipient so they do not block new invites
+      await TeamInvitationModel.updateMany(
+        { companyId: organizationId, email, status: 'PENDING', expiresAt: { $lte: new Date() } },
+        { $set: { status: 'CANCELLED', cancelledAt: new Date() } }
+      );
+
       const sub = await getUserSubscription(req.user!.id);
       const maxMembers = sub.limits?.maxTeamMembers ?? null;
       if (maxMembers !== null) {
         const [activeCount, pendingCount] = await Promise.all([
           CompanyMembershipModel.countDocuments({ companyId: organizationId, status: 'ACTIVE' }),
-          TeamInvitationModel.countDocuments({ companyId: organizationId, status: 'PENDING' }),
+          TeamInvitationModel.countDocuments({
+            companyId: organizationId,
+            status: 'PENDING',
+            expiresAt: { $gt: new Date() },
+          }),
         ]);
         if (activeCount + pendingCount >= maxMembers) {
           return next(
@@ -543,7 +556,6 @@ practiceCrmRouter.post(
         }
       }
 
-      const email = parsed.data.email.toLowerCase();
       const rawToken = crypto.randomBytes(32).toString('base64url');
       const tokenHash = hashInviteToken(rawToken);
       const expiresAt = new Date(Date.now() + INVITE_TTL_MS);
@@ -586,6 +598,74 @@ practiceCrmRouter.post(
       if (code === 11000) {
         return next(new AppError('A pending invitation already exists for this email.', 409, 'DUPLICATE_INVITATION'));
       }
+      next(err);
+    }
+  }
+);
+
+practiceCrmRouter.post(
+  '/team/invitations/:id/resend',
+  requireFeature('teamManagement'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+        return next(new AppError('Invalid invitation ID.', 400, 'INVALID_ID'));
+      }
+      const { userId, organizationId } = getScope(req);
+      if (!organizationId) {
+        return next(new AppError('Organization context required.', 400, 'COMPANY_REQUIRED'));
+      }
+      const company = await CompanyModel.findById(organizationId).select('ownerId').lean();
+      const actorMembership = await CompanyMembershipModel.findOne({
+        companyId: organizationId,
+        userId,
+        status: 'ACTIVE',
+      }).lean();
+      const isAuthorized =
+        (company && String(company.ownerId) === String(userId)) ||
+        actorMembership?.role === 'OWNER' ||
+        actorMembership?.role === 'ADMIN';
+      if (!isAuthorized) {
+        return next(new AppError('Only organization owners or admins can resend invitations.', 403, 'FORBIDDEN'));
+      }
+
+      const rawToken = crypto.randomBytes(32).toString('base64url');
+      const tokenHash = hashInviteToken(rawToken);
+      const expiresAt = new Date(Date.now() + INVITE_TTL_MS);
+
+      const updated = await TeamInvitationModel.findOneAndUpdate(
+        { _id: req.params.id, companyId: organizationId, status: 'PENDING' },
+        { $set: { tokenHash, expiresAt } },
+        { new: true }
+      ).select('-tokenHash');
+      if (!updated) {
+        return next(new AppError('Pending invitation not found.', 404, 'NOT_FOUND'));
+      }
+
+      void AuditLogModel.createAuditEntry({
+        userId: req.user!.id,
+        userEmail: req.user!.email,
+        userRole: req.user!.role,
+        action: 'TEAM_INVITATION_RESENT',
+        resource: 'SETTINGS',
+        resourceId: String(updated._id),
+        details: { expiresAt: expiresAt.toISOString() },
+        status: 'SUCCESS',
+      }).catch(() => {});
+
+      res.json({
+        success: true,
+        data: {
+          _id: updated._id,
+          companyId: updated.companyId,
+          email: updated.email,
+          role: updated.role,
+          status: updated.status,
+          expiresAt: updated.expiresAt,
+          inviteToken: rawToken,
+        },
+      });
+    } catch (err) {
       next(err);
     }
   }
@@ -674,17 +754,26 @@ practiceCrmRouter.post(
         return res.json({ success: true, data: { alreadyMember: true, membership: existing } });
       }
 
-      const membership = await CompanyMembershipModel.findOneAndUpdate(
-        { companyId: claimed.companyId, userId: req.user!.id },
-        {
-          $set: {
-            role: claimed.role,
-            status: 'ACTIVE',
-            invitedBy: claimed.invitedBy,
+      let membership;
+      try {
+        membership = await CompanyMembershipModel.findOneAndUpdate(
+          { companyId: claimed.companyId, userId: req.user!.id },
+          {
+            $set: {
+              role: claimed.role,
+              status: 'ACTIVE',
+              invitedBy: claimed.invitedBy,
+            },
           },
-        },
-        { upsert: true, new: true }
-      );
+          { upsert: true, new: true }
+        );
+      } catch (memberErr) {
+        await TeamInvitationModel.updateOne(
+          { _id: claimed._id, status: 'ACCEPTED' },
+          { $set: { status: 'PENDING' }, $unset: { acceptedAt: 1, acceptedBy: 1 } }
+        ).catch(() => {});
+        throw memberErr;
+      }
 
       invalidateAuthCache(req.user!.id);
 

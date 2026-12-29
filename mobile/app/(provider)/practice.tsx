@@ -28,6 +28,11 @@ import {
   PracticeEnterprisePanel,
   PracticeTeamAndLogsPanel,
 } from '../../src/components/practice/PracticeTeamEnterprisePanels';
+import {
+  PracticeClientsPanel,
+  PracticeEnquiriesPanel,
+  PracticeTeamMembersPanel,
+} from '../../src/components/practice/PracticeCrmPanels';
 import { useProviderEntitlements } from '../../src/hooks/useProviderEntitlements';
 import { getPlanDisplayName, getRequiredPlanLabel } from '../../src/utils/subscriptionHelpers';
 import { colors, radii, spacing } from '../../src/theme/tokens';
@@ -35,6 +40,8 @@ import { typography } from '../../src/theme/typography';
 
 type PracticeTab =
   | 'tasks'
+  | 'clients'
+  | 'enquiries'
   | 'appointments'
   | 'calendar'
   | 'follow-ups'
@@ -46,6 +53,8 @@ type PracticeTab =
 
 const TABS: Array<{ key: PracticeTab; label: string; featureKey: string }> = [
   { key: 'tasks', label: 'Tasks', featureKey: 'basicTaskManagement' },
+  { key: 'clients', label: 'Clients', featureKey: 'clientManagement' },
+  { key: 'enquiries', label: 'Enquiries', featureKey: 'enquiryManagement' },
   { key: 'appointments', label: 'Appointments', featureKey: 'appointmentManagement' },
   { key: 'calendar', label: 'Calendar', featureKey: 'calendar' },
   { key: 'follow-ups', label: 'Follow-ups', featureKey: 'followUpManagement' },
@@ -99,6 +108,10 @@ export default function ProviderPracticeSuiteScreen() {
     switch (activeTab) {
       case 'tasks':
         return <PracticeTasksPanel canComment={hasFeature('internalComments')} />;
+      case 'clients':
+        return <PracticeClientsPanel />;
+      case 'enquiries':
+        return <PracticeEnquiriesPanel />;
       case 'appointments':
         return <PracticeAppointmentsPanel />;
       case 'calendar':
@@ -113,10 +126,13 @@ export default function ProviderPracticeSuiteScreen() {
         return <PracticeReportsPanel />;
       case 'team':
         return (
-          <PracticeTeamAndLogsPanel
-            canWorkload={hasFeature('teamWorkload')}
-            canAuditLogs={hasFeature('adminActivityLog')}
-          />
+          <View style={{ gap: spacing.lg }}>
+            <PracticeTeamMembersPanel canManageTeam={hasFeature('teamManagement')} />
+            <PracticeTeamAndLogsPanel
+              canWorkload={hasFeature('teamWorkload')}
+              canAuditLogs={hasFeature('adminActivityLog')}
+            />
+          </View>
         );
       case 'enterprise':
         return (

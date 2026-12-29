@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { UserModel, UserRole } from '../models/user.model.js';
+import { CompanyModel, CompanyMembershipModel } from '../models/company.model.js';
+import { EmailOtpChallengeModel } from '../models/emailOtp.model.js';
 import { AccessRequestModel, POSITION_LABEL_MAP } from '../models/accessRequest.model.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
 import { AnalyticsEventModel } from '../models/analyticsEvent.model.js';
@@ -1487,6 +1489,225 @@ authRouter.post('/logout-all', authenticate, async (req: Request, res: Response,
     next(err);
   }
 });
+
+// POST /api/v1/auth/delete-account - Secure self-service account deletion with PII anonymization
+authRouter.post(
+  '/delete-account',
+  authenticate,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!env.features.ACCOUNT_DELETION) {
+        return next(
+          new AppError(
+            'Self-service account deletion is currently unavailable. Please contact support to request account deletion.',
+            503,
+            'FEATURE_DISABLED'
+          )
+        );
+      }
+
+      const rate = accountUpdateRateLimiter.check(`del:${req.user!.id}`, 5, 15 * 60 * 1000);
+      if (!rate.allowed) {
+        return next(
+          new AppError(
+            `Too many account deletion attempts. Please try again in ${rate.retryAfterSeconds} seconds.`,
+            429,
+            'RATE_LIMITED'
+          )
+        );
+      }
+
+      const schema = z.object({
+        password: z.string().min(1, 'Current password is required.'),
+        confirmation: z.literal('DELETE', {
+          errorMap: () => ({ message: 'Type DELETE to confirm account deletion.' }),
+        }),
+      });
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return next(
+          new AppError(
+            parsed.error.issues[0]?.message || 'Invalid account deletion request.',
+            400,
+            'VALIDATION_ERROR'
+          )
+        );
+      }
+
+      if (req.user!.role === 'SUPER_ADMIN' || req.user!.role === 'PLATFORM_ADMIN') {
+        return next(
+          new AppError(
+            'Protected administrator accounts cannot be deleted via self-service.',
+            403,
+            'PROTECTED_ACCOUNT'
+          )
+        );
+      }
+
+      if (mongoose.connection.readyState !== 1 || !mongoose.Types.ObjectId.isValid(req.user!.id)) {
+        return next(new AppError('Account deletion is unavailable right now.', 503, 'SERVICE_UNAVAILABLE'));
+      }
+
+      const dbUser = await UserModel.findById(req.user!.id);
+      if (!dbUser) {
+        return next(new AppError('Account not found.', 404, 'NOT_FOUND'));
+      }
+      if (dbUser.deletedAt || dbUser.deletionStatus === 'COMPLETED') {
+        return next(new AppError('This account has already been deleted.', 409, 'ALREADY_DELETED'));
+      }
+
+      const passwordValid = await verifyPassword(parsed.data.password, dbUser.passwordHash);
+      if (!passwordValid) {
+        return next(new AppError('Current password is incorrect.', 401, 'INVALID_PASSWORD'));
+      }
+
+      // Sole company owner protection: prevent orphaning an active organization
+      const ownedCompany = await CompanyModel.findOne({ ownerId: dbUser._id, isActive: true })
+        .select('_id name')
+        .lean();
+      if (ownedCompany) {
+        return next(
+          new AppError(
+            `You are the owner of active organization "${ownedCompany.name}". Transfer ownership or contact support to close the organization before deleting your personal account.`,
+            409,
+            'SOLE_COMPANY_OWNER'
+          )
+        );
+      }
+
+      const ownerMemberships = await CompanyMembershipModel.find({
+        userId: dbUser._id,
+        role: 'OWNER',
+        status: 'ACTIVE',
+      })
+        .select('companyId')
+        .lean();
+      for (const membership of ownerMemberships) {
+        const otherActiveOwner = await CompanyMembershipModel.exists({
+          companyId: membership.companyId,
+          role: 'OWNER',
+          status: 'ACTIVE',
+          userId: { $ne: dbUser._id },
+        });
+        if (!otherActiveOwner) {
+          const activeCompany = await CompanyModel.findOne({ _id: membership.companyId, isActive: true })
+            .select('_id name')
+            .lean();
+          if (activeCompany) {
+            return next(
+              new AppError(
+                `You are the sole active owner of organization "${activeCompany.name}". Transfer ownership or contact support to close the organization before deleting your personal account.`,
+                409,
+                'SOLE_COMPANY_OWNER'
+              )
+            );
+          }
+        }
+      }
+
+      const deletedAt = new Date();
+      const anonymizedEmail = `deleted_${String(dbUser._id)}_${deletedAt.getTime()}@deleted.invalid`;
+      const randomPasswordHash = await hashPassword(crypto.randomBytes(32).toString('hex'));
+
+      // Atomic conditional update handles missing or null deletedAt and prevents concurrent double-deletion
+      const updateResult = await UserModel.updateOne(
+        {
+          _id: dbUser._id,
+          deletionStatus: { $ne: 'COMPLETED' },
+          $or: [{ deletedAt: { $exists: false } }, { deletedAt: null }],
+        },
+        {
+          $set: {
+            email: anonymizedEmail,
+            fullName: 'Deleted User',
+            passwordHash: randomPasswordHash,
+            isActive: false,
+            isSuspended: true,
+            suspendedReason: 'Account deleted by user',
+            deletedAt,
+            deletionStatus: 'COMPLETED',
+          },
+          $inc: { tokenVersion: 1 },
+          $unset: {
+            phone: 1,
+            location: 1,
+            bio: 1,
+            lastOtpVerifiedAt: 1,
+            passwordResetTokenHash: 1,
+            passwordResetExpiresAt: 1,
+          },
+        }
+      );
+
+      if (updateResult.modifiedCount === 0) {
+        return next(new AppError('This account has already been deleted.', 409, 'ALREADY_DELETED'));
+      }
+
+      // Immediately evict in-memory auth cache so existing JWTs fail fast on next request
+      invalidateAuthCache(String(dbUser._id));
+
+      const cleanupWarnings: string[] = [];
+
+      try {
+        await revokeAllTrustedDevices(String(dbUser._id));
+      } catch {
+        cleanupWarnings.push('trusted_device_revocation_failed');
+      }
+
+      try {
+        await EmailOtpChallengeModel.updateMany(
+          { userId: String(dbUser._id), consumedAt: { $exists: false } },
+          { $set: { consumedAt: deletedAt, expiresAt: deletedAt } }
+        );
+      } catch {
+        cleanupWarnings.push('otp_challenge_invalidation_failed');
+      }
+
+      let auditRecorded = false;
+      try {
+        await AuditLogModel.createAuditEntry({
+          userId: String(dbUser._id),
+          userEmail: anonymizedEmail,
+          userRole: dbUser.role,
+          action: 'USER_ACCOUNT_DELETED',
+          resource: 'USER_ACCOUNT',
+          resourceId: String(dbUser._id),
+          details: {
+            deletionStatus: 'COMPLETED',
+            retainedLegalRecords: true,
+            ...(cleanupWarnings.length > 0 ? { cleanupWarnings } : {}),
+          },
+          status: 'SUCCESS',
+        });
+        auditRecorded = true;
+      } catch {
+        cleanupWarnings.push('audit_log_write_failed');
+      }
+
+      res.clearCookie('lp_session', {
+        httpOnly: true,
+        secure: env.isProduction,
+        sameSite: env.isProduction ? 'none' : 'lax',
+        path: '/',
+      });
+      clearTrustedDeviceCookie(res);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          deleted: true,
+          deletionStatus: 'COMPLETED',
+          deletedAt: deletedAt.toISOString(),
+          auditRecorded,
+          ...(cleanupWarnings.length > 0 ? { cleanupWarnings } : {}),
+          message: 'Your account has been deleted and personal profile data anonymized.',
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 // POST /api/v1/auth/admin/revoke-trusted-devices/:userId - Admin revocation of a user's trusted devices
 authRouter.post(

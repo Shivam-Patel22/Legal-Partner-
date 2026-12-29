@@ -42,6 +42,9 @@ const features = {
   get ROLE_HOMES(): boolean {
     return process.env.FEATURE_ROLE_HOMES !== 'false' && process.env.FEATURE_ROLE_HOMES !== '0';
   },
+  get ACCOUNT_DELETION(): boolean {
+    return parseFeatureFlag('FEATURE_ACCOUNT_DELETION');
+  },
 };
 
 const rawSyntheticAuth = process.env.ENABLE_SYNTHETIC_AUTH;

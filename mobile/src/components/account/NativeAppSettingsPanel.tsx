@@ -15,6 +15,7 @@ import {
 } from 'lucide-react-native';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
+import { TextField } from '../common/TextField';
 import { useAuth } from '../../auth/authContext';
 import { useBiometrics } from '../../auth/useBiometrics';
 import { apiClient } from '../../api/client';
@@ -26,7 +27,10 @@ import {
   UserNotificationPrefs,
   getAccountDeletionDisclosure,
   getBiometricStatusLabel,
+  getDeleteAccountErrorMessage,
   getTrustedDeviceDisclosure,
+  isSelfDeleteAllowed,
+  validateDeleteAccountInput,
 } from '../../utils/settingsHelpers';
 import { colors, radii, spacing } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
@@ -42,6 +46,12 @@ export function NativeAppSettingsPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [signingOutAll, setSigningOutAll] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
+  const [showDeleteForm, setShowDeleteForm] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const canDeleteSelf = isSelfDeleteAllowed(user?.role);
 
   const appVersion = Constants.expoConfig?.version || '1.0.0';
 
@@ -164,6 +174,43 @@ export function NativeAppSettingsPanel() {
     );
   };
 
+  const handleDeleteAccount = async () => {
+    if (deletingAccount || !canDeleteSelf) return;
+    const err = validateDeleteAccountInput({
+      password: deletePassword,
+      confirmation: deleteConfirm,
+    });
+    if (err) {
+      setDeleteError(err);
+      return;
+    }
+    setDeletingAccount(true);
+    setDeleteError(null);
+    try {
+      const res = await apiClient(ENDPOINTS.DELETE_ACCOUNT, {
+        method: 'POST',
+        body: JSON.stringify({
+          password: deletePassword,
+          confirmation: deleteConfirm.trim(),
+        }),
+      });
+      if (res.success) {
+        setDeletePassword('');
+        setDeleteConfirm('');
+        setShowDeleteForm(false);
+        await biometrics.toggleBiometrics(false);
+        clearQueryCache();
+        await logout();
+      } else {
+        setDeleteError(getDeleteAccountErrorMessage(res.error?.code, res.error?.message));
+      }
+    } catch {
+      setDeleteError('Network error. Please verify your account status before retrying.');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
   return (
     <View style={styles.wrap}>
       {notice ? (
@@ -269,6 +316,58 @@ export function NativeAppSettingsPanel() {
           <ShieldAlert size={15} color={colors.semantic.warning} />
           <Text style={styles.disclosureText}>{getAccountDeletionDisclosure()}</Text>
         </View>
+        {canDeleteSelf ? (
+          showDeleteForm ? (
+            <View style={{ gap: spacing.xs, paddingTop: spacing.xs }}>
+              <TextField
+                label="Current Password *"
+                value={deletePassword}
+                onChangeText={setDeletePassword}
+                secureTextEntry
+                placeholder="Enter current password"
+              />
+              <TextField
+                label='Type "DELETE" to Confirm *'
+                value={deleteConfirm}
+                onChangeText={setDeleteConfirm}
+                autoCapitalize="characters"
+                placeholder="DELETE"
+                error={deleteError}
+              />
+              <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                <Button
+                  label="Cancel"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => {
+                    setShowDeleteForm(false);
+                    setDeletePassword('');
+                    setDeleteConfirm('');
+                    setDeleteError(null);
+                  }}
+                />
+                <Button
+                  label={deletingAccount ? 'Deleting...' : 'Confirm Delete'}
+                  variant="danger"
+                  size="sm"
+                  loading={deletingAccount}
+                  onPress={() => void handleDeleteAccount()}
+                />
+              </View>
+            </View>
+          ) : (
+            <Button
+              label="Delete Account"
+              variant="danger"
+              size="sm"
+              onPress={() => setShowDeleteForm(true)}
+            />
+          )
+        ) : (
+          <Text style={styles.hint}>
+            Protected administrator accounts cannot be deleted via self-service.
+          </Text>
+        )}
       </Card>
     </View>
   );

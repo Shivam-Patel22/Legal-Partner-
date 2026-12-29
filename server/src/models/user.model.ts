@@ -40,6 +40,8 @@ export interface IUser extends Document {
   isActive: boolean;
   isSuspended?: boolean;
   suspendedReason?: string;
+  deletedAt?: Date;
+  deletionStatus?: 'NONE' | 'COMPLETED';
   lastLoginAt?: Date;
   passwordResetTokenHash?: string;
   passwordResetExpiresAt?: Date;
@@ -99,6 +101,8 @@ const UserSchema = new Schema<IUser>(
     isActive: { type: Boolean, default: true },
     isSuspended: { type: Boolean, default: false },
     suspendedReason: { type: String, trim: true },
+    deletedAt: { type: Date },
+    deletionStatus: { type: String, enum: ['NONE', 'COMPLETED'], default: 'NONE' },
     lastLoginAt: { type: Date },
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpiresAt: { type: Date, select: false },

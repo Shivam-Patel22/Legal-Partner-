@@ -57,7 +57,42 @@ export function getBiometricStatusLabel(input: {
 }
 
 export function getAccountDeletionDisclosure(): string {
-  return 'In-app account deletion requires an approved backend deletion & legal retention endpoint before Play Store / App Store submission. Contact support to request account review.';
+  return 'Deleting your account permanently disables sign-in and anonymizes your personal profile. Legally required invoices, payments, and audit logs are retained securely.';
+}
+
+export function isSelfDeleteAllowed(role?: string | null): boolean {
+  const normalized = (role || '').toUpperCase();
+  return normalized !== 'SUPER_ADMIN' && normalized !== 'PLATFORM_ADMIN';
+}
+
+export function validateDeleteAccountInput(input: {
+  password: string;
+  confirmation: string;
+}): string | null {
+  if (!input.password) return 'Enter your current password to confirm deletion.';
+  if (input.confirmation.trim() !== 'DELETE') {
+    return 'Type DELETE in uppercase to confirm account deletion.';
+  }
+  return null;
+}
+
+export function getDeleteAccountErrorMessage(code?: string, fallback?: string): string {
+  switch (code) {
+    case 'FEATURE_DISABLED':
+      return 'Self-service account deletion is currently unavailable. Please contact support to request account deletion.';
+    case 'SOLE_COMPANY_OWNER':
+      return fallback || 'Transfer organization ownership before deleting your personal account.';
+    case 'ALREADY_DELETED':
+      return 'This account has already been deleted.';
+    case 'INVALID_PASSWORD':
+      return 'Current password is incorrect.';
+    case 'PROTECTED_ACCOUNT':
+      return 'Protected administrator accounts cannot be deleted via self-service.';
+    case 'RATE_LIMITED':
+      return fallback || 'Too many deletion attempts. Please wait and try again.';
+    default:
+      return fallback || 'Unable to delete account.';
+  }
 }
 
 export function getTrustedDeviceDisclosure(): string {

@@ -6,6 +6,25 @@ const TOKEN_KEY = 'lp_secure_token';
 const USER_KEY = 'lp_secure_user';
 const ACTIVE_SCOPE_KEY = 'lp_secure_active_scope';
 const BIOMETRIC_ENABLED_KEY = 'lp_biometric_enabled';
+const TRUSTED_DEVICE_INDEX_KEY = 'lp_td_accounts';
+
+function buildTrustedDeviceKey(email: string): string | null {
+  const normalized = (email || '').trim().toLowerCase();
+  if (!normalized) return null;
+  const safe = normalized.replace(/[^a-z0-9._-]/g, '_').slice(0, 64);
+  return safe ? `lp_td_${safe}` : null;
+}
+
+async function readTrustedDeviceIndex(): Promise<string[]> {
+  const raw = await getItem(TRUSTED_DEVICE_INDEX_KEY);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 // In-memory fallback if secure store is unavailable (e.g. web testing / SSR)
 const memoryStorage = new Map<string, string>();
@@ -123,6 +142,44 @@ export const secureAuthStorage = {
       deleteItem(TOKEN_KEY),
       deleteItem(USER_KEY),
       deleteItem(ACTIVE_SCOPE_KEY),
+    ]);
+  },
+
+  async saveTrustedDevice(email: string, token: string): Promise<void> {
+    const key = buildTrustedDeviceKey(email);
+    const trimmed = (token || '').trim();
+    if (!key || !trimmed) return;
+    await setItem(key, trimmed);
+    const existing = await readTrustedDeviceIndex();
+    if (!existing.includes(key)) {
+      await setItem(TRUSTED_DEVICE_INDEX_KEY, JSON.stringify([...existing, key]));
+    }
+  },
+
+  async getTrustedDevice(email: string): Promise<string | null> {
+    const key = buildTrustedDeviceKey(email);
+    if (!key) return null;
+    return getItem(key);
+  },
+
+  async removeTrustedDevice(email: string): Promise<void> {
+    const key = buildTrustedDeviceKey(email);
+    if (!key) return;
+    await deleteItem(key);
+    const existing = await readTrustedDeviceIndex();
+    if (existing.includes(key)) {
+      await setItem(
+        TRUSTED_DEVICE_INDEX_KEY,
+        JSON.stringify(existing.filter((entry) => entry !== key))
+      );
+    }
+  },
+
+  async removeAllTrustedDevices(): Promise<void> {
+    const existing = await readTrustedDeviceIndex();
+    await Promise.all([
+      ...existing.map((key) => deleteItem(key)),
+      deleteItem(TRUSTED_DEVICE_INDEX_KEY),
     ]);
   },
 };

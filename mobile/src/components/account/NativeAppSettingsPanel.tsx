@@ -18,6 +18,7 @@ import { Button } from '../common/Button';
 import { TextField } from '../common/TextField';
 import { useAuth } from '../../auth/authContext';
 import { useBiometrics } from '../../auth/useBiometrics';
+import { secureAuthStorage } from '../../auth/secureStore';
 import { apiClient } from '../../api/client';
 import { ENDPOINTS } from '../../api/endpoints';
 import { clearQueryCache } from '../../api/queryClient';
@@ -123,6 +124,7 @@ export function NativeAppSettingsPanel() {
             setNotice(null);
             try {
               await apiClient.post(ENDPOINTS.LOGOUT_ALL, {});
+              await secureAuthStorage.removeAllTrustedDevices();
               clearQueryCache();
               await logout();
             } catch {
@@ -199,6 +201,7 @@ export function NativeAppSettingsPanel() {
         setDeleteConfirm('');
         setShowDeleteForm(false);
         await biometrics.toggleBiometrics(false);
+        await secureAuthStorage.removeAllTrustedDevices();
         clearQueryCache();
         await logout();
       } else {

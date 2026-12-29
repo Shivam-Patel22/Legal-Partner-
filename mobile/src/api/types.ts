@@ -35,6 +35,8 @@ export interface AuthSessionResponse {
   user: UserSession;
   token?: string;
   otpRequired?: false;
+  trustedDeviceToken?: string;
+  trustedDeviceExpiresAt?: string;
 }
 
 export type AuthLoginResponse = AuthSessionResponse | OtpChallengeResponse;

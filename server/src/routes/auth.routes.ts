@@ -18,6 +18,9 @@ import {
 } from '../services/emailOtp.service.js';
 import {
   clearTrustedDeviceCookie,
+  isMobileClientRequest,
+  isNativeTrustedDeviceValid,
+  issueNativeTrustedDevice,
   issueTrustedDevice,
   revokeAllTrustedDevices,
 } from '../services/trustedDevice.service.js';
@@ -788,10 +791,17 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
     }
 
     if (isEmailOtpEnabled() && mongoose.Types.ObjectId.isValid(user.id)) {
-      const OTP_WINDOW_MS = 24 * 60 * 60 * 1000;
-      const verifiedMs = user.lastOtpVerifiedAt ? new Date(user.lastOtpVerifiedAt).getTime() : NaN;
-      const verifiedWithin24h = Number.isFinite(verifiedMs) && Date.now() - verifiedMs < OTP_WINDOW_MS;
-      if (!verifiedWithin24h) {
+      let skipOtp = false;
+      if (isMobileClientRequest(req)) {
+        // Native mobile strictly requires a valid server-side X-Trusted-Device credential bound to this user.
+        // Never fall back to user-level lastOtpVerifiedAt on mobile (prevents untrusted devices skipping OTP).
+        skipOtp = await isNativeTrustedDeviceValid(req, user.id);
+      } else {
+        const OTP_WINDOW_MS = 24 * 60 * 60 * 1000;
+        const verifiedMs = user.lastOtpVerifiedAt ? new Date(user.lastOtpVerifiedAt).getTime() : NaN;
+        skipOtp = Number.isFinite(verifiedMs) && Date.now() - verifiedMs < OTP_WINDOW_MS;
+      }
+      if (!skipOtp) {
         const challenge = await createAndSendOtpChallenge(user, req.ip);
         return res.status(200).json({
           success: true,
@@ -811,7 +821,8 @@ authRouter.post('/login', async (req: Request, res: Response, next: NextFunction
 
 async function issueAuthenticatedSession(
   res: Response,
-  user: { id: string; email: string; role: string; fullName: string; companyId?: string; firmId?: string }
+  user: { id: string; email: string; role: string; fullName: string; companyId?: string; firmId?: string },
+  extra?: { trustedDeviceToken?: string; trustedDeviceExpiresAt?: string }
 ) {
   let tokenVersion = 0;
   if (mongoose.connection.readyState === 1 && mongoose.Types.ObjectId.isValid(user.id)) {
@@ -846,6 +857,8 @@ async function issueAuthenticatedSession(
         firmId: user.firmId,
       },
       token,
+      ...(extra?.trustedDeviceToken ? { trustedDeviceToken: extra.trustedDeviceToken } : {}),
+      ...(extra?.trustedDeviceExpiresAt ? { trustedDeviceExpiresAt: extra.trustedDeviceExpiresAt } : {}),
     },
   });
 }
@@ -874,6 +887,20 @@ authRouter.post('/verify-otp', async (req: Request, res: Response, next: NextFun
         { _id: verifiedUser.id },
         { $set: { emailVerified: true, lastOtpVerifiedAt: new Date() } }
       ).catch(() => {});
+    }
+    if (isMobileClientRequest(req)) {
+      const nativeTd = await issueNativeTrustedDevice(verifiedUser.id, req.get('user-agent')).catch(() => null);
+      await issueAuthenticatedSession(
+        res,
+        verifiedUser,
+        nativeTd
+          ? {
+              trustedDeviceToken: nativeTd.token,
+              trustedDeviceExpiresAt: nativeTd.expiresAt,
+            }
+          : undefined
+      );
+      return;
     }
     await issueTrustedDevice(res, verifiedUser.id, req.get('user-agent')).catch(() => {});
     await issueAuthenticatedSession(res, verifiedUser);
@@ -1377,6 +1404,8 @@ authRouter.post('/confirm-email-change', authenticate, async (req: Request, res:
     user.email = pending.newEmail;
     user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
+    invalidateAuthCache(user._id.toString());
+    await revokeAllTrustedDevices(user._id.toString()).catch(() => {});
     pendingEmailChanges.delete(userId);
 
     const token = createSessionToken({
@@ -1805,6 +1834,8 @@ authRouter.post('/reset-password', async (req: Request, res: Response, next: Nex
     user.passwordResetExpiresAt = undefined;
     user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
+    invalidateAuthCache(user._id.toString());
+    await revokeAllTrustedDevices(user._id.toString()).catch(() => {});
 
     res.status(200).json({
       success: true,

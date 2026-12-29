@@ -8,6 +8,7 @@ import { Button } from '../../src/components/common/Button';
 import { Card } from '../../src/components/common/Card';
 import { BrandLogo } from '../../src/components/common/BrandLogo';
 import { useAuth } from '../../src/auth/authContext';
+import { secureAuthStorage } from '../../src/auth/secureStore';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import {
@@ -72,13 +73,22 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
+      const normalizedEmail = email.trim().toLowerCase();
+      const trustedDeviceToken = await secureAuthStorage.getTrustedDevice(normalizedEmail);
+      const authHeaders: Record<string, string> = {
+        'X-Client-Platform': 'mobile',
+      };
+      if (trustedDeviceToken) {
+        authHeaders['X-Trusted-Device'] = trustedDeviceToken;
+      }
+
       const res = await apiClient.post<AuthLoginResponse>(
         ENDPOINTS.LOGIN,
         {
-          email: email.trim().toLowerCase(),
+          email: normalizedEmail,
           password,
         },
-        { skipAuth: true }
+        { skipAuth: true, headers: authHeaders }
       );
 
       if (!res.success || !res.data) {
@@ -92,6 +102,9 @@ export default function LoginScreen() {
       }
 
       if ('otpRequired' in res.data && res.data.otpRequired) {
+        if (trustedDeviceToken) {
+          void secureAuthStorage.removeTrustedDevice(normalizedEmail);
+        }
         setOtpChallenge(res.data);
         setOtpCode('');
         setOtpError(null);
@@ -136,7 +149,7 @@ export default function LoginScreen() {
           challengeId: otpChallenge.challengeId,
           otp: cleaned,
         },
-        { skipAuth: true }
+        { skipAuth: true, headers: { 'X-Client-Platform': 'mobile' } }
       );
 
       if (!res.success || !res.data?.user) {
@@ -144,6 +157,10 @@ export default function LoginScreen() {
           res.error?.message || 'Invalid or expired verification code. Please try again.'
         );
         return;
+      }
+
+      if (res.data.trustedDeviceToken) {
+        await secureAuthStorage.saveTrustedDevice(res.data.user.email, res.data.trustedDeviceToken);
       }
 
       await login(res.data.user, res.data.token);

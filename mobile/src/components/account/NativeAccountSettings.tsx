@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Image } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
@@ -8,6 +9,11 @@ import { useAuth } from '../../auth/authContext';
 import { apiClient } from '../../api/client';
 import { ENDPOINTS } from '../../api/endpoints';
 import { UserSession } from '../../api/types';
+import {
+  MAX_PROFILE_PHOTO_DATA_URL_LENGTH,
+  normalizeImageMime,
+  validateImageDataUrl,
+} from '../../utils/uploadHelpers';
 import { colors, radii, spacing } from '../../theme/tokens';
 import { typography } from '../../theme/typography';
 
@@ -17,6 +23,7 @@ export function NativeAccountSettings() {
 
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [savingName, setSavingName] = useState(false);
+  const [savingPhoto, setSavingPhoto] = useState(false);
   const [nameFeedback, setNameFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -28,6 +35,87 @@ export function NativeAccountSettings() {
   useEffect(() => {
     setFullName(user?.fullName || '');
   }, [user?.fullName]);
+
+  const handlePickProfilePhoto = async () => {
+    if (savingPhoto) return;
+    setNameFeedback(null);
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      setNameFeedback({ type: 'err', text: 'Photo library permission is required to select a profile photo.' });
+      return;
+    }
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.55,
+      base64: true,
+      exif: false,
+    });
+    if (picked.canceled || !picked.assets?.[0]) return;
+    const asset = picked.assets[0];
+    if (!asset.base64) {
+      setNameFeedback({ type: 'err', text: 'Unable to read selected image. Please try another photo.' });
+      return;
+    }
+    const mime = normalizeImageMime(asset.mimeType, asset.fileName);
+    const dataUrl = `data:${mime};base64,${asset.base64}`;
+    const valid = validateImageDataUrl({
+      mimeType: mime,
+      dataUrl,
+      maxLength: MAX_PROFILE_PHOTO_DATA_URL_LENGTH,
+      label: 'Profile photo',
+    });
+    if (!valid.ok) {
+      setNameFeedback({ type: 'err', text: valid.error });
+      return;
+    }
+    setSavingPhoto(true);
+    try {
+      const res = await apiClient<{ user: UserSession }>(ENDPOINTS.UPDATE_PROFILE, {
+        method: 'PATCH',
+        body: JSON.stringify({ avatarUrl: dataUrl }),
+      });
+      if (!res.success || !res.data?.user) {
+        setNameFeedback({ type: 'err', text: res.error?.message || 'Unable to upload profile photo.' });
+        return;
+      }
+      await updateSession({
+        ...(user || res.data.user),
+        avatarUrl: res.data.user.avatarUrl,
+      });
+      setNameFeedback({ type: 'ok', text: 'Profile photo updated.' });
+    } catch {
+      setNameFeedback({ type: 'err', text: 'Network error while uploading profile photo.' });
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
+
+  const handleRemoveProfilePhoto = async () => {
+    if (savingPhoto || !user?.avatarUrl) return;
+    setSavingPhoto(true);
+    setNameFeedback(null);
+    try {
+      const res = await apiClient<{ user: UserSession }>(ENDPOINTS.UPDATE_PROFILE, {
+        method: 'PATCH',
+        body: JSON.stringify({ avatarUrl: null }),
+      });
+      if (!res.success || !res.data?.user) {
+        setNameFeedback({ type: 'err', text: res.error?.message || 'Unable to remove profile photo.' });
+        return;
+      }
+      await updateSession({
+        ...user,
+        avatarUrl: undefined,
+      });
+      setNameFeedback({ type: 'ok', text: 'Profile photo removed.' });
+    } catch {
+      setNameFeedback({ type: 'err', text: 'Network error while removing profile photo.' });
+    } finally {
+      setSavingPhoto(false);
+    }
+  };
 
   const handleSaveName = async () => {
     if (savingName) return;
@@ -136,6 +224,47 @@ export function NativeAccountSettings() {
     <View style={styles.container}>
       <Card style={styles.card}>
         <Text style={styles.cardTitle}>Edit Profile</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginVertical: spacing.xs }}>
+          {user?.avatarUrl ? (
+            <Image
+              source={{ uri: user.avatarUrl }}
+              style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.slate.border }}
+            />
+          ) : (
+            <View
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: 26,
+                backgroundColor: colors.navy.primary,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text style={{ color: colors.white, fontWeight: '700', fontSize: 18 }}>
+                {(user?.fullName || 'U').slice(0, 1).toUpperCase()}
+              </Text>
+            </View>
+          )}
+          <View style={{ flex: 1, gap: 6 }}>
+            <Button
+              label={user?.avatarUrl ? 'Replace Photo' : 'Upload Photo'}
+              variant="outline"
+              size="sm"
+              loading={savingPhoto}
+              onPress={() => void handlePickProfilePhoto()}
+            />
+            {user?.avatarUrl ? (
+              <Button
+                label="Remove Photo"
+                variant="outline"
+                size="sm"
+                disabled={savingPhoto}
+                onPress={() => void handleRemoveProfilePhoto()}
+              />
+            ) : null}
+          </View>
+        </View>
         <Text style={styles.meta}>{user?.email}</Text>
         {nameFeedback && (
           <Text style={nameFeedback.type === 'ok' ? styles.okText : styles.errText}>

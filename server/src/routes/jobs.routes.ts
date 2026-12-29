@@ -7,6 +7,7 @@ import { AppError } from '../middleware/errorHandler.js';
 import { getUserSubscription } from '../middleware/subscription.middleware.js';
 import { CompanyModel } from '../models/company.model.js';
 import { NotificationModel } from '../models/notification.model.js';
+import { MarketplaceDocumentModel } from '../models/marketplaceDocument.model.js';
 import {
   DEFAULT_JOB_CATEGORIES,
   JobApplicationModel,
@@ -1058,6 +1059,7 @@ const applySchema = z.object({
   skills: z.array(z.string().trim().min(1).max(60)).default([]),
   coverLetter: z.string().trim().max(3000).optional(),
   resumeUrl: safeHttpUrlSchema,
+  resumeDocumentId: z.string().trim().optional(),
   portfolioUrl: safeHttpUrlSchema,
   consent: z.boolean().refine((v) => v === true, {
     message: 'You must consent to sharing your application details with the employer.',
@@ -1117,6 +1119,26 @@ jobsRouter.post('/:jobId/apply', authenticate, async (req: Request, res: Respons
       .map((q) => ({ question: q.text, answer: answerMap.get(q.text) || '' }))
       .filter((a) => a.answer.length > 0);
 
+    let resumeDocObjectId: mongoose.Types.ObjectId | undefined;
+    if (parsed.data.resumeDocumentId) {
+      if (!mongoose.Types.ObjectId.isValid(parsed.data.resumeDocumentId)) {
+        return next(new AppError('Invalid resume document ID.', 400, 'INVALID_ID'));
+      }
+      const resumeDoc = await MarketplaceDocumentModel.findById(parsed.data.resumeDocumentId)
+        .select('ownerId visibility')
+        .lean();
+      if (!resumeDoc) {
+        return next(new AppError('Uploaded resume document not found.', 404, 'NOT_FOUND'));
+      }
+      if (String(resumeDoc.ownerId) !== req.user!.id) {
+        return next(new AppError('You can only attach a resume uploaded by your account.', 403, 'FORBIDDEN'));
+      }
+      if (resumeDoc.visibility !== 'JOB_RESUME') {
+        return next(new AppError('Selected document is not a valid job resume upload.', 400, 'INVALID_RESUME_DOCUMENT'));
+      }
+      resumeDocObjectId = resumeDoc._id;
+    }
+
     const referenceCode = `APP-${new Date().getUTCFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const app = await JobApplicationModel.create({
       referenceCode,
@@ -1133,6 +1155,7 @@ jobsRouter.post('/:jobId/apply', authenticate, async (req: Request, res: Respons
       skills: parsed.data.skills,
       coverLetter: parsed.data.coverLetter,
       resumeUrl: parsed.data.resumeUrl || undefined,
+      resumeDocumentId: resumeDocObjectId,
       portfolioUrl: parsed.data.portfolioUrl || undefined,
       screeningAnswers: sanitizedAnswers,
       consent: true,

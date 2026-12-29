@@ -204,6 +204,7 @@ export interface IJobApplication extends Document {
   skills: string[];
   coverLetter?: string;
   resumeUrl?: string;
+  resumeDocumentId?: mongoose.Types.ObjectId;
   portfolioUrl?: string;
   screeningAnswers: Array<{ question: string; answer: string }>;
   applicationStatus: JobApplicationStatus;
@@ -229,6 +230,7 @@ const JobApplicationSchema = new Schema<IJobApplication>(
     skills: { type: [String], default: [] },
     coverLetter: { type: String, trim: true, maxlength: 3000 },
     resumeUrl: { type: String, trim: true, maxlength: 500 },
+    resumeDocumentId: { type: Schema.Types.ObjectId, ref: 'MarketplaceDocument' },
     portfolioUrl: { type: String, trim: true, maxlength: 500 },
     screeningAnswers: [
       {

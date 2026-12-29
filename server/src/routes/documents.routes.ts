@@ -10,6 +10,7 @@ import { WorkshopModel, WorkshopRegistrationModel } from '../models/workshop.mod
 import { CollaborationWorkspaceModel, WorkspaceDocumentModel } from '../models/collaborationWorkspace.model.js';
 import { CompanyModel } from '../models/company.model.js';
 import { InvoiceModel, PaymentModel } from '../models/billing.model.js';
+import { JobApplicationModel } from '../models/recruitment.model.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 
@@ -19,7 +20,14 @@ const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
   'image/png',
   'image/jpeg',
+  'image/webp',
   'text/plain',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+
+const ALLOWED_RESUME_MIME_TYPES = new Set([
+  'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ]);
@@ -43,6 +51,26 @@ function matchesFileSignature(mimeType: string, buffer: Buffer): boolean {
   if (mimeType === 'image/jpeg') {
     return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
   }
+  if (mimeType === 'image/webp') {
+    return (
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  if (mimeType === 'application/msword') {
+    return (
+      buffer.length >= 8 &&
+      buffer[0] === 0xd0 &&
+      buffer[1] === 0xcf &&
+      buffer[2] === 0x11 &&
+      buffer[3] === 0xe0 &&
+      buffer[4] === 0xa1 &&
+      buffer[5] === 0xb1 &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0xe1
+    );
+  }
   if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
     return buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
   }
@@ -59,7 +87,9 @@ documentsRouter.post('/', authenticate, async (req: Request, res: Response, next
       contentBase64: z.string().min(4),
       bookingId: z.string().optional(),
       companyId: z.string().optional(),
-      visibility: z.enum(['PRIVATE', 'BOOKING_PARTICIPANTS', 'ADMIN_VERIFICATION']).default('BOOKING_PARTICIPANTS'),
+      visibility: z
+        .enum(['PRIVATE', 'BOOKING_PARTICIPANTS', 'ADMIN_VERIFICATION', 'JOB_RESUME'])
+        .default('BOOKING_PARTICIPANTS'),
     });
 
     const parsed = schema.safeParse(req.body);
@@ -68,7 +98,10 @@ documentsRouter.post('/', authenticate, async (req: Request, res: Response, next
     }
 
     if (!ALLOWED_MIME_TYPES.has(parsed.data.mimeType)) {
-      return next(new AppError('Unsupported file type. Allowed: PDF, PNG, JPG, TXT, DOC, DOCX.', 400, 'UNSUPPORTED_FILE_TYPE'));
+      return next(new AppError('Unsupported file type. Allowed: PDF, PNG, JPG, WEBP, TXT, DOC, DOCX.', 400, 'UNSUPPORTED_FILE_TYPE'));
+    }
+    if (parsed.data.visibility === 'JOB_RESUME' && !ALLOWED_RESUME_MIME_TYPES.has(parsed.data.mimeType)) {
+      return next(new AppError('Resumes must be PDF, DOC, or DOCX files.', 400, 'UNSUPPORTED_RESUME_TYPE'));
     }
 
     const base64Clean = parsed.data.contentBase64.replace(/^data:[^;]+;base64,/, '');
@@ -231,8 +264,19 @@ documentsRouter.get('/:id/download', authenticate, async (req: Request, res: Res
 
     // Do not expose confidential customer documents unnecessarily in admin interfaces unless it's verification doc
     const adminAllowed = isAdmin && doc.visibility === 'ADMIN_VERIFICATION';
+    let isJobResumeEmployer = false;
+    if (!isOwner && doc.visibility === 'JOB_RESUME') {
+      const uid = new mongoose.Types.ObjectId(req.user!.id);
+      const resumeOr: Record<string, unknown>[] = [{ employerId: uid }];
+      if (req.user!.companyId && mongoose.Types.ObjectId.isValid(req.user!.companyId)) {
+        resumeOr.push({ organizationId: new mongoose.Types.ObjectId(req.user!.companyId) });
+      }
+      isJobResumeEmployer = Boolean(
+        await JobApplicationModel.exists({ resumeDocumentId: doc._id, $or: resumeOr })
+      );
+    }
     let isEngagementParticipant = false;
-    if (!isOwner && !isBookingParticipant && !adminAllowed) {
+    if (!isOwner && !isBookingParticipant && !adminAllowed && !isJobResumeEmployer && doc.visibility !== 'JOB_RESUME') {
       const uid = new mongoose.Types.ObjectId(req.user!.id);
       const participantOr: Record<string, unknown>[] = [{ customerId: uid }, { providerUserId: uid }];
       if (req.user!.companyId && mongoose.Types.ObjectId.isValid(req.user!.companyId)) {
@@ -284,7 +328,7 @@ documentsRouter.get('/:id/download', authenticate, async (req: Request, res: Res
       }
     }
 
-    if (!isOwner && !isBookingParticipant && !isEngagementParticipant && !adminAllowed) {
+    if (!isOwner && !isBookingParticipant && !isEngagementParticipant && !adminAllowed && !isJobResumeEmployer) {
       return next(new AppError('Access denied to this document', 403, 'FORBIDDEN'));
     }
 
@@ -292,6 +336,7 @@ documentsRouter.get('/:id/download', authenticate, async (req: Request, res: Res
     const safeDownloadName = doc.fileName.replace(/[\\/\r\n"]/g, '_');
     res.setHeader('Content-Type', doc.mimeType);
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('Content-Disposition', `attachment; filename="${safeDownloadName}"`);
     res.send(buffer);
   } catch (err) {

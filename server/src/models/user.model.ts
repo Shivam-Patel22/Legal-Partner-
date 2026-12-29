@@ -22,6 +22,7 @@ export interface IUser extends Document {
   passwordHash: string;
   role: UserRole;
   fullName: string;
+  avatarUrl?: string;
   companyId?: mongoose.Types.ObjectId;
   companyName?: string;
   location?: string;
@@ -83,6 +84,7 @@ const UserSchema = new Schema<IUser>(
       ],
     },
     fullName: { type: String, required: true, trim: true },
+    avatarUrl: { type: String, trim: true, maxlength: 260000 },
     companyId: { type: Schema.Types.ObjectId, ref: 'Company' },
     companyName: { type: String, trim: true },
     location: { type: String, trim: true },

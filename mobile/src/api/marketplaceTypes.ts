@@ -65,6 +65,7 @@ export interface ServiceListing {
   title: string;
   slug: string;
   shortDescription: string;
+  listingImageUrl?: string;
   detailedDescription?: string;
   scopeOfWork?: string[];
   deliverables?: string[];

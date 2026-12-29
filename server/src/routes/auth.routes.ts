@@ -1171,23 +1171,63 @@ function hashVerificationCode(code: string): string {
 }
 
 // POST /api/v1/auth/change-password
-// PATCH /api/v1/auth/profile - Update authenticated user's own profile name
+// PATCH /api/v1/auth/profile - Update authenticated user's own profile name and/or avatar photo
 authRouter.patch('/profile', authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = z
-      .object({ fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(80) })
+      .object({
+        fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(80).optional(),
+        avatarUrl: z.string().trim().max(260_000).nullable().optional(),
+      })
+      .refine((d) => d.fullName !== undefined || d.avatarUrl !== undefined, {
+        message: 'Provide a profile name or photo update.',
+      })
       .safeParse(req.body);
     if (!parsed.success) {
-      return next(new AppError(parsed.error.issues[0]?.message || 'Invalid profile name.', 400, 'VALIDATION_ERROR'));
+      return next(new AppError(parsed.error.issues[0]?.message || 'Invalid profile update.', 400, 'VALIDATION_ERROR'));
     }
     if (mongoose.connection.readyState !== 1 || !mongoose.Types.ObjectId.isValid(req.user!.id)) {
       return next(new AppError('Profile updates require an active persisted account.', 400, 'ACCOUNT_NOT_PERSISTED'));
     }
+
+    const $set: Record<string, unknown> = {};
+    const $unset: Record<string, 1> = {};
+    if (parsed.data.fullName !== undefined) {
+      $set.fullName = parsed.data.fullName;
+    }
+    if (parsed.data.avatarUrl !== undefined) {
+      if (parsed.data.avatarUrl === null || parsed.data.avatarUrl === '') {
+        $unset.avatarUrl = 1;
+      } else {
+        const match = parsed.data.avatarUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+        if (!match) {
+          return next(new AppError('Profile photo must be a valid PNG, JPEG, or WebP image.', 400, 'INVALID_IMAGE_FORMAT'));
+        }
+        const mime = match[1];
+        const buf = Buffer.from(match[2], 'base64');
+        if (buf.length === 0 || buf.length > 180 * 1024) {
+          return next(new AppError('Profile photo size must not exceed 180 KB after compression.', 400, 'IMAGE_TOO_LARGE'));
+        }
+        const validSig =
+          (mime === 'image/png' && buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) ||
+          (mime === 'image/jpeg' && buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) ||
+          (mime === 'image/webp' && buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP');
+        if (!validSig) {
+          return next(new AppError('Uploaded profile photo content does not match the image format.', 400, 'INVALID_IMAGE_CONTENT'));
+        }
+        $set.avatarUrl = parsed.data.avatarUrl;
+      }
+    }
+
+    const updateDoc: Record<string, unknown> = {};
+    if (Object.keys($set).length > 0) updateDoc.$set = $set;
+    if (Object.keys($unset).length > 0) updateDoc.$unset = $unset;
+
     const user = await UserModel.findByIdAndUpdate(
       req.user!.id,
-      { $set: { fullName: parsed.data.fullName } },
+      updateDoc,
       { new: true }
-    ).select('email role fullName companyId firmId');
+    ).select('email role fullName avatarUrl companyId firmId');
     if (!user) return next(new AppError('User account not found.', 404, 'NOT_FOUND'));
 
     res.status(200).json({
@@ -1198,6 +1238,7 @@ authRouter.patch('/profile', authenticate, async (req: Request, res: Response, n
           email: user.email,
           role: user.role,
           fullName: user.fullName,
+          avatarUrl: user.avatarUrl,
           companyId: user.companyId?.toString(),
           firmId: user.firmId?.toString(),
         },

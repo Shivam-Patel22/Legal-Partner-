@@ -9,7 +9,9 @@ import {
   Pressable,
   Alert,
   ScrollView,
+  Image,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { X } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
@@ -23,6 +25,11 @@ import { ENDPOINTS } from '../../src/api/endpoints';
 import { ServiceListing } from '../../src/api/marketplaceTypes';
 import { validateServiceInput } from '../../src/utils/marketplaceHelpers';
 import { getNextServiceActionStatus } from '../../src/utils/invoiceShare';
+import {
+  MAX_SERVICE_IMAGE_DATA_URL_LENGTH,
+  normalizeImageMime,
+  validateImageDataUrl,
+} from '../../src/utils/uploadHelpers';
 import { colors, radii, spacing } from '../../src/theme/tokens';
 import { typography } from '../../src/theme/typography';
 
@@ -40,6 +47,8 @@ export default function ProviderServicesScreen() {
   const [detailedDescription, setDetailedDescription] = useState('');
   const [pricingModel, setPricingModel] = useState<'FIXED' | 'STARTING_FROM' | 'QUOTATION'>('FIXED');
   const [price, setPrice] = useState('');
+  const [listingImageUrl, setListingImageUrl] = useState<string | null>(null);
+  const [pickingImage, setPickingImage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -65,6 +74,7 @@ export default function ProviderServicesScreen() {
     setDetailedDescription('');
     setPricingModel('FIXED');
     setPrice('');
+    setListingImageUrl(null);
     setFormError(null);
     setShowForm(true);
   };
@@ -76,8 +86,51 @@ export default function ProviderServicesScreen() {
     setDetailedDescription(svc.detailedDescription || '');
     setPricingModel(svc.pricingModel || 'FIXED');
     setPrice(svc.price !== undefined ? String(svc.price) : '');
+    setListingImageUrl(svc.listingImageUrl || null);
     setFormError(null);
     setShowForm(true);
+  };
+
+  const handlePickServiceImage = async () => {
+    if (pickingImage) return;
+    setFormError(null);
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      setFormError('Photo library permission is required to select a service image.');
+      return;
+    }
+    setPickingImage(true);
+    try {
+      const picked = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [16, 9],
+        quality: 0.6,
+        base64: true,
+        exif: false,
+      });
+      if (picked.canceled || !picked.assets?.[0]) return;
+      const asset = picked.assets[0];
+      if (!asset.base64) {
+        setFormError('Unable to read selected image. Please pick another image.');
+        return;
+      }
+      const mime = normalizeImageMime(asset.mimeType, asset.fileName);
+      const dataUrl = `data:${mime};base64,${asset.base64}`;
+      const valid = validateImageDataUrl({
+        mimeType: mime,
+        dataUrl,
+        maxLength: MAX_SERVICE_IMAGE_DATA_URL_LENGTH,
+        label: 'Service image',
+      });
+      if (!valid.ok) {
+        setFormError(valid.error);
+        return;
+      }
+      setListingImageUrl(dataUrl);
+    } finally {
+      setPickingImage(false);
+    }
   };
 
   const handleToggleStatus = (svc: ServiceListing) => {
@@ -147,6 +200,7 @@ export default function ProviderServicesScreen() {
         pricingModel,
         price: pricingModel === 'QUOTATION' ? undefined : Number(price),
         currency: 'INR',
+        listingImageUrl: listingImageUrl,
       };
       const res = editingId
         ? await apiClient(ENDPOINTS.SERVICE_BY_ID(editingId), {
@@ -257,6 +311,44 @@ export default function ProviderServicesScreen() {
               {pricingModel !== 'QUOTATION' ? (
                 <TextField label="Price (INR) *" value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="9999" />
               ) : null}
+              <View style={{ gap: spacing.xs }}>
+                <Text style={{ fontSize: 12, fontWeight: '600', color: colors.navy.primary }}>
+                  Service Cover Image (PNG / JPG / WebP, optional)
+                </Text>
+                {listingImageUrl ? (
+                  <View style={{ gap: spacing.xs }}>
+                    <Image
+                      source={{ uri: listingImageUrl }}
+                      style={{ width: '100%', height: 140, borderRadius: radii.md, backgroundColor: colors.slate.border }}
+                      resizeMode="cover"
+                    />
+                    <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                      <Button
+                        label="Replace Image"
+                        variant="outline"
+                        size="sm"
+                        loading={pickingImage}
+                        onPress={() => void handlePickServiceImage()}
+                      />
+                      <Button
+                        label="Remove Image"
+                        variant="outline"
+                        size="sm"
+                        disabled={pickingImage}
+                        onPress={() => setListingImageUrl(null)}
+                      />
+                    </View>
+                  </View>
+                ) : (
+                  <Button
+                    label={pickingImage ? 'Opening Gallery...' : 'Select Cover Image'}
+                    variant="outline"
+                    size="sm"
+                    loading={pickingImage}
+                    onPress={() => void handlePickServiceImage()}
+                  />
+                )}
+              </View>
               {formError ? <Text style={styles.errText}>{formError}</Text> : null}
               <Button label={saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Service'} onPress={handleSave} loading={saving} />
             </ScrollView>

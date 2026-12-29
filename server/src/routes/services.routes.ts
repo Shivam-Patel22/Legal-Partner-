@@ -299,6 +299,29 @@ servicesRouter.get('/:slug', async (req: Request, res: Response, next: NextFunct
   }
 });
 
+export function isValidServiceImageValue(value: string): boolean {
+  if (/^https:\/\//i.test(value)) return value.length <= 500;
+  const match = value.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+  if (!match || value.length > 350_000) return false;
+  const mime = match[1];
+  const buf = Buffer.from(match[2], 'base64');
+  if (buf.length === 0 || buf.length > 250 * 1024) return false;
+  if (mime === 'image/png') {
+    return buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (mime === 'image/jpeg') {
+    return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mime === 'image/webp') {
+    return (
+      buf.length >= 12 &&
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    );
+  }
+  return false;
+}
+
 const serviceCreateSchema = z.object({
   title: z.string().trim().min(3).max(160),
   catalogueServiceId: z.string().optional(),
@@ -320,7 +343,7 @@ const serviceCreateSchema = z.object({
   faqs: z
     .array(z.object({ question: z.string().trim().min(3), answer: z.string().trim().min(3) }))
     .default([]),
-  listingImageUrl: z.string().trim().max(500).optional(),
+  listingImageUrl: z.string().trim().max(350_000).nullable().optional(),
   locations: z.array(z.string().trim()).default([]),
   publish: z.boolean().default(false),
 });
@@ -347,6 +370,15 @@ servicesRouter.post(
 
       if (parsed.data.pricingModel !== 'QUOTATION' && (parsed.data.price === undefined || parsed.data.price === null)) {
         return next(new AppError('Price is required for fixed or starting-from pricing models', 400, 'PRICE_REQUIRED'));
+      }
+      if (parsed.data.listingImageUrl && !isValidServiceImageValue(parsed.data.listingImageUrl)) {
+        return next(
+          new AppError(
+            'Service image must be a valid PNG, JPEG, or WebP image (max 250 KB) or HTTPS URL.',
+            400,
+            'INVALID_IMAGE'
+          )
+        );
       }
 
       const slug = await generateUniqueServiceSlug(parsed.data.title);
@@ -425,6 +457,21 @@ servicesRouter.patch(
       }
 
       const updates: Record<string, unknown> = { ...parsed.data };
+      const unsetFields: Record<string, 1> = {};
+      if (parsed.data.listingImageUrl !== undefined) {
+        if (parsed.data.listingImageUrl === null || parsed.data.listingImageUrl === '') {
+          delete updates.listingImageUrl;
+          unsetFields.listingImageUrl = 1;
+        } else if (!isValidServiceImageValue(parsed.data.listingImageUrl)) {
+          return next(
+            new AppError(
+              'Service image must be a valid PNG, JPEG, or WebP image (max 250 KB) or HTTPS URL.',
+              400,
+              'INVALID_IMAGE'
+            )
+          );
+        }
+      }
       if (parsed.data.publish) {
         updates.status = 'PENDING_APPROVAL';
       }
@@ -435,9 +482,12 @@ servicesRouter.patch(
         updates.subcategoryId = new mongoose.Types.ObjectId(parsed.data.subcategoryId);
       }
 
+      const mongoUpdate: Record<string, unknown> = { $set: updates };
+      if (Object.keys(unsetFields).length > 0) mongoUpdate.$unset = unsetFields;
+
       const updated = await ServiceListingModel.findByIdAndUpdate(
         service._id,
-        { $set: updates },
+        mongoUpdate,
         { new: true }
       );
       res.json({ success: true, data: updated });

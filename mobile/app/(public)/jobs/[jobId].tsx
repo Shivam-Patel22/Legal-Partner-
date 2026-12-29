@@ -14,6 +14,9 @@ import { useAuth } from '../../../src/auth/authContext';
 import { apiClient } from '../../../src/api/client';
 import { ENDPOINTS } from '../../../src/api/endpoints';
 import { PublicJob } from '../../../src/api/marketplaceTypes';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import { formatFileSize, validateResumeFile } from '../../../src/utils/uploadHelpers';
 import {
   formatJobEnumLabel,
   formatSalaryRange,
@@ -36,6 +39,13 @@ export default function JobDetailsScreen() {
   const [experience, setExperience] = useState('');
   const [skillsText, setSkillsText] = useState('');
   const [resumeUrl, setResumeUrl] = useState('');
+  const [resumeDoc, setResumeDoc] = useState<{
+    id: string;
+    fileName: string;
+    sizeBytes?: number;
+  } | null>(null);
+  const [uploadingResume, setUploadingResume] = useState(false);
+  const [resumeFeedback, setResumeFeedback] = useState<string | null>(null);
   const [coverLetter, setCoverLetter] = useState('');
   const [consent, setConsent] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -61,6 +71,68 @@ export default function JobDetailsScreen() {
     () => normalizeScreeningQuestions(job?.screeningQuestions),
     [job?.screeningQuestions]
   );
+
+  const handlePickResume = async () => {
+    if (uploadingResume) return;
+    if (!isAuthenticated) {
+      router.push('/(auth)/login' as never);
+      return;
+    }
+    setResumeFeedback(null);
+    const picked = await DocumentPicker.getDocumentAsync({
+      type: [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ],
+      copyToCacheDirectory: true,
+    });
+    if (picked.canceled || !picked.assets?.[0]) return;
+    const asset = picked.assets[0];
+    const check = validateResumeFile({
+      name: asset.name,
+      mimeType: asset.mimeType,
+      size: asset.size,
+    });
+    if (!check.ok) {
+      setResumeFeedback(check.error);
+      return;
+    }
+
+    setUploadingResume(true);
+    try {
+      const contentBase64 = await FileSystem.readAsStringAsync(asset.uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      const res = await apiClient<{ _id: string; fileName: string; sizeBytes?: number }>(
+        ENDPOINTS.DOCUMENTS,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            title: `Resume - ${asset.name}`.slice(0, 150),
+            fileName: asset.name,
+            mimeType: check.mimeType,
+            contentBase64,
+            visibility: 'JOB_RESUME',
+          }),
+        }
+      );
+      if (!res.success || !res.data?._id) {
+        setResumeFeedback(res.error?.message || 'Unable to upload resume. Please retry.');
+        return;
+      }
+      setResumeDoc({
+        id: res.data._id,
+        fileName: res.data.fileName,
+        sizeBytes: res.data.sizeBytes ?? asset.size,
+      });
+      setResumeFeedback('Resume uploaded securely.');
+    } catch {
+      setResumeFeedback('Unable to read or upload selected resume. Please try again.');
+    } finally {
+      setUploadingResume(false);
+    }
+  };
 
   const handleApply = async () => {
     if (submitting || !job) return;
@@ -104,6 +176,7 @@ export default function JobDetailsScreen() {
           skills: skillsText.split(',').map((s) => s.trim()).filter(Boolean),
           coverLetter: coverLetter.trim() || undefined,
           resumeUrl: resumeUrl.trim() || undefined,
+          resumeDocumentId: resumeDoc?.id || undefined,
           consent: true,
           screeningAnswers: screeningQuestions
             .map((q) => ({ question: q.text, answer: (answers[q.text] || '').trim() }))
@@ -235,6 +308,47 @@ export default function JobDetailsScreen() {
                     <TextField label="Qualification *" value={qualification} onChangeText={setQualification} />
                     <TextField label="Experience *" value={experience} onChangeText={setExperience} placeholder="e.g. 2 years" />
                     <TextField label="Skills (comma-separated)" value={skillsText} onChangeText={setSkillsText} />
+                    <View style={{ gap: spacing.xs }}>
+                      <Text style={styles.sectionTitle}>Upload Resume (PDF / DOC / DOCX, max 2 MB)</Text>
+                      {resumeDoc ? (
+                        <View style={{ gap: 4 }}>
+                          <Text style={{ fontSize: 12, color: colors.navy.primary, fontWeight: '600' }}>
+                            {resumeDoc.fileName}
+                            {resumeDoc.sizeBytes ? ` (${formatFileSize(resumeDoc.sizeBytes)})` : ''}
+                          </Text>
+                          <View style={{ flexDirection: 'row', gap: spacing.xs }}>
+                            <Button
+                              label="Replace"
+                              variant="outline"
+                              size="sm"
+                              loading={uploadingResume}
+                              onPress={() => void handlePickResume()}
+                            />
+                            <Button
+                              label="Remove"
+                              variant="outline"
+                              size="sm"
+                              disabled={uploadingResume}
+                              onPress={() => {
+                                setResumeDoc(null);
+                                setResumeFeedback(null);
+                              }}
+                            />
+                          </View>
+                        </View>
+                      ) : (
+                        <Button
+                          label={uploadingResume ? 'Uploading Resume...' : 'Choose Resume File'}
+                          variant="outline"
+                          size="sm"
+                          loading={uploadingResume}
+                          onPress={() => void handlePickResume()}
+                        />
+                      )}
+                      {resumeFeedback ? (
+                        <Text style={{ fontSize: 11, color: colors.slate.muted }}>{resumeFeedback}</Text>
+                      ) : null}
+                    </View>
                     <TextField
                       label="Resume Link (https://..., optional)"
                       value={resumeUrl}

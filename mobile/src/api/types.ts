@@ -17,6 +17,7 @@ export interface UserSession {
   email: string;
   role: PlatformRole;
   fullName: string;
+  avatarUrl?: string;
   firmId?: string;
   firmName?: string;
   candidateId?: string;

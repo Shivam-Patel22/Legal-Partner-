@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
-export type DocumentVisibility = 'PRIVATE' | 'BOOKING_PARTICIPANTS' | 'ADMIN_VERIFICATION';
+export type DocumentVisibility = 'PRIVATE' | 'BOOKING_PARTICIPANTS' | 'ADMIN_VERIFICATION' | 'JOB_RESUME';
 
 export interface IMarketplaceDocument extends Document {
   ownerId: mongoose.Types.ObjectId;
@@ -32,7 +32,7 @@ const MarketplaceDocumentSchema = new Schema<IMarketplaceDocument>(
     visibility: {
       type: String,
       required: true,
-      enum: ['PRIVATE', 'BOOKING_PARTICIPANTS', 'ADMIN_VERIFICATION'],
+      enum: ['PRIVATE', 'BOOKING_PARTICIPANTS', 'ADMIN_VERIFICATION', 'JOB_RESUME'],
       default: 'BOOKING_PARTICIPANTS',
     },
   },

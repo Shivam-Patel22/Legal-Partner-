@@ -10,7 +10,14 @@ export const ALLOWED_DOC_MIME_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ]);
 
-export const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg']);
+export const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+export const ALLOWED_RESUME_MIME_TYPES = new Set([
+  'application/pdf',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]);
+export const MAX_PROFILE_PHOTO_DATA_URL_LENGTH = 250_000;
+export const MAX_SERVICE_IMAGE_DATA_URL_LENGTH = 350_000;
 
 export function normalizeImageMime(mimeType?: string | null, fileName?: string | null): string {
   const lower = (mimeType || '').trim().toLowerCase();
@@ -19,7 +26,57 @@ export function normalizeImageMime(mimeType?: string | null, fileName?: string |
   const name = (fileName || '').toLowerCase();
   if (name.endsWith('.png')) return 'image/png';
   if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+  if (name.endsWith('.webp')) return 'image/webp';
   return '';
+}
+
+export function validateResumeFile(params: {
+  name: string;
+  mimeType?: string | null;
+  size?: number | null;
+}): { ok: true; mimeType: string } | { ok: false; error: string } {
+  const rawMime = (params.mimeType || '').trim().toLowerCase();
+  const lowerName = (params.name || '').toLowerCase();
+  let mime = rawMime;
+  if (!mime) {
+    if (lowerName.endsWith('.pdf')) mime = 'application/pdf';
+    else if (lowerName.endsWith('.doc')) mime = 'application/msword';
+    else if (lowerName.endsWith('.docx')) {
+      mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+  }
+  if (!ALLOWED_RESUME_MIME_TYPES.has(mime)) {
+    return {
+      ok: false,
+      error: 'Resumes must be PDF, DOC, or DOCX files.',
+    };
+  }
+  if (typeof params.size === 'number') {
+    if (params.size <= 0) return { ok: false, error: 'Selected resume file is empty.' };
+    if (params.size > MAX_DOC_BYTES) {
+      return { ok: false, error: 'Resume file size must not exceed 2 MB.' };
+    }
+  }
+  return { ok: true, mimeType: mime };
+}
+
+export function validateImageDataUrl(params: {
+  mimeType?: string | null;
+  dataUrl: string;
+  maxLength: number;
+  label: string;
+}): { ok: true } | { ok: false; error: string } {
+  const mime = normalizeImageMime(params.mimeType);
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(mime)) {
+    return { ok: false, error: `${params.label} must be a PNG, JPG, or WebP image.` };
+  }
+  if (params.dataUrl.length > params.maxLength) {
+    return {
+      ok: false,
+      error: `Selected ${params.label.toLowerCase()} is too large after compression. Please pick a smaller image.`,
+    };
+  }
+  return { ok: true };
 }
 
 export function validateDocumentFile(params: {

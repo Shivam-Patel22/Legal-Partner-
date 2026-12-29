@@ -287,3 +287,140 @@ export const PracticeDashboardConfigModel = mongoose.model<IPracticeDashboardCon
   'PracticeDashboardConfig',
   PracticeDashboardConfigSchema
 );
+
+/* 8. PRACTICE CLIENTS (Starter+) */
+export interface IPracticeClient extends Document {
+  organizationId?: mongoose.Types.ObjectId;
+  ownerId: mongoose.Types.ObjectId;
+  name: string;
+  clientType: 'INDIVIDUAL' | 'BUSINESS';
+  email?: string;
+  phone?: string;
+  address?: string;
+  companyName?: string;
+  notes?: string;
+  status: 'ACTIVE' | 'ARCHIVED';
+  createdBy: mongoose.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const PracticeClientSchema = new Schema<IPracticeClient>(
+  {
+    organizationId: { type: Schema.Types.ObjectId, ref: 'Company' },
+    ownerId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    name: { type: String, required: true, trim: true, maxlength: 180 },
+    clientType: { type: String, enum: ['INDIVIDUAL', 'BUSINESS'], default: 'INDIVIDUAL' },
+    email: { type: String, trim: true, lowercase: true, maxlength: 180 },
+    phone: { type: String, trim: true, maxlength: 40 },
+    address: { type: String, trim: true, maxlength: 400 },
+    companyName: { type: String, trim: true, maxlength: 180 },
+    notes: { type: String, trim: true, maxlength: 2000 },
+    status: { type: String, enum: ['ACTIVE', 'ARCHIVED'], default: 'ACTIVE' },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  },
+  { timestamps: true }
+);
+
+PracticeClientSchema.index({ organizationId: 1, status: 1, name: 1 });
+PracticeClientSchema.index({ ownerId: 1, status: 1, createdAt: -1 });
+
+export const PracticeClientModel = mongoose.model<IPracticeClient>(
+  'PracticeClient',
+  PracticeClientSchema
+);
+
+/* 9. PRACTICE ENQUIRIES (Starter+) */
+export type PracticeEnquiryStatus = 'NEW' | 'IN_PROGRESS' | 'FOLLOW_UP' | 'CONVERTED' | 'CLOSED';
+
+export interface IPracticeEnquiry extends Document {
+  organizationId?: mongoose.Types.ObjectId;
+  ownerId: mongoose.Types.ObjectId;
+  referenceCode: string;
+  contactName: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  subject: string;
+  description?: string;
+  status: PracticeEnquiryStatus;
+  assignedTo?: mongoose.Types.ObjectId;
+  followUpDate?: Date;
+  convertedClientId?: mongoose.Types.ObjectId;
+  createdBy: mongoose.Types.ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const PracticeEnquirySchema = new Schema<IPracticeEnquiry>(
+  {
+    organizationId: { type: Schema.Types.ObjectId, ref: 'Company' },
+    ownerId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    referenceCode: { type: String, required: true, unique: true, trim: true },
+    contactName: { type: String, required: true, trim: true, maxlength: 180 },
+    contactEmail: { type: String, trim: true, lowercase: true, maxlength: 180 },
+    contactPhone: { type: String, trim: true, maxlength: 40 },
+    subject: { type: String, required: true, trim: true, maxlength: 200 },
+    description: { type: String, trim: true, maxlength: 2000 },
+    status: {
+      type: String,
+      enum: ['NEW', 'IN_PROGRESS', 'FOLLOW_UP', 'CONVERTED', 'CLOSED'],
+      default: 'NEW',
+    },
+    assignedTo: { type: Schema.Types.ObjectId, ref: 'User' },
+    followUpDate: { type: Date },
+    convertedClientId: { type: Schema.Types.ObjectId, ref: 'PracticeClient' },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  },
+  { timestamps: true }
+);
+
+PracticeEnquirySchema.index({ organizationId: 1, status: 1, createdAt: -1 });
+PracticeEnquirySchema.index({ ownerId: 1, status: 1, createdAt: -1 });
+
+export const PracticeEnquiryModel = mongoose.model<IPracticeEnquiry>(
+  'PracticeEnquiry',
+  PracticeEnquirySchema
+);
+
+/* 10. TEAM INVITATIONS (Firm+) */
+export interface ITeamInvitation extends Document {
+  companyId: mongoose.Types.ObjectId;
+  email: string;
+  role: 'ADMIN' | 'MEMBER';
+  invitedBy: mongoose.Types.ObjectId;
+  tokenHash: string;
+  expiresAt: Date;
+  status: 'PENDING' | 'ACCEPTED' | 'CANCELLED';
+  acceptedAt?: Date;
+  acceptedBy?: mongoose.Types.ObjectId;
+  cancelledAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const TeamInvitationSchema = new Schema<ITeamInvitation>(
+  {
+    companyId: { type: Schema.Types.ObjectId, ref: 'Company', required: true },
+    email: { type: String, required: true, trim: true, lowercase: true, maxlength: 180 },
+    role: { type: String, enum: ['ADMIN', 'MEMBER'], default: 'MEMBER', required: true },
+    invitedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    tokenHash: { type: String, required: true, unique: true },
+    expiresAt: { type: Date, required: true },
+    status: { type: String, enum: ['PENDING', 'ACCEPTED', 'CANCELLED'], default: 'PENDING', required: true },
+    acceptedAt: { type: Date },
+    acceptedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    cancelledAt: { type: Date },
+  },
+  { timestamps: true }
+);
+
+TeamInvitationSchema.index(
+  { companyId: 1, email: 1 },
+  { unique: true, partialFilterExpression: { status: 'PENDING' } }
+);
+TeamInvitationSchema.index({ expiresAt: 1 });
+
+export const TeamInvitationModel = mongoose.model<ITeamInvitation>(
+  'TeamInvitation',
+  TeamInvitationSchema
+);

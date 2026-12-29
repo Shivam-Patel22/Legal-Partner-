@@ -14,6 +14,7 @@ import {
   SUBSCRIPTION_FEATURE_CATALOG,
 } from '../config/subscriptionFeatures.js';
 import { AuditLogModel } from '../models/auditLog.model.js';
+import { practiceCrmRouter } from './practiceCrm.routes.js';
 import { NotificationModel } from '../models/notification.model.js';
 import {
   PracticeAppointmentModel,
@@ -35,6 +36,7 @@ import {
 export const practiceRouter = Router();
 
 practiceRouter.use(authenticate);
+practiceRouter.use(practiceCrmRouter);
 
 function getUserScope(req: Request) {
   const userId = new mongoose.Types.ObjectId(req.user!.id);

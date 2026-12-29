@@ -1708,6 +1708,7 @@ authRouter.post(
           },
           $inc: { tokenVersion: 1 },
           $unset: {
+            avatarUrl: 1,
             phone: 1,
             location: 1,
             bio: 1,

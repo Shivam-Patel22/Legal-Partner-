@@ -152,6 +152,8 @@ export async function dispatchPushToUser(
     sound: 'default',
   }));
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch(EXPO_PUSH_URL, {
       method: 'POST',
@@ -160,7 +162,9 @@ export async function dispatchPushToUser(
         Accept: 'application/json',
       },
       body: JSON.stringify(messages),
+      signal: controller.signal,
     });
+    clearTimeout(timeoutId);
     if (!res.ok) {
       return { sent: 0, deactivated: 0, skippedReason: `provider_http_${res.status}` };
     }
@@ -199,6 +203,7 @@ export async function dispatchPushToUser(
     }
     return { sent, deactivated };
   } catch {
+    clearTimeout(timeoutId);
     return { sent: 0, deactivated: 0, skippedReason: 'network_error' };
   }
 }

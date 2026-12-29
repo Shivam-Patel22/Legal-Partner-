@@ -6,6 +6,7 @@ import * as Updates from 'expo-updates';
 import { queryClient } from '../src/api/queryClient';
 import { AuthProvider } from '../src/auth/authContext';
 import { NetworkBanner } from '../src/components/navigation/NetworkBanner';
+import { NativePushProvider } from '../src/components/navigation/NativePushProvider';
 import { LockOverlay } from '../src/components/common/LockOverlay';
 import { View, StyleSheet, Platform } from 'react-native';
 import { colors } from '../src/theme/tokens';
@@ -32,6 +33,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <View style={styles.root}>
+            <NativePushProvider />
             <NetworkBanner />
             <Stack
               screenOptions={{

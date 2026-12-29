@@ -7,6 +7,11 @@ import { secureAuthStorage } from './secureStore';
 import { apiClient, registerUnauthorizedHandler, registerEffectiveRoleHandler } from '../api/client';
 import { clearQueryCache } from '../api/queryClient';
 import { ENDPOINTS } from '../api/endpoints';
+import { unregisterDevicePushToken } from '../utils/pushNotifications';
+import {
+  clearLastRegisteredPushToken,
+  getLastRegisteredPushToken,
+} from '../components/navigation/NativePushProvider';
 
 interface AuthContextType {
   user: UserSession | null;
@@ -51,6 +56,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      const pushToken = getLastRegisteredPushToken();
+      if (pushToken) {
+        await unregisterDevicePushToken({ token: pushToken }).catch(() => {});
+        clearLastRegisteredPushToken();
+      }
       await apiClient.post(ENDPOINTS.LOGOUT, {}, { skipAuth: false });
     } catch {
       // Ignore network failures on logout

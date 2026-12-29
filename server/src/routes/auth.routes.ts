@@ -1039,6 +1039,11 @@ authRouter.get('/preferences', authenticate, async (req: Request, res: Response,
       complianceDigest: true,
       conflictNotification: true,
       securityAlerts: true,
+      pushEnabled: true,
+      pushMessages: true,
+      pushBookings: true,
+      pushRecruitment: true,
+      pushPractice: true,
     };
 
     if (mongoose.connection.readyState === 1 && user.id) {
@@ -1067,15 +1072,17 @@ authRouter.put('/preferences', authenticate, async (req: Request, res: Response,
     const newPrefs = req.body.preferences || req.body;
 
     if (mongoose.connection.readyState === 1 && user.id) {
+      const existing = await UserModel.findById(user.id).select('preferences').lean();
+      const merged = { ...(existing?.preferences || {}), ...newPrefs };
       const updatedUser = await UserModel.findByIdAndUpdate(
         user.id,
-        { $set: { preferences: newPrefs } },
+        { $set: { preferences: merged } },
         { new: true }
       ).select('preferences');
 
       return res.status(200).json({
         success: true,
-        data: { preferences: updatedUser?.preferences || newPrefs },
+        data: { preferences: updatedUser?.preferences || merged },
       });
     }
 

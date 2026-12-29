@@ -68,6 +68,12 @@
             "usesCleartextTraffic": true
           }
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#14213D"
+        }
       ]
     ],
     "extra": {

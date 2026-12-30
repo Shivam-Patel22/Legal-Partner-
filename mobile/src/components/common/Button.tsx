@@ -141,7 +141,7 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    borderRadius: radii.md,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -168,29 +168,33 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   primaryContainer: {
-    backgroundColor: colors.navy.primary,
+    backgroundColor: colors.editorial.inverse,
+    borderWidth: 1,
+    borderColor: colors.editorial.inverse,
   },
   primaryText: {
     color: colors.white,
   },
   secondaryContainer: {
-    backgroundColor: colors.canvas.cool,
+    backgroundColor: colors.editorial.accent,
     borderWidth: 1,
-    borderColor: colors.slate.border,
+    borderColor: colors.editorial.accent,
   },
   secondaryText: {
-    color: colors.navy.primary,
+    color: colors.white,
   },
   outlineContainer: {
     backgroundColor: colors.transparent,
     borderWidth: 1,
-    borderColor: colors.navy.primary,
+    borderColor: colors.editorial.inverse,
   },
   outlineText: {
-    color: colors.navy.primary,
+    color: colors.editorial.inverse,
   },
   coralContainer: {
-    backgroundColor: colors.coral.primary,
+    backgroundColor: colors.editorial.accent,
+    borderWidth: 1,
+    borderColor: colors.editorial.accent,
   },
   coralText: {
     color: colors.white,

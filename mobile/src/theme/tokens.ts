@@ -1,57 +1,83 @@
 /**
- * Legal Partner Mobile Design System Tokens
- * Aligned with web theme (tailwind.config.ts, DESIGN.md)
+ * My Legal Team Mobile Design System Tokens
+ * Synchronized with live website design system (client/styles/tokens.css)
+ * Warm-cream editorial palette with muted teal accent and crisp ink buttons.
  */
 
 export const colors = {
-  // My Legal Service Marketplace Brand Tokens
+  // Exact website CSS-variable equivalents (client/styles/tokens.css)
+  editorial: {
+    background: '#F7F4EF',        // --lp-background
+    surface: '#EFEBE5',           // --lp-surface
+    card: '#FFFFFF',              // --lp-card
+    modal: '#FFFFFF',             // --lp-modal
+    inverse: '#080808',           // --lp-inverse
+    text: '#414141',              // --lp-text
+    muted: '#5C5A55',             // --lp-muted
+    neutral: '#78746D',           // --lp-neutral
+    border: '#DCD8D1',            // --lp-border
+    onInverse: '#FFFFFF',         // --lp-on-inverse
+    accent: '#438E91',            // --lp-accent (muted teal)
+    primaryHighlight: '#357679',  // --lp-primary-highlight (darker teal)
+    sage: '#E4F0E8',              // --lp-blue-100
+    sageHover: '#CFE3D6',         // --lp-blue-150
+  },
+  // My Legal Team Brand Tokens
   brand: {
-    cyan: '#00A5EC',
-    cyanDark: '#008BDC',
-    navy: '#0B2545',
+    ink: '#080808',
+    teal: '#438E91',
+    tealDark: '#357679',
+    sage: '#E4F0E8',
+    sageHover: '#CFE3D6',
+    logoBlue: '#4361EE',
+    cyan: '#438E91',              // Mapped to website muted teal accent
+    cyanDark: '#357679',          // Mapped to website darker teal
+    navy: '#080808',              // Mapped to website primary ink
     star: '#FBBC04',
-    cardBorder: '#D5DCE4',
-    cardBg: '#FAFBFD',
+    cardBorder: '#DCD8D1',
+    cardBg: '#FFFFFF',
   },
-  // Primary Navy & Dark Chrome
+  // Primary Ink & Dark Chrome (backward-compatible `navy.*` keys aligned to website `--lp-inverse`)
   navy: {
-    primary: '#14213D',
-    dark: '#000A24',
-    surface: '#1E2D4A',
-    border: '#233862',
+    primary: '#080808',
+    dark: '#080808',
+    deep: '#14213D',
+    surface: '#1F1F1F',
+    border: '#333333',
   },
-  // Coral Accent (CTAs, badge highlights, active tab indicator)
+  // Accent (backward-compatible `coral.*` keys mapped to website muted teal `#438E91`)
   coral: {
-    primary: '#FF6B5B',
-    hover: '#FA5846',
-    subtle: 'rgba(255, 107, 91, 0.12)',
+    primary: '#438E91',
+    hover: '#357679',
+    subtle: 'rgba(67, 142, 145, 0.12)',
   },
   // Amber & Status Warning
   amber: {
-    primary: '#F4A261',
-    subtle: 'rgba(244, 162, 97, 0.15)',
+    primary: '#D97706',
+    subtle: 'rgba(217, 119, 6, 0.12)',
   },
   // Accent convenience mapping
   accent: {
-    coral: '#FF6B5B',
-    amber: '#F4A261',
+    coral: '#438E91',
+    amber: '#D97706',
+    teal: '#438E91',
   },
-  // Light Canvas & Card Surfaces
+  // Warm-Cream Canvas & Card Surfaces (matching client/styles/tokens.css)
   canvas: {
-    background: '#F8FAFC',
-    cool: '#F1F5F9',
+    background: '#F7F4EF',
+    cool: '#EFEBE5',
     card: '#FFFFFF',
-    cream: '#FAF6F0',
+    cream: '#F7F4EF',
     white: '#FFFFFF',
   },
-  // Slate Neutral Hierarchy
+  // Warm Neutral Hierarchy (matching client/styles/tokens.css)
   slate: {
-    border: '#E2E8F0',
-    line: '#CBD5E1',
-    muted: '#64748B',
-    body: '#334155',
-    neutral: '#334155',
-    dark: '#0F172A',
+    border: '#DCD8D1',
+    line: '#DCD8D1',
+    muted: '#5C5A55',
+    body: '#414141',
+    neutral: '#78746D',
+    dark: '#080808',
   },
   // Semantic Indicators
   semantic: {
@@ -68,15 +94,15 @@ export const colors = {
     errorBorder: '#F87171',
     errorLightBorder: '#FED7D2',
     errorText: '#DC2626',
-    info: '#2563EB',
-    infoBg: '#EFF6FF',
+    info: '#438E91',
+    infoBg: '#E4F0E8',
   },
   // Feedback convenience alias
   feedback: {
     success: '#059669',
     warning: '#D97706',
     error: '#DC2626',
-    info: '#2563EB',
+    info: '#438E91',
   },
   // Common
   white: '#FFFFFF',
@@ -109,24 +135,24 @@ export const radii = {
 
 export const shadows = {
   subtle: {
-    shadowColor: '#0F172A',
+    shadowColor: '#080808',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.06,
     shadowRadius: 2,
     elevation: 1,
   },
   card: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
+    shadowColor: '#080808',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
     elevation: 2,
   },
   elevated: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
+    shadowColor: '#080808',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
     elevation: 4,
   },
 } as const;

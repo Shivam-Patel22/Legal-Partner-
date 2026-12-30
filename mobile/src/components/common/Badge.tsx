@@ -97,9 +97,9 @@ export function Badge({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-    borderRadius: radii.sm,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xxs + 1,
+    borderRadius: radii.full,
     alignSelf: 'flex-start',
     alignItems: 'center',
     justifyContent: 'center',
@@ -107,9 +107,9 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   containerSm: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: radii.full,
   },
   text: {
     ...typography.monoBadge,

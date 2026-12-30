@@ -50,7 +50,7 @@ export const TextField = forwardRef<React.ComponentRef<typeof TextInput>, TextFi
         <TextInput
           ref={ref}
           style={styles.input}
-          placeholderTextColor={colors.slate.muted}
+          placeholderTextColor={colors.slate.neutral}
           secureTextEntry={effectiveSecure}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
@@ -87,9 +87,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   label: {
-    ...typography.bodySmall,
-    fontWeight: '600',
-    color: colors.slate.body,
+    ...typography.label,
+    color: colors.editorial.inverse,
     marginBottom: spacing.xs,
   },
   inputContainer: {
@@ -103,7 +102,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   focused: {
-    borderColor: colors.navy.primary,
+    borderColor: colors.editorial.accent,
     borderWidth: 1.5,
   },
   errorBorder: {

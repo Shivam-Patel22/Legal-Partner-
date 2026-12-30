@@ -1,111 +1,109 @@
 import { Platform, TextStyle } from 'react-native';
 
-const serifFont = Platform.select({
-  ios: 'Newsreader-Regular',
-  android: 'serif',
-  default: 'serif',
-});
-
-const serifMedium = Platform.select({
-  ios: 'Newsreader-Medium',
-  android: 'serif',
-  default: 'serif',
-});
-
-const sansFont = Platform.select({
-  ios: 'System',
-  android: 'sans-serif',
-  default: 'sans-serif',
-});
-
-const monoFont = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'monospace',
-});
+/**
+ * Official website font family: Inter (SIL OFL)
+ * Matches client/app/layout.tsx (`next/font/google` Inter weights 400, 500, 600, 700, 800)
+ * Loaded offline from mobile/assets/fonts/ via expo-font in app/_layout.tsx.
+ *
+ * Note: On Android, pairing a custom loaded fontFamily with a numeric fontWeight
+ * can cause fallback to system fonts or faux-bold rendering, so each weight maps
+ * directly to its exact Inter TTF face.
+ */
+export const fontFamilies = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semiBold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+  extraBold: 'Inter_800ExtraBold',
+  mono: Platform.select({
+    ios: 'Menlo',
+    android: 'monospace',
+    default: 'monospace',
+  }) as string,
+} as const;
 
 export const typography = {
-  // Serif Headings
+  // Editorial Headings (Inter matching client --font-lp-sans / --font-lp-serif)
   h1: {
-    fontFamily: serifMedium,
+    fontFamily: fontFamilies.bold,
     fontSize: 28,
     lineHeight: 34,
-    fontWeight: '600',
-    color: '#14213D',
+    letterSpacing: -0.4,
+    color: '#080808',
   } as TextStyle,
   h2: {
-    fontFamily: serifMedium,
+    fontFamily: fontFamilies.bold,
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: '600',
-    color: '#14213D',
+    letterSpacing: -0.25,
+    color: '#080808',
   } as TextStyle,
   h3: {
-    fontFamily: serifFont,
+    fontFamily: fontFamilies.semiBold,
     fontSize: 18,
     lineHeight: 24,
-    fontWeight: '600',
-    color: '#14213D',
+    color: '#080808',
   } as TextStyle,
 
-  // Sans Body Text
+  // Body Text (Inter)
   bodyLarge: {
-    fontFamily: sansFont,
+    fontFamily: fontFamilies.regular,
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '400',
-    color: '#334155',
+    color: '#414141',
   } as TextStyle,
   bodyMedium: {
-    fontFamily: sansFont,
+    fontFamily: fontFamilies.regular,
     fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '400',
-    color: '#334155',
+    lineHeight: 21,
+    color: '#414141',
   } as TextStyle,
   bodySmall: {
-    fontFamily: sansFont,
+    fontFamily: fontFamilies.regular,
     fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '400',
-    color: '#64748B',
+    lineHeight: 17,
+    color: '#5C5A55',
+  } as TextStyle,
+  label: {
+    fontFamily: fontFamilies.bold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#080808',
   } as TextStyle,
   caption: {
-    fontFamily: sansFont,
+    fontFamily: fontFamilies.medium,
     fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '500',
-    color: '#64748B',
+    lineHeight: 15,
+    color: '#5C5A55',
   } as TextStyle,
 
-  // Monospace technical codes & badges
+  // Technical codes & badges
   mono: {
-    fontFamily: monoFont,
+    fontFamily: fontFamilies.semiBold,
     fontSize: 11,
     lineHeight: 14,
-    fontWeight: '600',
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
+    fontVariant: ['tabular-nums'],
   } as TextStyle,
   monoSm: {
-    fontFamily: monoFont,
+    fontFamily: fontFamilies.semiBold,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   } as TextStyle,
   monoBadge: {
-    fontFamily: monoFont,
-    fontSize: 10,
-    lineHeight: 12,
-    fontWeight: '700',
+    fontFamily: fontFamilies.semiBold,
+    fontSize: 11,
+    lineHeight: 14,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   } as TextStyle,
 
-  // Button text
+  // Button text (matches .lp-btn-primary / .lp-btn-secondary)
   button: {
-    fontFamily: sansFont,
-    fontSize: 13,
+    fontFamily: fontFamilies.semiBold,
+    fontSize: 14,
     lineHeight: 18,
-    fontWeight: '600',
     textAlign: 'center',
   } as TextStyle,
 } as const;

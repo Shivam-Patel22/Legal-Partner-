@@ -52,7 +52,7 @@ export function Card({
 const styles = StyleSheet.create({
   base: {
     backgroundColor: colors.white,
-    borderRadius: radii.lg,
+    borderRadius: radii['2xl'],
     padding: spacing.base,
   },
   outlined: {
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     borderColor: colors.slate.border,
   },
   pressed: {
-    opacity: 0.85,
-    backgroundColor: colors.canvas.cool,
+    opacity: 0.9,
+    backgroundColor: colors.editorial.surface,
   },
 });

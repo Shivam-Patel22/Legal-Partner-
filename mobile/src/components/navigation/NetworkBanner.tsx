@@ -51,6 +51,6 @@ const styles = StyleSheet.create({
   text: {
     ...typography.caption,
     color: colors.white,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
 });

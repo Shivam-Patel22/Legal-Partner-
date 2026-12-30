@@ -272,8 +272,8 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   sectionTitle: { ...typography.h3, color: colors.slate.dark },
-  notice: { ...typography.caption, color: colors.brand.cyanDark, fontWeight: '600' },
+  notice: { ...typography.caption, color: colors.brand.cyanDark, fontFamily: 'Inter_600SemiBold' },
   card: { gap: spacing.xs },
-  cardTitle: { fontSize: 13, fontWeight: '700', color: colors.slate.dark },
+  cardTitle: { fontSize: 13, fontFamily: 'Inter_700Bold', color: colors.slate.dark },
   metaText: { fontSize: 12, color: colors.slate.muted },
 });

@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
   },
   anonymityPillText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.coral.primary,
   },
   searchField: {
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   chipTextSelected: {
@@ -561,12 +561,12 @@ const styles = StyleSheet.create({
   },
   cardRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   cardSeniority: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginBottom: 2,
   },
@@ -614,7 +614,7 @@ const styles = StyleSheet.create({
   dossierRef: {
     ...typography.monoSm,
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   dossierTitle: {
@@ -642,7 +642,7 @@ const styles = StyleSheet.create({
   },
   specValue: {
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginTop: 2,
   },
@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     textTransform: 'uppercase',
     color: colors.slate.muted,
   },

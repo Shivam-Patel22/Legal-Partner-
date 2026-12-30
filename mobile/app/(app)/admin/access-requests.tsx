@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   chipTextSelected: {
@@ -827,7 +827,7 @@ const styles = StyleSheet.create({
   },
   selectAllText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
   },
   bulkActions: {
@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
   },
   applicantName: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     flexShrink: 1,
   },
@@ -910,7 +910,7 @@ const styles = StyleSheet.create({
   },
   rolePickerLabel: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginBottom: spacing.xs,
   },
@@ -933,7 +933,7 @@ const styles = StyleSheet.create({
   },
   roleChipText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   roleChipTextSelected: {

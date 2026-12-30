@@ -695,7 +695,7 @@ const styles = StyleSheet.create({
   },
   complianceBadgeText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.semantic.success,
   },
   kpiRow: {
@@ -726,12 +726,12 @@ const styles = StyleSheet.create({
   },
   tabBtnText: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.muted,
   },
   tabBtnTextActive: {
     color: colors.navy.primary,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
   },
   filterChipRow: {
     flexDirection: 'row',
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   chipTextSelected: {
@@ -790,12 +790,12 @@ const styles = StyleSheet.create({
   },
   candRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   purposeTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginBottom: 2,
   },
@@ -837,7 +837,7 @@ const styles = StyleSheet.create({
   },
   detailValue: {
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   statutoryNotice: {

@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
   },
   verifiedBadgeText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.semantic.success,
   },
   refChipRow: {
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.slate.body,
   },
   chipTextSelected: {
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
   profileRef: {
     ...typography.monoSm,
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   profileSub: {
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
   confidenceValue: {
     ...typography.monoSm,
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   sectionHeader: {
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
   },
   flagTitle: {
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.semantic.warningText,
     flexShrink: 1,
   },
@@ -631,13 +631,13 @@ const styles = StyleSheet.create({
   dimNumber: {
     ...typography.monoSm,
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.slate.muted,
     marginTop: 2,
   },
   dimTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     flex: 1,
     flexShrink: 1,
@@ -666,7 +666,7 @@ const styles = StyleSheet.create({
   },
   dimScoreText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   certifiedByText: {

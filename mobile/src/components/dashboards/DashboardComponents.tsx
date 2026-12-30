@@ -267,12 +267,12 @@ const styles = StyleSheet.create({
   },
   candRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   candPractice: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
   },
   candSeniority: {
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   },
   placedFirmText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.accent.coral,
   },
   activityList: {

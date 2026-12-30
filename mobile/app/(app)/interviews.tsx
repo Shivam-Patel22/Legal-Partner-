@@ -1106,12 +1106,12 @@ const styles = StyleSheet.create({
   },
   tabButtonText: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.muted,
   },
   tabButtonTextActive: {
     color: colors.navy.primary,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
   },
   loadingArea: {
     padding: spacing.base,
@@ -1144,12 +1144,12 @@ const styles = StyleSheet.create({
   },
   cardRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   mandateTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginBottom: 2,
   },
@@ -1188,7 +1188,7 @@ const styles = StyleSheet.create({
   },
   interviewerLabel: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.slate.muted,
   },
   interviewerNames: {
@@ -1214,7 +1214,7 @@ const styles = StyleSheet.create({
   },
   scorecardTitle: {
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   scoreRow: {
@@ -1228,7 +1228,7 @@ const styles = StyleSheet.create({
   },
   scoreValue: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   commentsText: {
@@ -1268,7 +1268,7 @@ const styles = StyleSheet.create({
   },
   calMonthTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   calWeekRow: {
@@ -1280,7 +1280,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     ...typography.caption,
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.slate.muted,
   },
   calGrid: {
@@ -1310,7 +1310,7 @@ const styles = StyleSheet.create({
   },
   calDayText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
   },
   calDayTextPast: {
@@ -1318,7 +1318,7 @@ const styles = StyleSheet.create({
   },
   calDayTextSelected: {
     color: colors.white,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
   },
   calDot: {
     width: 5,
@@ -1341,7 +1341,7 @@ const styles = StyleSheet.create({
   },
   calSelectedText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   calSelectedActions: {
@@ -1357,7 +1357,7 @@ const styles = StyleSheet.create({
   calQuickBtnText: {
     ...typography.caption,
     color: colors.white,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
   },
   calClearBtn: {
     paddingHorizontal: spacing.sm,
@@ -1368,14 +1368,14 @@ const styles = StyleSheet.create({
   calClearBtnText: {
     ...typography.caption,
     color: colors.navy.primary,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   pickerSection: {
     marginBottom: spacing.sm,
   },
   pickerLabel: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginBottom: 4,
   },
@@ -1399,7 +1399,7 @@ const styles = StyleSheet.create({
   selectChipText: {
     ...typography.caption,
     color: colors.navy.primary,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   selectChipTextActive: {
     color: colors.white,

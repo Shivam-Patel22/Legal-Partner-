@@ -312,7 +312,7 @@ export default function JobDetailsScreen() {
                       <Text style={styles.sectionTitle}>Upload Resume (PDF / DOC / DOCX, max 2 MB)</Text>
                       {resumeDoc ? (
                         <View style={{ gap: 4 }}>
-                          <Text style={{ fontSize: 12, color: colors.navy.primary, fontWeight: '600' }}>
+                          <Text style={{ fontSize: 12, color: colors.navy.primary, fontFamily: 'Inter_600SemiBold' }}>
                             {resumeDoc.fileName}
                             {resumeDoc.sizeBytes ? ` (${formatFileSize(resumeDoc.sizeBytes)})` : ''}
                           </Text>
@@ -440,11 +440,11 @@ const styles = StyleSheet.create({
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginVertical: 4 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   metaText: { ...typography.bodySmall, color: colors.slate.body },
-  salary: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
-  sectionTitle: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary, marginTop: 4 },
+  salary: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
+  sectionTitle: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary, marginTop: 4 },
   bodyText: { ...typography.bodySmall, color: colors.slate.body, lineHeight: 20 },
   screeningBox: { gap: spacing.xs, marginTop: spacing.xs },
   consentRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginVertical: spacing.xs },
   consentText: { ...typography.caption, color: colors.slate.body, flex: 1 },
-  errText: { ...typography.caption, fontWeight: '700', color: colors.semantic.error },
+  errText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.error },
 });

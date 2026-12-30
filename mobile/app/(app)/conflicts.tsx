@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
   compliancePillText: {
     ...typography.caption,
     color: colors.navy.primary,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   searchField: {
     marginBottom: spacing.xs,
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   chipTextSelected: {
@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
   },
   checkRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   candRef: {
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
   },
   mandateTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginBottom: 2,
   },
@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
   },
   adverseLabel: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.slate.muted,
     textTransform: 'uppercase',
   },
@@ -732,7 +732,7 @@ const styles = StyleSheet.create({
   },
   reviewTitle: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   reviewNotes: {
@@ -753,7 +753,7 @@ const styles = StyleSheet.create({
   ethicalWallText: {
     ...typography.caption,
     color: colors.semantic.error,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     flex: 1,
   },
   modalScroll: {

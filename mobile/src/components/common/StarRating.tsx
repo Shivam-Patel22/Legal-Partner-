@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
   },
 });

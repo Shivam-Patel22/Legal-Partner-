@@ -379,12 +379,12 @@ export function NativeAppSettingsPanel() {
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
   noticeCard: { backgroundColor: colors.brand.cardBg, borderColor: colors.brand.cyan },
-  noticeText: { ...typography.caption, color: colors.brand.cyanDark, fontWeight: '600' },
+  noticeText: { ...typography.caption, color: colors.brand.cyanDark, fontFamily: 'Inter_600SemiBold' },
   sectionCard: { gap: spacing.sm, borderColor: colors.brand.cardBorder, backgroundColor: colors.white, borderRadius: radii.xl },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  sectionTitle: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  sectionTitle: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   settingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 2 },
-  label: { fontSize: 13, fontWeight: '600', color: colors.slate.dark },
+  label: { fontSize: 13, fontFamily: 'Inter_600SemiBold', color: colors.slate.dark },
   desc: { fontSize: 11, color: colors.slate.muted, marginTop: 1 },
   hint: { fontSize: 11, color: colors.slate.muted, fontStyle: 'italic', lineHeight: 15 },
   linkRow: {
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.slate.border,
   },
-  linkLabel: { fontSize: 13, fontWeight: '500', color: colors.slate.dark },
+  linkLabel: { fontSize: 13, fontFamily: 'Inter_500Medium', color: colors.slate.dark },
   versionRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 2 },
   disclosureBox: {
     flexDirection: 'row',

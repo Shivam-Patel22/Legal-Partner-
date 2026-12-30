@@ -66,10 +66,10 @@ export default function AdminInquiriesScreen() {
 }
 
 const styles = StyleSheet.create({
-  notice: { ...typography.caption, color: colors.brand.cyanDark, fontWeight: '600' },
+  notice: { ...typography.caption, color: colors.brand.cyanDark, fontFamily: 'Inter_600SemiBold' },
   card: { gap: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
-  title: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.slate.dark },
+  title: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: colors.slate.dark },
   meta: { fontSize: 11, color: colors.slate.muted },
   body: { fontSize: 12, color: colors.slate.body },
 });

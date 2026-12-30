@@ -265,7 +265,7 @@ export function VerificationDocumentUploader({
 
 const styles = StyleSheet.create({
   section: { gap: spacing.xs, marginVertical: spacing.xs },
-  label: { ...typography.caption, fontWeight: '700', color: colors.navy.primary },
+  label: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   logoPreviewRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   },
   logoPreview: { width: 64, height: 64, borderRadius: radii.sm, backgroundColor: colors.white },
   removeBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: spacing.xs },
-  removeText: { ...typography.caption, fontWeight: '700', color: colors.semantic.error },
+  removeText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.error },
   btnRow: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1, minWidth: 0 },
   docRow: {
@@ -291,9 +291,9 @@ const styles = StyleSheet.create({
     borderColor: colors.slate.border,
     backgroundColor: colors.canvas.cool,
   },
-  docName: { ...typography.caption, fontWeight: '700', color: colors.navy.primary },
+  docName: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   docMeta: { fontSize: 10, color: colors.slate.muted },
   iconBtn: { padding: 4 },
-  okText: { ...typography.caption, fontWeight: '700', color: colors.semantic.successText },
-  errText: { ...typography.caption, fontWeight: '700', color: colors.semantic.error },
+  okText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.successText },
+  errText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.error },
 });

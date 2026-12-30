@@ -155,9 +155,9 @@ const styles = StyleSheet.create({
   },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1, minWidth: 0 },
-  title: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  title: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   meta: { ...typography.caption, color: colors.slate.muted },
-  noticeText: { ...typography.caption, fontWeight: '700', color: colors.semantic.successText },
+  noticeText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.successText },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: 4 },
   gap: { gap: spacing.sm },
 });

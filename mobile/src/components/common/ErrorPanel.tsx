@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.semantic.error,
   },
   message: {

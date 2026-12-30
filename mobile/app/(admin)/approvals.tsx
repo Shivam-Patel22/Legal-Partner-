@@ -130,10 +130,10 @@ export default function AdminApprovalsScreen() {
 
 const styles = StyleSheet.create({
   section: { ...typography.h3, color: colors.slate.dark, marginTop: spacing.xs },
-  notice: { ...typography.caption, color: colors.brand.cyanDark, fontWeight: '600' },
+  notice: { ...typography.caption, color: colors.brand.cyanDark, fontFamily: 'Inter_600SemiBold' },
   card: { gap: spacing.xs },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
-  itemTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.slate.dark },
+  itemTitle: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: colors.slate.dark },
   meta: { fontSize: 12, color: colors.slate.muted },
   actions: { flexDirection: 'row', gap: spacing.xs, marginTop: 2 },
 });

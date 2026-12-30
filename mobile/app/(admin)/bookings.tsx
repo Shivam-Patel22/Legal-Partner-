@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   list: { padding: spacing.base, gap: spacing.sm },
   card: { gap: 4, borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  ref: { ...typography.caption, fontWeight: '700', color: colors.slate.muted },
-  title: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  ref: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.slate.muted },
+  title: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   meta: { ...typography.caption, color: colors.slate.muted },
 });

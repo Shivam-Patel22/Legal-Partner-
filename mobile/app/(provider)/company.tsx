@@ -444,8 +444,8 @@ const styles = StyleSheet.create({
   },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rowGap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  progressLabel: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
-  progressValue: { ...typography.bodySmall, fontWeight: '700', color: colors.brand.cyanDark },
+  progressLabel: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
+  progressValue: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.brand.cyanDark },
   progressTrack: {
     height: 8,
     borderRadius: radii.full,
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.navy.primary,
     borderColor: colors.navy.primary,
   },
-  stepText: { fontSize: 11, fontWeight: '700', color: colors.slate.body },
+  stepText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: colors.slate.body },
   stepTextActive: { color: colors.white },
   card: {
     gap: spacing.xs,
@@ -478,7 +478,7 @@ const styles = StyleSheet.create({
   },
   btnRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   flex: { flex: 1 },
-  reviewHeading: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  reviewHeading: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   reviewLine: { ...typography.bodySmall, color: colors.slate.body },
   missingBox: {
     gap: 2,
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.semantic.warningBorder,
   },
-  missingTitle: { ...typography.caption, fontWeight: '700', color: colors.semantic.warning },
+  missingTitle: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.warning },
   missingText: { ...typography.caption, color: colors.semantic.warningText },
   readyBox: {
     flexDirection: 'row',
@@ -499,6 +499,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.semantic.successBg,
   },
   uploadNote: { ...typography.caption, color: colors.slate.muted, lineHeight: 16 },
-  okText: { ...typography.caption, fontWeight: '700', color: colors.semantic.successText },
-  errText: { ...typography.caption, fontWeight: '700', color: colors.semantic.error },
+  okText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.successText },
+  errText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.error },
 });

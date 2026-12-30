@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
     ...typography.caption,
     fontSize: 10,
     color: colors.slate.body,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     letterSpacing: 0.2,
   },
   brandContainer: {
@@ -238,9 +238,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   logoText: {
-    fontFamily: typography.h1.fontFamily,
+    fontFamily: 'Inter_700Bold',
     fontSize: 22,
-    fontWeight: '700',
     color: colors.white,
   },
   platformTitle: {
@@ -251,10 +250,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   platformSubtitle: {
-    fontFamily: typography.caption.fontFamily,
+    fontFamily: 'Inter_700Bold',
     fontSize: 10,
     color: colors.slate.muted,
-    fontWeight: '700',
     letterSpacing: 1.2,
     textAlign: 'center',
     marginTop: spacing.xxs,
@@ -279,7 +277,7 @@ const styles = StyleSheet.create({
   },
   heroHeadlineItalic: {
     fontStyle: 'italic',
-    fontWeight: '400',
+    fontFamily: 'Inter_400Regular',
   },
   heroNarrative: {
     ...typography.bodyMedium,
@@ -302,9 +300,8 @@ const styles = StyleSheet.create({
     borderColor: colors.slate.border,
   },
   metricNumber: {
-    fontFamily: typography.h3.fontFamily,
+    fontFamily: 'Inter_700Bold',
     fontSize: 18,
-    fontWeight: '700',
     color: colors.navy.primary,
   },
   metricLabel: {
@@ -321,7 +318,7 @@ const styles = StyleSheet.create({
     ...typography.caption,
     fontSize: 11,
     color: colors.slate.muted,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: spacing.sm,
@@ -350,7 +347,7 @@ const styles = StyleSheet.create({
   },
   pillarTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   pillarSubtitle: {
@@ -400,7 +397,7 @@ const styles = StyleSheet.create({
   footerTrustText: {
     ...typography.caption,
     fontSize: 10,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.muted,
   },
   footerLegalText: {

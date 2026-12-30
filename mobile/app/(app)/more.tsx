@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   avatarText: {
     ...typography.h3,
     color: colors.white,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
   },
   profileMeta: {
     flex: 1,
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   },
   sectionHeading: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.slate.muted,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   },
   menuLabel: {
     ...typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.dark,
   },
   logoutButton: {
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   },
   roleOptionName: {
     ...typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
   },
   roleOptionTextActive: {

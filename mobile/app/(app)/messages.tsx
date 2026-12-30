@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
   },
   convTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     flex: 1,
     marginRight: spacing.sm,
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
   encryptedPillText: {
     ...typography.caption,
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.coral.primary,
   },
   lastMsgText: {
@@ -605,7 +605,7 @@ const styles = StyleSheet.create({
   },
   threadHeaderTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   threadSecurityRow: {
@@ -756,7 +756,7 @@ const styles = StyleSheet.create({
   },
   participantName: {
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   startBtn: {

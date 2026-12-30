@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   headerTitle: { ...typography.h3, color: colors.navy.primary },
   list: { padding: spacing.base, gap: spacing.sm },
   card: { gap: 6, borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
-  title: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  title: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   meta: { ...typography.caption, color: colors.slate.muted },
   body: { ...typography.bodySmall, color: colors.slate.body },
   reply: { ...typography.caption, color: colors.brand.cyanDark, fontStyle: 'italic' },

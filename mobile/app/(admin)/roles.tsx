@@ -46,6 +46,6 @@ export default function AdminRolesScreen() {
 const styles = StyleSheet.create({
   card: { gap: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
-  title: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.slate.dark },
+  title: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: colors.slate.dark },
   meta: { fontSize: 11, color: colors.slate.muted },
 });

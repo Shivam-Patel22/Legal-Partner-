@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   card: { gap: 6, borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   name: { ...typography.h2, color: colors.navy.primary, flex: 1 },
-  svcTitle: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  svcTitle: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   locRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   meta: { ...typography.caption, color: colors.slate.muted },
   body: { ...typography.bodySmall, color: colors.slate.body, lineHeight: 20 },

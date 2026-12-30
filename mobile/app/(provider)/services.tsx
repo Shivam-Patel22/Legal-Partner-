@@ -312,7 +312,7 @@ export default function ProviderServicesScreen() {
                 <TextField label="Price (INR) *" value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="9999" />
               ) : null}
               <View style={{ gap: spacing.xs }}>
-                <Text style={{ fontSize: 12, fontWeight: '600', color: colors.navy.primary }}>
+                <Text style={{ fontSize: 12, fontFamily: 'Inter_600SemiBold', color: colors.navy.primary }}>
                   Service Cover Image (PNG / JPG / WebP, optional)
                 </Text>
                 {listingImageUrl ? (
@@ -362,13 +362,13 @@ export default function ProviderServicesScreen() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: spacing.base, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.brand.cardBorder },
   headerTitle: { ...typography.h2, color: colors.navy.primary },
-  feedback: { paddingHorizontal: spacing.base, paddingTop: spacing.xs, fontSize: 12, fontWeight: '600', color: colors.brand.cyanDark },
+  feedback: { paddingHorizontal: spacing.base, paddingTop: spacing.xs, fontSize: 12, fontFamily: 'Inter_600SemiBold', color: colors.brand.cyanDark },
   list: { padding: spacing.base, gap: spacing.sm },
   card: { gap: 6, borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
-  title: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary, flex: 1 },
+  title: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary, flex: 1 },
   desc: { ...typography.bodySmall, color: colors.slate.body },
-  price: { ...typography.bodySmall, fontWeight: '700', color: colors.brand.cyanDark },
+  price: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.brand.cyanDark },
   actions: { flexDirection: 'row', gap: spacing.xs, marginTop: 2, flexWrap: 'wrap' },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: colors.white, borderTopLeftRadius: radii['2xl'], borderTopRightRadius: radii['2xl'], maxHeight: '88%', padding: spacing.base, gap: spacing.sm },
@@ -376,7 +376,7 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { paddingHorizontal: spacing.sm, paddingVertical: 5, borderRadius: radii.full, borderWidth: 1, borderColor: colors.brand.cardBorder, backgroundColor: colors.white },
   chipActive: { backgroundColor: colors.brand.cyanDark, borderColor: colors.brand.cyanDark },
-  chipText: { fontSize: 11, fontWeight: '600', color: colors.slate.muted },
+  chipText: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: colors.slate.muted },
   chipTextActive: { color: colors.white },
-  errText: { fontSize: 12, color: colors.semantic.error, fontWeight: '600' },
+  errText: { fontSize: 12, color: colors.semantic.error, fontFamily: 'Inter_600SemiBold' },
 });

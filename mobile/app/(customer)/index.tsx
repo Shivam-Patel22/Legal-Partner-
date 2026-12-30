@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   },
   portalLabel: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     letterSpacing: 1,
     color: colors.brand.cyanDark,
     marginTop: 2,
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
-  badgeText: { fontSize: 9, fontWeight: '700', color: colors.white },
+  badgeText: { fontSize: 9, fontFamily: 'Inter_700Bold', color: colors.white },
   scroll: { padding: spacing.base, gap: spacing.md, paddingBottom: spacing['3xl'] },
   skeletonWrap: { gap: spacing.sm },
   welcome: { ...typography.h2, color: colors.navy.primary },
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand.cardBg,
     borderRadius: radii.xl,
   },
-  quickLabel: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
+  quickLabel: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   sectionCard: {
     gap: spacing.sm,
     borderColor: colors.brand.cardBorder,
@@ -303,8 +303,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  sectionTitle: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
-  linkText: { ...typography.caption, fontWeight: '700', color: colors.brand.cyanDark },
+  sectionTitle: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
+  linkText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.brand.cyanDark },
   listRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -315,6 +315,6 @@ const styles = StyleSheet.create({
     borderTopColor: colors.slate.border,
   },
   listRowMain: { flex: 1, minWidth: 0 },
-  listTitle: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
+  listTitle: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   listMeta: { ...typography.caption, color: colors.slate.muted },
 });

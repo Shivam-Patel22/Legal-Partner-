@@ -98,7 +98,7 @@ export default function ForgotPasswordScreen() {
 const styles = StyleSheet.create({
   container: { padding: spacing.base, gap: spacing.base },
   backRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs },
-  backText: { ...typography.bodySmall, fontWeight: '600', color: colors.navy.primary },
+  backText: { ...typography.bodySmall, fontFamily: 'Inter_600SemiBold', color: colors.navy.primary },
   brandRow: { alignItems: 'center', marginVertical: spacing.sm },
   card: { gap: spacing.md, borderColor: colors.brand.cardBorder, backgroundColor: colors.white },
   title: { ...typography.h2, color: colors.navy.primary },

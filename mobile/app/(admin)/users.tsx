@@ -63,6 +63,6 @@ const styles = StyleSheet.create({
   list: { padding: spacing.base, gap: spacing.sm },
   card: { gap: 4, borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
-  name: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary, flex: 1 },
+  name: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary, flex: 1 },
   meta: { ...typography.caption, color: colors.slate.muted },
 });

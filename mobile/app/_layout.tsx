@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +15,12 @@ import { fontAssets } from '../src/theme/fontAssets';
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
+  const [fontTimedOut, setFontTimedOut] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setFontTimedOut(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     async function checkForOtaUpdates() {
@@ -32,7 +38,7 @@ export default function RootLayout() {
     checkForOtaUpdates();
   }, []);
 
-  if (!fontsLoaded && !fontError) {
+  if (!fontsLoaded && !fontError && !fontTimedOut) {
     return (
       <View style={styles.loadingRoot}>
         <ActivityIndicator size="small" color={colors.editorial.accent} />

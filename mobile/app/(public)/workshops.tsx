@@ -182,11 +182,11 @@ const styles = StyleSheet.create({
   },
   title: { ...typography.h2, color: colors.slate.dark },
   subtitle: { ...typography.caption, color: colors.slate.muted },
-  notice: { ...typography.caption, color: colors.brand.cyanDark, fontWeight: '600' },
+  notice: { ...typography.caption, color: colors.brand.cyanDark, fontFamily: 'Inter_600SemiBold' },
   card: { gap: spacing.xs },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
   rowGap: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
-  itemTitle: { fontSize: 14, fontWeight: '700', color: colors.slate.dark, flex: 1 },
+  itemTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: colors.slate.dark, flex: 1 },
   desc: { fontSize: 12, color: colors.slate.body },
   meta: { fontSize: 11, color: colors.slate.muted },
 });

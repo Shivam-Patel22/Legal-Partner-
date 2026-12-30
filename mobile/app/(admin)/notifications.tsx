@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   card: { gap: spacing.xs },
   unread: { borderColor: colors.brand.cyan, backgroundColor: colors.semantic.infoBg },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
-  title: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.slate.dark },
+  title: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: colors.slate.dark },
   meta: { fontSize: 10, color: colors.slate.muted },
   body: { fontSize: 12, color: colors.slate.body },
 });

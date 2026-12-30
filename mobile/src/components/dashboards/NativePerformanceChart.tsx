@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   rangeRow: {
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
   },
   rangeText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.slate.body,
   },
   rangeTextActive: {
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
 });

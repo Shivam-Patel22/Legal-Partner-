@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand.cyanDark,
     borderColor: colors.brand.cyanDark,
   },
-  tabText: { fontSize: 12, fontWeight: '600', color: colors.slate.muted },
+  tabText: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: colors.slate.muted },
   tabTextActive: { color: colors.white },
   lockedCard: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
   lockedTitle: { ...typography.h3, color: colors.slate.dark, textAlign: 'center' },

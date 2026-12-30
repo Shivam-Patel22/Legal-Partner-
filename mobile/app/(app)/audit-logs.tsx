@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   },
   integrityStatusText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.semantic.successText,
   },
   verifyBtn: {
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
   },
   verifyBtnText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   spinning: {
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   chipTextSelected: {
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
   },
   actionTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginBottom: 2,
   },
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
   userRoleText: {
     ...typography.caption,
     color: colors.accent.amber,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   bottomRow: {
     flexDirection: 'row',
@@ -672,7 +672,7 @@ const styles = StyleSheet.create({
   },
   hashBlockLabel: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.slate.muted,
   },
   hashValueText: {

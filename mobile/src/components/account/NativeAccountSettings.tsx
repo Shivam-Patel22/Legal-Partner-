@@ -242,7 +242,7 @@ export function NativeAccountSettings() {
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: colors.white, fontWeight: '700', fontSize: 18 }}>
+              <Text style={{ color: colors.white, fontFamily: 'Inter_700Bold', fontSize: 18 }}>
                 {(user?.fullName || 'U').slice(0, 1).toUpperCase()}
               </Text>
             </View>
@@ -345,8 +345,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderRadius: radii.xl,
   },
-  cardTitle: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  cardTitle: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   meta: { ...typography.caption, color: colors.slate.muted },
-  okText: { ...typography.caption, fontWeight: '700', color: colors.semantic.successText },
-  errText: { ...typography.caption, fontWeight: '700', color: colors.semantic.error },
+  okText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.successText },
+  errText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.error },
 });

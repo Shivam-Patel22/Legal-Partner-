@@ -101,11 +101,11 @@ export default function AdminPlatformSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  notice: { ...typography.caption, color: colors.brand.cyanDark, fontWeight: '600' },
+  notice: { ...typography.caption, color: colors.brand.cyanDark, fontFamily: 'Inter_600SemiBold' },
   card: { gap: spacing.xs },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
-  title: { flex: 1, fontSize: 13, fontWeight: '700', color: colors.slate.dark },
-  cat: { fontSize: 10, fontWeight: '700', color: colors.brand.cyanDark },
+  title: { flex: 1, fontSize: 13, fontFamily: 'Inter_700Bold', color: colors.slate.dark },
+  cat: { fontSize: 10, fontFamily: 'Inter_700Bold', color: colors.brand.cyanDark },
   meta: { fontSize: 11, color: colors.slate.muted },
   form: { gap: spacing.xs, paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.slate.border },
 });

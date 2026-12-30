@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
   },
   barLabel: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
     flex: 1,
     marginRight: spacing.sm,
@@ -515,7 +515,7 @@ const styles = StyleSheet.create({
   },
   tierName: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   tierMeta: {

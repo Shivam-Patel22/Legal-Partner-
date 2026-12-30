@@ -132,11 +132,11 @@ export default function AdminPricingScreen() {
 }
 
 const styles = StyleSheet.create({
-  notice: { ...typography.caption, color: colors.brand.cyanDark, fontWeight: '600' },
+  notice: { ...typography.caption, color: colors.brand.cyanDark, fontFamily: 'Inter_600SemiBold' },
   card: { gap: spacing.xs },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6 },
-  title: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.slate.dark },
-  price: { fontSize: 12, fontWeight: '600', color: colors.brand.cyanDark },
+  title: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: colors.slate.dark },
+  price: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: colors.brand.cyanDark },
   meta: { fontSize: 11, color: colors.slate.muted },
   actions: { flexDirection: 'row', gap: spacing.xs, marginTop: 2 },
   form: { gap: spacing.xs, paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.slate.border },

@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   },
   bannerTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.accent.coral,
     marginBottom: 2,
   },
@@ -228,12 +228,12 @@ const styles = StyleSheet.create({
   },
   mandateRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   mandateTitle: {
     ...typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
   },
   mandateMeta: {
@@ -258,12 +258,12 @@ const styles = StyleSheet.create({
   },
   candRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   candPractice: {
     ...typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
     marginBottom: 2,
   },

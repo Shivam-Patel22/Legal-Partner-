@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
   },
   firmName: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   accountStats: {
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   },
   candidateRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   firmSubText: {
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   },
   milestoneName: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
   },
   milestoneDate: {
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   },
   senderName: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   messageTime: {

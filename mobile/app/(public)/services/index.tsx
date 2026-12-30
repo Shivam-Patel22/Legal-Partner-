@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, ...typography.bodySmall, color: colors.slate.dark },
   goBtn: { backgroundColor: colors.brand.cyan, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radii.md },
-  goText: { ...typography.caption, color: colors.white, fontWeight: '700' },
+  goText: { ...typography.caption, color: colors.white, fontFamily: 'Inter_700Bold' },
   list: { padding: spacing.base, gap: spacing.sm, paddingBottom: spacing['3xl'] },
   card: {
     backgroundColor: colors.brand.cardBg,
@@ -166,9 +166,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.xs },
-  catLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6, color: colors.brand.cyanDark, textTransform: 'uppercase', flex: 1 },
-  title: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  catLabel: { fontSize: 10, fontFamily: 'Inter_700Bold', letterSpacing: 0.6, color: colors.brand.cyanDark, textTransform: 'uppercase', flex: 1 },
+  title: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   desc: { ...typography.bodySmall, color: colors.slate.body },
   footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.slate.border, marginTop: 4 },
-  exploreText: { ...typography.bodySmall, fontWeight: '700', color: colors.brand.cyanDark },
+  exploreText: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.brand.cyanDark },
 });

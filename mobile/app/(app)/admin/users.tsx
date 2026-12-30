@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   chipTextSelected: {
@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
   lockTagText: {
     ...typography.caption,
     color: colors.semantic.error,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   cardFooter: {
     flexDirection: 'row',
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
   pageIndicator: {
     ...typography.caption,
     color: colors.navy.primary,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   sheetBody: {
     gap: spacing.sm,

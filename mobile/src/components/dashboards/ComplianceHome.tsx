@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   },
   auditTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.semantic.successText,
   },
   merkleLabel: {
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   },
   checkRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   candRef: {

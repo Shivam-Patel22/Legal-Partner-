@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   chipTextSelected: {
@@ -587,12 +587,12 @@ const styles = StyleSheet.create({
   },
   cardRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   cardTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginBottom: 2,
   },
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
   },
   cardBook: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.accent.amber,
   },
   expandChevron: {
@@ -641,7 +641,7 @@ const styles = StyleSheet.create({
   detailRef: {
     ...typography.monoSm,
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   detailTitle: {
@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
   },
   detailFirm: {
     ...typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   specGrid: {
@@ -674,7 +674,7 @@ const styles = StyleSheet.create({
   },
   specValue: {
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
     marginTop: 2,
   },
@@ -683,7 +683,7 @@ const styles = StyleSheet.create({
   },
   descTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   descText: {

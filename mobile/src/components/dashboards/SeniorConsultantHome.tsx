@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
   },
   approvalType: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   approvalSummary: {
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   },
   approvalRef: {
     ...typography.monoSm,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.accent.coral,
   },
   metaDivider: {

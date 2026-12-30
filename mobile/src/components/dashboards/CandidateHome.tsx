@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
   profileRef: {
     ...typography.monoSm,
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   profileTitle: {
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   },
   profilePractices: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
     marginBottom: spacing.xs,
   },
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   stepDescription: {
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   },
   docTitle: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
   },
   docType: {

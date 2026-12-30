@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
   },
   portalLabel: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     letterSpacing: 1,
     color: colors.brand.cyanDark,
     marginTop: 2,
@@ -582,7 +582,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
-  bellBadgeText: { fontSize: 9, fontWeight: '700', color: colors.white },
+  bellBadgeText: { fontSize: 9, fontFamily: 'Inter_700Bold', color: colors.white },
   scroll: { padding: spacing.base, gap: spacing.md, paddingBottom: spacing['3xl'] },
   titleBlock: { gap: spacing.xs },
   title: { ...typography.h2, color: colors.navy.primary },
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand.cardBg,
     borderRadius: radii.xl,
   },
-  quickLabel: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
+  quickLabel: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   card: {
     gap: spacing.sm,
     borderColor: colors.brand.cardBorder,
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas.cool,
     borderRadius: radii.xl,
   },
-  cardTitle: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  cardTitle: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   body: { ...typography.bodySmall, color: colors.slate.body, lineHeight: 20 },
   rowBetween: {
     flexDirection: 'row',
@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   rowGap: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  linkText: { ...typography.caption, fontWeight: '700', color: colors.brand.cyanDark },
+  linkText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.brand.cyanDark },
   configBody: { gap: spacing.xs, paddingTop: spacing.xs },
   toggleRow: {
     flexDirection: 'row',
@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 4,
   },
-  noticeText: { ...typography.caption, color: colors.semantic.successText, fontWeight: '600' },
+  noticeText: { ...typography.caption, color: colors.semantic.successText, fontFamily: 'Inter_600SemiBold' },
   analyticsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -638,7 +638,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.slate.border,
   },
-  analyticsVal: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
+  analyticsVal: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   listRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -649,6 +649,6 @@ const styles = StyleSheet.create({
     borderTopColor: colors.slate.border,
   },
   listRowMain: { flex: 1, minWidth: 0 },
-  listTitle: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
+  listTitle: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   listMeta: { ...typography.caption, color: colors.slate.muted },
 });

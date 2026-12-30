@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
   },
   portalLabel: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     letterSpacing: 1,
     color: colors.brand.cyanDark,
     marginTop: 2,
@@ -209,5 +209,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand.cardBg,
     borderRadius: radii.xl,
   },
-  quickLabel: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
+  quickLabel: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
 });

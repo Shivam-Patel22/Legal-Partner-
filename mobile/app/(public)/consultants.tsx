@@ -181,9 +181,9 @@ const styles = StyleSheet.create({
   card: { gap: spacing.xs },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   rowGap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  itemTitle: { fontSize: 14, fontWeight: '700', color: colors.slate.dark },
+  itemTitle: { fontSize: 14, fontFamily: 'Inter_700Bold', color: colors.slate.dark },
   meta: { fontSize: 12, color: colors.slate.muted },
-  errText: { fontSize: 12, color: colors.semantic.error, fontWeight: '600' },
+  errText: { fontSize: 12, color: colors.semantic.error, fontFamily: 'Inter_600SemiBold' },
   successCard: { backgroundColor: colors.semantic.successBg, borderColor: colors.semantic.successBorder },
-  successText: { fontSize: 12, fontWeight: '600', color: colors.semantic.successText },
+  successText: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: colors.semantic.successText },
 });

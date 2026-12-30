@@ -461,7 +461,7 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   brandHeader: {
@@ -504,7 +504,7 @@ const styles = StyleSheet.create({
   noticeText: {
     ...typography.caption,
     color: colors.semantic.successText,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   pendingBanner: {
     flexDirection: 'row',
@@ -518,7 +518,7 @@ const styles = StyleSheet.create({
   },
   pendingTitle: {
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.semantic.warning,
   },
   pendingText: {
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
   },
   rejectedTitle: {
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.semantic.error,
   },
   rejectedText: {
@@ -560,7 +560,7 @@ const styles = StyleSheet.create({
   },
   suspendedTitle: {
     ...typography.bodySmall,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: '#DC2626',
   },
   suspendedText: {
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
   genericErrorText: {
     ...typography.caption,
     color: colors.semantic.error,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     flex: 1,
   },
   bannerIcon: {
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
   forgotLink: {
     ...typography.caption,
     color: colors.navy.primary,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   signInButton: {
     marginTop: spacing.sm,
@@ -618,7 +618,7 @@ const styles = StyleSheet.create({
   footerAction: {
     ...typography.bodySmall,
     color: colors.navy.primary,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
   },
   disabledAction: {
     color: colors.slate.muted,

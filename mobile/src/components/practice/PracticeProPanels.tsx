@@ -414,14 +414,14 @@ export function PracticeReportsPanel() {
 const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   sectionTitle: { ...typography.h3, color: colors.slate.dark },
-  notice: { ...typography.caption, color: colors.brand.cyanDark, fontWeight: '600' },
+  notice: { ...typography.caption, color: colors.brand.cyanDark, fontFamily: 'Inter_600SemiBold' },
   formCard: { gap: spacing.xs },
   itemCard: { gap: 6 },
-  itemTitle: { flex: 1, fontSize: 14, fontWeight: '700', color: colors.slate.dark },
+  itemTitle: { flex: 1, fontSize: 14, fontFamily: 'Inter_700Bold', color: colors.slate.dark },
   itemDesc: { fontSize: 12, color: colors.slate.muted },
   metaText: { fontSize: 11, color: colors.slate.muted },
   actionLink: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
-  actionLinkText: { fontSize: 12, fontWeight: '600', color: colors.brand.cyanDark },
+  actionLinkText: { fontSize: 12, fontFamily: 'Inter_600SemiBold', color: colors.brand.cyanDark },
   chipRow: { flexDirection: 'row', gap: spacing.xs },
   chip: {
     paddingHorizontal: spacing.sm,
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   chipActive: { backgroundColor: colors.brand.cyanDark, borderColor: colors.brand.cyanDark },
-  chipText: { fontSize: 11, fontWeight: '600', color: colors.slate.muted },
+  chipText: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: colors.slate.muted },
   chipTextActive: { color: colors.white },
   btnRow: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap', marginTop: 4 },
 });

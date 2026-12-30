@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   },
   userName: {
     ...typography.bodyMedium,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   userEmail: {

@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
   },
   metaValue: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   preferenceRow: {
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
   },
   preferenceTitle: {
     ...typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.dark,
   },
   preferenceDescription: {
@@ -565,7 +565,7 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.semantic.error,
     marginBottom: spacing.xs,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   inlineActions: {
     flexDirection: 'row',

@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas.cool,
   },
   pillActive: { backgroundColor: colors.navy.primary, borderColor: colors.navy.primary },
-  pillText: { fontSize: 11, fontWeight: '600', color: colors.slate.body },
+  pillText: { fontSize: 11, fontFamily: 'Inter_600SemiBold', color: colors.slate.body },
   pillTextActive: { color: colors.white },
   card: {
     gap: spacing.xs,
@@ -263,10 +263,10 @@ const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1, minWidth: 0 },
   rightCol: { alignItems: 'flex-end', gap: 4 },
-  title: { ...typography.bodyMedium, fontWeight: '700', color: colors.navy.primary },
+  title: { ...typography.bodyMedium, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   meta: { ...typography.caption, color: colors.slate.muted },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sectionTitle: { ...typography.caption, fontWeight: '700', color: colors.navy.primary },
+  sectionTitle: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   bodyText: { ...typography.bodySmall, color: colors.slate.body },
   details: { gap: spacing.xs, paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.slate.border },
   interviewBox: {

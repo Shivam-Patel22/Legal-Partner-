@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas.cool,
     marginTop: spacing.xs,
   },
-  title: { ...typography.caption, fontWeight: '700', color: colors.navy.primary },
+  title: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   typeRow: { flexDirection: 'row', gap: spacing.xs },
   typePill: {
     flex: 1,
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   typePillActive: { backgroundColor: colors.navy.primary, borderColor: colors.navy.primary },
-  typeText: { fontSize: 11, fontWeight: '700', color: colors.slate.body },
+  typeText: { fontSize: 11, fontFamily: 'Inter_700Bold', color: colors.slate.body },
   typeTextActive: { color: colors.white },
   btnRow: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
@@ -393,5 +393,5 @@ const styles = StyleSheet.create({
   },
   noteMeta: { fontSize: 10, color: colors.slate.muted },
   noteBody: { ...typography.caption, color: colors.slate.body },
-  errText: { ...typography.caption, fontWeight: '700', color: colors.semantic.error },
+  errText: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.semantic.error },
 });

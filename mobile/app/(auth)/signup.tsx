@@ -584,7 +584,7 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   brandHeader: {
@@ -614,7 +614,7 @@ const styles = StyleSheet.create({
   },
   modeText: {
     ...typography.caption,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
   },
   modeTextActive: {
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
   },
   fieldLabel: {
     ...typography.bodySmall,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.slate.body,
     marginBottom: spacing.xs,
   },
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
   positionPickerText: {
     ...typography.bodyMedium,
     color: colors.slate.dark,
-    fontWeight: '500',
+    fontFamily: 'Inter_500Medium',
   },
   positionList: {
     paddingBottom: spacing.base,
@@ -679,7 +679,7 @@ const styles = StyleSheet.create({
     color: colors.slate.body,
   },
   positionRowTextSelected: {
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   errorBanner: {
@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
   errorText: {
     ...typography.caption,
     color: colors.semantic.error,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
   submitButton: {
     marginTop: spacing.sm,
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
   footerAction: {
     ...typography.bodySmall,
     color: colors.navy.primary,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
   },
   disabledAction: {
     color: colors.slate.muted,

@@ -285,12 +285,12 @@ const styles = StyleSheet.create({
   },
   notifTitle: {
     ...typography.bodyMedium,
-    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
     color: colors.navy.primary,
     marginBottom: 2,
   },
   notifTitleUnread: {
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.primary,
   },
   notifMessage: {
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.coral.primary,
     textTransform: 'capitalize',
   },

@@ -40,5 +40,5 @@ const styles = StyleSheet.create({
   card: { gap: 4, borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
   name: { ...typography.h3, color: colors.navy.primary },
   meta: { ...typography.bodySmall, color: colors.slate.body },
-  role: { ...typography.caption, color: colors.brand.cyanDark, fontWeight: '700', marginTop: 4 },
+  role: { ...typography.caption, color: colors.brand.cyanDark, fontFamily: 'Inter_700Bold', marginTop: 4 },
 });

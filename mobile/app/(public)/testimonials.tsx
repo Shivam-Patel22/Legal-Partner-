@@ -62,5 +62,5 @@ const styles = StyleSheet.create({
   list: { padding: spacing.base, gap: spacing.sm },
   card: { gap: 6, borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
   quote: { ...typography.bodySmall, color: colors.slate.body, fontStyle: 'italic', lineHeight: 20 },
-  author: { ...typography.caption, fontWeight: '700', color: colors.navy.primary },
+  author: { ...typography.caption, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
 });

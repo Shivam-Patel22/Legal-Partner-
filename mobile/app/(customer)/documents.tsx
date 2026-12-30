@@ -74,6 +74,6 @@ const styles = StyleSheet.create({
   card: { borderColor: colors.brand.cardBorder, backgroundColor: colors.brand.cardBg, borderRadius: radii.xl },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
-  title: { ...typography.bodySmall, fontWeight: '700', color: colors.navy.primary },
+  title: { ...typography.bodySmall, fontFamily: 'Inter_700Bold', color: colors.navy.primary },
   meta: { ...typography.caption, color: colors.slate.muted },
 });

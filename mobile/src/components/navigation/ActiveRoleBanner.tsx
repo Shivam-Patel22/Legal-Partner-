@@ -58,10 +58,10 @@ const styles = StyleSheet.create({
   text: {
     ...typography.caption,
     color: colors.navy.dark,
-    fontWeight: '500',
+    fontFamily: 'Inter_500Medium',
   },
   roleHighlight: {
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
   },
   resetButton: {
     flexDirection: 'row',
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   },
   resetText: {
     ...typography.caption,
-    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
     color: colors.navy.dark,
     fontSize: 10,
   },

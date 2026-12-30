@@ -1,9 +1,21 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { LayoutDashboard, Building2, Users, ClipboardList, Shield } from 'lucide-react-native';
+import { useAuth } from '../../src/auth/authContext';
+import { getHomeRouteForRole, isAdminRole } from '../../src/auth/roleRouting';
 import { colors } from '../../src/theme/tokens';
 
 export default function AdminLayout() {
+  const { user, actualRole, isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) return null;
+  if (!isAuthenticated) return <Redirect href={'/(public)' as never} />;
+
+  const verifiedRole = user?.role || actualRole;
+  if (!isAdminRole(verifiedRole)) {
+    return <Redirect href={getHomeRouteForRole(verifiedRole) as never} />;
+  }
+
   return (
     <Tabs
       screenOptions={{

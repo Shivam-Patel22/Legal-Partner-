@@ -12,6 +12,12 @@ import {
   clearLastRegisteredPushToken,
   getLastRegisteredPushToken,
 } from '../components/navigation/NativePushProvider';
+import {
+  getHomeRouteForRole as resolveHomeRouteForRole,
+  getUnauthorizedRedirect,
+  isAdminRole,
+  isKnownRole,
+} from './roleRouting';
 
 interface AuthContextType {
   user: UserSession | null;
@@ -48,10 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useMemo(() => Boolean(user && token), [user, token]);
 
   const getHomeRouteForRole = useCallback((role: string): string => {
-    if (role === 'CUSTOMER') return '/(customer)';
-    if (['PROVIDER', 'PROVIDER_ADMIN', 'PROVIDER_MEMBER'].includes(role)) return '/(provider)';
-    if (role === 'SUPER_ADMIN' || role === 'PLATFORM_ADMIN') return '/(admin)';
-    return '/(app)';
+    return resolveHomeRouteForRole(role);
   }, []);
 
   const logout = useCallback(async () => {
@@ -117,10 +120,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Verify with server in background (1 retry for transient startup network hiccups)
           apiClient<AuthMeResponse>(ENDPOINTS.ME, { retries: 1 })
             .then((res) => {
-              if (isMounted && res.success && res.data) {
-                setUser(res.data.user);
-                setActualRole(res.data.actualRole || res.data.user.role);
-                setAllowedScopes(res.data.allowedRoleScopes || [res.data.user.role]);
+              if (isMounted && res.success && res.data?.user) {
+                const serverUser = res.data.user;
+                const serverActualRole = res.data.actualRole || serverUser.role;
+                const userChanged = serverUser.id !== storedUser.id;
+                const roleChanged = serverActualRole !== storedUser.role;
+
+                if (userChanged || roleChanged) {
+                  clearQueryCache();
+                }
+
+                setUser(serverUser);
+                setActualRole(serverActualRole);
+                setAllowedScopes(res.data.allowedRoleScopes || [serverActualRole]);
+
+                const serverIsAdmin = isAdminRole(serverActualRole);
+                if (!serverIsAdmin || !storedScope || !(storedScope in ROLE_DEFINITIONS)) {
+                  setActiveRole(serverActualRole);
+                  void secureAuthStorage.saveActiveScope(serverActualRole);
+                }
+
+                void secureAuthStorage.saveUser(serverUser);
               }
             })
             .catch(() => {
@@ -208,20 +228,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, []);
 
-  // Handle route guards based on auth state
+  // Enforce authentication and strict role-based route guards
   useEffect(() => {
     if (isLoading) return;
 
     const topGroup = segments[0] as string | undefined;
-    const inAuthGroup = topGroup === '(auth)';
-    const inPublicGroup = topGroup === '(public)';
+    const effectiveUserRole = actualRole && isKnownRole(actualRole) ? actualRole : user?.role;
+    const redirectTarget = getUnauthorizedRedirect(effectiveUserRole, topGroup, isAuthenticated);
 
-    if (!isAuthenticated && !inAuthGroup && !inPublicGroup) {
-      router.replace('/(public)' as never);
-    } else if (isAuthenticated && inAuthGroup && user) {
-      router.replace(getHomeRouteForRole(user.role) as never);
+    if (redirectTarget) {
+      router.replace(redirectTarget as never);
     }
-  }, [isAuthenticated, isLoading, segments, router, user, getHomeRouteForRole]);
+  }, [isAuthenticated, isLoading, segments, router, user, actualRole]);
 
   // AppState inactivity handling
   useEffect(() => {

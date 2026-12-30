@@ -18,6 +18,7 @@ import { BrandLogo } from '../../src/components/common/BrandLogo';
 import { ErrorPanel } from '../../src/components/common/ErrorPanel';
 import { Skeleton } from '../../src/components/common/Skeleton';
 import { useAuth } from '../../src/auth/authContext';
+import { isAdminRole } from '../../src/auth/roleRouting';
 import { apiClient } from '../../src/api/client';
 import { ENDPOINTS } from '../../src/api/endpoints';
 import { AdminOverview } from '../../src/api/marketplaceTypes';
@@ -26,25 +27,42 @@ import { typography } from '../../src/theme/typography';
 
 export default function AdminOverviewScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, actualRole } = useAuth();
+  const isAuthorizedAdmin = isAdminRole(user?.role || actualRole);
 
   const {
     data: overview,
     isLoading,
     isError,
+    error,
     isRefetching,
     refetch,
   } = useQuery<AdminOverview | null>({
-    queryKey: ['admin-dashboard', user?.id],
-    enabled: Boolean(user?.id),
+    queryKey: ['admin-dashboard', user?.id, user?.role],
+    enabled: Boolean(user?.id && isAuthorizedAdmin),
     queryFn: async () => {
       const res = await apiClient<AdminOverview>(ENDPOINTS.MP_ADMIN_OVERVIEW);
       if (!res.success) {
-        throw new Error(res.error?.message || 'Unable to load admin overview.');
+        const err = new Error(res.error?.message || 'Unable to load admin overview.') as Error & {
+          status?: number;
+          code?: string;
+        };
+        err.code = res.error?.code;
+        err.status = (res.error as { status?: number } | undefined)?.status;
+        throw err;
       }
       return res.data ?? null;
     },
   });
+
+  const typedError = error as (Error & { status?: number; code?: string }) | null;
+  const isForbiddenError =
+    !isAuthorizedAdmin ||
+    typedError?.status === 403 ||
+    typedError?.code === 'FORBIDDEN' ||
+    /forbidden|permission|admin/i.test(typedError?.message || '');
+  const isUnauthorizedError =
+    typedError?.status === 401 || typedError?.code === 'UNAUTHORIZED';
 
   const formatMoney = (val?: number) =>
     typeof val === 'number' ? `₹${val.toLocaleString('en-IN')}` : '—';
@@ -83,10 +101,20 @@ export default function AdminOverviewScreen() {
               <View style={styles.flex}><Skeleton height={84} /></View>
             </View>
           </View>
+        ) : isForbiddenError ? (
+          <ErrorPanel
+            title="Access Denied"
+            message="Administrator privileges are required to view Platform Overview."
+          />
+        ) : isUnauthorizedError ? (
+          <ErrorPanel
+            title="Session Expired"
+            message="Please sign in again to access the Admin Panel."
+          />
         ) : isError ? (
           <ErrorPanel
             title="Unable to load platform overview"
-            message="Please check your connection and pull down to retry."
+            message={typedError?.message || 'Please check your connection and pull down to retry.'}
             onRetry={() => void refetch()}
           />
         ) : (

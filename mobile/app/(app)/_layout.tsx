@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import {
   Home,
   Users,
@@ -8,10 +8,21 @@ import {
   MoreHorizontal,
 } from 'lucide-react-native';
 import { ActiveRoleBanner } from '../../src/components/navigation/ActiveRoleBanner';
+import { useAuth } from '../../src/auth/authContext';
+import { canAccessRouteGroup, getHomeRouteForRole } from '../../src/auth/roleRouting';
 import { colors } from '../../src/theme/tokens';
 import { View, StyleSheet } from 'react-native';
 
 export default function AppLayout() {
+  const { user, actualRole, isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) return null;
+  if (!isAuthenticated) return <Redirect href={'/(public)' as never} />;
+
+  const verifiedRole = user?.role || actualRole;
+  if (!canAccessRouteGroup(verifiedRole, '(app)')) {
+    return <Redirect href={getHomeRouteForRole(verifiedRole) as never} />;
+  }
 
   return (
     <View style={styles.container}>

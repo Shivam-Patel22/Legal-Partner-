@@ -1,9 +1,21 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { LayoutDashboard, Briefcase, Receipt, Star, User } from 'lucide-react-native';
+import { useAuth } from '../../src/auth/authContext';
+import { getHomeRouteForRole, isCustomerRole } from '../../src/auth/roleRouting';
 import { colors } from '../../src/theme/tokens';
 
 export default function CustomerLayout() {
+  const { user, actualRole, isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) return null;
+  if (!isAuthenticated) return <Redirect href={'/(public)' as never} />;
+
+  const verifiedRole = user?.role || actualRole;
+  if (!isCustomerRole(verifiedRole)) {
+    return <Redirect href={getHomeRouteForRole(verifiedRole) as never} />;
+  }
+
   return (
     <Tabs
       screenOptions={{

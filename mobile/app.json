@@ -2,6 +2,7 @@
   "expo": {
     "name": "My Legal Team",
     "slug": "legal-partner-mobile",
+    "owner": "legal-partner-org",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

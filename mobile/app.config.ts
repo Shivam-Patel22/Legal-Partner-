@@ -1,77 +1,91 @@
 import { ExpoConfig, ConfigContext } from 'expo/config';
 
-export default ({ config }: ConfigContext): ExpoConfig => ({
-  ...config,
-  name: 'My Legal Team',
-  slug: 'legal-partner-mobile',
-  version: '1.0.0',
-  orientation: 'portrait',
-  icon: './assets/icon.png',
-  scheme: 'legalpartner',
-  userInterfaceStyle: 'light',
-  runtimeVersion: {
-    policy: 'appVersion',
-  },
-  updates: {
-    url: 'https://u.expo.dev/e15e8c3d-6ef0-4e32-a985-75314c73ac5f',
-    checkAutomatically: 'ON_LOAD',
-    fallbackToCacheTimeout: 5000,
-  },
-  ios: {
-    supportsTablet: true,
-    bundleIdentifier: 'com.legalpartner.app',
-    infoPlist: {
-      NSFaceIDUsageDescription: 'Authenticate to protect confidential My Legal Team workspace data.',
-      NSCameraUsageDescription: 'Capture documents or photos for verification and legal services.',
-      NSPhotoLibraryUsageDescription: 'Select images to upload to your My Legal Team workspace.',
-      ITSAppUsesNonExemptEncryption: false,
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const allowCleartextTraffic =
+    process.env.EAS_BUILD_PROFILE === 'development' ||
+    process.env.EXPO_PUBLIC_ALLOW_CLEARTEXT === 'true';
+
+  return {
+    ...config,
+    name: 'My Legal Team',
+    slug: 'legal-partner-mobile',
+    version: '1.0.0',
+    orientation: 'portrait',
+    icon: './assets/icon.png',
+    scheme: 'legalpartner',
+    userInterfaceStyle: 'light',
+    runtimeVersion: {
+      policy: 'appVersion',
     },
-  },
-  android: {
-    adaptiveIcon: {
-      backgroundColor: '#14213D',
-      foregroundImage: './assets/android-icon-foreground.png',
-      backgroundImage: './assets/android-icon-background.png',
-      monochromeImage: './assets/android-icon-monochrome.png',
+    updates: {
+      url: 'https://u.expo.dev/e15e8c3d-6ef0-4e32-a985-75314c73ac5f',
+      checkAutomatically: 'ON_LOAD',
+      fallbackToCacheTimeout: 5000,
     },
-    package: 'com.legalpartner.app',
-    predictiveBackGestureEnabled: false,
-  },
-  web: {
-    favicon: './assets/favicon.png',
-    bundler: 'metro',
-  },
-  plugins: [
-    'expo-router',
-    'expo-secure-store',
-    'expo-font',
-    'expo-sharing',
-    [
-      'expo-document-picker',
-      {
-        iCloudContainerEnvironment: 'Production',
+    ios: {
+      supportsTablet: true,
+      bundleIdentifier: 'com.legalpartner.app',
+      infoPlist: {
+        NSFaceIDUsageDescription: 'Authenticate to protect confidential My Legal Team workspace data.',
+        NSCameraUsageDescription: 'Capture documents or photos for verification and legal services.',
+        NSPhotoLibraryUsageDescription: 'Select images to upload to your My Legal Team workspace.',
+        ITSAppUsesNonExemptEncryption: false,
       },
-    ],
-    [
-      'expo-image-picker',
-      {
-        photosPermission: 'Allow My Legal Team to select images for your firm profile or bookings.',
-        cameraPermission: 'Allow My Legal Team to take photos for verification documents.',
+    },
+    android: {
+      adaptiveIcon: {
+        backgroundColor: '#14213D',
+        foregroundImage: './assets/android-icon-foreground.png',
+        backgroundImage: './assets/android-icon-background.png',
+        monochromeImage: './assets/android-icon-monochrome.png',
       },
-    ],
-    [
-      'expo-local-authentication',
-      {
-        faceIDPermission: 'Allow My Legal Team to securely authenticate with Face ID.',
-      },
-    ],
-    [
-      'expo-build-properties',
-      {
-        android: {
-          usesCleartextTraffic: true,
+      package: 'com.legalpartner.app',
+      predictiveBackGestureEnabled: false,
+      blockedPermissions: ['android.permission.RECORD_AUDIO'],
+    },
+    web: {
+      favicon: './assets/favicon.png',
+      bundler: 'metro',
+    },
+    plugins: [
+      'expo-router',
+      'expo-secure-store',
+      'expo-font',
+      'expo-sharing',
+      [
+        'expo-document-picker',
+        {
+          iCloudContainerEnvironment: 'Production',
         },
-      },
+      ],
+      [
+        'expo-image-picker',
+        {
+          photosPermission: 'Allow My Legal Team to select images for your firm profile or bookings.',
+          cameraPermission: 'Allow My Legal Team to take photos for verification documents.',
+          microphonePermission: false,
+        },
+      ],
+      [
+        'expo-local-authentication',
+        {
+          faceIDPermission: 'Allow My Legal Team to securely authenticate with Face ID.',
+        },
+      ],
+      [
+        'expo-build-properties',
+        {
+          android: {
+            usesCleartextTraffic: allowCleartextTraffic,
+          },
+        },
+      ],
+      [
+        'expo-notifications',
+        {
+          color: '#14213D',
+        },
+      ],
     ],
-  ],
-});
+  };
+};

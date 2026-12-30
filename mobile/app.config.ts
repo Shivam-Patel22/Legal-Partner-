@@ -1,9 +1,17 @@
 import { ExpoConfig, ConfigContext } from 'expo/config';
 
+export function shouldAllowCleartextTraffic(
+  env: Record<string, string | undefined> = process.env
+): boolean {
+  const profile = (env.EAS_BUILD_PROFILE || '').trim().toLowerCase();
+  if (profile === 'production' || profile === 'preview') {
+    return false;
+  }
+  return profile === 'development' || env.EXPO_PUBLIC_ALLOW_CLEARTEXT === 'true';
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const allowCleartextTraffic =
-    process.env.EAS_BUILD_PROFILE === 'development' ||
-    process.env.EXPO_PUBLIC_ALLOW_CLEARTEXT === 'true';
+  const allowCleartextTraffic = shouldAllowCleartextTraffic(process.env);
 
   return {
     ...config,

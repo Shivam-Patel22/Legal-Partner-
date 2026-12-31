@@ -4,6 +4,7 @@ import './globals.css';
 import '../styles/tokens.css';
 import { ThemeProvider } from '@/components/ui/ThemeProvider';
 import { AnalyticsProvider } from '@/components/analytics/AnalyticsProvider';
+import { PwaProvider } from '@/components/pwa/PwaProvider';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -18,7 +19,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#00A5EC',
+  themeColor: '#080808',
 };
 
 export const metadata: Metadata = {
@@ -108,7 +109,9 @@ export default function RootLayout({
       <body className="antialiased lp-font-sans bg-[var(--lp-background)] text-[var(--lp-text)] min-h-screen">
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <ThemeProvider>
-          <AnalyticsProvider>{children}</AnalyticsProvider>
+          <PwaProvider>
+            <AnalyticsProvider>{children}</AnalyticsProvider>
+          </PwaProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -8,6 +8,7 @@ import { getApiBaseUrl } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { SpecularButton } from '@/components/reactbits/SpecularButton';
+import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 
 interface StoredUser {
   id: string;
@@ -121,7 +122,8 @@ export function MarketplaceNavbar() {
         </div>
 
         {/* Desktop CTAs */}
-        <div className="hidden lg:flex items-center gap-3 shrink-0">
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <InstallAppButton />
           <ThemeToggle compact />
           {user ? (
             <Link href={dashboardHref}>
@@ -192,6 +194,7 @@ export function MarketplaceNavbar() {
             ))}
           </div>
           <div className="pt-2 border-t border-[var(--lp-border)] flex flex-col gap-2">
+            <InstallAppButton fullWidth onActionComplete={() => setMobileOpen(false)} />
             {user ? (
               <Link href={dashboardHref} onClick={() => setMobileOpen(false)}>
                 <Button variant="primary" className="w-full">

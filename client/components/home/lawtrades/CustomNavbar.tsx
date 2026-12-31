@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { getApiBaseUrl } from '@/lib/api';
+import { InstallAppButton } from '@/components/pwa/InstallAppButton';
 
 interface StoredUser {
   id: string;
@@ -272,8 +273,9 @@ export function CustomNavbar() {
           </div>
         </div>
 
-        {/* Right: Outlined & Solid Black Pill Buttons */}
-        <div className="hidden lg:flex items-center gap-3 shrink-0">
+        {/* Right: Install App & Auth Pill Buttons */}
+        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+          <InstallAppButton />
           {user ? (
             <Link
               href={dashboardHref}
@@ -391,6 +393,7 @@ export function CustomNavbar() {
               </div>
             </div>
             <div className="pt-3 border-t border-[#DCD8D1] flex flex-col gap-2.5">
+              <InstallAppButton fullWidth onActionComplete={() => setMobileOpen(false)} />
               {user ? (
                 <Link
                   href={dashboardHref}

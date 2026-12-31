@@ -5,7 +5,8 @@
 **Scheme:** `legalpartner`  
 **EAS Project ID:** `e15e8c3d-6ef0-4e32-a985-75314c73ac5f`  
 **Production Backend:** `https://api.mylegalteam.cv/api/v1`  
-**Branch:** `final-mobile-development`
+**Branch:** `final-mobile-development`  
+**Latest Android Preview APK (Phase 9.3.3):** https://expo.dev/accounts/legal-partner-org/projects/legal-partner-mobile/builds/6bd77917-2d5b-4919-b70f-41e765e24acb
 
 > **Safety Rule:** Never run destructive testing (account deletion, real payments, real invitations, mass emails, or push blasts) against live production data. Use approved test accounts only.
 
@@ -61,6 +62,10 @@ npx eas-cli build --platform android --profile preview
 
 | Test ID | Module | Test Scenario | Preconditions | Expected Result | Actual Result | Status | Severity |
 |---|---|---|---|---|---|---|---|
+| BRAND-01 | Branding | Official launcher & adaptive icon | Fresh APK install | Crisp blue geometric M mark on white background; no Expo placeholder | — | NOT RUN | P2 |
+| BRAND-02 | Branding | Official wordmark logo in headers | Public, Auth, Portals | `my-legal-team-logo-1.png` displayed clearly; no old chat-bubble logo | — | NOT RUN | P2 |
+| BRAND-03 | Typography | Inter font across all portals | Physical Android device | Clean Inter font (400–800) everywhere; NO decorative Android system font | — | NOT RUN | P1 |
+| BRAND-04 | UI/UX | Warm-cream palette & accessibility scaling | Increase system font size | `#F7F4EF` background, `#080808` pill buttons, `#438E91` accent; no clipping | — | NOT RUN | P2 |
 | START-01 | Startup | Cold start (logged out) | Fresh install | Splash → Public home; no protected content flash | — | NOT RUN | P1 |
 | START-02 | Startup | Cold start (logged in) | Valid stored session | Restores session; biometric lock if enabled | — | NOT RUN | P0 |
 | START-03 | Startup | Launch in Airplane Mode | Offline device | Shows offline/error state; no crash or hang | — | NOT RUN | P1 |
@@ -70,6 +75,10 @@ npx eas-cli build --platform android --profile preview
 | AUTH-04 | Auth | Biometric unlock & denial | Enrolled biometrics | Unlock succeeds; denial does not crash | — | NOT RUN | P1 |
 | AUTH-05 | Auth | Logout-all revocation | 2 sessions active | Both sessions & trusted devices revoked | — | NOT RUN | P0 |
 | AUTH-06 | Auth | Account deletion (staging only) | `FEATURE_ACCOUNT_DELETION=true` | Password + `DELETE` required; owner blocked; `avatarUrl` cleared | — | NOT RUN | P0 |
+| AUTH-07 | Role Guard | CUSTOMER login & redirect | Customer test account | Lands on Customer Portal (`/(customer)`); NEVER shows Admin Panel | — | NOT RUN | P0 |
+| AUTH-08 | Role Guard | PROVIDER login & redirect | Provider test account | Lands on Provider Console (`/(provider)`); blocked from Admin/Customer | — | NOT RUN | P0 |
+| AUTH-09 | Role Guard | ADMIN login & redirect | Authorized admin account | Lands on Admin Panel (`/(admin)`) and loads Platform Overview KPIs | — | NOT RUN | P0 |
+| AUTH-10 | Role Guard | Account switch cache isolation | Switch Admin → Customer | Old admin dashboard data cleared immediately; no 403 error banner | — | NOT RUN | P0 |
 | CUST-01 | Customer | Browse services & search | Public / Customer | Lists load cleanly; filters & pagination work | — | NOT RUN | P2 |
 | CUST-02 | Customer | Profile photo upload/remove | Customer logged in | JPEG/PNG/WebP uploads; remove clears avatar | — | NOT RUN | P2 |
 | CUST-03 | Customer | Invoice PDF download & share | Existing test invoice | Opens valid PDF via native share/preview sheet | — | NOT RUN | P1 |
@@ -110,9 +119,10 @@ Record on physical mid-range Android + iPhone using a stopwatch / Android Studio
 
 ---
 
-## 6. Known Release Blockers
+## 6. Known Release Blockers (Pending)
 
 1. **Isolated MongoDB integration tests** (`accountDeletion.test.ts`, `marketplaceInvoicePdf.test.ts`, `nativeTrustedDevice.test.ts`) pending Docker/MongoDB environment.
 2. **Production release gates OFF by default:** `FEATURE_ACCOUNT_DELETION` and `FEATURE_NATIVE_PUSH_NOTIFICATIONS`.
-3. **Push credentials:** Android **FCM v1** and iOS **APNs** credentials must be configured in EAS before testing remote push delivery.
+3. **Push credentials & delivery testing:** Android **FCM v1** and iOS **APNs** credentials must be configured in EAS before testing remote push delivery.
 4. **Store compliance:** Public web account-deletion request URL (in read-only `client/`), formal data-retention policy approval, and digital SaaS subscription billing decision (Play Billing / Apple IAP).
+5. **Phase 9.4 & Release:** iOS internal build, physical iPhone testing, final regression testing, production Android AAB / iOS builds, and Play Store / App Store publishing.

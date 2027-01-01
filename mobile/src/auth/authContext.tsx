@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter, useSegments } from 'expo-router';
 import { AppState, AppStateStatus } from 'react-native';
 import { UserSession, AuthMeResponse } from '../api/types';
@@ -50,6 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   ]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLocked, setIsLocked] = useState(false);
+  const hasBootstrappedRef = useRef(false);
 
   const isAuthenticated = useMemo(() => Boolean(user && token), [user, token]);
 
@@ -76,7 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setActiveRole('RECRUITER');
       setAllowedScopes(['RECRUITER']);
       setIsLocked(false);
-      router.replace('/(public)' as never);
+      router.replace('/(auth)/login' as never);
     }
   }, [router]);
 
@@ -228,11 +229,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return true;
   }, []);
 
-  // Enforce authentication and strict role-based route guards
+  // Enforce authentication, startup Sign In entry, and strict role-based route guards
   useEffect(() => {
     if (isLoading) return;
 
     const topGroup = segments[0] as string | undefined;
+
+    // On initial app launch, show Sign In screen for unauthenticated users
+    if (!hasBootstrappedRef.current) {
+      hasBootstrappedRef.current = true;
+      if (!isAuthenticated && (!topGroup || topGroup === '(public)')) {
+        router.replace('/(auth)/login' as never);
+        return;
+      }
+    }
+
     const effectiveUserRole = actualRole && isKnownRole(actualRole) ? actualRole : user?.role;
     const redirectTarget = getUnauthorizedRedirect(effectiveUserRole, topGroup, isAuthenticated);
 

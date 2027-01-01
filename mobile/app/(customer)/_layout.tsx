@@ -9,7 +9,7 @@ export default function CustomerLayout() {
   const { user, actualRole, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) return null;
-  if (!isAuthenticated) return <Redirect href={'/(public)' as never} />;
+  if (!isAuthenticated) return <Redirect href={'/(auth)/login' as never} />;
 
   const verifiedRole = user?.role || actualRole;
   if (!isCustomerRole(verifiedRole)) {

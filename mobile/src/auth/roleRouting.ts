@@ -108,7 +108,7 @@ export function getUnauthorizedRedirect(
 
   if (!isAuthenticated) {
     if (!inAuthGroup && !inPublicGroup) {
-      return '/(public)';
+      return '/(auth)/login';
     }
     return null;
   }

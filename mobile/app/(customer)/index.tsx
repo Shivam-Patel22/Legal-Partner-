@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import {
   Receipt,
   FileText,
   User,
+  Menu,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/common/Screen';
 import { Card } from '../../src/components/common/Card';
@@ -18,6 +19,8 @@ import { Badge } from '../../src/components/common/Badge';
 import { KpiCard } from '../../src/components/common/KpiCard';
 import { Button } from '../../src/components/common/Button';
 import { BrandLogo } from '../../src/components/common/BrandLogo';
+import { PortalNavDrawer } from '../../src/components/navigation/PortalNavDrawer';
+import { CUSTOMER_NAV_ITEMS } from '../../src/components/navigation/portalNavConfig';
 import { EmptyState } from '../../src/components/common/EmptyState';
 import { ErrorPanel } from '../../src/components/common/ErrorPanel';
 import { Skeleton } from '../../src/components/common/Skeleton';
@@ -43,6 +46,7 @@ interface CustomerDashboardPayload {
 export default function CustomerOverviewScreen() {
   const router = useRouter();
   const { user } = useAuth();
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const {
     data,
@@ -94,10 +98,19 @@ export default function CustomerOverviewScreen() {
   return (
     <Screen edges={['top', 'left', 'right']}>
       <View style={styles.header}>
-        <View>
-          <BrandLogo height={26} />
-          <Text style={styles.portalLabel}>CUSTOMER PORTAL</Text>
-        </View>
+        <Pressable
+          onPress={() => setDrawerOpen(true)}
+          style={styles.brandTrigger}
+          accessibilityRole="button"
+          accessibilityLabel="Open Customer Portal menu"
+          hitSlop={6}
+        >
+          <Menu size={20} color={colors.editorial.inverse} />
+          <View>
+            <BrandLogo height={24} />
+            <Text style={styles.portalLabel}>CUSTOMER PORTAL</Text>
+          </View>
+        </Pressable>
         <Pressable
           onPress={() => router.push('/(customer)/notifications' as never)}
           style={styles.bellBtn}
@@ -240,6 +253,13 @@ export default function CustomerOverviewScreen() {
           </>
         )}
       </ScrollView>
+      <PortalNavDrawer
+        visible={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        portalLabel="CUSTOMER PORTAL"
+        items={CUSTOMER_NAV_ITEMS}
+        activeId="overview"
+      />
     </Screen>
   );
 }
@@ -254,6 +274,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderBottomWidth: 1,
     borderBottomColor: colors.brand.cardBorder,
+  },
+  brandTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   portalLabel: {
     fontSize: 10,

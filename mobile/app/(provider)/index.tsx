@@ -17,6 +17,7 @@ import {
   ClipboardList,
   CreditCard,
   Lock,
+  Menu,
   MessageSquare,
   Receipt,
   Settings2,
@@ -29,6 +30,8 @@ import { Badge } from '../../src/components/common/Badge';
 import { Button } from '../../src/components/common/Button';
 import { KpiCard } from '../../src/components/common/KpiCard';
 import { BrandLogo } from '../../src/components/common/BrandLogo';
+import { PortalNavDrawer } from '../../src/components/navigation/PortalNavDrawer';
+import { PROVIDER_NAV_ITEMS } from '../../src/components/navigation/portalNavConfig';
 import { EmptyState } from '../../src/components/common/EmptyState';
 import { ErrorPanel } from '../../src/components/common/ErrorPanel';
 import { Skeleton } from '../../src/components/common/Skeleton';
@@ -88,6 +91,7 @@ export default function ProviderOverviewScreen() {
   const { user } = useAuth();
   const [configOpen, setConfigOpen] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [configNotice, setConfigNotice] = useState<string | null>(null);
   const [localVisible, setLocalVisible] = useState<string[] | null>(null);
 
@@ -257,10 +261,19 @@ export default function ProviderOverviewScreen() {
   return (
     <Screen edges={['top', 'left', 'right']}>
       <View style={styles.header}>
-        <View>
-          <BrandLogo height={26} />
-          <Text style={styles.portalLabel}>PROVIDER CONSOLE</Text>
-        </View>
+        <Pressable
+          onPress={() => setDrawerOpen(true)}
+          style={styles.brandTrigger}
+          accessibilityRole="button"
+          accessibilityLabel="Open Provider Console menu"
+          hitSlop={6}
+        >
+          <Menu size={20} color={colors.editorial.inverse} />
+          <View>
+            <BrandLogo height={24} />
+            <Text style={styles.portalLabel}>PROVIDER CONSOLE</Text>
+          </View>
+        </Pressable>
         <Pressable
           onPress={() => router.push('/(provider)/notifications' as never)}
           style={styles.bellBtn}
@@ -547,6 +560,13 @@ export default function ProviderOverviewScreen() {
           </>
         )}
       </ScrollView>
+      <PortalNavDrawer
+        visible={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        portalLabel="PROVIDER CONSOLE"
+        items={PROVIDER_NAV_ITEMS}
+        activeId="overview"
+      />
     </Screen>
   );
 }
@@ -561,6 +581,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderBottomWidth: 1,
     borderBottomColor: colors.brand.cardBorder,
+  },
+  brandTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   portalLabel: {
     fontSize: 10,

@@ -111,7 +111,7 @@ export async function apiClient<T>(
   const method = (fetchOptions.method || 'GET').toUpperCase();
 
   const token = !skipAuth ? await secureAuthStorage.getToken() : null;
-  const activeScope = await secureAuthStorage.getActiveScope();
+  const activeScope = !skipAuth ? await secureAuthStorage.getActiveScope() : null;
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -170,8 +170,19 @@ export async function apiClient<T>(
 
       // 401 Unauthorized Session Handling
       if (response.status === 401) {
-        if (unauthorizedHandler) {
+        if (!skipAuth && unauthorizedHandler) {
           unauthorizedHandler();
+        }
+        try {
+          const errJson = (await response.json()) as ApiResponse<T>;
+          if (errJson && errJson.error?.message) {
+            return {
+              ...errJson,
+              success: false,
+            };
+          }
+        } catch {
+          // Fall through to default UNAUTHORIZED message
         }
         return {
           success: false,

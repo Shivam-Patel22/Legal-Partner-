@@ -70,11 +70,11 @@ describe('Role-Based Navigation & Protected Route Guards (Phase 9.3.1.2)', () =>
     }
   });
 
-  it('blocks unauthenticated users from every protected route group', () => {
+  it('blocks unauthenticated users from every protected route group and redirects to Sign In', () => {
     for (const group of ['(customer)', '(provider)', '(admin)', '(app)']) {
-      expect(getUnauthorizedRedirect('CUSTOMER', group, false)).toBe('/(public)');
-      expect(getUnauthorizedRedirect('SUPER_ADMIN', group, false)).toBe('/(public)');
-      expect(getUnauthorizedRedirect(null, group, false)).toBe('/(public)');
+      expect(getUnauthorizedRedirect('CUSTOMER', group, false)).toBe('/(auth)/login');
+      expect(getUnauthorizedRedirect('SUPER_ADMIN', group, false)).toBe('/(auth)/login');
+      expect(getUnauthorizedRedirect(null, group, false)).toBe('/(auth)/login');
     }
     expect(getUnauthorizedRedirect(null, '(public)', false)).toBeNull();
     expect(getUnauthorizedRedirect(null, '(auth)', false)).toBeNull();

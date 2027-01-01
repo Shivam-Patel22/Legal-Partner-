@@ -3,6 +3,8 @@ import { Platform } from 'react-native';
 import { ApiResponse } from './types';
 import { secureAuthStorage } from '../auth/secureStore';
 
+export const PRODUCTION_API_URL = 'https://api.mylegalteam.cv/api/v1';
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '10.0.2.2', '::1']);
 const LAN_IPV4_RE = /^(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/;
 
@@ -45,6 +47,7 @@ export function getSanitizedApiHost(url = getApiBaseUrl()): string {
 }
 
 export function getApiBaseUrl(): string {
+  const isDevRuntime = typeof __DEV__ !== 'undefined' && __DEV__;
   const rawEnvUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
   const envUrl = rawEnvUrl ? normalizeApiBaseUrl(rawEnvUrl) : '';
 
@@ -53,12 +56,24 @@ export function getApiBaseUrl(): string {
     return envUrl;
   }
 
-  // In Expo Go development, resolve the Metro host machine's LAN IP when .env is unset or emulator-loopback
-  if (typeof __DEV__ !== 'undefined' && __DEV__) {
-    const lanHost = getMetroLanHost();
-    if (lanHost) {
-      return `http://${lanHost}:5000/api/v1`;
+  // Fallback to Expo runtime extra.apiUrl (embedded in both EAS builds and EAS OTA updates)
+  const rawExtraUrl = (
+    Constants?.expoConfig?.extra as { apiUrl?: string } | undefined
+  )?.apiUrl?.trim();
+  const extraUrl = rawExtraUrl ? normalizeApiBaseUrl(rawExtraUrl) : '';
+
+  // In non-dev (preview/production APK and OTA update) bundles, NEVER fall back to localhost/10.0.2.2
+  if (!isDevRuntime) {
+    if (extraUrl && !isLoopbackUrl(extraUrl) && extraUrl.startsWith('https://')) {
+      return extraUrl;
     }
+    return PRODUCTION_API_URL;
+  }
+
+  // In Expo Go development, resolve the Metro host machine's LAN IP when .env is unset or emulator-loopback
+  const lanHost = getMetroLanHost();
+  if (lanHost) {
+    return `http://${lanHost}:5000/api/v1`;
   }
 
   if (envUrl) {

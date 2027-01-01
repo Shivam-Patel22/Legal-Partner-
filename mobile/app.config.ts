@@ -95,5 +95,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         },
       ],
     ],
+    extra: {
+      ...(config.extra ?? {}),
+      apiUrl:
+        (process.env.EAS_BUILD_PROFILE || '').trim().toLowerCase() === 'development'
+          ? process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:5000/api/v1'
+          : process.env.EXPO_PUBLIC_API_URL && !/^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2)/i.test(process.env.EXPO_PUBLIC_API_URL)
+            ? process.env.EXPO_PUBLIC_API_URL
+            : 'https://api.mylegalteam.cv/api/v1',
+    },
   };
 };

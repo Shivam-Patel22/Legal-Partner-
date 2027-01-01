@@ -67,6 +67,11 @@ export default function CustomerLayout() {
       <Tabs.Screen name="notifications" options={{ href: null }} />
       <Tabs.Screen name="documents" options={{ href: null }} />
       <Tabs.Screen name="applications" options={{ href: null }} />
+      <Tabs.Screen name="consultations" options={{ href: null }} />
+      <Tabs.Screen name="clinics" options={{ href: null }} />
+      <Tabs.Screen name="team" options={{ href: null }} />
+      <Tabs.Screen name="engagements" options={{ href: null }} />
+      <Tabs.Screen name="compliance" options={{ href: null }} />
     </Tabs>
   );
 }

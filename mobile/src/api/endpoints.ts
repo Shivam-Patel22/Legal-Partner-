@@ -255,4 +255,26 @@ export const ENDPOINTS = {
   ADMIN_ACCESS_REQUESTS: '/admin/access-requests',
   ADMIN_ACCESS_REQUEST_APPROVE: (id: string) => `/admin/access-requests/${id}/approve`,
   ADMIN_ACCESS_REQUEST_REJECT: (id: string) => `/admin/access-requests/${id}/reject`,
+
+  // Phase 9.3.4.1 — Consultations, Studio & Clinics, Collaboration, Engagements & Compliance
+  CONSULTANT_BOOKINGS_MY: '/consultants/bookings/my',
+  CONSULTATION_SESSIONS: '/consultations/sessions',
+  WORKSHOPS_ORGANIZER_MY: '/workshops/organizer/my',
+  COLLAB_WORKSPACES: '/collaboration/workspaces',
+  COLLAB_WORKSPACE_BY_ID: (id: string) => `/collaboration/workspaces/${id}`,
+  COLLAB_WORKSPACE_INVITATIONS: (id: string) => `/collaboration/workspaces/${id}/invitations`,
+  COLLAB_WORKSPACE_INVITE_RESPOND: (wsId: string, invId: string) =>
+    `/collaboration/workspaces/${wsId}/invitations/${invId}/respond`,
+  COLLAB_WORKSPACE_TASKS: (id: string) => `/collaboration/workspaces/${id}/tasks`,
+  COLLAB_WORKSPACE_TASK_BY_ID: (wsId: string, taskId: string) =>
+    `/collaboration/workspaces/${wsId}/tasks/${taskId}`,
+  REQUIREMENTS: '/requirements',
+  REQUIREMENT_BY_ID: (id: string) => `/requirements/${id}`,
+  REQUIREMENT_PROPOSALS: (id: string) => `/requirements/${id}/proposals`,
+  ENGAGEMENTS: '/engagements',
+  ENGAGEMENT_BY_ID: (id: string) => `/engagements/${id}`,
+  ENGAGEMENT_ACCEPT: (id: string) => `/engagements/${id}/accept`,
+  BUSINESS_COMPLIANCE_PROFILE: '/business-compliance/profile',
+  BUSINESS_COMPLIANCE_EVENTS: '/business-compliance/events',
+  BUSINESS_COMPLIANCE_EVENT_BY_ID: (id: string) => `/business-compliance/events/${id}`,
 } as const;

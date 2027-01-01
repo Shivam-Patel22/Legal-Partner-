@@ -19,6 +19,12 @@ describe('Portal Navigation Drawer Configuration (Phase 9.3.4)', () => {
 
     expect(ids).toContain('overview');
     expect(ids).toContain('bookings');
+    expect(ids).toContain('quotations');
+    expect(ids).toContain('consultations');
+    expect(ids).toContain('clinics');
+    expect(ids).toContain('team');
+    expect(ids).toContain('engagements');
+    expect(ids).toContain('compliance');
     expect(ids).toContain('invoices');
     expect(ids).toContain('documents');
     expect(ids).toContain('messages');
@@ -45,6 +51,9 @@ describe('Portal Navigation Drawer Configuration (Phase 9.3.4)', () => {
     expect(ids).toContain('company');
     expect(ids).toContain('services');
     expect(ids).toContain('bookings');
+    expect(ids).toContain('clinics');
+    expect(ids).toContain('team');
+    expect(ids).toContain('engagements');
     expect(ids).toContain('invoices');
     expect(ids).toContain('practice');
     expect(ids).toContain('jobs');

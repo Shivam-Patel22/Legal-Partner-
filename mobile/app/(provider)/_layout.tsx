@@ -38,6 +38,9 @@ export default function ProviderLayout() {
       <Tabs.Screen name="subscription" options={{ href: null }} />
       <Tabs.Screen name="pricing" options={{ href: null }} />
       <Tabs.Screen name="practice" options={{ href: null }} />
+      <Tabs.Screen name="clinics" options={{ href: null }} />
+      <Tabs.Screen name="team" options={{ href: null }} />
+      <Tabs.Screen name="engagements" options={{ href: null }} />
     </Tabs>
   );
 }

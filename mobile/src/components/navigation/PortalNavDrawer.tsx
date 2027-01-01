@@ -15,8 +15,10 @@ import {
   Bell,
   Briefcase,
   Building2,
+  Calendar,
   ClipboardList,
   CreditCard,
+  ExternalLink,
   FileText,
   FolderOpen,
   HelpCircle,
@@ -29,6 +31,8 @@ import {
   Settings,
   Sparkles,
   Star,
+  Users,
+  Video,
   X,
 } from 'lucide-react-native';
 import { BrandLogo } from '../common/BrandLogo';
@@ -73,7 +77,16 @@ function getIconForItem(id: string, color: string) {
     case 'applications':
       return <ClipboardList size={18} color={color} />;
     case 'practice':
+    case 'engagements':
       return <Scale size={18} color={color} />;
+    case 'consultations':
+      return <ExternalLink size={18} color={color} />;
+    case 'clinics':
+      return <Video size={18} color={color} />;
+    case 'team':
+      return <Users size={18} color={color} />;
+    case 'compliance':
+      return <Calendar size={18} color={color} />;
     case 'subscription':
       return <CreditCard size={18} color={color} />;
     case 'pricing':

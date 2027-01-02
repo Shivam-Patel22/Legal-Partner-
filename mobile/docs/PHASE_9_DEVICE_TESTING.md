@@ -79,6 +79,13 @@ npx eas-cli build --platform android --profile preview
 | AUTH-08 | Role Guard | PROVIDER login & redirect | Provider test account | Lands on Provider Console (`/(provider)`); blocked from Admin/Customer | — | NOT RUN | P0 |
 | AUTH-09 | Role Guard | ADMIN login & redirect | Authorized admin account | Lands on Admin Panel (`/(admin)`) and loads Platform Overview KPIs | — | NOT RUN | P0 |
 | AUTH-10 | Role Guard | Account switch cache isolation | Switch Admin → Customer | Old admin dashboard data cleared immediately; no 403 error banner | — | NOT RUN | P0 |
+| API-01 | Auth / API | Sign-in startup & production HTTPS API | Logged-out APK install | Opens directly on Sign In; existing website accounts authenticate against `https://api.mylegalteam.cv/api/v1` (no loopback error) | — | NOT RUN | P0 |
+| DRAWER-01 | Navigation | Left-side Portal Drawer | Customer & Provider Overview + Hubs | Tapping top-left My Legal Team brand opens role-specific drawer; closes on tap outside / Android back button | — | NOT RUN | P1 |
+| HUB-01 | Customer | Consultations & Quotations | Customer account | Lists consultant bookings; Quotations shortcut opens Bookings & Quotations | — | NOT RUN | P1 |
+| HUB-02 | Shared Hub | Studio & Clinics | Customer & Provider accounts | Lists video sessions and workshop registrations / hosted workshops | — | NOT RUN | P1 |
+| HUB-03 | Shared Hub | Build Legal Team / Collaboration Hub | Customer & Provider accounts | Lists workspaces; create workspace & accept/decline invite work | — | NOT RUN | P1 |
+| HUB-04 | Shared Hub | Engagements & Requirements / Leads | Customer & Provider accounts | Lists requirements & engagements; accept engagement works | — | NOT RUN | P1 |
+| HUB-05 | Customer | Compliance Calendar | Customer account | Lists compliance profile & deadlines; toggle Pending ↔ Completed works | — | NOT RUN | P1 |
 | CUST-01 | Customer | Browse services & search | Public / Customer | Lists load cleanly; filters & pagination work | — | NOT RUN | P2 |
 | CUST-02 | Customer | Profile photo upload/remove | Customer logged in | JPEG/PNG/WebP uploads; remove clears avatar | — | NOT RUN | P2 |
 | CUST-03 | Customer | Invoice PDF download & share | Existing test invoice | Opens valid PDF via native share/preview sheet | — | NOT RUN | P1 |
